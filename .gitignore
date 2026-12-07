@@ -5,3 +5,5 @@ notes.md
 node_modules
 # Composer dev tools (Psalm); installed by CI and by `composer install`, never committed
 /vendor/
+# Claude Code per-user permissions; personal, never committed
+.claude/settings.local.json
