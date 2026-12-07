@@ -58,7 +58,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: mariadb:12.3.3-noble
+    image: mariadb:12.3.4-noble
     # Match the old MySQL 5.6 behavior the code expects: non-strict SQL mode
     # (allows zero dates and loose inserts) and long GROUP_CONCAT results.
     command:
