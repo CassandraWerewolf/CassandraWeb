@@ -38,16 +38,14 @@ exit;
 }
 
 # Get Game info
-$sql = "Select * from Games where thread_id=$game_thread_id";
-$result = mysql_query($sql);
+$result = db_query("Select * from Games where thread_id=?", [$game_thread_id]);
 $game = mysql_fetch_array($result);
 if ( mysql_num_rows($result) != 1 ) { $game['id'] = 0; }
 
 $status = $game['status'];
 $subthread = false;
 if ( $status == "Sub-Thread" ) {
-  $sql = "Select `status` from Games where id=".$game['parent_game_id'];
-  $result = mysql_query($sql);
+  $result = db_query("Select `status` from Games where id=?", [$game['parent_game_id']]);
   $status = mysql_result($result,0,0);
   $subthread = true;
 }
@@ -59,8 +57,7 @@ $chats = mysql_result($result,0,0);
 $moderator = is_moderator($uid,$game['id']);
 
 # Find out if the person viewing is a player.
-$sql = "Select * from Players, Games where Players.game_id=Games.id and user_id=$uid and thread_id=$game_thread_id";
-$result=mysql_query($sql);
+$result = db_query("Select * from Players, Games where Players.game_id=Games.id and user_id=? and thread_id=?", [$uid, $game_thread_id]);
 $row_count = mysql_num_rows($result);
 $isplayer = false;
 if ( $row_count == 1 ) $isplayer = true;
