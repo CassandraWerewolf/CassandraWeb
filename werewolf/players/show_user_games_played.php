@@ -50,7 +50,6 @@ if ( $user_id == $uid ) {
 <script src='/assets/js/hint.js'></script>
 <script language='javascript'>
 <!--
-var user_id = "<?=$user_id;?>";
 var myDiv = "";
 var myComment = "";
 var myForm = "";
@@ -59,7 +58,7 @@ function edit_comment(game_id,original_id) {
   myComment = document.getElementById('comment_'+game_id+"_"+original_id);
   myForm = document.getElementById('form_'+game_id+"_"+original_id);
   myDiv = myForm
-  agent.call('','edit_dialog','update_div',user_id,game_id,original_id);
+  agent.call('','edit_dialog','update_div',game_id,original_id);
 }
 
 function update_div (str) {
@@ -79,7 +78,7 @@ function submit_comment(game_id,original_id) {
   myComment = document.getElementById('comment_'+game_id+"_"+original_id);
   myForm = document.getElementById('form_'+game_id+"_"+original_id);
   myDiv = myComment
-  agent.call('','update_comment','update_div',user_id,game_id,original_id,comment);
+  agent.call('','update_comment','update_div',game_id,original_id,comment);
 }
 
 function clear_edit(game_id,original_id) {
@@ -294,21 +293,25 @@ function find_Replacements($user_id,$game_id) {
   return $replace;
 }
 
-function edit_dialog($user_id,$game_id,$original_id) {
-  $output = "<form>\n";
-  if ( $user_id == $original_id ) {
-    $table = "Players";
-    $field = "user_comment";
-    $id = "user_id";
-  } else {
-    $table = "Replacements";
-    $field = "rep_comment";
-    $id = "replace_id";
+// Called via agent.call(). The user is always the logged-in $uid, so nobody
+// can read or change another player's comment. $original_id picks which of
+// the user's own slots in the game (a row on this page) to edit.
+function edit_dialog($game_id,$original_id) {
+  global $uid;
+  // Keep the ids as sent: the row's element ids use the zero-padded values
+  // from the database (e.g. 0131), so casting to int would break them.
+  // Digits only, since they are echoed back into the page.
+  $game_id = (string) $game_id;
+  $original_id = (string) $original_id;
+  if ( ! ctype_digit($game_id) || ! ctype_digit($original_id) ) {
+    return "You weren't a player in this game.";
   }
-  $sql = sprintf("select %s from %s where %s=%s and game_id=%s",$field,$table,$id,quote_smart($user_id),quote_smart($game_id));
-  $result = mysql_query($sql);
-  $comment = mysql_result($result,0,0);
-  $output .= "<textarea id='new_comment_${game_id}_$original_id' name='new_comment_${game_id}_$original_id' style='width:100%; height:80px;'>$comment</textarea><br />";
+  $comment = get_own_game_comment($uid, $game_id, $original_id);
+  if ( $comment === null ) {
+    return "You weren't a player in this game.";
+  }
+  $output = "<form>\n";
+  $output .= "<textarea id='new_comment_{$game_id}_$original_id' name='new_comment_{$game_id}_$original_id' style='width:100%; height:80px;'>".htmlspecialchars($comment)."</textarea><br />";
   $output .= "<input type='button' name='submit' value='submit' onclick='submit_comment(\"$game_id\",\"$original_id\")' /> ";
   $output .= "<input type='button' name='cancel' value='cancel' onclick='clear_edit(\"$game_id\",\"$original_id\")' />";
   $output .= "</form>\n"; 
@@ -316,21 +319,15 @@ function edit_dialog($user_id,$game_id,$original_id) {
   return $output;
 }
 
-function update_comment($user_id,$game_id,$original_id,$comment){
-  if ( $user_id == $original_id ) {
-    $table = "Players";
-    $field = "user_comment";
-    $id = "user_id";
-  } else {
-    $table = "Replacements";
-    $field = "rep_comment";
-    $id = "replace_id";
-  }
+// Called via agent.call(). Saves the logged-in $uid's own comment only.
+function update_comment($game_id,$original_id,$comment){
+  global $uid;
   $comment = stripslashes($comment);
   $comment = safe_html($comment);
-  $sql = sprintf("update %s set %s=%s where %s=%s and game_id=%s",$table,$field,quote_smart($comment),$id,quote_smart($user_id),quote_smart($game_id));
-  $result = mysql_query($sql);
-  
+  if ( ! set_own_game_comment($uid, $game_id, $comment, (int) $original_id) ) {
+    return "Your comment couldn't be saved.";
+  }
+
   return $comment;
 }
 

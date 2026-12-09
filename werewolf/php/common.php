@@ -338,6 +338,57 @@ function is_player($user_id,$game_id) {
   return $isplayer;
 }
 
+// A player's own comment on a game lives in Players.user_comment, or in
+// Replacements.rep_comment for a slot they replaced into. A user can hold
+// two slots in one game (their own and one they replaced into), each with
+// its own comment; the slot is named by its original player's id.
+// Always pass the logged-in $uid as $user_id, never an id sent by the browser.
+// $original_id may come from the browser: it only picks among the user's
+// own slots. With no $original_id, the user's own Players slot is preferred.
+// Returns the slot's original player id, or null if it isn't the user's.
+function own_game_comment_slot($user_id, $game_id, $original_id = null) {
+  if ( $original_id === null ) {
+    $result = db_query("select original_id from Players_all where user_id=? and game_id=? order by `type`='replacement' limit 1", [$user_id, $game_id]);
+  } else {
+    $result = db_query("select original_id from Players_all where user_id=? and game_id=? and original_id=? limit 1", [$user_id, $game_id, $original_id]);
+  }
+  if ( ! $result || mysql_num_rows($result) == 0 ) {
+    return null;
+  }
+  return (int) mysql_result($result,0,0);
+}
+
+// Returns the user's own comment for that slot ('' if none yet),
+// or null if the slot isn't theirs.
+function get_own_game_comment($user_id, $game_id, $original_id = null) {
+  $slot = own_game_comment_slot($user_id, $game_id, $original_id);
+  if ( $slot === null ) {
+    return null;
+  }
+  if ( $slot == $user_id ) {
+    $result = db_query("select user_comment from Players where user_id=? and game_id=?", [$user_id, $game_id]);
+  } else {
+    $result = db_query("select rep_comment from Replacements where user_id=? and replace_id=? and game_id=?", [$slot, $user_id, $game_id]);
+  }
+  if ( ! $result || mysql_num_rows($result) == 0 ) {
+    return '';
+  }
+  return (string) mysql_result($result,0,0);
+}
+
+// Saves the user's own comment for that slot. Returns false if the slot
+// isn't theirs or the update failed.
+function set_own_game_comment($user_id, $game_id, $comment, $original_id = null) {
+  $slot = own_game_comment_slot($user_id, $game_id, $original_id);
+  if ( $slot === null ) {
+    return false;
+  }
+  if ( $slot == $user_id ) {
+    return (bool) db_query("update Players set user_comment=? where user_id=? and game_id=?", [$comment, $user_id, $game_id]);
+  }
+  return (bool) db_query("update Replacements set rep_comment=? where user_id=? and replace_id=? and game_id=?", [$comment, $slot, $user_id, $game_id]);
+}
+
 function get_enum_array($field,$table) {
   $sql = "show columns from $table where field='$field'";
   $result = mysql_query($sql);
