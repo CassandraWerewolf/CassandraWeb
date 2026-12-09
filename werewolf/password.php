@@ -29,7 +29,7 @@ Return to <a href='index.php'>Main Page</a>
 </head>
 <body>
 <center>
-<form method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>' >
+<form method='post' action='<?=self_url()?>' >
 Please Enter a New Password: <input type='password' name='password1' /><br />
 Confirm Password: <input type='password' name='password2' /><br />
 <input type='submit' name='newPass' value=' Change Password ' />

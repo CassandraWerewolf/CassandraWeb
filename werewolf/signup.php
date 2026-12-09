@@ -53,7 +53,7 @@ $message = "Welcome to Cassandra Werewolf.\n\nYou can now log in and edit your d
 <body>
 <center>
 <h3>Request Password Access to Cassandra Werewolf</h3>
-<form method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
+<form method='post' action='<?=self_url()?>'>
 BGG UserID: <input type='text' name='bggid' value='' />
 <br /><br />
 <input type='submit' name='request' value=" Request Access " />

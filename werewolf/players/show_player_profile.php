@@ -64,7 +64,7 @@ exit;
 <!--
 var player = '<?=$player;?>'
 var player_id = '<?=$id;?>'
-var myURL = <?=json_encode($_SERVER['REQUEST_URI'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)?>;
+var myURL = <?=js_value($_SERVER['REQUEST_URI'])?>;
 //-->
 </script>
 <?php

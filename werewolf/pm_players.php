@@ -35,7 +35,7 @@ if ( isset($_POST['submit']) ) {
 exit;
 }
 ?>
-<form name='pm_player' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>' method='POST'>
+<form name='pm_player' action='<?=self_url()?>' method='POST'>
 <table border='0' class='forum_table' >
 <input type='hidden' name='game_id' value='<?=$game_id;?>' />
 <?php

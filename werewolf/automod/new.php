@@ -177,7 +177,7 @@ function show_deadlines() {
 <div style='padding:10px;'>
 <h1>AutoMod Game Setup - Beta</h1>
 <p style='color:red'>Please be aware that issues may occur.  So please check that the thread was properly created.  If it wasn't or you have any other issues please contact Melsana.</p>
-<form method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'  onSubmit='return validate_form()'>
+<form method='post' action='<?=self_url()?>'  onSubmit='return validate_form()'>
 <table class='thin_table'>
 <tr> <td>Game Name:</td>
  <td><input type='text' id='title' name='title' /></td> </tr>
