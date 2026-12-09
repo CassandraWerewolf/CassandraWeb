@@ -25,7 +25,7 @@ if ($level == 1 || $level == 2)
   }
 ?>
 <h1>Add Wolf of the Week</h1>
-<form method='post' action='<?=$_SERVER['PHP_SELF']?>'>
+<form method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
 <table class='forum_table'>
 <tr><td>User</td><td><?php print player_autocomplete_form("wotw"); print player_autocomplete_js("wotw")?></td></tr>
 <tr><td>Num</td><td><input type='text' size='3' name='num' /></td></tr>

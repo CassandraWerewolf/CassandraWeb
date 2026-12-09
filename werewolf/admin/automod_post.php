@@ -49,7 +49,7 @@ exit;
 <?php display_menu();?>
 <div style='padding-left:10px;'>
 <h1>Post Message to All Auto-mod Games</h1>
-<form method='post' action='<?=$_SERVER['PHP_SELF']?>'>
+<form method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
 BGG Password: <input type='password' name='bggpwd' value=''<?=bgg_password_placeholder();?> />
 <br />
 <input type='checkbox' name='remember' />Remember BGG password.

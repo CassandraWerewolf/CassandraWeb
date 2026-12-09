@@ -69,7 +69,7 @@ $num_players = mysql_num_rows($result);
 <title>Random Role Assignment</title>
 </head>
 <body>
-<form name='roles' method='post' action='<?=$_SERVER['PHP_SELF'];?>'>
+<form name='roles' method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
 <input type='hidden' name='game_id' value='<?=$game_id;?>' />
 <input type='hidden' name='num' value='<?=$num_players;?>' />
 <table class='forum_table'>
