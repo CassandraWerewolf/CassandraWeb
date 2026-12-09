@@ -379,8 +379,12 @@ case 's_moderator':
   case 's_player':
     $user_id = $_REQUEST['uid'];
 	if ( $_REQUEST['rep_id'] != "0" ) {
-      $sql = sprintf("insert into Replacements (user_id, game_id, replace_id, period, number) values ( %s, %s, %s, %s, %s )",quote_smart($user_id),quote_smart($game_id), quote_smart($_REQUEST['rep_id']), quote_smart($_REQUEST['rep_p']), quote_smart($_REQUEST['rep_n']));
-	  $result = mysql_query($sql);
+	  // Don't record a replacement by whoever already holds the seat.
+	  if ( (int) $_REQUEST['rep_id'] == current_seat_occupant($game_id, $user_id) ) {
+	    print "That player already holds this seat, so no replacement was recorded.<br />";
+	  } else {
+	    db_query("insert into Replacements (user_id, game_id, replace_id, period, number) values ( ?, ?, ?, ?, ? )", [$user_id, $game_id, $_REQUEST['rep_id'], $_REQUEST['rep_p'], $_REQUEST['rep_n']]);
+	  }
 	}
 	if ( $_REQUEST['d_day'] == "" ) {
 	  $sql = sprintf("update Players set role_name=%s, role_id=%s, side=%s, death_phase=%s, death_day=NULL, mod_comment=%s, player_alias=%s, alias_color=%s where user_id=%s and game_id=%s",quote_smart($_REQUEST['r_name']), quote_smart($_REQUEST['r_id']), quote_smart($_REQUEST['side']), quote_smart($_REQUEST['d_phase']), quote_smart($_REQUEST['comment']), quote_smart($_REQUEST['player_alias']), quote_smart($_REQUEST['alias_color']), quote_smart($user_id), quote_smart($game_id));
