@@ -449,8 +449,14 @@ sub check_player_activity($$) {
       }
     }
     if ( $replace ) {
-      $sth = $dbh->prepare("update Players set need_replace='1' where user_id=? and game_id=?");
+      # Players rows are keyed by the seat's original player, so find the seat
+      # of a replacement before marking it as needing a replacement.
+      $sth = $dbh->prepare("select original_id from Players_all where user_id=? and game_id=? and `type` != 'replaced' limit 1");
       $sth->execute($player,$game_id);
+      my ($seat) = $sth->fetchrow_array();
+      $seat = $player unless defined $seat;
+      $sth = $dbh->prepare("update Players set need_replace='1' where user_id=? and game_id=?");
+      $sth->execute($seat,$game_id);
       my $user_name = user_name($player);
       my $message = $message = "r{ We are looking for a player to replace $user_name.  Please go to http://cassandrawerewolf.com/game/".$game_thread." to replace the player. }r";
       system("/opt/werewolf/post_thread_cookie.pl \"/opt/werewolf/cookie.cassandra\" \"reply\" $game_thread \"$message\"");
