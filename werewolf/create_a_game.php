@@ -145,7 +145,7 @@ function show_deadlines() {
 <h1>Add a New Game - Sign-up Mode</h1>
 <p>Use this form to add a new game in signup mode.  <br />You must already have a BGG thread set up for sign-ups, with your rules posted. <br />This is for Moderators only, you can not post someone elses game.</p>
 <table border='0' class='thin_table'>
-<form name='create_new' method='post' action='<?=$_SERVER['PHP_SELF'];?>' onSubmit='return validate_form()'>
+<form name='create_new' method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>' onSubmit='return validate_form()'>
 <tr><td align='right'>Moderator:</td><td><?=$username;?></td></tr>
 <tr><td align='right'>Game Name:</td><td><input type='text' name='title' /></td></tr>
 <tr><td align='right'>BGG Thread ID:</td><td><input type='text' name='thread_id' /></td></tr>

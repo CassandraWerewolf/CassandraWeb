@@ -73,7 +73,7 @@ exit;
 <li>Click on "Configuration tool"</li>
 <li>Set the calendar to look how you want it to look on your Stats page.</li>
 <li>Click Update URL</li>
-<form method='post' action='<?=$_SERVER['PHP_SELF'];?>'>
+<form method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
 <li>Copy the html from section 2 into the textbox below.<br />
 <textarea name='cal_code' cols='50' rows='5' ></textarea></li>
 <li>Click Submit.  <input type='submit' name='submit' value='submit' /></li>

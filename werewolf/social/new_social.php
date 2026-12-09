@@ -35,7 +35,7 @@ location.href='/social/'
 <?php print display_menu(); ?>
 <div style='padding:10px;'>
 <h1>Add a New Social Site Connection</h1>
-<form method='POST' action='<?=$_SERVER['PHP_SELF'];?>'>
+<form method='POST' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
 <table class='forum_table'>
 <tr><td><b>Site Name</b></td><td><input type='text' name='site_name'></input></td></tr>
 <tr><td><b>Type of Connection</b></td><td>

@@ -75,7 +75,7 @@ if ( isset($_POST['submit']) ) {
 <?php display_menu(); ?>
 <a href='/automod'>Return to Automod Home</a><br />
 <div style='padding:10px;'>
-<form method='post' action='<?=$_SERVER['PHP_SELF'];?>'>
+<form method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
 <input type='hidden' name='template_id' value='<?=$template_id;?>' />
 <table border='0'>
 <tr><td valign='top'>

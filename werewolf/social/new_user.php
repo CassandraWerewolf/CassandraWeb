@@ -72,7 +72,7 @@ if ( $site['url'] != "" ) {
 print $a_start.$site['site_name'].$a_end;
 ?>
 </h1>
-<form method='POST' action='<?=$_SERVER['PHP_SELF'];?>'>
+<form method='POST' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
 <table class='forum_table'>
 <?php
 $userinfo = "";

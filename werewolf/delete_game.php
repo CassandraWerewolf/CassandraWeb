@@ -55,7 +55,7 @@ Return to the <a href="/">front page.</a>
 <title>Are you sure?</title>
 </head>
 <body>
-<form action='<?=$_SERVER['PHP_SELF'];?>' method='post'>
+<form action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>' method='post'>
 <p>Are you sure you want to delete this game?</p>
 <input type='hidden' name='game_id' value='<?=$game_id;?>' />
 <input type='submit' name='confirm' value='Yes' />

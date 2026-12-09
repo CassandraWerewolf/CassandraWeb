@@ -89,7 +89,7 @@ if ( $game['id'] == "" || $game['id'] == 0 )  {$game['title'] = "Invalid Game";}
 <!--
 var thread_id = '<?=$game_thread_id;?>'
 var game_id = '<?=$game['id'];?>'
-var myURL = '<?=$_SERVER['REQUEST_URI'];?>'
+var myURL = <?=json_encode($_SERVER['REQUEST_URI'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)?>;
 var currentStatus = '<?=$game['status'];?>'
 
 var xmlHttp
