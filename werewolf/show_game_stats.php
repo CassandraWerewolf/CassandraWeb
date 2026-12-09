@@ -11,7 +11,12 @@ include_once "autocomplete.php";
 
 #checkLevel($level,1);
 
-$game_thread_id = $_REQUEST['thread_id'];
+// BGG thread ids are numbers. Anything else is treated as missing, because
+// the id is printed into the page's links and JavaScript below.
+$game_thread_id = (string) ($_REQUEST['thread_id'] ?? '');
+if ( ! ctype_digit($game_thread_id) ) {
+  $game_thread_id = "";
+}
 $here = "/";
 $pagename = "show_game_stats.php";
 $posts = "${here}game/$game_thread_id/";
@@ -49,8 +54,7 @@ if ( $status == "Sub-Thread" ) {
   $status = mysql_result($result,0,0);
   $subthread = true;
 }
-$sql = sprintf("select count(*) from Chat_rooms where game_id=%s",quote_smart($game['id']));
-$result = mysql_query($sql);
+$result = db_query("select count(*) from Chat_rooms where game_id=?", [$game['id']]);
 $chats = mysql_result($result,0,0);
 
 # Find out if the person viewing is the moderator.
@@ -170,17 +174,13 @@ if ( !$subthread ) {
 <td><table width='100%' border='0'><tr><td><table width='100%'><tr><td id='status_td'><div <?=$open_comment;?>onMouseOver='show_hint("Click to Change Status")' onMouseOut='hide_hint()' onClick='edit_status()' <?=$close_comment;?>><?=$game['status'].' - '.$game['phase'].' '.$game['day'];?>
 <?php
 if ( $subthread) {
-$sql = "Select title, thread_id from Games where id='".$game['parent_game_id']."'";
-$result = mysql_query($sql);
+$result = db_query("Select title, thread_id from Games where id=?", [$game['parent_game_id']]);
 $parent_game = mysql_fetch_array($result);
 print " of <a href='$game_page".$parent_game['thread_id']."'>".$parent_game['title']."</a>";
 }
 print "</div></td><td align='right'>";
 if ( $game['status'] == "In Progress" ) {
-$format1 = '%i';
-$format2 = '%l';
-$sql = sprintf("select concat(date_format(if(minute>date_format(now(),'%s'),now(),date_add(now(),interval 1 hour)),'%s'),':',if(minute<10,concat('0',minute),minute)) as next from Post_collect_slots where game_id=%s",$format1,$format2,quote_smart($game['id']));
-$result = mysql_query($sql);
+$result = db_query("select concat(date_format(if(minute>date_format(now(),'%i'),now(),date_add(now(),interval 1 hour)),'%l'),':',if(minute<10,concat('0',minute),minute)) as next from Post_collect_slots where game_id=?", [$game['id']]);
 if ( mysql_num_rows($result) > 0 ) {
 $next = mysql_result($result,0,0);
 print "Next Post Scan at $next";
@@ -189,8 +189,7 @@ print "Next Post Scan at $next";
 print "</td></tr></table>";
 print "<td align='right'>";
 if ( $game['status'] == "Sign-up" ) {
-  $sql1 = "select count(*) from Players where game_id='".$game['id']."'";
-  $result1 = mysql_query($sql1);
+  $result1 = db_query("select count(*) from Players where game_id=?", [$game['id']]);
   $count = mysql_result($result1,0,0);
   if ( $count < $game['max_players'] && !$isplayer ) {
     print "<a href='${here}sign_me_up.php?action=add&game_id=".$game['id']."'>Sign Me UP!!!</a>";
@@ -231,8 +230,7 @@ print "</div>\n";
 </td></tr>
 <?php
 if ( $lynch != "" ) {
-  $sql = sprintf("SELECT concat_ws(', ',if(sun, 'Sun', null),if(mon, 'Mon', null), if(tue, 'Tue', null), if(wed, 'Wed', null), if(thu, 'Thu', null), if(fri, 'Fri', null), if(sat, 'Sat', null)) as lynch_days from Auto_dusk where  game_id=%s",quote_smart($game['id']));
-  $result = mysql_query($sql);
+  $result = db_query("SELECT concat_ws(', ',if(sun, 'Sun', null),if(mon, 'Mon', null), if(tue, 'Tue', null), if(wed, 'Wed', null), if(thu, 'Thu', null), if(fri, 'Fri', null), if(sat, 'Sat', null)) as lynch_days from Auto_dusk where  game_id=?", [$game['id']]);
   if ( mysql_num_rows($result) == 1 ) {
     $lynch_days = mysql_result($result,0,0);
 	print"<tr><td><b>Game Days:</b></td><td>$lynch_days</td></tr>\n";
@@ -260,8 +258,7 @@ if ( $edit ) {
 }
 
 if ( ! $subthread) {
-$sql = "select count(*) from Games where parent_game_id='".$game['id']."'";
-$result = mysql_query($sql);
+$result = db_query("select count(*) from Games where parent_game_id=?", [$game['id']]);
 $num = mysql_result($result,0,0);
 if ( $num > 0 || $edit) {
 print "<tr><td><div $open_comment onMouseOver='show_hint(\"Click to Add or Delete a Sub-Thread\")' onMouseOut='hide_hint()' onClick='edit_subt()' $close_comment><b>Sub-Threads:</b></div></td><td id='subt_td'>\n";
@@ -322,8 +319,7 @@ if ( $status == "In Progress" ) {
 # Controls for the game in sign-up or In progress
 if ( $status == "Sign-up" || $status == "In Progress" ) {
   print "<div><a href='javascript:random_selector()'>Random Selector Tool</a></div>\n";
-  $sql_player_list = sprintf("select name from Players, Players_all, Users where Players.user_id=Players_all.original_id and Players.game_id=Players_all.game_id and Players_all.user_id=Users.id and Players.game_id=%s order by name",quote_smart($game['id']));
-  $result_player_list = mysql_query($sql_player_list);
+  $result_player_list = db_query("select name from Players, Players_all, Users where Players.user_id=Players_all.original_id and Players.game_id=Players_all.game_id and Players_all.user_id=Users.id and Players.game_id=? order by name", [$game['id']]);
 ?>
 <script language='javascript'>
 //<!--
@@ -493,8 +489,7 @@ function clear_edit() {
 </tr>
 </table>
 <?php
-  $sql = sprintf("select max(article_id) as a_id from Posts where game_id=%s",$game['id']);
-  $result = mysql_query($sql);
+  $result = db_query("select max(article_id) as a_id from Posts where game_id=?", [$game['id']]);
   if ( $result ) { $article_id = mysql_result($result,0,0); }
 ?>
 
@@ -541,8 +536,7 @@ print "</div>\n";
 print "</td>\n";
 print "<td valign='top'>\n";
 # Show any Wolfy awards the game has won.
-$sql = sprintf("select * from Wolfy_games, Wolfy_awards where Wolfy_games.award_id=Wolfy_awards.id and game_id=%s order by id, year",$game['id']);
-$result = mysql_query($sql);
+$result = db_query("select * from Wolfy_games, Wolfy_awards where Wolfy_games.award_id=Wolfy_awards.id and game_id=? order by id, year", [$game['id']]);
 if ( $result ) {
   $num_awards = mysql_num_rows($result);
 } else {
@@ -557,15 +551,14 @@ while ( $award = mysql_fetch_array($result) ) {
 }
 print "</td></tr></table>\n";
 
-$sql = "select distinct Posts.user_id, name from Posts, Users where Posts.user_id=Users.id and Posts.game_id='".$game['id']."' and Posts.user_id not in ( select user_id from Players where game_id='".$game['id']."') and Posts.user_id not in ( select user_id from Moderators where game_id='".$game['id']."') and Posts.user_id not in ( select replace_id from Replacements where game_id='".$game['id']."') order by name";
-$result = mysql_query($sql);
+$gid = $game['id'];
+$result = db_query("select distinct Posts.user_id, name from Posts, Users where Posts.user_id=Users.id and Posts.game_id=? and Posts.user_id not in ( select user_id from Players where game_id=?) and Posts.user_id not in ( select user_id from Moderators where game_id=?) and Posts.user_id not in ( select replace_id from Replacements where game_id=?) order by name", [$gid, $gid, $gid, $gid]);
 $num_row = mysql_num_rows($result);
 if ( $num_row > 0 ) {
 print "<br />Non-Players who posted<br />\n";
 print "<table class='forum_table'>\n";
 while ( $row = mysql_fetch_array($result) ) {
-  $sql2 = "select count(*) from Posts where game_id='".$game['id']."' and user_id='".$row['user_id']."'";
-  $result2 = mysql_query($sql2);
+  $result2 = db_query("select count(*) from Posts where game_id=? and user_id=?", [$game['id'], $row['user_id']]);
   $num_post = mysql_result($result2,0,0);
   print "<tr><td>".get_player_page($row['name'])."<a href='$posts".$row['name']."'>($num_post posts)</a></td></tr>\n";
 }
