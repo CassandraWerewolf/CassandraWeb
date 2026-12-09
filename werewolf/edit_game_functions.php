@@ -330,7 +330,9 @@ function createPlayer_table($edit,$game_id) {
       // Player needs to be replaced
 	  $replace[] = "<a href='javascript:go_replace(\"".$row['uid']."\",\"I_replace\")' onMouseOver='show_hint(\"Click to Replace this Player\")' onMouseOut='hide_hint()'><img src='/images/i_replace.png' border='0' /></a>"; 
 	} else {
-      if ( ($row['uid'] == $uid || $uid == $rep_id) || ( $edit && $status == "In Progress" ) ) {
+      // Only whoever holds the seat now (its latest replacement, else the
+      // original player) can ask to leave it; replace.php checks the same.
+      if ( $uid == ( $rep_id ? $rep_id : $row['uid'] ) || ( $edit && $status == "In Progress" ) ) {
         // Icon to request a replacement player
 		$replace[] = "<a href='javascript:go_replace(\"".$row['uid']."\",\"replace_me\");' onMouseOver='show_hint(\"Click to Request a Replacement\")' onMouseOut='hide_hint()'><img src='/images/replace_me.png' border='0' /></a>";
 	  } else {
