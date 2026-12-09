@@ -1166,7 +1166,7 @@ class Agent {
 	$cgi = "?";
 	if ( preg_match("/\?/",$aa_url) ) { $cgi = "&"; }
 ?>
-<script type="text/javascript" src="<?=$aa_url;?><?=$cgi;?>ajaxagent=js&this_url=<?php echo urlencode($aa_url); ?>">
+<script type="text/javascript" src="<?=htmlspecialchars($aa_url, ENT_QUOTES);?><?=$cgi;?>ajaxagent=js&this_url=<?php echo urlencode($aa_url); ?>">
 <!--
 /*
 --------------------------------------------------------------------

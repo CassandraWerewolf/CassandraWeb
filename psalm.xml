@@ -20,6 +20,9 @@
       psalm-baseline.xml holds the issues that existed when this was added, so CI
       fails only on NEW ones. See docs/security/ci-security-setup.md for how to
       run it locally and how to update the baseline.
+
+      psalm/ServerTaints.php makes Psalm treat $_SERVER as user input too
+      (PHP_SELF, REQUEST_URI and request headers come from the visitor).
     -->
     <projectFiles>
         <directory name="werewolf"/>
@@ -27,4 +30,21 @@
             <directory name="vendor"/>
         </ignoreFiles>
     </projectFiles>
+    <issueHandlers>
+        <TaintedHeader>
+            <errorLevel type="suppress">
+                <!--
+                  Known issue, set aside on purpose: the CORS header in this file
+                  allows any site to read the vote feed. The gamedecay.com vote
+                  viewer depends on it; it will be fixed in the plan to combine
+                  the two projects. Psalm reports this rule as unused once the
+                  header is fixed, so remove it then.
+                -->
+                <file name="werewolf/show_game_votes_xml.php"/>
+            </errorLevel>
+        </TaintedHeader>
+    </issueHandlers>
+    <plugins>
+        <plugin filename="psalm/ServerTaints.php"/>
+    </plugins>
 </psalm>
