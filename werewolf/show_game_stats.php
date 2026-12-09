@@ -440,9 +440,7 @@ if ( $isplayer && $status != "Sign-up") {
 ?>
 <script language='javascript'>
 <!--
-var user_id = "<?=$uid;?>";
 var game_id = "<?=$game['id'];?>";
-var original_id = "<?=$player_original_id;?>";
 var myDiv = "";
 var myComment = "";
 var myForm = "";
@@ -451,7 +449,7 @@ function edit_player_comment() {
   myComment = document.getElementById('player_comment');
   myForm = document.getElementById('form_player_comment');
   myDiv = myForm
-  agent.call('','edit_dialog','update_div',user_id,game_id,original_id);
+  agent.call('','edit_dialog','update_div',game_id);
 }
 
 function update_div (str) {
@@ -471,7 +469,7 @@ function submit_comment() {
   myComment = document.getElementById('player_comment');
   myForm = document.getElementById('form_player_comment');
   myDiv = myComment
-  agent.call('','update_comment','update_div',user_id,game_id,original_id,comment);
+  agent.call('','update_comment','update_div',game_id,comment);
 }
 function clear_edit() {
   comment = document.getElementById('new_comment').value;
@@ -599,21 +597,16 @@ print player_autocomplete_js("new_p");
 </html>
 
 <?php
-function edit_dialog($user_id,$game_id,$original_id) {
-  $output = "<form>\n";
-  if ( $user_id == $original_id ) {
-    $table = "Players";
-    $field = "user_comment";
-    $id = "user_id";
-  } else {
-    $table = "Replacements";
-    $field = "rep_comment";
-    $id = "replace_id";
+// Called via agent.call(). The user is always the logged-in $uid, so nobody
+// can read or change another player's comment.
+function edit_dialog($game_id) {
+  global $uid;
+  $comment = get_own_game_comment($uid, $game_id);
+  if ( $comment === null ) {
+    return "You weren't a player in this game.";
   }
-  $sql = sprintf("select %s from %s where %s=%s and game_id=%s",$field,$table,$id,quote_smart($user_id),quote_smart($game_id));
-  $result = mysql_query($sql);
-  $comment = mysql_result($result,0,0);
-  $output .= "<textarea id='new_comment' name='new_comment' style='width:100%; height:80px;'>$comment</textarea><br />";
+  $output = "<form>\n";
+  $output .= "<textarea id='new_comment' name='new_comment' style='width:100%; height:80px;'>".htmlspecialchars($comment)."</textarea><br />";
   $output .= "<input type='button' name='submit' value='submit' onclick='submit_comment()' /> ";
   $output .= "<input type='button' name='cancel' value='cancel' onclick='clear_edit()' />";
   $output .= "</form>\n";
@@ -621,20 +614,14 @@ function edit_dialog($user_id,$game_id,$original_id) {
   return $output;
 }
 
-function update_comment($user_id,$game_id,$original_id,$comment){
-  if ( $user_id == $original_id ) {
-    $table = "Players";
-    $field = "user_comment";
-    $id = "user_id";
-  } else {
-    $table = "Replacements";
-    $field = "rep_comment";
-    $id = "replace_id";
-  }
+// Called via agent.call(). Saves the logged-in $uid's own comment only.
+function update_comment($game_id,$comment){
+  global $uid;
   $comment = stripslashes($comment);
   $comment = safe_html($comment);
-  $sql = sprintf("update %s set %s=%s where %s=%s and game_id=%s",$table,$field,quote_smart($comment),$id,quote_smart($user_id),quote_smart($game_id));
-  $result = mysql_query($sql);
+  if ( ! set_own_game_comment($uid, $game_id, $comment) ) {
+    return "Your comment couldn't be saved.";
+  }
 
   return $comment;
 }
