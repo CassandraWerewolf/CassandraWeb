@@ -40,26 +40,14 @@ foreach ( $room_lp as $room_id ) {
   //Check to see if a message was sent.
   if(isset($_POST['message']) && $_POST['message'] != '') {
     $_POST['message'] = safe_html($_POST['message'],"<a>");
-    // Check that the room isn't locked.
-    $sql = sprintf("select `lock` from Chat_rooms where id=%s",quote_smart($room_id));
-    $result = mysql_query($sql);
-    if ( mysql_result($result,0,0) == "Off" ) {
-      // Check that the player isn't locked.
-      $sql = sprintf("select `lock` from Chat_users where room_id=%s and user_id=%s",quote_smart($room_id),quote_smart($uid));
-      $result = mysql_query($sql);
-      if ( mysql_result($result,0,0) == "Off" ) {
-        $sql = sprintf("insert into Chat_messages (room_id, user_id, message, post_time) values (%d, %d, %s, now())",quote_smart($room_id),quote_smart($uid),quote_smart($_POST['message']));
-        $result = mysql_query($sql);
-   	    //Find out if poster is a moderator
-  	    $sql = sprintf("select `type` from Users_game_all, Chat_rooms where Users_game_all.game_id = Chat_rooms.game_id and Chat_rooms.id=%s and user_id=%s",quote_smart($room_id),quote_smart($uid));
-	    $result = mysql_query($sql);
-	    if ( mysql_result($result,0,0) != "moderator" ) {
-	      $sql = sprintf("update Chat_rooms set remaining_post = remaining_post-1 where id=%s",quote_smart($room_id));
-	      $result = mysql_query($sql);
-	      $sql = sprintf("update Chat_users set remaining_post = remaining_post-1 where room_id=%s and user_id=%s",quote_smart($room_id),quote_smart($uid));
-	      $result = mysql_query($sql);
-        }
-	  }
+    if ( chat_user_can_post($uid, $room_id) ) {
+      db_query("insert into Chat_messages (room_id, user_id, message, post_time) values (?, ?, ?, now())", [$room_id, $uid, $_POST['message']]);
+      //Find out if poster is a moderator
+      $result = db_query("select `type` from Users_game_all, Chat_rooms where Users_game_all.game_id = Chat_rooms.game_id and Chat_rooms.id=? and user_id=?", [$room_id, $uid]);
+      if ( mysql_result($result,0,0) != "moderator" ) {
+        db_query("update Chat_rooms set remaining_post = remaining_post-1 where id=?", [$room_id]);
+        db_query("update Chat_users set remaining_post = remaining_post-1 where room_id=? and user_id=?", [$room_id, $uid]);
+      }
     }
   }
 }
@@ -154,6 +142,38 @@ if ( $eye_status == "open" ) {
   $sql = sprintf("update Chat_users set last_view=%s where user_id=%s and room_id=%s",quote_smart($close),quote_smart($uid),quote_smart($_GET['room_id']));
   $result = mysql_query($sql);
 
+}
+
+// The chat page only shows a message box when posting is allowed, but a
+// request can be sent without the page, so check the same rules here:
+// - the room and the user's place in it aren't locked, and the user's view
+//   window hasn't closed (the page shows a closed window as locked);
+// - the game (or, for a sub-thread, its parent) is In Progress; nobody posts
+//   once it's Finished, and before it starts only its moderators can.
+function chat_user_can_post($user_id, $room_id) {
+  $result = db_query("select g.status, parent.status as parent_status, r.`lock` as room_lock, cu.`lock` as user_lock,
+      (cu.close is not null and cu.close < now()) as window_closed,
+      exists(select 1 from Moderators m where m.user_id=cu.user_id and m.game_id=g.id) as is_mod
+    from Chat_users cu
+      join Chat_rooms r on r.id=cu.room_id
+      join Games g on g.id=r.game_id
+      left join Games parent on parent.id=g.parent_game_id
+    where cu.user_id=? and cu.room_id=?", [$user_id, $room_id]);
+  if ( ! $result || mysql_num_rows($result) == 0 ) {
+    return false;
+  }
+  $row = mysql_fetch_array($result);
+  if ( $row['room_lock'] != "Off" || $row['user_lock'] != "Off" || $row['window_closed'] ) {
+    return false;
+  }
+  $status = ( $row['status'] == "Sub-Thread" ) ? $row['parent_status'] : $row['status'];
+  if ( $status == "In Progress" ) {
+    return true;
+  }
+  if ( $status == "Finished" ) {
+    return false;
+  }
+  return (bool) $row['is_mod'];
 }
 
 function mark_all_read($user_id, $game_id){
