@@ -1123,27 +1123,13 @@ class Agent {
       }
     }
 
-    // Only functions the site's JavaScript actually calls via agent.call() may be run.
-    // (The original check allowed ANY user-defined function, e.g. dbGetResult($sql),
-    // which let anyone run arbitrary SQL.) To add a new AJAX function, list it here.
-    $aa_allowed = array(
-      'broadcast_form', 'calcTime', 'change_dawn_reset', 'clear_editSpace',
-      'complexity_submit', 'dates_submit', 'deadline_submit', 'delete_chat_room',
-      'delete_exit', 'delete_item', 'delete_item_temp', 'delete_loc', 'desc_submit',
-      'display_add_dialog', 'display_add_exits', 'display_add_item_temps',
-      'display_add_items', 'display_add_locs', 'display_add_players', 'display_all',
-      'display_chat', 'display_chat_room', 'display_edit_dialog', 'display_edit_exits',
-      'display_edit_item_temps', 'display_edit_items', 'display_edit_locs',
-      'display_edit_players', 'display_eye_dialog', 'display_goa', 'display_physics_tabs',
-      'display_tabs', 'edit_dialog', 'eye_player', 'get_stat', 'getGame', 'getPlayer',
-      'list_chat_rooms', 'list_exits', 'list_item_temps', 'list_items', 'list_locs',
-      'list_players', 'lock_player', 'lock_room', 'maxplayers_submit', 'mod_submit',
-      'mpw_submit', 'name_submit', 'pm_players_form', 'reset_game', 'reset_room',
-      'reset_user', 'room_edit_form', 'room_list', 'show_physics_tab', 'show_tab',
-      'status_submit', 'subt_submit', 'thread_submit', 'timezone_chart', 'update_comment',
-      'vote_table', 'vote_tally_submit', 'winner_submit',
-    );
-    if (!is_string($aa_sfunc) || !in_array($aa_sfunc, $aa_allowed, true) || !function_exists($aa_sfunc)) exit();
+    // Only functions the site's JavaScript actually calls via agent.call() may be run,
+    // and only by a user the function's rule allows (see permitted() below).
+    if (!is_string($aa_sfunc) || !function_exists($aa_sfunc)) exit();
+    if (!$this->permitted($aa_sfunc, $aa_sfunc_args_dc)) {
+      http_response_code(403);
+      exit();
+    }
 
     $ret = call_user_func_array($aa_sfunc, $aa_sfunc_args_dc);
     if(is_array($ret) || is_object($ret)) {
@@ -1154,6 +1140,159 @@ class Agent {
       echo $ret;
     }
     exit();
+  }
+
+  // The permission map: every function the browser may call, with the rule
+  // that decides who may call it. A function that isn't listed is refused.
+  // To add a new AJAX function, list it here with its rule.
+  //
+  // The rules follow the secrecy pledge; the helpers are in permissions.php.
+  // $args are the function's arguments as sent by the browser. A rule may
+  // replace some of them (a user ID becomes the logged-in user's ID) before
+  // the function runs. IDs are checked but passed on unchanged, because some
+  // functions echo them back into the page with their zero padding.
+  function permitted (string $fn, array &$args) : bool {
+    global $uid;
+    require_once __DIR__ . '/permissions.php';
+
+    $id = fn (array $a, int $i) : int => perm_id($a[$i] ?? null);
+
+    // Anyone logged in.
+    $public = fn (array &$a) : bool => perm_logged_in();
+    // An editor of the game whose ID is argument $g.
+    $editor = fn (int $g) => fn (array &$a) : bool => can_edit_game($id($a, $g));
+    // An editor of the game that the record in argument $r belongs to.
+    $editor_of = fn (string $table, int $r) =>
+      fn (array &$a) : bool => can_edit_game(record_game_id($table, $id($a, $r)));
+    // An editor of game $g, where the record in argument $r belongs to that game.
+    $editor_with = fn (string $table, int $g, int $r) =>
+      fn (array &$a) : bool => can_edit_game($id($a, $g))
+        && record_game_id($table, $id($a, $r)) === $id($a, $g);
+    // Someone who may read the chat room in argument $r.
+    $reader = fn (int $r) => fn (array &$a) : bool => can_read_chat_room($id($a, $r));
+    // About the logged-in user only: argument $u becomes their ID.
+    $self = function (int $u) use ($uid) {
+      return function (array &$a) use ($u, $uid) : bool {
+        if (!perm_logged_in() || !array_key_exists($u, $a)) return false;
+        $a[$u] = (int) $uid;
+        return true;
+      };
+    };
+    // Every one of these rules, in order.
+    $all = fn (callable ...$rules) => function (array &$a) use ($rules) : bool {
+      foreach ($rules as $rule) {
+        if (!$rule($a)) return false;
+      }
+      return true;
+    };
+
+    // edit_dialog and update_comment have three versions. The ones on
+    // show_game_stats.php and show_user_games_played.php already use the
+    // logged-in user; the moderator one takes the user ID from the browser.
+    $mod_comment = fn (string $name) : bool => function_exists($name)
+      && str_ends_with((string) (new ReflectionFunction($name))->getFileName(), '/players/show_user_games_modded.php');
+
+    $rules = array(
+      // Game settings (game_page_functions.php)
+      'name_submit'       => $editor(0),
+      'mod_submit'        => $editor(0),
+      'dates_submit'      => $editor(0),
+      'status_submit'     => function (array &$a) use ($id) : bool {
+        $game_id = $id($a, 0);
+        if (can_edit_game($game_id)) return true;
+        // A level 1 admin closing an abandoned game: status Finished only,
+        // with the game's phase and day left as they are.
+        if (($a[1] ?? null) !== 'Finished' || !can_close_game($game_id)) return false;
+        $game = perm_game($game_id);
+        $a = array($a[0], 'Finished', $game['phase'], $game['day']);
+        return true;
+      },
+      'deadline_submit'   => $editor(0),
+      'maxplayers_submit' => $editor(0),
+      'complexity_submit' => $editor(0),
+      'winner_submit'     => $editor(0),
+      'thread_submit'     => $editor(0),
+      'subt_submit'       => $editor(0),
+      'desc_submit'       => $editor(0),
+      'vote_tally_submit' => $editor(0),
+      'mpw_submit'        => $editor(0),
+      'pm_players_form'   => $editor(0),
+      'clear_editSpace'   => $public,
+
+      // Chat (game_chat_functions.php, configure_chat_functions.php)
+      'display_chat'      => function (array &$a) use ($id, $uid) : bool {
+        $room_id = $id($a, 0);
+        if (!can_read_chat_room($room_id)) return false;
+        // The real status and the logged-in user, not the browser's.
+        $status = game_effective_status(record_game_id('Chat_rooms', $room_id));
+        $a = array($a[0], $status, (int) $uid);
+        return true;
+      },
+      'display_all'       => function (array &$a) use ($id) : bool {
+        $game_id = $id($a, 0);
+        return perm_logged_in()
+          && (game_effective_status($game_id) === 'Finished' || can_edit_game($game_id));
+      },
+      'display_chat_room' => $all($reader(0), $self(1)),
+      'list_players'      => $all($reader(0), $self(2)),
+      'room_list'         => $self(1),
+      'show_tab'          => function (array &$a) use ($id, $self) : bool {
+        // Tab 4 is the moderator's controls.
+        if ($id($a, 0) === 4 && !can_edit_game($id($a, 2))) return false;
+        return $self(1)($a);
+      },
+      'display_tabs'      => $public,
+      'broadcast_form'    => $editor(0),
+      'room_edit_form'    => $editor_with('Chat_rooms', 0, 1),
+      'list_chat_rooms'   => $editor(0),
+      'delete_chat_room'  => $editor_of('Chat_rooms', 0),
+      'lock_room'         => $editor_of('Chat_rooms', 0),
+      'lock_player'       => $editor_of('Chat_rooms', 0),
+      'eye_player'        => $editor_of('Chat_rooms', 0),
+      'reset_room'        => $editor_of('Chat_rooms', 0),
+      'reset_user'        => $editor_of('Chat_rooms', 0),
+      'change_dawn_reset' => $editor(0),
+      'display_add_dialog'  => $editor(0),
+      'display_edit_dialog' => $editor_with('Chat_rooms', 0, 1),
+      'display_eye_dialog'  => $editor_with('Chat_rooms', 0, 1),
+
+      // Physics (configure_physics_functions.php)
+      'delete_loc'        => $editor_of('Locations', 0),
+      'delete_exit'       => $editor_of('Exits', 0),
+      'delete_item'       => $editor_of('Items', 0),
+      'delete_item_temp'  => $editor_of('Item_templates', 0),
+      'list_locs'         => $editor(0),
+      'list_exits'        => $editor(0),
+      'list_items'        => $editor(0),
+      'list_item_temps'   => $editor(0),
+      'display_add_locs'       => $editor(0),
+      'display_add_exits'      => $editor(0),
+      'display_add_items'      => $editor(0),
+      'display_add_item_temps' => $editor(0),
+      'display_add_players'    => $editor(0),
+      'display_edit_locs'       => $editor_with('Locations', 0, 1),
+      'display_edit_exits'      => $editor_with('Exits', 0, 1),
+      'display_edit_items'      => $editor_with('Items', 0, 1),
+      'display_edit_item_temps' => $editor_with('Item_templates', 0, 1),
+      'display_edit_players'    => $editor(0),
+      'show_physics_tab'  => $all($editor(2), $self(1)),
+      'display_physics_tabs' => $public,
+
+      // Other pages
+      'display_goa'       => $editor(0),
+      'vote_table'        => $public,
+      // Name and title search, also used on show_active.php and
+      // show_ranks.php, which don't require a login.
+      'getPlayer'         => fn (array &$a) : bool => true,
+      'getGame'           => fn (array &$a) : bool => true,
+      'get_stat'          => $public,
+      'calcTime'          => $public,
+      'timezone_chart'    => $public,
+      'edit_dialog'       => $mod_comment('edit_dialog') ? $self(0) : $public,
+      'update_comment'    => $mod_comment('update_comment') ? $self(0) : $public,
+    );
+
+    return isset($rules[$fn]) && $rules[$fn]($args);
   }
 
   function listen ($aa_event, $aa_cfunc, $aa_sfunc_args) {
