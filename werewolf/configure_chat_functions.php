@@ -487,7 +487,7 @@ function player_info($game_id,$room_id) {
 
 function display_add_dialog($game_id) {
   global $_SERVER, $uid;
-  $output = "<form name='add_chat_form' method='post' action='".$_SERVER['PHP_SELF']."' onSubmit='return check_template()' >";
+  $output = "<form name='add_chat_form' method='post' action='".self_url()."' onSubmit='return check_template()' >";
   $output .= "<table class='forum_table'>\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<tr><th colspan='2'>Add a Chat Room for this Game</th></tr>\n";
@@ -528,7 +528,7 @@ function display_add_dialog($game_id) {
 
 function display_edit_dialog($game_id, $room_id) {
   global $_SERVER;
-  $output = "<form id='edit_form' name='edit_form' method='post' action='".$_SERVER['PHP_SELF']."'>\n";
+  $output = "<form id='edit_form' name='edit_form' method='post' action='".self_url()."'>\n";
   $output .= "<table id='mytable' class='forum_table' width='100%'>\n";
   $output .= "<input type='hidden' id='room_id' name='room_id' value='$room_id' />\n";
   $output .= "<input type='hidden' id='game_id' name='game_id' value='$game_id' />\n";
@@ -593,7 +593,7 @@ function display_eye_dialog($game_id,$room_id,$user_id) {
   $sql = sprintf("select name, open, close from Chat_users, Users where Chat_users.user_id=Users.id and room_id=%s and user_id=%s",quote_smart($room_id),quote_smart($user_id));
   $result = mysql_query($sql);
   $user = mysql_fetch_array($result);
-  $output = "<form id='edit_eye' name='edit_eye' method='post' action='".$_SERVER['PHP_SELF']."'>\n";
+  $output = "<form id='edit_eye' name='edit_eye' method='post' action='".self_url()."'>\n";
   $output .= "<table class='forum_table'>\n";
   $output .= "<tr><th colspan='2'>Edit Viewing Times for ".$user['name']."</th></tr>\n";
   $output .= "<tr>";
