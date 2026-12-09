@@ -13,7 +13,7 @@ if ( isset($_POST['submit']) ) {
   $sql = sprintf("select team, if(now()>=date_add(claim_time, interval 4 day),true,false) as extend_time from CC_info, CC_players where CC_info.user_id=CC_players.user_id and game_id=%s",quote_smart($game_id));
   $result = mysql_query($sql);
   $old_team = mysql_result($result,0,0);
-  $sql = sprintf("select team from CC_players where user_id=%s",quote_smart($_POST['user_id']));
+  $sql = sprintf("select team from CC_players where user_id=%s",quote_smart($uid));
   $result = mysql_query($sql);
   $new_team = mysql_result($result,0,0);
   if ( $old_team == $new_team ) {
@@ -21,7 +21,7 @@ if ( isset($_POST['submit']) ) {
       error("You cannot challenge a game from your own team until it has been challengable for 24hrs.");
 	}
   }
-  $sql = sprintf("update CC_info set challenger_id=%s, type_error=%s, desc_error=%s where game_id=%s",quote_smart($_POST['user_id']),quote_smart($_POST['toe']),quote_smart($_POST['doe']),quote_smart($game_id));
+  $sql = sprintf("update CC_info set challenger_id=%s, type_error=%s, desc_error=%s where game_id=%s",quote_smart($uid),quote_smart($_POST['toe']),quote_smart($_POST['doe']),quote_smart($game_id));
   $result = mysql_query($sql);
   $sql = sprintf("select number, title, thread_id, name from Games, Users, CC_info where Games.id=CC_info.game_id and Users.id=CC_info.user_id and CC_info.game_id=%s",quote_smart($game_id));
   $result = mysql_query($sql);

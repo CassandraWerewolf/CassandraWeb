@@ -4,6 +4,7 @@ include_once "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "php/bgg.php";
 include_once "php/common.php";
+include_once "php/permissions.php";
 include_once "menu.php";
 
 $cache = init_cache();
@@ -18,6 +19,7 @@ if ( isset($_POST['submit']) ) {
     $sql = sprintf("insert into Moderators (user_id, game_id) values (%s, %s)",quote_smart($_SESSION['uid']),quote_smart($game_id));
     $result = mysql_query($sql);
   } elseif ( $_POST['action'] == "old" ) {
+    require_game_editor($_POST['game_id'] ?? null);
     $sql = sprintf("update Games set start_date=%s, title=%s, description=%s, aprox_length=%s where id=%s",quote_smart($_POST['start_date']),quote_smart($_POST['title']),quote_smart($_POST['description']),quote_smart($_POST['aprox_length']),quote_smart($_POST['game_id']));
     $result = mysql_query($sql);
   }
@@ -38,6 +40,8 @@ If page does not re-direct <a href='/mystuff.php'>click here</a>.
 exit;
 }
 if ( isset($_REQUEST['game_id']) ) {
+  // Only the game's moderators edit it; this also makes game_id digits only.
+  require_game_editor($_REQUEST['game_id']);
   $pgTitle = "Edit Scheduled Game";
   $hidden = "<input type='hidden' name='action' value='old' />\n";
   $hidden .= "<input type='hidden' name='game_id' value='".$_REQUEST['game_id']."' />\n";

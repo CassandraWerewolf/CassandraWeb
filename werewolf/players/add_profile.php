@@ -34,13 +34,14 @@ $sql_col = "show full columns from Bio";
 $result_col = mysql_query($sql_col);
 
 if ( isset($_POST['submit']) ) {
-  $sql = sprintf("insert into Bio (user_id) values (%s)",quote_smart($_POST['user_id']));
+  // Always the logged-in user's own profile, not the form's user_id.
+  $sql = sprintf("insert into Bio (user_id) values (%s)",quote_smart($uid));
   $result = mysql_query($sql);
   while ( $col = mysql_fetch_array($result_col) ) {
     if ( $col['Field'] == "user_id" ) { continue; }
 	if ( $col['Field'] == "b_date" && $_POST['b_date'] == "yyyy-mm-dd" ) { continue; }
 	if ( $_POST[$col['Field']] == "" ) { continue; }
-    $sql = sprintf("update Bio set %s=%s where user_id=%s",$col['Field'],quote_smart($_POST[$col['Field']]),quote_smart($_POST['user_id']));
+    $sql = sprintf("update Bio set %s=%s where user_id=%s",$col['Field'],quote_smart($_POST[$col['Field']]),quote_smart($uid));
 	$result = mysql_query($sql);
   }
 ?>

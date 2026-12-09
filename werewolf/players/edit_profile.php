@@ -10,7 +10,8 @@ clear_editSpace($username);
 exit;
 }
 
-$id = $_REQUEST['user_id'];
+// Players edit only their own profile, whatever user_id the browser sends.
+$id = $uid;
 $field = $_REQUEST['field'];
 // $field is used as a column name in SQL, so only allow known Bio columns.
 $allowed_fields = array('avatar', 'max_messages', 'rl_name', 'location', 'Nemesis',
