@@ -47,7 +47,7 @@ $output .= "<title>Alias Assistant - Configuration</title>";
 $output .= "</head>";
 $output .= "<body>";
 $output .= "<div align='left'>";
-$output .= "<form name='alias_opt' method='post' action='".$_SERVER['PHP_SELF']."'>";
+$output .= "<form name='alias_opt' method='post' action='".self_url()."'>";
 $output .= "<input type='hidden' name='game_id' value='$game_id' />";
 $output .= "<p> Display options:";
 $output .= "<select name='alias_display'>";

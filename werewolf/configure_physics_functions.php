@@ -1256,7 +1256,7 @@ function display_add_items($game_id) {
   $locs_by_id = get_loc_names_by_id($game_id);
   $temps = get_all_item_temp_info($game_id);  
 
-  $output = "<form name='add_item_form' id='add_item_form' method='post' action='".$_SERVER['PHP_SELF']."' >";  
+  $output = "<form name='add_item_form' id='add_item_form' method='post' action='".self_url()."' >";  
   $output .= "<table class='forum_table'>\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<tr><th colspan='2'>Add an Item for this Game</th></tr>\n";  
@@ -1306,7 +1306,7 @@ function display_add_items($game_id) {
 
 function display_add_item_temps($game_id) {
   global $_SERVER;
-  $output .= "<form name='add_temp_form' method='post' action='".$_SERVER['PHP_SELF']."' >";  
+  $output .= "<form name='add_temp_form' method='post' action='".self_url()."' >";  
   $output .= "<table class='forum_table'>\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<tr><th colspan='2'>Add an Item Template for this Game</th></tr>\n";  
@@ -1336,7 +1336,7 @@ function display_add_item_temps($game_id) {
 
 function display_add_locs($game_id) {
   global $_SERVER;
-  $output = "<form name='add_loc_form' method='post' action='".$_SERVER['PHP_SELF']."' >";
+  $output = "<form name='add_loc_form' method='post' action='".self_url()."' >";
   $output .= "<table class='forum_table'>\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<tr><th colspan='2'>Add a Location for this Game</th></tr>\n";
@@ -1369,7 +1369,7 @@ function display_add_exits($game_id) {
   global $_SERVER;
   $items_by_id = get_item_temp_names_by_id($game_id);
   
-  $output = "<form name='add_exit_form' method='post' action='".$_SERVER['PHP_SELF']."' >";
+  $output = "<form name='add_exit_form' method='post' action='".self_url()."' >";
   $output .= "<table class='forum_table'>\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<tr><th colspan='2'>Add an Exit for this Game</th></tr>\n";
@@ -1430,7 +1430,7 @@ function display_edit_items($game_id, $item_id) {
   $locs_by_id = get_loc_names_by_id($game_id);  
   $temp_info = get_item_temp_info($template_id);
   
-  $output = "<form id = 'edit_item_form' name='edit_item_form' method='post' action='".$_SERVER['PHP_SELF']."' >";  
+  $output = "<form id = 'edit_item_form' name='edit_item_form' method='post' action='".self_url()."' >";  
   $output .= "<table id='mytable' class='forum_table' width='100%'>\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<input type='hidden' name='item_id' value='$item_id' />\n";
@@ -1480,7 +1480,7 @@ function display_edit_item_temps($game_id, $temp_id) {
   global $_SERVER;
   $temp = get_item_temp_info($temp_id);
   
-  $output = "<form id = 'edit_temp_form' name='edit_temp_form' method='post' action='".$_SERVER['PHP_SELF']."' >";  
+  $output = "<form id = 'edit_temp_form' name='edit_temp_form' method='post' action='".self_url()."' >";  
   $output .= "<table id='mytable' class='forum_table' width='100%'>\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<input type='hidden' name='temp_id' value='$temp_id' />\n";
@@ -1516,7 +1516,7 @@ function display_edit_exits($game_id, $exit_id) {
   $exit = get_exit_info($exit_id);
   $items_by_id = get_item_temp_names_by_id($game_id);
 
-  $output = "<form id='edit_exit_form' name='edit_exit_form' method='post' action='".$_SERVER['PHP_SELF']."' >";
+  $output = "<form id='edit_exit_form' name='edit_exit_form' method='post' action='".self_url()."' >";
   $output .= "<table id='mytable' class='forum_table' width='100%'>\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<input type='hidden' name='exit_id' value='$exit_id' />\n";
@@ -1558,7 +1558,7 @@ function display_edit_exits($game_id, $exit_id) {
 
 function display_edit_locs($game_id, $loc_id) {
   global $_SERVER;
-  $output = "<form id='edit_loc_form' name='edit_loc_form' method='post' action='".$_SERVER['PHP_SELF']."' >";
+  $output = "<form id='edit_loc_form' name='edit_loc_form' method='post' action='".self_url()."' >";
   $output .= "<table id='mytable' class='forum_table'>\n";
   $output .= "<input type='hidden' name='loc_id' value='$loc_id' />";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
@@ -1766,7 +1766,7 @@ function list_players_disp($game_id) {
 
   //usort($players, 'sort_by_name');
 
-  $output .= "<form id='edit_player_form' name='edit_player_form' method='post' action='".$_SERVER['PHP_SELF']."' >\n";
+  $output .= "<form id='edit_player_form' name='edit_player_form' method='post' action='".self_url()."' >\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<table class='forum_table'><tr><th colspan='2'>Current Players (".count($players).")</th></tr>\n";
 
@@ -1821,7 +1821,7 @@ function list_players_disp($game_id) {
 
 function list_phys_settings($game_id, $user_id) {
   $output = "";
-  $output .= "<form id='edit_config_form' name='edit_config_form' method='post' action='".$_SERVER['PHP_SELF']."' >\n";
+  $output .= "<form id='edit_config_form' name='edit_config_form' method='post' action='".self_url()."' >\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $sql = sprintf("select * from Games where id=%s", quote_smart($game_id));
   $result = mysql_query($sql);
@@ -1841,7 +1841,7 @@ function list_phys_settings($game_id, $user_id) {
   $sql = sprintf("select Games.id id, Games.title title from Games, Moderators where Moderators.game_id = Games.id and Moderators.user_id=%s and Games.status in ('Finished', 'In Progress')",quote_smart($user_id));
   $result = mysql_query($sql);
   if (mysql_num_rows($result) > 0) {
-    $output .= "<form id='import_physics_form' name='import_physics_form' method='post' action='".$_SERVER['PHP_SELF']."' >\n";
+    $output .= "<form id='import_physics_form' name='import_physics_form' method='post' action='".self_url()."' >\n";
     $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";  
     $output .= "Import Physics System from a previous game:<br />";
     $output .= "<select name='import_physics'>";
@@ -1858,7 +1858,7 @@ function list_phys_settings($game_id, $user_id) {
 
 function list_phys_processing($game_id) {
   $output = "";
-  $output .= "<form id='edit_processing_form' name='edit_processing_form' method='post' action='".$_SERVER['PHP_SELF']."' >\n";
+  $output .= "<form id='edit_processing_form' name='edit_processing_form' method='post' action='".self_url()."' >\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   
   $sql = sprintf("select * from Physics_processing where game_id=%s and type='movement'",quote_smart($game_id));

@@ -60,7 +60,7 @@ $output .= "<li>checkbox - can input a player defined value.</ul>";
 $output .= "<p>The Order description should fit in to the phrase 'Player: _______ Player'. Put commas between words to give the player more than one game order possibility.</p>";
 $output .= "<p>You can group players together so that they can see eachother's orders.  This is needed for wolves and maybe masons.  To do this just give them all the same group name.  Make sure you also give them all the same action description.  If they are not part of a group leave it blank.</p>";
 $output .= "</div>";
-$output .= "<form name='game_orders' method='post' action='".$_SERVER['PHP_SELF']."'>";
+$output .= "<form name='game_orders' method='post' action='".self_url()."'>";
 $output .= "<input type='hidden' name='game_id' value='$game_id' />";
 $output .= "<table class='forum_table'>";
 $output .= "<tr><th>Player</th><th>Order Description</th><th>Game Order Choices</th><th>Group Name</th></tr>";
