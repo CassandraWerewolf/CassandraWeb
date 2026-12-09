@@ -298,8 +298,14 @@ function find_Replacements($user_id,$game_id) {
 // the user's own slots in the game (a row on this page) to edit.
 function edit_dialog($game_id,$original_id) {
   global $uid;
-  $game_id = (int) $game_id;
-  $original_id = (int) $original_id;
+  // Keep the ids as sent: the row's element ids use the zero-padded values
+  // from the database (e.g. 0131), so casting to int would break them.
+  // Digits only, since they are echoed back into the page.
+  $game_id = (string) $game_id;
+  $original_id = (string) $original_id;
+  if ( ! ctype_digit($game_id) || ! ctype_digit($original_id) ) {
+    return "You weren't a player in this game.";
+  }
   $comment = get_own_game_comment($uid, $game_id, $original_id);
   if ( $comment === null ) {
     return "You weren't a player in this game.";
