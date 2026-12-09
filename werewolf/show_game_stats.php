@@ -432,11 +432,9 @@ Edit
 <?php
 }
 # Create a place for the Player to make their own comments about the game.
-if ( $isplayer && $status != "Sign-up") { 
-  $sql_player_comment = sprintf("select user_comment, original_id from Games, Players, Players_all where Games.id=Players_all.game_id and Games.id=Players.game_id and Players_all.original_id=Players.user_id and Players_all.game_id=Players.game_id and Players_all.user_id=%s and Players_all.game_id=%s",quote_smart($uid),quote_smart($game['id']));
-  $result_player_comment = mysql_query($sql_player_comment);
-  $player_comment = mysql_result($result_player_comment,0,0); 
-  $player_original_id = mysql_result($result_player_comment,0,1);
+# Replacements count too: $isplayer only covers the Players table.
+$player_comment = ( $status != "Sign-up" ) ? get_own_game_comment($uid, $game['id']) : null;
+if ( $player_comment !== null ) {
 ?>
 <script language='javascript'>
 <!--
