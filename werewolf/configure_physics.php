@@ -4,12 +4,53 @@ include_once "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "php/common.php";
 include_once "configure_physics_functions.php";
+include_once "php/permissions.php";
 include_once "menu.php";
 
 dbConnect();
 #upgrading();
 
 $game_id = $_REQUEST['game_id'];
+require_game_editor($game_id);
+
+// Records the form edits or deletes must be this game's.
+$own_records = array(
+  'submit_editloc' => array('Locations', 'loc_id'),
+  'submit_editexit' => array('Exits', 'exit_id'),
+  'submit_edititem' => array('Items', 'item_id'),
+  'submit_edittemplate' => array('Item_templates', 'temp_id'),
+  'delete_loc' => array('Locations', 'loc_id'),
+  'delete_exit' => array('Exits', 'exit_id'),
+  'delete_item' => array('Items', 'item_id'),
+  'delete_temp' => array('Item_templates', 'temp_id'),
+);
+foreach ( $own_records as $button => list($table, $field) ) {
+  if ( isset($_POST[$button]) ) {
+    require_record_in_game($table, $_POST[$field] ?? null, $game_id);
+  }
+}
+// Records the form points at (a location's chat room, an item's template,
+// a player's location, ...) must be in a game this user moderates.
+$references = array(
+  'loc_room_id' => 'Chat_rooms', 'item_room_id' => 'Chat_rooms', 'temp_room_id' => 'Chat_rooms',
+  'loc_subgame_id' => 'Games', 'item_loc' => 'Locations',
+  'item_temp_id' => 'Item_templates', 'exit_temp_id' => 'Item_templates',
+  'import_physics' => 'Games',
+);
+foreach ( $references as $field => $table ) {
+  $value = $_POST[$field] ?? null;
+  if ( $field === 'loc_room_id' && $value === 'new' ) {
+    continue;   // "(Create a new room)"
+  }
+  require_editable_reference($table, $value);
+}
+foreach ( $_POST as $field => $value ) {
+  if ( preg_match('/^ploc_\d+$/', (string) $field) ) {
+    require_editable_reference('Locations', $value);
+  } elseif ( preg_match('/^pchat_\d+$/', (string) $field) ) {
+    require_editable_reference('Chat_rooms', $value);
+  }
+}
 
 if ( isset($_POST['submit_import_phys']) ) {
   import_physics($game_id);

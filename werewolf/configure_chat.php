@@ -4,12 +4,18 @@ include_once "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "php/common.php";
 include_once "configure_chat_functions.php";
+include_once "php/permissions.php";
 include_once "menu.php";
 
 dbConnect();
 #upgrading();
 
 $game_id = $_REQUEST['game_id'];
+require_game_editor($game_id);
+// Rooms named by the form must be this game's.
+if ( isset($_POST['submit_editchat']) || isset($_POST['delete_chat']) || isset($_POST['eye_submit']) ) {
+  require_record_in_game('Chat_rooms', $_POST['room_id'] ?? null, $game_id);
+}
 
 if ( isset($_POST['submit_all']) ) {
   submit_all($game_id);

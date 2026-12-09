@@ -4,21 +4,28 @@ include_once "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "game_chat_functions.php";
 #include_once "game_order_assistant.php";
+include_once "php/permissions.php";
 include_once "menu.php";
 
 dbConnect();
 
 if ( isset($_POST['submit_editchat']) ) {
+  require_game_editor($_POST['game_id'] ?? null);
+  require_record_in_game('Chat_rooms', $_POST['room_id'] ?? null, $_POST['game_id']);
   submit_edit_chat($_POST['game_id']);
   error("Room has been edited.");
 }
 
 if ( isset($_POST['submit_newchat']) ) {
+  require_game_editor($_POST['game_id'] ?? null);
   submit_new_chat($_POST['game_id']);
   error("Room has been added.");
 }
 
 if ( isset($_POST['eye_submit']) ) {
+  if ( ! can_edit_game(record_game_id('Chat_rooms', perm_id($_POST['room_id'] ?? null))) ) {
+    error("You must be a moderator of this game to do that.");
+  }
   $room_id = $_POST['room_id'];
   $user_id = $_POST['user_id'];
   $open = $_POST['open'];
@@ -165,6 +172,11 @@ var current_tab = "<?=$tab;?>";
 </head>
 <?php
 if ( isset($_REQUEST['full']) ) {
+  // Only a room of this game that the user may read.
+  $full_room = perm_id($_REQUEST['room_id'] ?? null);
+  if ( record_game_id('Chat_rooms', $full_room) !== (int) $game_id || ! can_read_chat_room($full_room) ) {
+    error("You can't read that room.");
+  }
 ?>
   <body>
   <?php print display_menu(); ?>

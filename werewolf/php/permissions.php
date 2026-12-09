@@ -86,6 +86,37 @@ function record_game_id(string $table, int $id): int {
   return $row ? (int) $row[0] : 0;
 }
 
+// For pages: stop with an error unless the logged-in user may edit the game.
+// Run it before the page changes anything. error() (php/common.php) exits.
+function require_game_editor(mixed $game_id): void {
+  if ( ! can_edit_game(perm_id($game_id)) ) {
+    error("You must be a moderator of this game to do that.");
+  }
+}
+
+// For pages: stop unless the record (a chat room, location, exit, item or
+// template ID from a form) belongs to game $game_id.
+function require_record_in_game(string $table, mixed $id, mixed $game_id): void {
+  $game_id = perm_id($game_id);
+  if ( $game_id === 0 || record_game_id($table, perm_id($id)) !== $game_id ) {
+    error("That doesn't belong to this game.");
+  }
+}
+
+// For pages: a form field that points at another record (a location's chat
+// room, an item's template, ...). Empty means "none" and is fine; anything
+// else must belong to a game the logged-in user may edit, so a moderator
+// can't link their game to another game's private chat room.
+function require_editable_reference(string $table, mixed $id): void {
+  if ( $id === null || $id === '' ) {
+    return;
+  }
+  $game_id = $table === 'Games' ? perm_id($id) : record_game_id($table, perm_id($id));
+  if ( ! can_edit_game($game_id) ) {
+    error("That doesn't belong to a game you moderate.");
+  }
+}
+
 // May the logged-in user read this chat room? Its members and the game's
 // editors may. Once the game is Finished, anyone logged in may.
 function can_read_chat_room(int $room_id): bool {

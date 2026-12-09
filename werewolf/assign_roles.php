@@ -2,10 +2,12 @@
 
 include "php/accesscontrol.php";
 include_once "php/db.php";
+include_once "php/permissions.php";
 
 dbConnect();
 
 $game_id = $_REQUEST['game_id'];
+require_game_editor($game_id);
 
 if ( isset($_POST['submit']) ) {
   $sql = sprintf("select user_id from Players where game_id=%s",quote_smart($game_id));
