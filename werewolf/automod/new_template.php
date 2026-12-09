@@ -41,7 +41,7 @@ location.href='/automod/template/<?=$template_id;?>'
 <?php print display_menu(); ?>
 <div style='padding:10px;'>
 <h1>Create New Automod Template</h1>
-<form method='POST' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
+<form method='POST' action='<?=self_url()?>'>
 <?php
 print "<b>Template Name:</b> ".create_title('0',true,false);
 print "<br /><br />";

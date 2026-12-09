@@ -94,7 +94,7 @@ print "</td>\n";
 </head>
 <body>
 <center>
-<form name='add_game' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>' method="post">
+<form name='add_game' action='<?=self_url()?>' method="post">
 <!--
 <form name='add_game' action='../controler/info.php' method="post">
 -->
@@ -176,7 +176,7 @@ $count++;
 </head>
 <body>
 <center>
-<form name="add_game" action="<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>" method="post">
+<form name="add_game" action="<?=self_url()?>" method="post">
 <!--
 <form name="add_game" action="../controler/info.php" method="post">
 -->

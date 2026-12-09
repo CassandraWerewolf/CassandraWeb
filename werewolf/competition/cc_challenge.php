@@ -43,7 +43,7 @@ $game = mysql_fetch_array($result);
 </head>
 <body>
 <h1>Challenge a Completed game</h1>
-<form method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
+<form method='post' action='<?=self_url()?>'>
 <table class='forum_table' border='0'>
 <tr><td>Game:</td><td><?=$game['title'];?></td></tr>
 <input type='hidden' name='game_id' value='<?=$game_id;?>' />

@@ -22,7 +22,7 @@ if ( isset($_POST['submit']) ){
 <title>Beowulf's page</title>
 </head>
 <body>
-<form action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>' method='post'>
+<form action='<?=self_url()?>' method='post'>
 New Time Stamp: <input type='text' name='open' /> <input type='submit' name='submit' value='Submit' />
 </form>
 </body>

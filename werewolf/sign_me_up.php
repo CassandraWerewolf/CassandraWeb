@@ -45,7 +45,7 @@ function bgg_pwd_note() {
 </script>
 <body>
 <h1>Post a message in the sign-up thread</h1>
-<form name='post_message' method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>' >
+<form name='post_message' method='post' action='<?=self_url()?>' >
 <input type='hidden' name='thread_id' value='<?=bgg_html($thread_id);?>' />
 <table class='forum_table'>
 <tr><td>BGG Password:</td><td><input type='password' name='bggpwd' value=''<?=bgg_password_placeholder();?> /></td></tr>
