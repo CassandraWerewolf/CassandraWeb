@@ -760,8 +760,7 @@ function get_player_loc_info($game_id) {
   while ( $p = mysql_fetch_array($result) ) {
    $players[$p['user_id']] = $p;
   }
-  $sql_rep = sprintf("select user_id, replace_id from Replacements where game_id=%s order by number, period ASC",quote_smart($game_id));
-  $result_rep = mysql_query($sql_rep);
+  $result_rep = db_query("select user_id, replace_id from Replacements where game_id=? order by id", [$game_id]);
   while ( $rep = mysql_fetch_array($result_rep) ) {
    $players[$rep['user_id']]['real_id'] = $rep['replace_id'];
   }   
@@ -1151,8 +1150,7 @@ function submit_edit_item_temp($game_id) {
 }
 
 function get_current_player($game_id,$uid) {
-  $sql = sprintf("select replace_id from Replacements where game_id=%s and user_id=%s order by period, number DESC",quote_smart($game_id),quote_smart($uid));
-  $result = mysql_query($sql);
+  $result = db_query("select replace_id from Replacements where game_id=? and user_id=? order by id desc limit 1", [$game_id, $uid]);
   if (mysql_num_rows($result) > 0) { $uid = mysql_result($result,0,0); }
   return $uid;
 }

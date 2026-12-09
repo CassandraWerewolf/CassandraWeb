@@ -367,8 +367,7 @@ case 's_moderator':
 
 # Delete a replacement.
   case 'd_replace':
-    $sql = sprintf("delete from Replacements where user_id=%s and replace_id=%s and game_id=%s",quote_smart($_REQUEST['user_id']),quote_smart($_REQUEST['replace_id']),quote_smart($game_id));
-	$result=mysql_query($sql);
+    $result = db_query("delete from Replacements where id=? and user_id=? and game_id=?", [$_REQUEST['rep_row_id'], $_REQUEST['user_id'], $game_id]);
 	$sql = sprintf("select name from Users where id=%s",quote_smart($_REQUEST['user_id']));
 	$result=mysql_query($sql);
 	$name = mysql_result($result,0,0);

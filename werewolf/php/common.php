@@ -392,10 +392,10 @@ function set_own_game_comment($user_id, $game_id, $comment, $original_id = null)
 // The user id of whoever holds a seat now. A seat is named by its original
 // player (Players.user_id); each Replacements row hands it to someone new,
 // so the latest row wins, or the original player if there is none.
-// Replacements has no column that orders rows yet, so the latest is found by
-// game day and phase; two replacements in the same phase have no set order.
+// Each new Replacements row gets a higher id, so the highest id is the
+// seat's current holder.
 function current_seat_occupant($game_id, $original_id) {
-  $result = db_query("select replace_id from Replacements where game_id=? and user_id=? order by number desc, period desc limit 1", [$game_id, $original_id]);
+  $result = db_query("select replace_id from Replacements where game_id=? and user_id=? order by id desc limit 1", [$game_id, $original_id]);
   if ( $result && mysql_num_rows($result) > 0 ) {
     return (int) mysql_result($result,0,0);
   }
