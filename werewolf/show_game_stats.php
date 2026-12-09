@@ -11,7 +11,12 @@ include_once "autocomplete.php";
 
 #checkLevel($level,1);
 
-$game_thread_id = $_REQUEST['thread_id'];
+// BGG thread ids are numbers. Anything else is treated as missing, because
+// the id is printed into the page's links and JavaScript below.
+$game_thread_id = (string) ($_REQUEST['thread_id'] ?? '');
+if ( ! ctype_digit($game_thread_id) ) {
+  $game_thread_id = "";
+}
 $here = "/";
 $pagename = "show_game_stats.php";
 $posts = "${here}game/$game_thread_id/";
