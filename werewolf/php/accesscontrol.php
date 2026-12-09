@@ -41,7 +41,7 @@ if (!isset($uid)) {
 <center>
 <h1>Login Required</h1>
 Cookies must be enabled for the login to work.
-<form name='login_cassy' method='post' action='<?=$_SERVER['PHP_SELF'];?>'>
+<form name='login_cassy' method='post' action='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>
 <table border='0'>
 <tr><td>User Name:</td><td><input type='text' name="uname" /></td></tr>
 <tr><td>Password:</td><td><input type='password' name='pwd' /></td></tr>
@@ -89,7 +89,7 @@ if ( mysql_num_rows($result) == 0 ) {
 </head>
 <body>
 <h1>Access Denied</h1>
-<p>Your user ID or password is incorrect, or you are not registered user on this site.  You can either <a href='<?=$_SERVER['PHP_SELF'];?>'>try again</a> or <a href='signup.php'>request a (new) password</a>.</p>
+<p>Your user ID or password is incorrect, or you are not registered user on this site.  You can either <a href='<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES)?>'>try again</a> or <a href='signup.php'>request a (new) password</a>.</p>
 </body>
 </html>
 <?php
