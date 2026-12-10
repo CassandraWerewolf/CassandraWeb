@@ -64,7 +64,7 @@
         aLabels = document.getElementsByName("txtLabel");
 
         aButtons.forEach((btn, i) => {
-          btn.innerHTML = aLabels[i].value = aStorage[i];
+          btn.textContent = aLabels[i].value = aStorage[i];
         });
 
         setResetState();
@@ -366,13 +366,13 @@
 
       function txtLabel_onchange(txt) {
         let aButtons = document.getElementsByName("btnAlignment");
-        aButtons[parseInt(txt.getAttribute("data-value"), 10)].innerHTML =
+        aButtons[parseInt(txt.getAttribute("data-value"), 10)].textContent =
           txt.value;
 
         // Save labels to localStorage
         let aLabels = [];
         aButtons.forEach((btn) => {
-          aLabels.push(btn.innerHTML);
+          aLabels.push(btn.textContent);
         });
         window.localStorage.setItem(
           gameId + "_labels",
@@ -388,7 +388,7 @@
         let aButtons = document.getElementsByName("btnAlignment");
         let aLabels = document.getElementsByName("txtLabel");
         aButtons.forEach((btn, i) => {
-          btn.innerHTML = aLabels[i].value = LABELS[i];
+          btn.textContent = aLabels[i].value = LABELS[i];
         });
 
         // Clear any localStorage for this game with custom labels.
@@ -417,7 +417,9 @@
         urlParams.set("v", ++intVote);
         urlParams.set("a", game.b64ce(game.players.getAlignments()));
 
-        spnLink.innerHTML = '<a href="' + url.href + '">' + url.href + "</a>";
+        let a = document.createElement("a");
+        a.href = a.textContent = url.href;
+        spnLink.replaceChildren(a);
       }
 
       function setButtonStates() {
@@ -446,7 +448,7 @@
 
         let aButtons = document.getElementsByName("btnAlignment");
         aButtons.forEach((btn, i) => {
-          if (btn.innerHTML != LABELS[i]) btnReset.disabled = false;
+          if (btn.textContent != LABELS[i]) btnReset.disabled = false;
         });
 
         if (btnReset.disabled)
@@ -461,33 +463,23 @@
 
       let url = new URL(document.URL);
       let urlParams = url.searchParams;
+      // A game ID is a BGG thread number: digits only. Anything else is ignored.
       let strGame = urlParams.get("g");
-      let env;
+      if (strGame !== null && !/^\d+$/.test(strGame)) strGame = null;
 
-      // development or production check
-      switch (true) {
-        case url.host.includes("gamedecay.com"):
-        // falls through
-        case url.host.includes("cassandrawerewolf.com"):
-        // falls through
-        case url.host.includes("amazonaws.com"):
-        // falls through
-        case url.host.includes("cloudfront.net"):
-          env = "prod";
-          break;
-        default:
-          env = "dev";
-      }
       if (strGame) {
         gameId = strGame;
-        var game = new Game(gameId, env);
+        var game = new Game(gameId);
         loadXMLDoc();
       } else {
         gameId = prompt(
-          "Please enter a game ID. This is the same as its thread ID on BGG, or the last digits on its Cassandra page (e.g. https://cassandrawerewolf.com/game/[thread_id]"
+          "Please enter a game ID. This is the same as its thread ID on BGG, or the last digits on its Cassandra page (e.g. " +
+            window.location.origin +
+            "/game/[thread_id])"
         );
-        if (gameId != null) {
-          var game = new Game(gameId, env);
+        if (gameId != null) gameId = gameId.trim();
+        if (gameId != null && /^\d+$/.test(gameId)) {
+          var game = new Game(gameId);
           loadXMLDoc();
         }
       }

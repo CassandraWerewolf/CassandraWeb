@@ -1128,25 +1128,18 @@ class Game {
 	/**
 	 * Create a new Game object.
 	 * @param {number} intGameNum The number of the game.
-	 * @param {string} env The environment in which the page is currently running. Expected "dev" or "prod."
 	 * @property {number} id The number of the game.
-	 * @property {string} xmlVoteLog The location of the XML file being loaded.
-	 * @property {string} xmlBGGThread The URI of the game on boardgamegeek.com.
-	 * @property {string} name The name of the game on BGG.
+	 * @property {string} xmlVoteLog The location of the XML file being loaded (Cassie's vote log, on this same site).
+	 * @property {string} name The name of the game, from the title attribute of Cassie's vote log.
 	 * @property {string} tiebreak The method being used to determine voting tiebreaks. Currently the only option supported
 	 *	is Longest Held Last Vote, or "LHLV."
 	 * @property {Players} players A collection of Player objects representing everyone in the game.
 	 * @property {Days} days A collection of Day objects, for all of the days that have been currently played in the game, according to Cassie.
 	 * @property {number} selectedDay The currently selected Day for tallying purposes.
 	 */
-	constructor(intGameNum, env) {
+	constructor(intGameNum) {
 		this.id = intGameNum;
-		if (env == "dev") {
-			this.xmlVoteLog = intGameNum + ".xml";
-		} else {
-			this.xmlVoteLog = "https://cassandrawerewolf.com/game/" + intGameNum + "/votes/xml";
-		}
-		this.xmlBGGThread = "https://www.boardgamegeek.com/xmlapi2/thread?id=" + intGameNum + "&count=00";
+		this.xmlVoteLog = "/game/" + intGameNum + "/votes/xml";
 		this.name = "";
 		this.tiebreak = "LHLV";
 		this.players = new Players;
@@ -1285,23 +1278,16 @@ class Game {
  * that Game can call on a load object. That way in the future someone can pull data from somewhere else and pass it into Game, should the
  * data come from something other than Cassie.<br /><br />
  *
- * loadXMLDoc creates two XMLHttpRequests: one for Cassie to retrieve the vote log XML, and one to the BGG XML API2 to retrieve the game's name.
- * These requests are then assigned event listeners, with event handlers being defined later.
+ * loadXMLDoc creates an XMLHttpRequest to Cassie to retrieve the vote log XML, which also carries the game's name. VoteViewer is served
+ * from Cassie itself, so the browser sends the login cookie with this same-origin request.
  * @async
  */
 function loadXMLDoc() {
 	let xhr = new XMLHttpRequest();
-	xhr.withCredentials = true;
 	xhr.addEventListener("load", parseXML);
 	xhr.open("GET", game.xmlVoteLog, true);
 	xhr.overrideMimeType("text/xml");
 	xhr.send();
-
-	// now get the thread detail for the game's name
-	let xhr2 = new XMLHttpRequest();
-	xhr2.addEventListener("load", parseBGGXML);
-	xhr2.open("GET", game.xmlBGGThread, true);
-	xhr2.send();
 };
 
 /**
@@ -1317,12 +1303,14 @@ function parseXML(xml) {
 		let goCassie = confirm("You must first log into Cassie and store a cookie in order for VoteViewer to retrieve the vote log. Press OK to be redirected to Cassie, and then come back here when you're done.");
 		if (goCassie) {
 			if (!strGame) {  // strGame is null, which means there wasn't a gameId passed in by URL. Going back will redisplay the prompt for a game ID unless I push a new entry.
-				history.pushState("first load", null, "http://gamedecay.com/voteviewer.html?g=" + game.id);
+				history.pushState("first load", null, "?g=" + game.id);
 			}
-			document.location.href = "https://cassandrawerewolf.com/index.php?login=true";
+			document.location.href = "/index.php?login=true";
 		}
 	} else {
 		let xmlVotelog = xmlDoc.getElementsByTagName("votelog")[0];
+		game.name = xmlVotelog.getAttribute("title") || "";
+		showGameInfo();
 		xmlVotelog.childNodes.forEach(function (xmlDay) {	// NodeLists behave as arrays. NamedNodeMaps do not.
 			if (xmlDay.nodeType == 1) {	// element type
 				let objDay = game.days.addDay();
@@ -1413,19 +1401,29 @@ function parseXML(xml) {
 }
 
 /**
- * Parse the BGG XML API2 data for the name of the game. This is an event handler that was attached to an
- * XMLHttpRequest event listener by {@link loadXML}.
- * @param {Object} xml The XMLHttpRequest response from boardgamegeek.com.
+ * Show the game's name and its links to BGG and Cassie. Called by {@link parseXML} once game.name is known.
+ * The name is typed by the game's moderator, so it is added as text, never as HTML.
  */
-function parseBGGXML(xml) {
-
-	let xmlDoc = xml.target.responseXML;
-	game.name = xmlDoc.getElementsByTagName("subject")[0].textContent;
-
-	// Set game information
+function showGameInfo() {
 	let strBGG = "https://boardgamegeek.com/thread/" + game.id;
-	let strCassie = "https://cassandrawerewolf.com/game/" + game.id;
+	let strCassie = window.location.origin + "/game/" + game.id;
 
 	let div = document.getElementById("divGame"); // retrieves first instance. Required for Firefox.
-	div.innerHTML = '<b>' + game.name + '</b><br /><a href="' + strBGG + '" target="_new">' + strBGG + '</a><br /><a href="' + strCassie + '" target="_new2">' + strCassie + '</a>';
+	let b = document.createElement("b");
+	b.textContent = game.name;
+	div.replaceChildren(b, document.createElement("br"), makeLink(strBGG, "_new"), document.createElement("br"), makeLink(strCassie, "_new2"));
+}
+
+/**
+ * Create a link whose text is its own address.
+ * @param {string} strHref The address.
+ * @param {string} strTarget The window the link opens in.
+ * @returns {HTMLAnchorElement} The link.
+ */
+function makeLink(strHref, strTarget) {
+	let a = document.createElement("a");
+	a.href = strHref;
+	a.target = strTarget;
+	a.textContent = strHref;
+	return a;
 }
