@@ -1168,6 +1168,8 @@ class Agent {
     $editor_with = fn (string $table, int $g, int $r) =>
       fn (array &$a) : bool => can_edit_game($id($a, $g))
         && record_game_id($table, $id($a, $r)) === $id($a, $g);
+    // A player or moderator of the game whose ID is argument $g.
+    $participant = fn (int $g) => fn (array &$a) : bool => is_game_participant($id($a, $g));
     // Someone who may read the chat room in argument $r.
     $reader = fn (int $r) => fn (array &$a) : bool => can_read_chat_room($id($a, $r));
     // About the logged-in user only: argument $u becomes their ID.
@@ -1235,8 +1237,10 @@ class Agent {
       },
       'display_chat_room' => $all($reader(0), $self(1)),
       'list_players'      => $all($reader(0), $self(2)),
-      'room_list'         => $self(1),
+      'room_list'         => $all($participant(0), $self(1)),
       'show_tab'          => function (array &$a) use ($id, $self) : bool {
+        // Only the game's players and moderators use these tabs.
+        if (!is_game_participant($id($a, 2))) return false;
         // Tab 4 is the moderator's controls.
         if ($id($a, 0) === 4 && !can_edit_game($id($a, 2))) return false;
         return $self(1)($a);

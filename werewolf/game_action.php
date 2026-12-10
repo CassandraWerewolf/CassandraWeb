@@ -4,18 +4,28 @@ include_once "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "php/common.php";
 include_once "configure_physics_functions.php";
+include_once "php/permissions.php";
 
 dbConnect();
 
+// Every request here is a player's own order or lock, so it always uses the
+// logged-in user, never a user ID from the form, and only someone who holds
+// a seat in a game that is In Progress may send one.
+$ga_user_id = (int) $uid;
+$ga_game_id = perm_id($_REQUEST['game_id'] ?? null);
+if ( ! is_current_player($ga_game_id) || game_effective_status($ga_game_id) !== 'In Progress' ) {
+  error("Only a player in this game can send orders while it is in progress.");
+}
+
 
 if ( isset($_POST['submit']) || isset($_POST['cancel'])) {
-  $sql = sprintf("select phase from Games where id=%s",quote_smart($_POST['game_id']));
+  $sql = sprintf("select phase from Games where id=%s",quote_smart($ga_game_id));
   $result = mysql_query($sql);
   $game_phase = mysql_result($result,0,0);
   if ( $game_phase ==  'night' && $_POST['target_id'] == '0' ) {
     error("Please input the players name now that the game is in night phase rather than the generic 'Daykill Victim' as your target");
   }
-  $sql = sprintf("insert into Game_orders (id, user_id, game_id, `desc`, day) values (NULL, %s,%s,%s,%s)",quote_smart($_POST['user_id']),quote_smart($_POST['game_id']),quote_smart($_POST['desc']),quote_smart($_POST['day']));
+  $sql = sprintf("insert into Game_orders (id, user_id, game_id, `desc`, day) values (NULL, %s,%s,%s,%s)",quote_smart($ga_user_id),quote_smart($ga_game_id),quote_smart($_POST['desc']),quote_smart($_POST['day']));
   $result = mysql_query($sql);
   $order_id = mysql_insert_id();
   $message = "<b>".$_POST['desc']." ";
@@ -44,11 +54,11 @@ if ( isset($_POST['submit']) || isset($_POST['cancel'])) {
 	$message .= "canceled";
   }
   $message .= "</b>";
-  $sql = sprintf("select id from Chat_rooms, Chat_users where Chat_rooms.id=Chat_users.room_id and Chat_rooms.`lock`='Off' and Chat_users.`lock`='Off' and user_id=%s and game_id=%s order by name",quote_smart($_POST['user_id']),quote_smart($_POST['game_id']));
+  $sql = sprintf("select id from Chat_rooms, Chat_users where Chat_rooms.id=Chat_users.room_id and Chat_rooms.`lock`='Off' and Chat_users.`lock`='Off' and user_id=%s and game_id=%s order by name",quote_smart($ga_user_id),quote_smart($ga_game_id));
   $result = mysql_query($sql);
   while ( $room = mysql_fetch_array($result) ) {
     if ( isset($_POST['room_'.$room['id']]) ) {
-      $sql2 = sprintf("insert into Chat_messages (id, room_id, user_id, message, post_time) values (NULL, %s,%s,%s, now() )",quote_smart($room['id']),quote_smart($_POST['user_id']),quote_smart($message));
+      $sql2 = sprintf("insert into Chat_messages (id, room_id, user_id, message, post_time) values (NULL, %s,%s,%s, now() )",quote_smart($room['id']),quote_smart($ga_user_id),quote_smart($message));
 	  $result2=mysql_query($sql2);
 	}
   }
@@ -58,11 +68,8 @@ if ( isset($_POST['submit']) || isset($_POST['cancel'])) {
     error("Your Game Order has been recorded.");
   }
 } elseif ( $_REQUEST['action'] == 'lock' || $_REQUEST['action'] == 'unlock' ) {
-  # Make sure player submitting the lock is the player being locked.
-  if ( $uid != $_REQUEST['user_id'] ) {
-    error("You can not lock or unlock this player's actions.");
-  }
-  $sql = sprintf("select original_id from Players_all where user_id=%s and game_id=%s",quote_smart($_REQUEST['user_id']),quote_smart($_REQUEST['game_id']));
+  # The seat the logged-in player holds now (not one they were replaced in).
+  $sql = sprintf("select original_id from Players_all where user_id=%s and game_id=%s and type in ('player','replacement')",quote_smart($ga_user_id),quote_smart($ga_game_id));
   $result = mysql_query($sql);
   $user_id = mysql_result($result,0,0);
   if ($_REQUEST['action'] == 'lock' ) {
@@ -72,13 +79,13 @@ if ( isset($_POST['submit']) || isset($_POST['cancel'])) {
     $lock = "null";
 	$msg = "Your game actions have been unlocked.  You may modify your orders, however in order to hasten processing of dawn you must relock them.";
   }	
-  $sql = sprintf("update Players set ga_lock=$lock where user_id=%s and game_id=%s",quote_smart($user_id),quote_smart($_REQUEST['game_id']));
+  $sql = sprintf("update Players set ga_lock=$lock where user_id=%s and game_id=%s",quote_smart($user_id),quote_smart($ga_game_id));
   $result = mysql_query($sql);
   error($msg);
 } else { # possibly physics orders
-  $game_id = $_POST['game_id'];
-  $sub_id = $_POST['user_id'];
-  $sql = sprintf("select original_id from Players_all where user_id=%s and game_id=%s",quote_smart($sub_id),quote_smart($game_id));
+  $game_id = $ga_game_id;
+  $sub_id = $ga_user_id;
+  $sql = sprintf("select original_id from Players_all where user_id=%s and game_id=%s and type in ('player','replacement')",quote_smart($sub_id),quote_smart($game_id));
   $result = mysql_query($sql);
   $user_id = mysql_result($result,0,0);  
   $sql = sprintf("select modchat_id from Players where user_id=%s and game_id=%s",quote_smart($user_id),quote_smart($game_id));
