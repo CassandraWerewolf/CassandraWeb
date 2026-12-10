@@ -758,11 +758,14 @@ function get_player_loc_info($game_id) {
   $sql = sprintf("select user_id,loc_id,modchat_id,user_id real_id, death_phase, phys_moves, phys_move_limit, phys_item_limit from Players p, Users u where p.user_id = u.id and game_id=%s order by u.name", quote_smart($game_id));
   $result = mysql_query($sql);
   while ( $p = mysql_fetch_array($result) ) {
-   $players[$p['user_id']] = $p;
+   // Key by integer id: user ids are zero-filled, so ids under 100 come back
+   // as strings like "011", which PHP keeps as string keys, and the
+   // intval() lookups in physics ($p_loc[intval(...)]) would miss them.
+   $players[(int) $p['user_id']] = $p;
   }
   $result_rep = db_query("select user_id, replace_id from Replacements where game_id=? order by id", [$game_id]);
   while ( $rep = mysql_fetch_array($result_rep) ) {
-   $players[$rep['user_id']]['real_id'] = $rep['replace_id'];
+   $players[(int) $rep['user_id']]['real_id'] = $rep['replace_id'];
   }   
   return $players;
 }
