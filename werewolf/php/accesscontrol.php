@@ -123,6 +123,8 @@ location.href='/logout.php'
 </body>
 </html>
 <?php
+// Stop here: the redirect above only works in a browser that runs JavaScript.
+exit;
 }
 
 function checkLevel($level,$num) {
