@@ -45,7 +45,7 @@ exit;
 # Get Game info
 $result = db_query("Select * from Games where thread_id=?", [$game_thread_id]);
 $game = mysql_fetch_array($result);
-if ( mysql_num_rows($result) != 1 ) { $game['id'] = 0; }
+if ( mysql_num_rows($result) != 1 ) { game_not_found_page($game_thread_id); }
 
 $status = $game['status'];
 $subthread = false;

@@ -468,6 +468,25 @@ function page_header($title,$extra="") {
   return $output;
 }
 
+// The page for a game link whose BGG thread has no game: the game was
+// deleted, or the link is wrong. Sends HTTP 404 and ends the request.
+// (Carrying on with game id 0 listed orphan rows as the game's moderators.)
+function game_not_found_page($thread_id) {
+  http_response_code(404);
+  $thread = ctype_digit((string) $thread_id) ? " for BGG thread ".htmlspecialchars((string) $thread_id, ENT_QUOTES) : "";
+  print "<html><head>\n";
+  print "<title>Game not found</title>\n";
+  print "<link rel='stylesheet' type='text/css' href='/assets/css/application.css'>\n";
+  print "</head>\n<body>\n";
+  display_menu();
+  print "<div style='padding:10px;'>\n";
+  print "<h1>Game not found</h1>\n";
+  print "<p>There is no game$thread. It may have been deleted, or the link may be wrong.</p>\n";
+  print "<p><a href='/'>Go to the home page</a></p>\n";
+  print "</div>\n</body></html>\n";
+  exit;
+}
+
 function page_footer($extra="") {
   $output = "</div>\n";
   $output .= $extra;
