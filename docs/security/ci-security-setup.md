@@ -125,7 +125,6 @@ The check passes when the output says `No errors found!`. Any error it prints is
 
 - **SQL:** build queries with `db_query()` and `?` placeholders (see `werewolf/php/db.php`). String-built SQL fails this check, even when it uses `quote_smart()` or `mysql_real_escape_string()`. That's deliberate: escaping only protects quoted values.
 - **HTML:** wrap output in `htmlspecialchars($value, ENT_QUOTES, 'UTF-8')`. For a value inside `<script>`, use `js_value($value)` from `werewolf/php/common.php` (it wraps `json_encode()` with the `JSON_HEX_*` flags, and Psalm knows it's safe). Put a `;` after the closing `?>`, because PHP drops a newline that comes right after `?>`.
-- **Known issue on purpose:** `psalm.xml` switches off `TaintedHeader` for `show_game_votes_xml.php`, whose CORS header accepts any site. It's set aside until the plan to combine CassandraWeb with the gamedecay.com vote viewer. Once the header is fixed, Psalm reports the rule as unused (`UnusedIssueHandlerSuppression`); remove it then. (An inline `@psalm-suppress` doesn't work for taint issues in top-level code, which is why the rule is in `psalm.xml`.)
 
 **Updating the baseline.** After a PR that fixes old issues, shrink the baseline so the fixed issues can't come back unnoticed:
 
