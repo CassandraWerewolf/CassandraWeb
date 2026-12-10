@@ -30,20 +30,6 @@
             <directory name="vendor"/>
         </ignoreFiles>
     </projectFiles>
-    <issueHandlers>
-        <TaintedHeader>
-            <errorLevel type="suppress">
-                <!--
-                  Known issue, set aside on purpose: the CORS header in this file
-                  allows any site to read the vote feed. The gamedecay.com vote
-                  viewer depends on it; it will be fixed in the plan to combine
-                  the two projects. Psalm reports this rule as unused once the
-                  header is fixed, so remove it then.
-                -->
-                <file name="werewolf/show_game_votes_xml.php"/>
-            </errorLevel>
-        </TaintedHeader>
-    </issueHandlers>
     <plugins>
         <plugin filename="psalm/ServerTaints.php"/>
     </plugins>

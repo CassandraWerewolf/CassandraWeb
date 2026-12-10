@@ -1,21 +1,6 @@
 <?php
 
-// Allow CORS
-if (isset($_SERVER['HTTP_ORIGIN'])) {
-    // Known issue, set aside on purpose: this allows any site to read the feed
-    // with the visitor's login. The gamedecay.com vote viewer
-    // (github.com/1toddlewis/voteviewer) depends on it; it will be fixed as
-    // part of the plan to combine the two projects. Psalm's TaintedHeader
-    // check is switched off for this file in psalm.xml until then.
-    header("Access-Control-Allow-Origin: {$_SERVER['HTTP_ORIGIN']}");
-    header('Access-Control-Allow-Credentials: true');    
-    header("Access-Control-Allow-Methods: GET, POST, OPTIONS"); 
-}   
-// Access-Control headers are received during OPTIONS requests
-if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
-    header("Access-Control-Allow-Headers: *");
-}
-
+// No CORS headers: the only reader is VoteViewer at /voteviewer/ on this site.
 include_once "php/accesscontrol.php";
 include_once "php/db.php";
 
