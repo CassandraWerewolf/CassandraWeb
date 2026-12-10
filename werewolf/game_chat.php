@@ -60,7 +60,12 @@ if ( $thread_id == "" ) {
 $sql = sprintf("select * from Games where thread_id=%s",quote_smart($thread_id));
 $result = mysql_query($sql);
 $game = mysql_fetch_array($result);
+if ( ! $game ) {
+  error("Game not found.");
+}
 $game_id = $game['id'];
+// Until the game is Finished, only its players and moderators may be here.
+require_game_chat($game_id);
 $title = $game['title'];
 $status = $game['status'];
 $p_game_id = $game['parent_game_id'];

@@ -9,11 +9,15 @@ header("Content-Type: text/xml; charset=utf-8");
 include_once "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "php/common.php";
+include_once "php/permissions.php";
 
 dbconnect();
 
 if (isset($_GET['action']) && $_GET['action'] == "read_all") {
-  mark_all_read($uid, $_GET['game_id']);
+  $read_game = perm_id($_GET['game_id'] ?? null);
+  if ( is_game_participant($read_game) ) {
+    mark_all_read($uid, $read_game);
+  }
   exit;
 }
 

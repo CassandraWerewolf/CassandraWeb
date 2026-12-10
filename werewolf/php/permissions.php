@@ -117,6 +117,80 @@ function require_editable_reference(string $table, mixed $id): void {
   }
 }
 
+// The game and, for a sub-thread, its parent game: a sub-thread's players
+// and moderators are those of the main game.
+function perm_game_family(int $game_id): array {
+  if ( $game_id <= 0 ) {
+    return [];
+  }
+  $result = db_query("select id, parent_game_id from Games where id = ?", [$game_id]);
+  $row = $result ? mysql_fetch_assoc($result) : null;
+  if ( ! $row ) {
+    return [];
+  }
+  $ids = [(int) $row['id']];
+  if ( (int) $row['parent_game_id'] > 0 ) {
+    $ids[] = (int) $row['parent_game_id'];
+  }
+  return $ids;
+}
+
+// Is the logged-in user a player in one of these games, with a type from
+// Players_all ('player', 'replacement', 'replaced')?
+function perm_is_player_of(array $game_ids, array $types): bool {
+  global $uid;
+  foreach ( $game_ids as $id ) {
+    $result = db_query("select type from Players_all where game_id = ? and user_id = ?", [$id, (int) $uid]);
+    while ( $result && ($row = mysql_fetch_assoc($result)) ) {
+      if ( in_array($row['type'], $types, true) ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// A participant in the game: one of its moderators, or a player the
+// moderator added, a replacement, or a player who was replaced (they keep
+// reading the rooms they were in). Posting in the game's thread doesn't
+// make someone a participant, and admins get no exception.
+function is_game_participant(int $game_id): bool {
+  global $uid;
+  if ( ! perm_logged_in() ) {
+    return false;
+  }
+  $family = perm_game_family($game_id);
+  foreach ( $family as $id ) {
+    if ( perm_is_moderator((int) $uid, $id) ) {
+      return true;
+    }
+  }
+  return perm_is_player_of($family, ['player', 'replacement', 'replaced']);
+}
+
+// Someone who holds a seat in this game now: a player or the latest
+// replacement, not a player who was replaced and not a moderator. Only
+// this game, not a sub-thread's parent: orders change this game's seats.
+function is_current_player(int $game_id): bool {
+  return perm_logged_in() && $game_id > 0 && perm_is_player_of([$game_id], ['player', 'replacement']);
+}
+
+// The game communications system: its participants while the game runs,
+// anyone logged in once it is Finished.
+function can_use_game_chat(int $game_id): bool {
+  if ( ! perm_logged_in() || perm_game($game_id) === null ) {
+    return false;
+  }
+  return game_effective_status($game_id) === 'Finished' || is_game_participant($game_id);
+}
+
+// For pages: stop unless the logged-in user may use the game's chat.
+function require_game_chat(mixed $game_id): void {
+  if ( ! can_use_game_chat(perm_id($game_id)) ) {
+    error("Only this game's players and moderators can use its communications until the game is finished.");
+  }
+}
+
 // May the logged-in user read this chat room? Its members and the game's
 // editors may. Once the game is Finished, anyone logged in may.
 function can_read_chat_room(int $room_id): bool {
