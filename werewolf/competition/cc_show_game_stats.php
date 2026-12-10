@@ -12,7 +12,12 @@ include_once ROOT_PATH . "/autocomplete.php";
 
 checkLevel($level,2);
 
-$game_thread_id = $_REQUEST['thread_id'];
+// BGG thread ids are numbers. Anything else is treated as missing, because
+// the id goes into SQL and into the page's links.
+$game_thread_id = (string) ($_REQUEST['thread_id'] ?? '');
+if ( ! ctype_digit($game_thread_id) ) {
+  $game_thread_id = "";
+}
 $pagename = "cc_show_game_stats.php";
 $posts = "${here}game/$game_thread_id/";
 $player = "${here}player/";
@@ -38,10 +43,9 @@ exit;
 }
 
 # Get Game info
-$sql = "Select * from Games where thread_id=$game_thread_id";
-$result = mysql_query($sql);
+$result = db_query("Select * from Games where thread_id=?", [$game_thread_id]);
 $game = mysql_fetch_array($result);
-if ( mysql_num_rows($result) != 1 ) { $game['id'] = 0; }
+if ( mysql_num_rows($result) != 1 ) { game_not_found_page($game_thread_id); }
 
 $status = $game['status'];
 $subthread = false;
