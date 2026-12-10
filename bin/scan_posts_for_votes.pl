@@ -43,6 +43,10 @@ my @div;
 my $cleaned;
 my $game_sth;
 my $allplayers_sth;
+my $post_time;
+my $seats_sth;
+my %past_turns;
+my %former_names;
 
 sub get_match($);
 sub get_action($$$);
@@ -71,7 +75,7 @@ close(FILE);
 
 $dbh = DBI->connect("DBI:mysql:database=$ENV{'MYSQL_DATABASE'};host=$ENV{'MYSQL_HOST'};port=3306",  $ENV{'MYSQL_USER'}, $ENV{'MYSQL_PASSWORD'});
 
-$sth = $dbh->prepare("select Posts.article_id, Posts.user_id, Posts.text, Posts.num_edits from Posts where Posts.game_id = ? and Posts.article_id > ? and ( (Posts.user_id in (select user_id from Players_r where Players_r.game_id = Posts.game_id)) OR (Posts.user_id in (select user_id from Moderators where Moderators.game_id = Posts.game_id)) OR Posts.user_id = 306) order by Posts.article_id;");
+$sth = $dbh->prepare("select Posts.article_id, Posts.user_id, Posts.time_stamp, Posts.text, Posts.num_edits from Posts where Posts.game_id = ? and Posts.article_id > ? and ( (Posts.user_id in (select user_id from Players_all where Players_all.game_id = Posts.game_id)) OR (Posts.user_id in (select user_id from Moderators where Moderators.game_id = Posts.game_id)) OR Posts.user_id = 306) order by Posts.article_id;");
 
 #$players_sth = $dbh->prepare("select Users.name, Users.id from Players_all, Users where Players_all.game_id = ? and Players_all.user_id = Users.id;");
 #$players_sth = $dbh->prepare("select Users.name, Users.id from Players_r, Users where Players_r.game_id = ? and Players_r.user_id = Users.id;");
@@ -116,6 +120,47 @@ while($players_sth->fetch)
 
 $game_sth->finish;
 $players_sth->finish;
+
+# Seats that changed hands. A seat is named by its original player; each
+# Replacements row, in id order, hands it to someone new, so the last row's
+# replace_id holds it now. replaced_at is when a row was added (rows from
+# before December 2026 have none). Both it and Posts.time_stamp are in US
+# Central time, so they compare directly.
+$seats_sth = $dbh->prepare("select r.user_id, LCASE(o.name), r.replace_id, LCASE(u.name), r.replaced_at from Replacements r join Users o on o.id = r.user_id join Users u on u.id = r.replace_id where r.game_id = ? order by r.user_id, r.id");
+$seats_sth->execute($game_id);
+my %holders;    # seat => list of [user id, name, time they took the seat]
+while (my ($seat, $seat_name, $rep_id, $rep_name, $rep_at) = $seats_sth->fetchrow_array)
+{
+	$holders{$seat} ||= [ [$seat, $seat_name, undef] ];
+	push(@{$holders{$seat}}, [$rep_id, $rep_name, $rep_at]);
+}
+$seats_sth->finish;
+
+foreach my $seat (keys %holders)
+{
+	my @turns = @{$holders{$seat}};
+	my $current = $turns[-1][0];
+	# Only a living seat can vote or be voted for.
+	next unless $names{$current};
+	for my $i (0 .. $#turns - 1)
+	{
+		my ($past_id, $past_name, $start) = @{$turns[$i]};
+		next if $past_id == $current;
+		# A vote for a former holder's exact name counts for the seat. It is
+		# not added to @player_list, so it can't change fuzzy matches.
+		if(!exists $ids{$past_name})
+		{
+			$ids{$past_name} = $current;
+			$former_names{$past_name} = 1;
+		}
+		# A former holder's post counts for the seat if it was written before
+		# the seat changed hands. Without a time, that can't be told.
+		my $end = $turns[$i + 1][2];
+		next unless defined $end;
+		push(@{$past_turns{$past_id}}, [$current, $start, $end]);
+	}
+}
+
 push(@player_list, "nightfall");
 push(@player_list, "all");
 push(@player_list, "no kill");
@@ -141,9 +186,28 @@ my $parser = XML::LibXML->new();
 $parser->recover(2);
 
 $sth->execute($game_id, $last_article_id);
-$sth->bind_columns(\$article_id, \$user_id, \$text, \$num_edits);
+$sth->bind_columns(\$article_id, \$user_id, \$post_time, \$text, \$num_edits);
 while($row = $sth->fetch)
 {
+	# A former holder's post, written while they held the seat, counts for
+	# whoever holds it now (the seat's earlier votes moved to them too).
+	if(!$moderators{$user_id} and !$names{$user_id})
+	{
+		foreach my $turn (@{$past_turns{$user_id} || []})
+		{
+			my ($current, $start, $end) = @$turn;
+			if((!defined($start) or $post_time ge $start) and $post_time lt $end)
+			{
+				$user_id = $current;
+				last;
+			}
+		}
+	}
+
+	# Skip posts that can't count before parsing them: posts by former
+	# holders after they left, and by players who are dead.
+	next unless $moderators{$user_id} or $names{$user_id};
+
 	# see if the post was edited
 	if($num_edits > 0)
 	{
@@ -245,6 +309,11 @@ sub get_action($$$)
 		}
 		elsif($type eq "vote" or $type eq "unvote" or $type eq "killed")
 		{
+			# The pattern keeps the space after "vote"; trim it to find a
+			# former holder's exact name.
+			(my $trimmed = $votee) =~ s/^\s+|\s+$//g;
+			$votee = $trimmed if $former_names{$trimmed};
+
 			if($ids{$votee} or $votee = get_match($votee))
 			{
 				if($type eq "vote" and $votee eq "nightfall")
