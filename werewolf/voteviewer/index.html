@@ -1,0 +1,833 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+  <head>
+    <meta content="text/html; charset=ISO-8859-1" http-equiv="content-type" />
+    <title>VoteViewer&trade; for Werewolf</title>
+    <link rel="stylesheet" type="text/css" href="voteviewer.css" />
+    <script type="text/javascript" src="voteviewer.js"></script>
+    <script type="text/javascript">
+      function init() {
+        // Set list of days
+        lstDays.length = 0;
+
+        game.days.forEach(function (objDay, i) {
+          let optTemp = document.createElement("option");
+          optTemp.text = "Day " + objDay.dayNum;
+          optTemp.value = i;
+          lstDays.add(optTemp, null); // standards compliant
+        });
+
+        // I've pulled the document URL into objURL and looked for a game ID. I can also use that same variable to look for a selected day and vote.
+        let strDay = urlParams.get("d");
+
+        // To make the URL more readable, I'm going to assume days are entered as their dayNum, not their zero-based id.
+        if (strDay) {
+          game.selectedDay = parseInt(strDay, 10) - 1;
+        } else {
+          game.selectedDay = game.days.length - 1;
+        }
+        lstDays.options[game.selectedDay].selected = true;
+
+        // Votes are a little more difficult because they have to be cast.
+        // I also want to cast every vote on days prior to selectedDay.
+        if (game.selectedDay > 0) {
+          for (let numDay = 0; numDay < game.selectedDay; numDay++) {
+            let objDay = game.days[numDay];
+            objDay.moveEnd();
+          }
+        }
+        let objDay = game.days[game.selectedDay];
+        let strVote = urlParams.get("v");
+        if (strVote) {
+          objDay.moveTo(parseInt(strVote, 10) - 1);
+        } else {
+          objDay.moveEnd();
+        }
+
+        // Now for alignment.
+        let strAlignment = urlParams.get("a");
+        if (strAlignment) {
+          strDecoded = game.b64cd(strAlignment, game.numPlayers);
+          game.players.forEach(function (objPlayer, i) {
+            objPlayer.alignment = parseInt(strDecoded.charAt(i), 10);
+          });
+        }
+
+        // Now update the list of players.
+        lstDays_onchange(lstDays);
+
+        // Set the labels on the buttons and text inputs in settings
+        let strStorage = window.localStorage.getItem(gameId + "_labels");
+        let aStorage = strStorage ? JSON.parse(strStorage) : LABELS;
+
+        aButtons = document.getElementsByName("btnAlignment");
+        aLabels = document.getElementsByName("txtLabel");
+
+        aButtons.forEach((btn, i) => {
+          btn.textContent = aLabels[i].value = aStorage[i];
+        });
+
+        setResetState();
+      }
+
+      function btnSection_onclick(btn) {
+        let divGame = document.getElementsByName("divGame"); // returns all of them as HTMLCollection. Required for Firefox.
+        let div = divGame[parseInt(btn.value, 10)];
+        if (div.style.display === "none") {
+          div.style.display = "block";
+          btn.innerHTML = "-";
+        } else {
+          div.style.display = "none";
+          btn.innerHTML = "+";
+        }
+      }
+
+      /* Ideally I'd get all of these div and buttons to work together. However, in order to collapse the divs containing the vote tallies,
+       * I either have to name them divGame and update divGame[x].innerHTML, or I have to put yet another div or span tag inside of divGame.
+       * For now, dedicated button handlers is easier. Especially since Firefox doesn't like multiple divs with the same name, and requires
+       * the use of document.getElementsByName.
+       */
+      function btnTally_onclick(btn) {
+        if (divTally.style.display === "none") {
+          divTally.style.display = "block";
+          btn.innerHTML = "-";
+        } else {
+          divTally.style.display = "none";
+          btn.innerHTML = "+";
+        }
+      }
+
+      function btnInvTally_onclick(btn) {
+        if (divInvTally.style.display === "none") {
+          divInvTally.style.display = "block";
+          btn.innerHTML = "-";
+        } else {
+          divInvTally.style.display = "none";
+          btn.innerHTML = "+";
+        }
+      }
+
+      function btnDayFirst_onclick() {
+        game.selectedDay = 0;
+        lstDays.options[game.selectedDay].selected = true;
+        lstDays_onchange(lstDays);
+      }
+
+      function btnDayPrev_onclick() {
+        game.selectedDay--;
+        lstDays.options[game.selectedDay].selected = true;
+        lstDays_onchange(lstDays);
+      }
+
+      function lstDays_onchange(lst) {
+        let intDay = parseInt(lst.value, 10);
+        game.selectedDay = intDay;
+        let objDay = game.days[intDay];
+
+        // When we change the day, we need to change the list of players. First, get the players for the newly-selected day.
+        let aPlayers = objDay.players;
+
+        // We want to display them alphabetically.
+        aPlayers.sortByName();
+
+        // Next, empty the select list control of any previous entries
+        lstPlayers.options.length = 0;
+
+        // Now add the players into the select list control.
+        aPlayers.forEach(function (objPlayer) {
+          if (objPlayer instanceof DayPlayer === false) {
+            let optTemp = document.createElement("option");
+            optTemp.classList.add("opt" + ALIGNMENT[objPlayer.alignment]);
+            optTemp.text = objPlayer.name;
+            optTemp.value = objPlayer.id; // just specifying optTemp.value = player will result in value being set to player.toString() !
+            lstPlayers.add(optTemp, null); // standards compliant
+          }
+        });
+
+        // Resize the list so that it shows all of the players without scroll bars.
+        lstPlayers.size = aPlayers.numPlayers;
+
+        // Set our votes list
+        lstVotes.length = 1;
+        let intVote = objDay.selectedVote;
+        let aVotes = objDay.votes;
+        aVotes.forEach(function (objVote) {
+          let optTemp = document.createElement("option");
+          if (objVote instanceof StandardVote) optTemp.text = objVote.voteNum;
+          if (objVote instanceof Nightfall)
+            optTemp.text = objVote.previousVote.voteNum + "*";
+          if (objVote instanceof Unvote)
+            optTemp.text = "-" + objVote.previousVote.voteNum;
+          optTemp.value = objVote.id;
+          if (objVote.id == intVote) optTemp.selected = true;
+          lstVotes.add(optTemp, null);
+        });
+        lstVotes.disabled = lstVotes.length == 1;
+
+        // Update our header sections with the new day value.
+        spnTallyHdr.innerHTML = "<b>DAY " + ++intDay + " VOTE TALLY</b>";
+        spnInvTallyHdr.innerHTML = "<b>DAY " + intDay + " INVERTED TALLY</b>";
+
+        // Display the tallies for the newly-selected day, and then set the button states.
+        setTallies();
+        setButtonStates();
+      }
+
+      function btnDayNext_onclick() {
+        game.selectedDay++;
+        lstDays.options[game.selectedDay].selected = true;
+        lstDays_onchange(lstDays);
+      }
+
+      function btnDayLast_onclick() {
+        game.selectedDay = game.days.length - 1;
+        lstDays.options[game.selectedDay].selected = true;
+        lstDays_onchange(lstDays);
+      }
+
+      function lstPlayers_onchange(lst) {
+        let colPlayers = lst.selectedOptions; // HTML collection -- not an array. forEach will not work.
+
+        // Future work: enable/disable alignment buttons based on alignemnt of selected player(s). For now:
+        btnGood.disabled =
+          btnEvil.disabled =
+          btnThird.disabled =
+          btnUnknown.disabled =
+            colPlayers.length == 0;
+        btnFourth.disabled = colPlayers.length == 0 || game.numPlayers < 5;
+        btnFifth.disabled = colPlayers.length == 0 || game.numPlayers < 6;
+      }
+
+      function btnAlignment_onclick(btn) {
+        // Need the game's Players collection sorted by id, so that the value of each
+        // selected option corresponds to that player's position within game.players.
+        game.players.sortById();
+
+        // now iterate through the selected options, assigning the alignment of the button
+        let intAlignment = parseInt(btn.value, 10);
+        let colPlayers = lstPlayers.selectedOptions;
+        while (colPlayers.length > 0) {
+          let objPlayer = game.players[parseInt(colPlayers[0].value, 10)];
+          objPlayer.alignment = intAlignment;
+          colPlayers[0].classList.remove(
+            "optUnknown",
+            "optGood",
+            "optEvil",
+            "optThird",
+            "optFourth",
+            "optFifth"
+          );
+          colPlayers[0].classList.add("opt" + ALIGNMENT[intAlignment]);
+          colPlayers[0].selected = false;
+        }
+
+        let objDay = game.days[game.selectedDay];
+
+        // update our alignment buttons
+        lstPlayers_onchange(lstPlayers);
+
+        // Update our tallies to display the new alignments.
+        setTallies();
+      }
+
+      function chkShowPrevious_onclick() {
+        setTallies();
+      }
+
+      function btnBegin_onclick() {
+        game.days[game.selectedDay].moveStart();
+        setTallies();
+        setButtonStates();
+      }
+
+      function btnBack_onclick() {
+        game.days[game.selectedDay].moveBack();
+        setTallies();
+        setButtonStates();
+      }
+
+      function lstVotes_onchange(lst) {
+        let objDay = game.days[game.selectedDay];
+        let intVote = parseInt(lst.value, 10);
+
+        objDay.moveTo(intVote);
+        setTallies();
+        setButtonStates();
+      }
+
+      function btnForward_onclick() {
+        game.days[game.selectedDay].moveForward();
+        setTallies();
+        setButtonStates();
+      }
+
+      function btnEnd_onclick() {
+        game.days[game.selectedDay].moveEnd();
+        setTallies();
+        setButtonStates();
+      }
+
+      function chk_onclick() {
+        let objDay = game.days[game.selectedDay];
+        let intVote = objDay.selectedVote;
+
+        btnBGG.disabled = btnCass.disabled = !(
+          (chkTally.checked || chkInvTally.checked) &&
+          intVote > -1
+        );
+      }
+
+      function btnBGG_onclick() {
+        let intDay = game.selectedDay + 1;
+        let objDay = game.days[game.selectedDay];
+        strResult = '[q="VoteViewer"]';
+
+        if (chkTally.checked) {
+          strResult += "[b]DAY " + intDay + " VOTE TALLY[/b]\n\n";
+          strResult += objDay.tally(
+            WHERE.BGG,
+            chkAlignment.checked,
+            chkShowPrevious.checked
+          );
+        }
+
+        if (chkTally.checked && chkInvTally.checked)
+          strResult += "\n\n---------------------\n\n";
+
+        if (chkInvTally.checked) {
+          strResult += "[b]DAY " + intDay + " INVERTED TALLY[/b]\n\n";
+          strResult += objDay.invertTally(WHERE.BGG, chkAlignment.checked);
+        }
+
+        strResult +=
+          "\n\n" +
+          objDay.votes[objDay.selectedVote].toString(
+            WHERE.BGG,
+            chkAlignment.checked
+          ) +
+          "[/q]";
+        copyToClipboard(strResult);
+      }
+
+      function btnCass_onclick() {
+        let intDay = game.selectedDay + 1;
+        let objDay = game.days[game.selectedDay];
+        strResult = "<b>VoteViewer</b> wrote:<hr />";
+
+        if (chkTally.checked) {
+          strResult += "<b>DAY " + intDay + " VOTE TALLY</b><br /><br />";
+          strResult += objDay.tally(
+            WHERE.CASS,
+            chkAlignment.checked,
+            chkShowPrevious.checked
+          );
+        }
+
+        if (chkTally.checked && chkInvTally.checked) strResult += "<hr />";
+
+        if (chkInvTally.checked) {
+          strResult += "<b>DAY " + intDay + " INVERTED TALLY</b><br /><br />";
+          strResult += objDay.invertTally(WHERE.CASS, chkAlignment.checked);
+        }
+
+        strResult +=
+          "<br /><br />" +
+          objDay.votes[objDay.selectedVote].toString(
+            WHERE.CASS,
+            chkAlignment.checked
+          );
+        copyToClipboard(strResult);
+      }
+
+      function copyToClipboard(s) {
+        // In order to copy to the clipboard, I need a textarea element.
+        let txa = document.createElement("textarea");
+        txa.contentEditable = true;
+        txa.readOnly = false;
+        txa.value = strResult;
+        document.body.appendChild(txa);
+
+        // iPhones and iPads are a pain.
+        if (navigator.userAgent.match(/ipad|ipod|iphone/i)) {
+          let rng = document.createRange();
+          rng.selectNodeContents(txa);
+
+          let s = window.getSelection();
+          s.removeAllRanges();
+          s.addRange(rng);
+          txa.setSelectionRange(0, 999999); // A big number, to cover anything that could be inside the element.
+        } else {
+          txa.select();
+        }
+
+        document.execCommand("copy");
+        document.body.removeChild(txa);
+      }
+
+      function txtLabel_onchange(txt) {
+        let aButtons = document.getElementsByName("btnAlignment");
+        aButtons[parseInt(txt.getAttribute("data-value"), 10)].textContent =
+          txt.value;
+
+        // Save labels to localStorage
+        let aLabels = [];
+        aButtons.forEach((btn) => {
+          aLabels.push(btn.textContent);
+        });
+        window.localStorage.setItem(
+          gameId + "_labels",
+          JSON.stringify(aLabels)
+        );
+
+        // Update the state of the reset button. Do this last because if the labels have
+        // been manually returned to default values, then the localStorage key will be removed.
+        setResetState();
+      }
+
+      function btnReset_onclick() {
+        let aButtons = document.getElementsByName("btnAlignment");
+        let aLabels = document.getElementsByName("txtLabel");
+        aButtons.forEach((btn, i) => {
+          btn.textContent = aLabels[i].value = LABELS[i];
+        });
+
+        // Clear any localStorage for this game with custom labels.
+        window.localStorage.removeItem(gameId + "_labels");
+
+        btnReset.disabled = true;
+      }
+
+      function setTallies() {
+        let intDay = game.selectedDay;
+        let objDay = game.days[intDay];
+        let intVote = objDay.selectedVote;
+
+        divTally.innerHTML = objDay.tally(
+          WHERE.HTML,
+          true,
+          chkShowPrevious.checked
+        );
+        divInvTally.innerHTML = objDay.invertTally(WHERE.HTML);
+        divVote.innerHTML =
+          intVote > -1 ? objDay.votes[intVote].toString(WHERE.HTML) : "";
+
+        // we still have a url object from when we got everything going.
+        urlParams.set("g", game.id);
+        urlParams.set("d", ++intDay);
+        urlParams.set("v", ++intVote);
+        urlParams.set("a", game.b64ce(game.players.getAlignments()));
+
+        let a = document.createElement("a");
+        a.href = a.textContent = url.href;
+        spnLink.replaceChildren(a);
+      }
+
+      function setButtonStates() {
+        let intDay = game.selectedDay;
+        let objDay = game.days[intDay];
+        let intVote = objDay.selectedVote;
+
+        btnDayFirst.disabled = btnDayPrev.disabled = intDay == 0;
+        btnDayNext.disabled = btnDayLast.disabled =
+          intDay == game.days.length - 1;
+
+        btnBegin.disabled = btnBack.disabled = intVote < 0;
+        btnForward.disabled = btnEnd.disabled =
+          intVote == objDay.votes.length - 1;
+
+        btnBGG.disabled = btnCass.disabled = !(
+          (chkTally.checked || chkInvTally.checked) &&
+          intVote > -1
+        );
+
+        lstVotes.options[intVote + 1].selected = true;
+      }
+
+      function setResetState() {
+        btnReset.disabled = true;
+
+        let aButtons = document.getElementsByName("btnAlignment");
+        aButtons.forEach((btn, i) => {
+          if (btn.textContent != LABELS[i]) btnReset.disabled = false;
+        });
+
+        if (btnReset.disabled)
+          window.localStorage.removeItem(gameId + "_labels");
+      }
+
+      /***************************** IMMEDIATE **********************************
+       * This section works for the page to get the ball rolling.
+       *************************************************************************/
+
+      const LABELS = ["Good", "Evil", "Third", "Fourth", "Fifth", "Unknown"];
+
+      let url = new URL(document.URL);
+      let urlParams = url.searchParams;
+      // A game ID is a BGG thread number: digits only. Anything else is ignored.
+      let strGame = urlParams.get("g");
+      if (strGame !== null && !/^\d+$/.test(strGame)) strGame = null;
+
+      if (strGame) {
+        gameId = strGame;
+        var game = new Game(gameId);
+        loadXMLDoc();
+      } else {
+        gameId = prompt(
+          "Please enter a game ID. This is the same as its thread ID on BGG, or the last digits on its Cassandra page (e.g. " +
+            window.location.origin +
+            "/game/[thread_id])"
+        );
+        if (gameId != null) gameId = gameId.trim();
+        if (gameId != null && /^\d+$/.test(gameId)) {
+          var game = new Game(gameId);
+          loadXMLDoc();
+        }
+      }
+    </script>
+  </head>
+
+  <body>
+    <button
+      id="btnSection"
+      name="btnSection"
+      class="section_button"
+      value="0"
+      onclick="btnSection_onclick(this);"
+    >
+      -</button
+    >&nbsp;<b>Game</b>
+    <div name="divGame" id="divGame"><b>Werewolf on BGG</b></div>
+    <hr />
+    <!-- Future enhancement to use Longest Held Vote (LHV) instead of LHLV. No real reason to do this, as LHV isn't used anymore.
+		<button id="btnSection" name="btnSection" class="section_button"><span class="button_text">+</span></button>&nbsp;<b>Game Options</b><br />
+		<br />
+		<select id="lstTiebreak" name="lstTiebreak">
+			<option selected="selected" value="LHLV">LHLV</option>
+			<option value="LHV">LHV</option>
+		</select>
+		<hr />-->
+    <button
+      id="btnSection"
+      name="btnSection"
+      class="section_button"
+      value="1"
+      onclick="btnSection_onclick(this);"
+    >
+      -</button
+    >&nbsp;<b>Days</b>
+    <div name="divGame" id="divGame">
+      <button
+        id="btnDayFirst"
+        name="btnDayFirst"
+        class="record_button"
+        onclick="btnDayFirst_onclick();"
+        disabled
+      >
+        &lt;&lt;
+      </button>
+      <button
+        id="btnDayPrev"
+        name="btnDayPrev"
+        class="record_button"
+        onclick="btnDayPrev_onclick();"
+        disabled
+      >
+        &lt;
+      </button>
+      <select
+        id="lstDays"
+        name="lstDays"
+        class="lstDays"
+        onchange="lstDays_onchange(this);"
+      >
+        <option value="none" selected="selected">No days available</option>
+      </select>
+      <button
+        id="btnDayNext"
+        name="btnDayNext"
+        class="record_button"
+        onclick="btnDayNext_onclick()"
+        disabled
+      >
+        &gt;
+      </button>
+      <button
+        id="btnDayLast"
+        name="btnDayLast"
+        class="record_button"
+        onclick="btnDayLast_onclick();"
+        disabled
+      >
+        &gt;&gt;
+      </button>
+    </div>
+    <hr />
+    <button
+      id="btnSection"
+      name="btnSection"
+      class="section_button"
+      value="2"
+      onclick="btnSection_onclick(this);"
+    >
+      -</button
+    >&nbsp;<b>Players</b>
+    <div name="divGame" id="divGame">
+      <div style="display: inline-block; vertical-align: middle; margin: 0px">
+        <select
+          id="lstPlayers"
+          name="lstPlayers"
+          class="select-css"
+          onchange="lstPlayers_onchange(this);"
+          multiple
+        >
+          <option>No players available</option>
+        </select>
+      </div>
+      <div style="display: inline-block; vertical-align: middle; margin: 0px">
+        <button
+          class="optGood"
+          id="btnGood"
+          name="btnAlignment"
+          value="1"
+          onclick="btnAlignment_onclick(this);"
+          disabled
+        ></button>
+        <button
+          class="optEvil"
+          id="btnEvil"
+          name="btnAlignment"
+          value="2"
+          onclick="btnAlignment_onclick(this);"
+          disabled
+        ></button
+        ><br />
+        <button
+          class="optThird"
+          id="btnThird"
+          name="btnAlignment"
+          value="3"
+          onclick="btnAlignment_onclick(this);"
+          disabled
+        ></button>
+        <button
+          class="optFourth"
+          id="btnFourth"
+          name="btnAlignment"
+          value="4"
+          onclick="btnAlignment_onclick(this);"
+          disabled
+        ></button
+        ><br />
+        <button
+          class="optFifth"
+          id="btnFifth"
+          name="btnAlignment"
+          value="5"
+          onclick="btnAlignment_onclick(this);"
+          disabled
+        ></button>
+        <button
+          class="optUnknown"
+          id="btnUnknown"
+          name="btnAlignment"
+          value="0"
+          onclick="btnAlignment_onclick(this);"
+          disabled
+        ></button>
+      </div>
+    </div>
+    <hr />
+    <div name="divVotes" id="divVotes" style="margin-bottom: 10px">
+      <b>Votes</b
+      ><span style="padding-left: 10%"
+        ><input
+          type="checkbox"
+          id="chkShowPrevious"
+          name="chkShowPrevious"
+          onclick="chkShowPrevious_onclick()"
+          checked
+        />Show previous votes</span
+      >
+      <div name="divControls" id="divControls">
+        <button
+          id="btnBegin"
+          name="btnBegin"
+          value="-1"
+          class="record_button"
+          onclick="btnBegin_onclick();"
+          disabled
+        >
+          &lt;&lt;
+        </button>
+        <button
+          id="btnBack"
+          name="btnBack"
+          class="record_button"
+          onclick="btnBack_onclick();"
+          disabled
+        >
+          &lt;
+        </button>
+        <select
+          id="lstVotes"
+          name="lstVotes"
+          class="lstVotes"
+          onchange="lstVotes_onchange(this);"
+          disabled
+        >
+          <option value="-1"></option>
+        </select>
+        <button
+          id="btnForward"
+          name="btnForward"
+          class="record_button"
+          onclick="btnForward_onclick()"
+          disabled
+        >
+          &gt;
+        </button>
+        <button
+          id="btnEnd"
+          name="btnEnd"
+          class="record_button"
+          onclick="btnEnd_onclick();"
+          disabled
+        >
+          &gt;&gt;
+        </button>
+      </div>
+    </div>
+    <hr />
+    <div name="divVotes" id="divVotes" class="voteDiv">
+      <button
+        id="btnTally"
+        name="btnTally"
+        class="section_button"
+        onclick="btnTally_onclick(this);"
+      >
+        -</button
+      >&nbsp;<span name="spnTallyHdr" id="spnTallyHdr"></span>
+      <div name="divTally" id="divTally"></div>
+    </div>
+    <hr />
+    <div name="divVotes" id="divVotes" class="voteDiv">
+      <button
+        id="btnInvTally"
+        name="btnInvTally"
+        class="section_button"
+        onclick="btnInvTally_onclick(this);"
+      >
+        -</button
+      >&nbsp;<span name="spnInvTallyHdr" id="spnInvTallyHdr"></span>
+      <div name="divInvTally" id="divInvTally"></div>
+    </div>
+    <hr />
+    <div name="divVote" id="divVote"></div>
+    <hr />
+    <button
+      id="btnSection"
+      name="btnSection"
+      class="section_button"
+      value="3"
+      onclick="btnSection_onclick(this);"
+    >
+      -</button
+    >&nbsp;<b>Tally Export</b>
+    <div name="divGame" id="divGame">
+      <input
+        type="checkbox"
+        id="chkTally"
+        name="chkTally"
+        onclick="chk_onclick(this)"
+        checked
+      />Vote Tally
+      <input
+        type="checkbox"
+        id="chkInvTally"
+        name="chkInvTally"
+        onclick="chk_onclick(this)"
+        checked
+      />Inverted Tally
+      <input type="checkbox" id="chkAlignment" name="chkAlignment" />Alignment
+      <button id="btnBGG" name="btnBGG" onclick="btnBGG_onclick();" disabled>
+        BGG
+      </button>
+      <button id="btnCass" name="btnCass" onclick="btnCass_onclick();" disabled>
+        Cassie</button
+      ><br />
+      <br />
+      Link to current vote: <span name="spnLink" id="spnLink"></span>
+    </div>
+    <hr />
+    <button
+      id="btnSection"
+      name="btnSection"
+      class="section_button"
+      value="4"
+      onclick="btnSection_onclick(this);"
+    >
+      +</button
+    >&nbsp;<b>Settings</b>
+    <div name="divGame" id="divGame" style="display: none">
+      <p>You can edit the button labels here</p>
+      <input
+        type="text"
+        class="optGood"
+        id="txtGood"
+        name="txtLabel"
+        data-value="0"
+        onchange="txtLabel_onchange(this)"
+      />
+      <input
+        type="text"
+        class="optEvil"
+        id="txtEvil"
+        name="txtLabel"
+        data-value="1"
+        onchange="txtLabel_onchange(this)"
+      /><br />
+      <input
+        type="text"
+        class="optThird"
+        id="txtThird"
+        name="txtLabel"
+        data-value="2"
+        onchange="txtLabel_onchange(this)"
+      />
+      <input
+        type="text"
+        class="optFourth"
+        id="txtFourth"
+        name="txtLabel"
+        data-value="3"
+        onchange="txtLabel_onchange(this)"
+      /><br />
+      <input
+        type="text"
+        class="optFifth"
+        id="txtFifth"
+        name="txtLabel"
+        data-value="4"
+        onchange="txtLabel_onchange(this)"
+      />
+      <input
+        type="text"
+        class="optUnknown"
+        id="txtUnknown"
+        name="txtLabel"
+        data-value="5"
+        onchange="txtLabel_onchange(this)"
+      /><br />
+      <br />
+      <button
+        id="btnReset"
+        class="btnReset"
+        name="btnReset"
+        onclick="btnReset_onclick()"
+        disabled
+      >
+        Reset
+      </button>
+    </div>
+  </body>
+</html>
