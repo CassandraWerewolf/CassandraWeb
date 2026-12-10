@@ -826,7 +826,11 @@ function subt_form($game_id){
 
 function subt_submit($game_id,$subthread_id,$action) {
   if ( $action == "add" ) {
-    $sql = sprintf("insert into Games (id, title, status, thread_id, parent_game_id) values ( NULL, 'Sub-Thread', 'Sub-Thread', %s, %s)",($subthread_id),quote_smart($game_id));
+    // A BGG thread number: digits only.
+    if ( ! ctype_digit((string) $subthread_id) ) {
+      return show_subthreads($game_id);
+    }
+    $sql = sprintf("insert into Games (id, title, status, thread_id, parent_game_id) values ( NULL, 'Sub-Thread', 'Sub-Thread', %d, %s)",(int) $subthread_id,quote_smart($game_id));
     $result = mysql_query($sql);
     $new_game_id = mysql_insert_id();
     $sql = sprintf("select user_id from Moderators where game_id=%s",quote_smart($game_id));

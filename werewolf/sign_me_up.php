@@ -5,6 +5,7 @@ include_once "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "php/bgg.php";
 include_once "php/common.php";
+include_once "php/permissions.php";
 
 $cache = init_cache();
 
@@ -12,6 +13,27 @@ $cache = init_cache();
 $bgg_password = bgg_password_from_post();
 
 dbConnect();
+
+// Joining, confirming and leaving are only for games still in Sign-up, the
+// same rules the game page uses to show the links.
+$action = $_GET['action'] ?? '';
+if ( in_array($action, array('add', 'confirm', 'remove'), true) ) {
+  $game_id = perm_id($_GET['game_id'] ?? null);
+  $game = perm_game($game_id);
+  if ( $game === null || $game['status'] !== 'Sign-up' ) {
+    error("You can only sign up for, confirm or leave a game during Sign-up.");
+  }
+  if ( $action === 'add' ) {
+    // A game with no player limit set counts as not full.
+    $result = db_query("select coalesce((select count(*) from Players where game_id = ?) >= max_players, 0) as is_full,
+        exists(select 1 from Players where game_id = ? and user_id = ?) as joined
+      from Games where id = ?", [$game_id, $game_id, (int) $uid, $game_id]);
+    $row = mysql_fetch_assoc($result);
+    if ( $row['is_full'] || $row['joined'] || perm_is_moderator((int) $uid, $game_id) ) {
+      error("You can't sign up for this game.");
+    }
+  }
+}
 
 if ( $_GET['action'] == "add" ) {
   $sql = sprintf ("insert into Players ( user_id, game_id, update_time ) values ( %s, %s, now() )",quote_smart($uid),quote_smart($_GET['game_id']));

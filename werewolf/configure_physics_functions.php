@@ -182,16 +182,16 @@ function item_update($id, $field, $newval) {
 }
 
 function delete_loc($loc_id) {
-  $sql = sprintf("delete from Loc_exits where loc_from_id=%s", $loc_id);
+  $sql = sprintf("delete from Loc_exits where loc_from_id=%d", (int) $loc_id);
   $result = mysql_query($sql);
-  $sql = sprintf("delete from Loc_exits where loc_to_id=%s", $loc_id);
+  $sql = sprintf("delete from Loc_exits where loc_to_id=%d", (int) $loc_id);
   $result = mysql_query($sql);  
   $sql = sprintf("delete from Locations where id=%s",quote_smart($loc_id));
   $result = mysql_query($sql);
 }
 
 function delete_exit($exit_id) {
-  $sql = sprintf("delete from Loc_exits where exit_id=%s", $exit_id);
+  $sql = sprintf("delete from Loc_exits where exit_id=%d", (int) $exit_id);
   $result = mysql_query($sql);
   $sql = sprintf("delete from Exits where id=%s",quote_smart($exit_id));
   $result = mysql_query($sql);

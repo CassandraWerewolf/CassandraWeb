@@ -97,13 +97,13 @@ function vote_table($game_id,$player) {
   $bgg_article = "https://boardgamegeek.com/article/";
 
   $output = "";
-  $sql_days = sprintf("select distinct day from Votes_log where game_id=%s order by day desc",$game_id);
+  $sql_days = sprintf("select distinct day from Votes_log where game_id=%d order by day desc",(int) $game_id);
   $result_days = mysql_query($sql_days);
   while ( $day = mysql_fetch_array($result_days) ) {
     if ( $player == "All" ) {
-      $sql_votes = sprintf("select * from Votes_log where game_id=%s and day=%s order by time_stamp",$game_id,$day[0]);
+      $sql_votes = sprintf("select * from Votes_log where game_id=%d and day=%d order by time_stamp",(int) $game_id,$day[0]);
     } else {
-      $sql_votes = sprintf("select * from Votes_log where game_id=%s and day=%s and voter=%s order by time_stamp",$game_id,$day[0],quote_smart($player));
+      $sql_votes = sprintf("select * from Votes_log where game_id=%d and day=%d and voter=%s order by time_stamp",(int) $game_id,$day[0],quote_smart($player));
     }
     $result_votes = mysql_query($sql_votes);
 	if ( mysql_num_rows($result_votes) == 0 ) {
