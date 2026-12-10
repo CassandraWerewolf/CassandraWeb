@@ -1,0 +1,184 @@
+body {
+    background: #ecedee;
+    font: 13px/1.231 arial, helvetica, clean, sans-serif;
+    font-family: verdana, "lucida grande", arial, sans-serif;
+    font-size: 0.75em;
+    font-weight: normal;
+    line-height: 1.45em;
+}
+
+div {
+    margin: 10px 0px 20px 5px;
+}
+
+.voteDiv {
+    margin: 0px 0px 0px 0px;
+}
+
+select {
+    border-radius: 5px;
+    cursor: pointer;
+    margin-right: 10pt;
+    overflow: hidden;
+    scrollbar-width: none;
+    width: 110pt;
+}
+
+.lstDays {
+    margin: 4px;
+    padding: 3px;
+    width: 80px;
+}
+
+.lstVotes {
+    margin: 4px;
+    padding: 3px;
+    width: 50px;
+}
+
+select option:hover,
+select option:focus,
+select option:active,
+select option:checked {
+    background: linear-gradient(#ffff00, #ffff00);
+    color: #000000;
+    -webkit-text-fill-color: #000000;
+}
+
+button {
+    background: #c2c2c2;
+    border: 1px solid #646464;
+    border-radius: 5px;
+    color: #000000;
+    cursor: pointer;
+    display: inline-block;
+    height: 24px;
+    margin: 4px;
+    opacity: 0.85;
+    padding: 3px;
+    text-align: center;
+    transition: background 250ms ease-in-out,
+        transform 150ms ease;
+    vertical-align: middle;
+    width: 80px;
+}
+
+button:hover,
+button:focus {
+    opacity: 1;
+}
+
+button:disabled {
+    cursor: auto;
+    opacity: 0.5;
+}
+
+.record_button {
+    width: 65px;
+}
+
+.section_button {
+    height: 22px;
+    width: 20px;
+}
+
+/* generic inputs */
+input {
+    background: #c2c2c2;
+    border: 1px solid #646464;
+    border-radius: 5px;
+    color: #000000;
+    display: inline-block;
+    margin: 4px;
+    opacity: 0.85;
+    padding: 3px;
+    text-align: center;
+    transition: background 250ms ease-in-out,
+        transform 150ms ease;
+    vertical-align: middle;
+}
+
+/* checkboxes */
+input[type=checkbox] {
+    cursor: pointer;
+}
+
+/* text fields */
+input[type=text] {
+    max-height: 24px;
+    width: 80px;
+}
+
+/* unknown */
+.optUnknown {
+    color: #000000;
+}
+
+.unknown {
+    color: #000000;
+}
+
+/* good */
+.optGood {
+    background: #008000;
+    color: #ffffff;
+}
+
+.good {
+    color: #008000;
+}
+
+/* evil */
+.optEvil {
+    background: #ff0000;
+    color: #ffffff;
+}
+
+.evil {
+    color: #ff0000;
+}
+
+/* third */
+.optThird {
+    background: #0000ff;
+    color: #ffffff;
+}
+
+.third {
+    color: #0000ff;
+}
+
+/* fourth */
+.optFourth {
+    background: #ffa500;
+    color: #ffffff;
+}
+
+.fourth {
+    color: #ffa500;
+}
+
+/* fifth */
+.optFifth {
+    background: #800080;
+    color: #ffffff;
+}
+
+.fifth {
+    color: #800080;
+}
+
+/* reset button */
+.btnReset {
+    margin-left: 46px;
+    width: 100px;
+}
+
+/* misc */
+.highlight {
+    background: #ffff00;
+}
+
+.strike {
+    text-decoration: line-through;
+}
