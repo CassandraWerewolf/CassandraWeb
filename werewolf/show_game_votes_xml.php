@@ -23,20 +23,17 @@ dbConnect();
 
 //checkLevel($level, 1);
 
-$thread_id = $_GET['thread_id'];
-$here = "/";
-$game_page = "${here}game/";
+$thread_id = (string) ($_GET['thread_id'] ?? '');
 if ($thread_id == "") {
 	exit;
 }
 
-$sql = sprintf("select id from Games where thread_id=%s", quote_smart($thread_id));
-$result = mysql_query($sql);
-if (mysql_num_rows($result) == 1) {
-	$game_id = mysql_result($result, 0, 0);
-} else {
+$result = db_query("select id, title from Games where thread_id=?", [$thread_id]);
+if (!$result || mysqli_num_rows($result) != 1) {
 	exit;
 }
+$game = mysqli_fetch_assoc($result);
+$game_id = $game['id'];
 
 $writer = new XMLWriter();
 
@@ -48,7 +45,8 @@ $writer->startDtd('votelog', '-//W3C//DTD XHTML 1.0 Transitional//EN', '/votelog
 $writer->endDtd();
 
 $writer->startElement('votelog'); 
-$writer->writeAttribute('game_id', $game_id); 
+$writer->writeAttribute('game_id', $game_id);
+$writer->writeAttribute('title', $game['title']);
 
 $sql_days = sprintf("select distinct day from Votes_log where game_id=%s order by day asc", $game_id);
 $result_days = mysql_query($sql_days);
