@@ -383,13 +383,13 @@ xmlHttp.send(null)
 hide_busy()
 } 
 
-function delete_replacement(replace_id) {
+function delete_replacement(rep_row_id) {
 show_busy()
 r = document.editPlayer.row_id.value
 c = 0
 element = "r"+r+"_c"+c
 user_id = document.editPlayer.user_id.value
-var url="/edit_game.php?q=d_replace&user_id="+user_id+"&replace_id="+replace_id+"&game_id="+game_id
+var url="/edit_game.php?q=d_replace&user_id="+user_id+"&rep_row_id="+rep_row_id+"&game_id="+game_id
 xmlHttp=GetXmlHttpObject(stateChanged)
 xmlHttp.open("GET", url , false)
 xmlHttp.send(null)

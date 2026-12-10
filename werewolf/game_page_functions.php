@@ -1331,11 +1331,8 @@ function display_player($name,$user_id,$game_id) {
   $current_id = $user_id;
   $current_num_post = $num_post;
   if ( $replace != "" ) {
-    $sql2 = sprintf("select replace_id from Replacements where game_id=%s and user_id=%s",quote_smart($game_id),quote_smart($user_id));
-    $result2 = mysql_query($sql2);
-    $current_id = mysql_result($result2,mysql_num_rows($result2)-1,0);
-    $sql2 = sprintf("select count(*) from Posts where game_id=%s and user_id=%s",quote_smart($game_id),quote_smart($current_id));
-    $result2 = mysql_query($sql2);
+    $current_id = current_seat_occupant($game_id, $user_id);
+    $result2 = db_query("select count(*) from Posts where game_id=? and user_id=?", [$game_id, $current_id]);
     $current_num_post = mysql_result($result2,0,0);
   }
   $sql2 = sprintf("select death_phase, status from Players, Games where Players.game_id=Games.id and game_id=%s and user_id=%s",quote_smart($game_id),quote_smart($user_id));
@@ -1365,8 +1362,7 @@ function display_player($name,$user_id,$game_id) {
 
 function find_Replacements($user_id,$game_id) {
   global $rep_id;
-  $sql = sprintf("Select name, replace_id as id, substring(period,1,1) as p, number from Users, Replacements where Users.id=Replacements.replace_id and game_id=%s and user_id=%s order by number, period",quote_smart($game_id),quote_smart($user_id));
-  $result = mysql_query($sql);
+  $result = db_query("Select name, replace_id as id, substring(period,1,1) as p, number from Users, Replacements where Users.id=Replacements.replace_id and game_id=? and user_id=? order by Replacements.id", [$game_id, $user_id]);
   $count = 0;
   $replace = "";
   while ( $rep = mysql_fetch_array($result) ) {

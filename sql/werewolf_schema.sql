@@ -675,15 +675,18 @@ CREATE TABLE `Posts` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Replacements` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
   `game_id` int(4) unsigned zerofill NOT NULL DEFAULT '0000',
   `replace_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
   `period` enum('Day','Night') NOT NULL DEFAULT 'Day',
   `number` int(11) NOT NULL DEFAULT '0',
+  `replaced_at` datetime(6) DEFAULT current_timestamp(6),
   `rep_comment` text,
-  PRIMARY KEY (`user_id`,`game_id`,`replace_id`),
+  PRIMARY KEY (`id`),
   KEY `replacements_replace_id_idx` (`replace_id`),
-  KEY `replace_game_idx` (`game_id`,`replace_id`)
+  KEY `replace_game_idx` (`game_id`,`replace_id`),
+  KEY `replace_seat_idx` (`game_id`,`user_id`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1170,7 +1173,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Players_all` AS select `p`.`game_id` AS `game_id`,`p`.`user_id` AS `user_id`,_utf8'player' AS `type`,`p`.`user_id` AS `original_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from `Players` `p` where (not(exists(select NULL AS `NULL` from `Replacements` where ((`Replacements`.`game_id` = `p`.`game_id`) and (`Replacements`.`user_id` = `p`.`user_id`))))) union select `r`.`game_id` AS `game_id`,`r`.`replace_id` AS `user_id`,_utf8'replacement' AS `type`,`r`.`user_id` AS `user_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from (`Replacements` `r` join `Players` `p`) where ((`r`.`game_id` = `p`.`game_id`) and (`p`.`user_id` = `r`.`user_id`)) union select `r`.`game_id` AS `game_id`,`r`.`user_id` AS `user_id`,_utf8'replaced' AS `type`,`r`.`user_id` AS `original_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from (`Replacements` `r` join `Players` `p`) where ((`r`.`game_id` = `p`.`game_id`) and (`p`.`user_id` = `r`.`user_id`)) order by `game_id`,`user_id` */;
+/*!50001 VIEW `Players_all` AS select `p`.`game_id` AS `game_id`,`p`.`user_id` AS `user_id`,'player' AS `type`,`p`.`user_id` AS `original_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from `Players` `p` where !exists(select 1 from `Replacements` `r` where `r`.`game_id` = `p`.`game_id` and `r`.`user_id` = `p`.`user_id` limit 1) union select `r`.`game_id` AS `game_id`,`r`.`replace_id` AS `replace_id`,'replacement' AS `replacement`,`r`.`user_id` AS `user_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from (`Replacements` `r` join `Players` `p` on(`p`.`game_id` = `r`.`game_id` and `p`.`user_id` = `r`.`user_id`)) where !exists(select 1 from `Replacements` `later` where `later`.`game_id` = `r`.`game_id` and `later`.`user_id` = `r`.`user_id` and `later`.`id` > `r`.`id` limit 1) union select `r`.`game_id` AS `game_id`,`r`.`replace_id` AS `replace_id`,'replaced' AS `replaced`,`r`.`user_id` AS `user_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from (`Replacements` `r` join `Players` `p` on(`p`.`game_id` = `r`.`game_id` and `p`.`user_id` = `r`.`user_id`)) where exists(select 1 from `Replacements` `later` where `later`.`game_id` = `r`.`game_id` and `later`.`user_id` = `r`.`user_id` and `later`.`id` > `r`.`id` limit 1) union select `r`.`game_id` AS `game_id`,`r`.`user_id` AS `user_id`,'replaced' AS `replaced`,`r`.`user_id` AS `user_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from (`Replacements` `r` join `Players` `p` on(`p`.`game_id` = `r`.`game_id` and `p`.`user_id` = `r`.`user_id`)) order by `game_id`,`user_id` */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -1206,7 +1209,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Players_r` AS (select `p`.`game_id` AS `game_id`,`p`.`user_id` AS `user_id`,`p`.`death_phase` AS `death_phase`,`p`.`death_day` AS `death_day`,`p`.`player_alias` AS `player_alias` from `Players` `p` where (not(exists(select NULL AS `NULL` from `Replacements` `r` where ((`r`.`game_id` = `p`.`game_id`) and (`p`.`user_id` = `r`.`user_id`)))))) union (select `r`.`game_id` AS `game_id`,`r`.`replace_id` AS `replace_id`,`p`.`death_phase` AS `death_phase`,`p`.`death_day` AS `death_day`,`p`.`player_alias` AS `player_alias` from (`Replacements` `r` join `Players` `p`) where ((`p`.`game_id` = `r`.`game_id`) and (`p`.`user_id` = `r`.`user_id`))) order by `game_id`,`user_id` */;
+/*!50001 VIEW `Players_r` AS (select `p`.`game_id` AS `game_id`,`p`.`user_id` AS `user_id`,`p`.`death_phase` AS `death_phase`,`p`.`death_day` AS `death_day`,`p`.`player_alias` AS `player_alias` from `Players` `p` where !exists(select 1 from `Replacements` `r` where `r`.`game_id` = `p`.`game_id` and `r`.`user_id` = `p`.`user_id` limit 1)) union (select `r`.`game_id` AS `game_id`,`r`.`replace_id` AS `replace_id`,`p`.`death_phase` AS `death_phase`,`p`.`death_day` AS `death_day`,`p`.`player_alias` AS `player_alias` from (`Replacements` `r` join `Players` `p` on(`p`.`game_id` = `r`.`game_id` and `p`.`user_id` = `r`.`user_id`)) where !exists(select 1 from `Replacements` `later` where `later`.`game_id` = `r`.`game_id` and `later`.`user_id` = `r`.`user_id` and `later`.`id` > `r`.`id` limit 1)) order by `game_id`,`user_id` */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;

@@ -270,8 +270,7 @@ setHint()
 </html>
 <?php
 function find_Replacements($user_id,$game_id) {
-  $sql = sprintf("Select name, replace_id as id, substring(period,1,1) as p, number from Users, Replacements where Users.id=Replacements.replace_id and game_id=%s and user_id=%s order by number, period",quote_smart($game_id),quote_smart($user_id));
-  $result = mysql_query($sql);
+  $result = db_query("Select name, replace_id as id, substring(period,1,1) as p, number from Users, Replacements where Users.id=Replacements.replace_id and game_id=? and user_id=? order by Replacements.id", [$game_id, $user_id]);
   $count = 0;
   $replace = "";
   while ( $rep = mysql_fetch_array($result) ) {
