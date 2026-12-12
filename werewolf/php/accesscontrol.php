@@ -3,19 +3,12 @@
 // file only decides what to show: the page itself, the login form, "Access
 // Denied", or the blocked page. Afterwards $uid, $username and $level are set.
 
-// index.php starts the session itself before including this file.
-if ( session_status() !== PHP_SESSION_ACTIVE ) {
-  session_start();
-}
-
 include_once 'common.php';
 include_once 'db.php';
 include_once 'auth.php';
 include_once 'mobile_device_detect.php';
 
 dbConnect();
-
-$_SESSION['url'] = $_SERVER['REQUEST_URI'];
 
 function access_login_form(): never {
 ?>
@@ -98,7 +91,7 @@ if ( isset($_POST['login']) ) {
   }
 }
 
-$user = auth_current_user();
+$user = auth_user();
 if ( $user === null ) {
   access_login_form();
 }
@@ -111,9 +104,6 @@ if ( $user['level'] === '0' ) {
 $uid = $user['id'];
 $username = $user['name'];
 $level = $user['level'];
-// Still read directly by index.php, schedule_a_game.php, create_a_game.php and
-// src/Games/Games.php.
-$_SESSION['uid'] = $uid;
 
 function checkLevel($level,$num) {
 if ( $level <= 0 || $level > $num ) {

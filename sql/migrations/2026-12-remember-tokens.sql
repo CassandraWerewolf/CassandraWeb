@@ -1,6 +1,6 @@
 -- PR A1: login tokens replace the password in the cassy_pwd cookie.
 --
--- One row per logged-in browser. The cassy_auth cookie holds "selector.validator";
+-- One row per logged-in browser. The __Host-cassy_auth cookie holds "selector.validator";
 -- this table keeps the selector and only a SHA-256 hash of the validator, so a copy
 -- of the table can't be used to log in.
 --

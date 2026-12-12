@@ -16,7 +16,7 @@ if ( isset($_POST['submit']) ) {
     $sql = sprintf("insert into Games (id, start_date, title, status, description, aprox_length) values(NULL, %s, %s, 'Scheduled', %s, %s)",quote_smart($_POST['start_date']),quote_smart($_POST['title']),quote_smart($_POST['description']),quote_smart($_POST['aprox_length']));
     $result = mysql_query($sql);
     $game_id = mysql_insert_id();
-    $sql = sprintf("insert into Moderators (user_id, game_id) values (%s, %s)",quote_smart($_SESSION['uid']),quote_smart($game_id));
+    $sql = sprintf("insert into Moderators (user_id, game_id) values (%s, %s)",quote_smart($uid),quote_smart($game_id));
     $result = mysql_query($sql);
   } elseif ( $_POST['action'] == "old" ) {
     require_game_editor($_POST['game_id'] ?? null);

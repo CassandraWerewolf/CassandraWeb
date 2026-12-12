@@ -5,27 +5,34 @@
 // pages, and later the mobile app's JSON API. Nothing here prints HTML: callers
 // decide what to show.
 //
-// How a browser stays logged in:
-//   - The cassy_auth cookie holds "selector.validator" (random). Remember_tokens
+// How a browser stays logged in (no PHP session; this is the site's only cookie):
+//   - The __Host-cassy_auth cookie holds "selector.validator" (random). Remember_tokens
 //     keeps the selector and a SHA-256 hash of the validator, never the validator.
-//   - The PHP session remembers which token it belongs to ($_SESSION['auth_selector']).
-//     Every page load looks that token up, so logging out or changing your password
-//     ends the other sessions straight away.
+//     The __Host- prefix makes browsers accept it only over HTTPS, for this exact
+//     host, on path /, so another subdomain can't set or overwrite it.
+//   - Every page load looks the token up, so logging out or changing your password
+//     ends the other logins straight away.
 //   - "Permanent Login": the cookie and the token last a year. Without it, the cookie
 //     ends with the browser session (the token row expires after 30 days).
 //
 // Passwords are stored with password_hash(). Older formats are still accepted and
 // replaced at the next login: plain MD5 (the old format) and "md5bcrypt$" (an MD5
 // wrapped in bcrypt by bin/wrap_md5_passwords.php).
-//
-// The session must already be started (accesscontrol.php and logout.php do this).
 
 include_once __DIR__ . '/db.php';
 
-const AUTH_COOKIE = 'cassy_auth';
+const AUTH_COOKIE = '__Host-cassy_auth';
 const AUTH_PERSISTENT_DAYS = 365;
 const AUTH_SESSION_DAYS = 30;
 const AUTH_WRAPPED_PREFIX = 'md5bcrypt$';
+
+/** Who this request is logged in as, worked out once per request. */
+final class AuthState {
+  /** @var array{id: int, name: string, level: string}|null|false false = not checked yet */
+  public static array|null|false $user = false;
+  /** The selector of this browser's token, once known. */
+  public static ?string $selector = null;
+}
 
 // --- Passwords --------------------------------------------------------------
 
@@ -89,25 +96,24 @@ function auth_attempt_login(string $name, string $password, bool $remember): arr
   return ['status' => 'ok', 'uid' => $uid];
 }
 
-/** Start a logged-in session for $uid and give this browser a token. */
+/** Log this browser in as $uid: give it a token and remember the user for this request. */
 function auth_login(int $uid, bool $persistent): void {
-  session_regenerate_id(true); // a new session id, so an old one can't be reused
-  unset($_SESSION['uid'], $_SESSION['pwd']);
-  $_SESSION['auth_selector'] = auth_issue_token($uid, $persistent);
+  AuthState::$selector = auth_issue_token($uid, $persistent);
+  AuthState::$user = auth_user_for_selector(AuthState::$selector);
   // Clear out long-expired tokens now and then (cheap: indexed).
   db_query("delete from Remember_tokens where expires < now() - interval 1 day");
 }
 
-/** Log this browser out: its token, its cookies (new and old) and its session. */
+/** Log this browser out: its token and its cookies (new and old). */
 function auth_logout(): void {
-  $selector = $_SESSION['auth_selector'] ?? auth_cookie_parts()[0] ?? null;
+  $selector = AuthState::$selector ?? auth_cookie_parts()[0];
   if ( is_string($selector) ) {
     db_query("delete from Remember_tokens where selector = ?", [$selector]);
   }
   auth_set_cookie('', time() - 3600);
   auth_clear_legacy_cookies();
-  $_SESSION = [];
-  session_regenerate_id(true);
+  AuthState::$user = null;
+  AuthState::$selector = null;
 }
 
 /** Log $uid out everywhere. */
@@ -121,8 +127,8 @@ function auth_revoke_all(int $uid): void {
  */
 function auth_password_changed(int $uid): void {
   $persistent = false;
-  if ( isset($_SESSION['auth_selector']) ) {
-    $result = db_query("select persistent from Remember_tokens where selector = ?", [(string) $_SESSION['auth_selector']]);
+  if ( AuthState::$selector !== null ) {
+    $result = db_query("select persistent from Remember_tokens where selector = ?", [AuthState::$selector]);
     $row = $result instanceof mysqli_result ? mysqli_fetch_assoc($result) : null;
     $persistent = $row && $row['persistent'] == 1;
   }
@@ -133,38 +139,31 @@ function auth_password_changed(int $uid): void {
 // --- Who is logged in -------------------------------------------------------
 
 /**
- * The logged-in user, or null. Checks, in order: this session's token, the
- * cassy_auth cookie, and (until the old login is gone) the old session and cookies.
+ * The logged-in user, or null. The first call in a request checks the cookie
+ * (one indexed query); later calls reuse the answer. Until the old login is
+ * gone, the old cassy_uid / cassy_pwd cookies are also accepted once.
  *
  * @return array{id: int, name: string, level: string}|null
  */
-function auth_current_user(): ?array {
-  // 1. This session's token: one query per page, as the old password check was.
-  if ( isset($_SESSION['auth_selector']) ) {
-    $user = auth_user_for_selector((string) $_SESSION['auth_selector']);
-    if ( $user ) {
-      return $user;
-    }
-    // The token was revoked (logged out elsewhere, password changed) or expired.
-    unset($_SESSION['auth_selector'], $_SESSION['uid']);
-    auth_set_cookie('', time() - 3600);
-    return null;
+function auth_user(): ?array {
+  if ( AuthState::$user !== false ) {
+    return AuthState::$user;
   }
+  AuthState::$user = null;
 
-  // 2. The cassy_auth cookie, in a new session (e.g. the browser was reopened).
   [$selector, $validator] = auth_cookie_parts();
   if ( $selector !== null && $validator !== null ) {
     $user = auth_user_for_selector($selector, $validator);
     if ( $user ) {
-      session_regenerate_id(true);
-      $_SESSION['auth_selector'] = $selector;
-      return $user;
+      AuthState::$selector = $selector;
+      return AuthState::$user = $user;
     }
+    // Revoked (logged out elsewhere, password changed), expired, or forged.
     auth_set_cookie('', time() - 3600);
   }
 
-  // 3. Logged in with the old code: upgrade quietly so nobody is logged out.
-  return auth_upgrade_legacy_login();
+  // Logged in with the old code: upgrade quietly so nobody is logged out.
+  return AuthState::$user = auth_upgrade_legacy_login();
 }
 
 // --- Tokens (internal) ------------------------------------------------------
@@ -184,8 +183,8 @@ function auth_issue_token(int $uid, bool $persistent): string {
 }
 
 /**
- * The user a live token belongs to. With $validator (a cookie), the validator
- * must match too; without it (this session's own token), the selector is enough.
+ * The user a live token belongs to. With $validator (from the cookie), the
+ * validator must match too; without it (a token just issued), the selector is enough.
  *
  * @return array{id: int, name: string, level: string}|null
  */
@@ -226,33 +225,24 @@ function auth_set_cookie(string $value, int $expires): void {
 }
 
 // --- The old login (TODO remove after 2027-12-01) ---------------------------
-// The old code kept the password itself in $_SESSION['pwd'] and in the cassy_pwd
-// cookie. Anyone still holding those is checked one last time and moved to a token.
+// The old code kept the password itself in the cassy_pwd cookie (with cassy_uid),
+// set on every login. Anyone still holding those is checked one last time and
+// moved to a token. Old PHP sessions need no upgrade: a deploy replaces the
+// container, and the session files with it.
 
 /** @return array{id: int, name: string, level: string}|null */
 function auth_upgrade_legacy_login(): ?array {
-  if ( isset($_SESSION['uid'], $_SESSION['pwd']) ) {
-    // A session from before the deploy: keep it for this browser session only.
-    $uid = $_SESSION['uid'];
-    $password = $_SESSION['pwd'];
-    $persistent = false;
-  } elseif ( isset($_COOKIE['cassy_uid'], $_COOKIE['cassy_pwd']) ) {
-    // Old login cookies: those were set with "Permanent Login" or for the browser
-    // session; we can't tell which, so keep them logged in, as they were.
-    $uid = $_COOKIE['cassy_uid'];
-    $password = $_COOKIE['cassy_pwd'];
-    $persistent = true;
-  } else {
+  if ( ! isset($_COOKIE['cassy_uid'], $_COOKIE['cassy_pwd']) ) {
     return null;
   }
-
-  unset($_SESSION['uid'], $_SESSION['pwd']);
+  $uid = $_COOKIE['cassy_uid'];
+  $password = $_COOKIE['cassy_pwd'];
   auth_clear_legacy_cookies();
-  if ( ! is_string($password) || ! is_numeric($uid) ) {
+  if ( ! is_string($password) || ! is_string($uid) || ! ctype_digit($uid) ) {
     return null;
   }
 
-  $result = db_query("select id, name, password, level from Users where id = ?", [(int) $uid]);
+  $result = db_query("select id, password, level from Users where id = ?", [(int) $uid]);
   $row = $result instanceof mysqli_result ? mysqli_fetch_assoc($result) : null;
   if ( ! $row ) {
     return null;
@@ -264,11 +254,16 @@ function auth_upgrade_legacy_login(): ?array {
   if ( $rehash ) {
     db_query("update Users set password = ? where id = ?", [auth_hash_password($password), (int) $row['id']]);
   }
-  auth_login((int) $row['id'], $persistent);
-  return ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'level' => (string) $row['level']];
+  // The old cookies were set with "Permanent Login" or for the browser session;
+  // we can't tell which, so keep them logged in, as they were.
+  auth_login((int) $row['id'], true);
+  return AuthState::$user;
 }
 
-/** Expire cassy_uid and cassy_pwd under every domain the old code may have used. */
+/**
+ * Expire the old login cookies: cassy_uid and cassy_pwd under every domain the
+ * old code may have used, and the PHP session cookie the site no longer uses.
+ */
 function auth_clear_legacy_cookies(): void {
   foreach ( ['cassy_uid', 'cassy_pwd'] as $name ) {
     if ( isset($_COOKIE[$name]) ) {
@@ -276,6 +271,9 @@ function auth_clear_legacy_cookies(): void {
       setcookie($name, '', time() - 3600, '/', '.cassandrawerewolf.com', false, true);
       setcookie($name, '', time() - 3600, '/', 'cassandrawerewolf.com', false, true);
     }
+  }
+  if ( isset($_COOKIE['PHPSESSID']) ) {
+    setcookie('PHPSESSID', '', time() - 3600, '/');
   }
 }
 ?>
