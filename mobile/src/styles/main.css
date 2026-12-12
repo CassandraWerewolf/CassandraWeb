@@ -1,0 +1,90 @@
+:root {
+  --v-font-body: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --v-font-heading: 'Fraunces Variable', Georgia, serif;
+  --nav-space: calc(96px + env(safe-area-inset-bottom));
+}
+
+html,
+body {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Moon glow + faint stars behind everything (dark), soft dawn wash (light). */
+.v-application.v-theme--dark {
+  background:
+    radial-gradient(520px circle at 88% -6%, rgba(201, 211, 255, 0.16), transparent 62%),
+    radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1px 1px at 32% 8%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1.5px 1.5px at 58% 22%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1px 1px at 76% 34%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 22% 40%, rgba(255, 255, 255, 0.3), transparent),
+    rgb(var(--v-theme-background));
+  background-attachment: fixed;
+}
+.v-application.v-theme--light {
+  background:
+    radial-gradient(600px circle at 90% -10%, rgba(255, 196, 120, 0.25), transparent 60%),
+    rgb(var(--v-theme-background));
+  background-attachment: fixed;
+}
+
+/* Typography helpers */
+.display {
+  font-family: var(--v-font-heading);
+  font-variation-settings: 'SOFT' 60, 'WONK' 0;
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+}
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum', 'cv11';
+}
+.muted {
+  color: rgba(var(--v-theme-on-surface), 0.62);
+}
+
+/* Cards that float on the night sky */
+.glass {
+  background: rgba(var(--v-theme-surface), 0.78) !important;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  backdrop-filter: blur(12px);
+}
+
+/* Page container: room for the floating nav */
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px var(--nav-space);
+}
+
+/* Route fade */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.14s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Vuetify's pull-to-refresh uses overflow:hidden, which breaks the sticky header. clip doesn't. */
+.v-pull-to-refresh {
+  overflow: clip;
+}

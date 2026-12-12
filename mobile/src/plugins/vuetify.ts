@@ -1,0 +1,57 @@
+import '@mdi/font/css/materialdesignicons.css'
+import '@fontsource-variable/fraunces/full.css'
+import '@fontsource-variable/inter'
+import 'vuetify/styles'
+import '@/styles/main.css'
+import { createVuetify, type ThemeDefinition } from 'vuetify'
+
+// "Moonlit village". Rules: danger (red) means ONLY "you lead the vote";
+// warning (amber) means "dusk is close" or "one vote from trouble".
+const dark: ThemeDefinition = {
+  dark: true,
+  colors: {
+    background: '#0a0f1f', // night ink
+    surface: '#121a30',
+    'surface-bright': '#1b2442',
+    'surface-variant': '#26304f',
+    'on-surface': '#e7eaf4', // moon silver
+    'on-background': '#e7eaf4',
+    primary: '#c9d3ff', // moonlight
+    'on-primary': '#0a0f1f',
+    secondary: '#8a93b5',
+    danger: '#ff5a5f',
+    error: '#ff5a5f',
+    warning: '#ffb547',
+    success: '#6fdc9c',
+  },
+}
+
+const light: ThemeDefinition = {
+  dark: false,
+  colors: {
+    background: '#f4f1ea', // parchment
+    surface: '#ffffff',
+    'surface-bright': '#ffffff',
+    'surface-variant': '#e7e2d6',
+    'on-surface': '#1a1f33',
+    'on-background': '#1a1f33',
+    primary: '#27345e',
+    'on-primary': '#ffffff',
+    secondary: '#5f6787',
+    danger: '#c62828',
+    error: '#c62828',
+    warning: '#b45f00',
+    success: '#2e7d4f',
+  },
+}
+
+export default createVuetify({
+  theme: {
+    defaultTheme: 'system', // follows the phone's light/dark setting
+    themes: { light, dark },
+  },
+  defaults: {
+    VCard: { rounded: 'xl', flat: true },
+    VChip: { rounded: 'pill', size: 'small' },
+  },
+})

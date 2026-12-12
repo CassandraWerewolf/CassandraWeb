@@ -1,0 +1,126 @@
+# Cassy Mobile
+
+A mobile-first front end for Cassandra Werewolf, built with Vue 3, Vuetify 4, Pinia and Vue Router.
+It answers one question: **what needs me right now?**
+
+> **Status: mockup.** Everything runs on fake data in `src/mock/data.ts`. Nothing talks to the
+> real database yet, and nothing here is deployed. Phase 2 connects it to a PHP JSON API.
+
+## What it does
+
+- **Games tab:** your active games, ordered by the next dusk.
+  - **Headline:** says what matters most right now ("On the block in 2 games", "Next dusk in 5h 11m").
+  - **Countdown:** each game shows a live countdown to dusk.
+  - **Red** means you lead the vote. This uses the game's tiebreaker (LHLV or LHV). If no tiebreaker is set, any tie for the lead counts.
+  - **Amber** means dusk is under an hour away, or you're tied but the tiebreaker saves you.
+  - **Tapping a card** opens the BGG thread at your first unread post (`/thread/<id>/new`).
+  - **Chip on each card:** your game-action status. Tap it to submit, cancel or lock orders.
+- **Chat tab:** rooms grouped by game, with unread rooms first. The tab's badge counts rooms with unread messages.
+  - **Inside a room:** messenger-style bubbles in each player's colour, with aliases in alias rooms.
+  - **"New messages" line:** the room opens at the point you'd read up to.
+  - **Locked rooms and post limits** are shown in place of the typing box, or above it.
+  - **⚡ button:** opens game actions. Accepted orders can post a status line to the rooms you tick. Only "Mod chat -" rooms are ticked by default, as on the full site.
+- **Sign-ups tab:** games open for sign-up, each with a seat meter.
+- **Full site:** the globe icon links to the full site.
+
+Out of scope for now: physics orders (switched off in production) and moderator tools.
+
+## Running it
+
+You need Node.js 20.19+ or 22.12+ (`brew install node` gives you the latest).
+
+```bash
+cd mobile
+npm install      # first time, and after package.json changes
+npm run dev      # http://localhost:5173/m/
+```
+
+To try it on your phone, on the same Wi-Fi:
+
+```bash
+npm run dev -- --host   # open the "Network" address it prints, ending in /m/
+```
+
+Other commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | Checks types without building |
+| `npm run build` | Checks types, then builds to `mobile/dist/` (git-ignored). Fails on any type error. |
+| `npm run preview` | Serves the build locally to check it |
+
+Package versions are pinned exactly. `.npmrc` sets `save-exact=true`, so new installs are pinned too.
+
+**TypeScript stays on 6.x for now.** `vue-tsc` (which type-checks `.vue` files) needs TypeScript's
+JavaScript compiler, which TypeScript 7 no longer ships. Move to 7 once a `vue-tsc` release supports it.
+Vite strips types itself, so the TypeScript version doesn't affect the built app.
+
+## How it's organised
+
+```
+src/
+  api/types.ts        What the server sends: the phase-2 API contract. Start here.
+  api/index.ts        The only data source. Returns mock data now; becomes fetch() calls in phase 2.
+  mock/data.ts        Fake database rows: games, sign-ups, chat rooms, messages and game actions.
+  stores/             Pinia stores: session, games, signups, chat, actions.
+  views/              One file per screen: HomeView (games), SignupsView, ChatListView, ChatRoomView.
+  components/         GameCard, GameActionSheet, AppNav (floating tab bar), CassyAvatar, ...
+  lib/voteLead.ts     Vote-lead and tiebreak rules (mirrors the Tally_display_lhlv / _lhv views).
+  composables/        Shared clock, time formatting, hide-on-scroll.
+  styles/main.css     Theme backgrounds, typography helpers.
+  plugins/vuetify.ts  Colours for light and dark themes.
+```
+
+Rules that keep it easy to connect to real data:
+
+- **Screens never call the API.** They read from stores. Stores call `src/api/`.
+- **`src/api/types.ts` defines the shape of the phase-2 API.** Keep the function names and types, and replace the bodies.
+  If a field isn't in a type, the app can't use it, so the server must not send it.
+- **The vote-lead rule is a pure function** (`lib/voteLead.ts`), so the same rule can be reused with real data.
+
+## Design rules
+
+- **"Moonlit village" look:** dark-first, with a parchment light theme that follows the phone's setting. Headings use Fraunces and text uses Inter. Both fonts are bundled, so no requests go to Google.
+- **Red only ever means "you lead the vote".** Amber means "act soon". Don't use red for anything else, including notification badges.
+- **Feed-app behaviour:**
+  - The tab bar hides while you scroll down.
+  - Tapping the current tab scrolls back to the top.
+  - Pull down to refresh.
+  - Each tab remembers its scroll position.
+- **Cassy's avatar** (`src/assets/cassy*.webp`) is the project owner's own generated artwork.
+
+## Phase 2 rule: same permissions as the main site
+
+Everything the app does must go through the same permission checks as the main site, so the
+app never shows anyone something the main site would hide from them. The secrecy pledge
+(`werewolf/secrecy_pledge.html`) is the source of truth.
+
+- **Prefer the existing PHP code paths.** Any new endpoint (for example `werewolf/api/*.php`) includes
+  `php/accesscontrol.php` and `php/permissions.php` and calls the **same helpers** the main site uses:
+  `can_read_chat_room`, `can_use_game_chat`, `is_current_player`, `game_effective_status`,
+  `chat_user_can_post`, and the rules in `Agent::permitted()`.
+- **Never write a second copy of a check.** If a rule only exists inline in a page (for example posting
+  rules in `get_game_chat.php`, order checks in `game_action.php`, who may see group orders in
+  `game_chat_functions.php`, the `Chat_users` open/close read window, alias display), move it into a shared
+  function first. Switch the page over with no change in behaviour, then call it from the new endpoint.
+- **Return only what the main site shows that user:**
+  - alias only (never the real name) in alias rooms
+  - no user ids in chat data: each message carries `from` (`me` / `player` / `cassy`) and
+    `author: {name, color}`, so an alias can't be matched to a player
+  - members the main site hides stay hidden (alias `<!-- invis -->`, or locked with a close time)
+  - messages only inside that member's open/close window, and unread counts only from that window
+  - group orders only to members of the group
+  - no roles
+- **The server decides what you may do**, for example `can_post` with a reason. The app only displays it.
+- **Writes are POST only,** with CSRF protection no weaker than the main site's.
+- **Test with a permission matrix in the dev VM** before merging. Check each endpoint as: logged out, a blocked
+  (level 0) user, a non-member, a replaced player, a dead player, a moderator, and a Finished game.
+
+## Phase 2 notes
+
+- **No push, no websockets, no background polling,** to keep load on the server low. Data loads when a screen opens and on pull-to-refresh, and countdowns tick on the phone. Open question: polling every 5–10 s while a chat room is open (the current chat polls every second).
+- **Next dusk:** use `Games.automod_nextdeadline` when it's set. Otherwise, use `lynch_time` (BGG time) on the next day enabled in `Auto_dusk`.
+- **Unread:** count `Chat_messages.post_time > Chat_users.last_view`, the same rule as `chat_function.php`.
+- **Game-action posts** are stored today as `<b>Kill Maple </b>`. The API should send the parts (`desc`, `target`, `text`, `cancelled`), so the app never renders database HTML.
+- **Serving:** build to `werewolf/m/` and serve at `/m/`. The router uses hash URLs (`/m/#/chat`), so Apache needs no rewrite rules. A Node build stage would be added to `php/Dockerfile`.
+- **Login:** reuse the existing session from `php/accesscontrol.php`, after the auth hardening work.

@@ -1,0 +1,39 @@
+<!-- Round icon describing a chat room at a glance. -->
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { ChatRoom } from '@/api/types'
+
+const props = withDefaults(defineProps<{ room: ChatRoom; size?: number; unread?: boolean }>(), {
+  size: 44,
+  unread: false,
+})
+
+const icon = computed(() => {
+  const r = props.room
+  if (!r.can_post) return 'mdi-lock-outline'
+  if (r.masked) return 'mdi-drama-masks'
+  return r.members.length <= 2 ? 'mdi-account' : 'mdi-account-group'
+})
+</script>
+
+<template>
+  <div class="room-icon" :class="{ unread }" :style="{ width: `${size}px`, height: `${size}px` }">
+    <v-icon :icon="icon" :size="size * 0.5" />
+  </div>
+</template>
+
+<style scoped>
+.room-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  color: rgba(var(--v-theme-on-surface), 0.75);
+}
+.room-icon.unread {
+  background: rgba(var(--v-theme-primary), 0.18);
+  color: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 1.5px rgba(var(--v-theme-primary), 0.5);
+}
+</style>

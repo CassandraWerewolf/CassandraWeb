@@ -1,0 +1,104 @@
+<!-- Floating pill tab bar (Instagram-style). Hides on scroll down; tapping the
+     current tab scrolls back to the top. -->
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useChatStore } from '@/stores/chat'
+import { useScrollHide } from '@/composables/useScrollHide'
+
+const route = useRoute()
+const router = useRouter()
+const chat = useChatStore()
+const { hidden } = useScrollHide()
+
+interface Tab {
+  label: string
+  to: string
+  icon: string
+  /** Icon when the tab is selected. */
+  active: string
+  badge?: number
+}
+
+const tabs = computed<Tab[]>(() => [
+  { label: 'Games', to: '/', icon: 'mdi-cards-playing-outline', active: 'mdi-cards-playing' },
+  { label: 'Chat', to: '/chat', icon: 'mdi-chat-outline', active: 'mdi-chat', badge: chat.unreadRoomCount },
+  { label: 'Sign-ups', to: '/signups', icon: 'mdi-account-plus-outline', active: 'mdi-account-plus' },
+])
+
+const isActive = (tab: Tab) => (tab.to === '/' ? route.path === '/' : route.path.startsWith(tab.to))
+
+function go(tab: Tab) {
+  if (route.path === tab.to) window.scrollTo({ top: 0, behavior: 'smooth' })
+  else router.push(tab.to)
+}
+</script>
+
+<template>
+  <nav v-if="!route.meta.hideNav" class="pill glass" :class="{ hidden }" aria-label="Main">
+    <button
+      v-for="tab in tabs"
+      :key="tab.to"
+      class="tab"
+      :class="{ on: isActive(tab) }"
+      :aria-label="tab.badge ? `${tab.label}, ${tab.badge} unread` : tab.label"
+      :aria-current="isActive(tab) ? 'page' : undefined"
+      @click="go(tab)"
+    >
+      <v-badge
+        :model-value="!!tab.badge"
+        :content="tab.badge"
+        color="primary"
+        offset-x="-4"
+        offset-y="-2"
+      >
+        <v-icon :icon="isActive(tab) ? tab.active : tab.icon" size="26" />
+      </v-badge>
+    </button>
+    <a class="tab" href="https://cassandrawerewolf.com/" aria-label="Go to the full site">
+      <v-icon icon="mdi-web" size="26" />
+    </a>
+  </nav>
+</template>
+
+<style scoped>
+.pill {
+  position: fixed;
+  z-index: 1010;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(20px) saturate(160%);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+}
+.pill.hidden {
+  transform: translate(-50%, calc(100% + 30px));
+  opacity: 0;
+}
+.tab {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 48px;
+  border-radius: 999px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  transition: background 0.2s, color 0.2s;
+}
+.tab.on {
+  color: rgb(var(--v-theme-on-surface));
+  background: rgba(var(--v-theme-on-surface), 0.1);
+}
+.tab:active {
+  transform: scale(0.94);
+}
+</style>
