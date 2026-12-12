@@ -20,6 +20,7 @@
 // wrapped in bcrypt by bin/wrap_md5_passwords.php).
 
 include_once __DIR__ . '/db.php';
+include_once __DIR__ . '/bgg_cookie.php';
 
 const AUTH_COOKIE = '__Host-cassy_auth';
 const AUTH_PERSISTENT_DAYS = 365;
@@ -104,7 +105,7 @@ function auth_login(int $uid, bool $persistent): void {
   db_query("delete from Remember_tokens where expires < now() - interval 1 day");
 }
 
-/** Log this browser out: its token and its cookies (new and old). */
+/** Log this browser out: its token, its cookies (new and old) and its saved BGG password. */
 function auth_logout(): void {
   $selector = AuthState::$selector ?? auth_cookie_parts()[0];
   if ( is_string($selector) ) {
@@ -112,6 +113,7 @@ function auth_logout(): void {
   }
   auth_set_cookie('', time() - 3600);
   auth_clear_legacy_cookies();
+  bgg_forget_password();
   AuthState::$user = null;
   AuthState::$selector = null;
 }
