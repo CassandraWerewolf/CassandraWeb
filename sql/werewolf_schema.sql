@@ -669,6 +669,28 @@ CREATE TABLE `Posts` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `Remember_tokens`
+-- (login tokens; see sql/migrations/2026-12-remember-tokens.sql)
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `Remember_tokens` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned NOT NULL,
+  `selector` char(16) NOT NULL,
+  `validator_hash` char(64) NOT NULL,
+  `persistent` tinyint(1) NOT NULL DEFAULT 0,
+  `expires` datetime NOT NULL,
+  `created` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `selector` (`selector`),
+  KEY `user_id` (`user_id`),
+  KEY `expires` (`expires`)
+) ENGINE=InnoDB DEFAULT CHARSET=ascii;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `Replacements`
 --
 

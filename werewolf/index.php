@@ -6,7 +6,7 @@ session_start();
 #print "Cookie: ".$_COOKIE['cassy_uid']."<br />";
 #print "Login: ".$_REQUEST['login']."<br />";
 
-if ( isset($_SESSION['uid']) || isset($_COOKIE['cassy_uid']) ||isset( $_REQUEST['login']) ) {
+if ( isset($_SESSION['uid']) || isset($_SESSION['auth_selector']) || isset($_COOKIE['cassy_auth']) || isset($_COOKIE['cassy_uid']) || isset( $_REQUEST['login']) ) {
   include_once("php/accesscontrol.php");
 }
 

@@ -1,37 +1,23 @@
 <?php // accesscontrol.php
+// Every logged-in page includes this. The login rules live in auth.php; this
+// file only decides what to show: the page itself, the login form, "Access
+// Denied", or the blocked page. Afterwards $uid, $username and $level are set.
 
-session_start();
+// index.php starts the session itself before including this file.
+if ( session_status() !== PHP_SESSION_ACTIVE ) {
+  session_start();
+}
 
 include_once 'common.php';
 include_once 'db.php';
+include_once 'auth.php';
 include_once 'mobile_device_detect.php';
 
 dbConnect();
 
 $_SESSION['url'] = $_SERVER['REQUEST_URI'];
 
-if ( isset($_POST['login']) ) {
-  $uname = $_POST['uname'];
-  $pwd = $_POST['pwd'];
-  $sql = sprintf("Select id from Users where name=%s",quote_smart($uname));
-  $result = mysql_query($sql);
-  $uid = mysql_result($result,0,0);
-  // PHP 7.3+ sets SameSite through the options array (PHP 8 rejects ";" in the path).
-  $cookie_options = array(
-    'expires'  => ( ($_POST['remember'] ?? '') == "on" ) ? time()+60*60*24*365 : 0,
-    'path'     => '/',
-    'secure'   => true,
-    'httponly' => true,
-    'samesite' => 'None',
-  );
-  setcookie('cassy_uid', $uid, $cookie_options);
-  setcookie('cassy_pwd', $pwd, $cookie_options);
-} else {
-  $uid = (isset($_SESSION['uid']) ? $_SESSION['uid'] : (isset($_COOKIE['cassy_uid']) ? $_COOKIE['cassy_uid'] : null));
-  $pwd = (isset($_SESSION['pwd']) ? $_SESSION['pwd'] : (isset($_COOKIE['cassy_pwd']) ? $_COOKIE['cassy_pwd'] : null));
-}
-
-if (!isset($uid)) {
+function access_login_form(): never {
 ?>
 <html>
 <head>
@@ -57,31 +43,8 @@ Cookies must be enabled for the login to work.
 exit;
 }
 
-$_SESSION['uid'] = $uid;
-$_SESSION['pwd'] = $pwd;
-
-$sql = sprintf("select * from Users where id=%s and password = MD5(%s)",quote_smart($uid),quote_smart($pwd));
-$result = mysql_query($sql);
-if ( !$result) {
-  unset ($_SESSION['uid']);
-  unset ($_SESSION['pwd']);
-  if ( isset($_COOKIE['cassy_uid']) ) {
-    setcookie ('cassy_uid',"",time()-3600,'/','',true, true);
-  }
-  if ( isset($_COOKIE['cassy_pwd']) ) {
-    setcookie ('cassy_pwd',"",time()-3600,'/','',true, true);
-  }
-  error ("Database error #300 occured while checking your login details.\\nIf this error persists, please e-mail cassandra.project@gmail.com");
-}
-if ( mysql_num_rows($result) == 0 ) {
-  unset ($_SESSION['uid']);
-  unset ($_SESSION['pwd']);
-  if ( isset($_COOKIE['cassy_uid']) ) {
-    setcookie ('cassy_uid',"",time()-3600,'/','',true, true);
-  }
-  if ( isset($_COOKIE['cassy_pwd']) ) {
-    setcookie ('cassy_pwd',"",time()-3600,'/','',true, true);
-  }
+// Wrong password or unknown user: the same page for both.
+function access_denied(): never {
 ?>
 <html>
 <head>
@@ -95,14 +58,8 @@ if ( mysql_num_rows($result) == 0 ) {
 <?php
 exit;
 }
-// From here on $uid is the user's id as a number, taken from the database row,
-// never the raw text of the cookie (MariaDB would accept '5 or ...' as user 5).
-$uid = (int) mysql_result($result,0,'id');
-$_SESSION['uid'] = $uid;
-$username = mysql_result($result,0,'name');
-$level = mysql_result($result,0,'level');
 
-if ( $level == 0 ) {
+function access_blocked(): never {
 ?>
 
 <html>
@@ -126,6 +83,37 @@ location.href='/logout.php'
 // Stop here: the redirect above only works in a browser that runs JavaScript.
 exit;
 }
+
+if ( isset($_POST['login']) ) {
+  $login = auth_attempt_login(
+    (string) ($_POST['uname'] ?? ''),
+    (string) ($_POST['pwd'] ?? ''),
+    ($_POST['remember'] ?? '') == "on",
+  );
+  if ( $login['status'] === 'bad_credentials' ) {
+    access_denied();
+  }
+  if ( $login['status'] === 'blocked' ) {
+    access_blocked();
+  }
+}
+
+$user = auth_current_user();
+if ( $user === null ) {
+  access_login_form();
+}
+// Blocked after logging in (an admin set level 0): log out and say so.
+if ( $user['level'] === '0' ) {
+  auth_logout();
+  access_blocked();
+}
+
+$uid = $user['id'];
+$username = $user['name'];
+$level = $user['level'];
+// Still read directly by index.php, schedule_a_game.php, create_a_game.php and
+// src/Games/Games.php.
+$_SESSION['uid'] = $uid;
 
 function checkLevel($level,$num) {
 if ( $level <= 0 || $level > $num ) {
