@@ -146,10 +146,11 @@ const actionChip = computed(() => {
 .action-chip {
   position: relative;
   z-index: 2; /* above the card link */
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 6px;
-  margin-top: 12px;
+  margin: 12px auto 0; /* centred under the tally and status line */
   padding: 6px 8px 6px 12px;
   border: 0;
   border-radius: 99px;
@@ -205,11 +206,8 @@ const actionChip = computed(() => {
   line-height: 1.1;
 }
 .standing {
+  /* Full card width, under the timer too: screen space is precious on a phone. */
   margin-top: 14px;
-  padding-left: 66px;
-}
-.hero .standing {
-  padding-left: 0;
 }
 .bars {
   display: grid;
