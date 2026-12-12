@@ -1,12 +1,7 @@
 <?php
-session_start();
-
-//Test to see if idenity of visitor can be determined.
-#print "Session: ".$_SESSION['uid']."<br />";
-#print "Cookie: ".$_COOKIE['cassy_uid']."<br />";
-#print "Login: ".$_REQUEST['login']."<br />";
-
-if ( isset($_SESSION['uid']) || isset($_COOKIE['cassy_uid']) ||isset( $_REQUEST['login']) ) {
+// The front page is public. Check the login only when the browser has a login
+// cookie (or the old one) or is logging in, so visitors aren't sent to the form.
+if ( isset($_COOKIE['__Host-cassy_auth']) || isset($_COOKIE['cassy_uid']) || isset( $_REQUEST['login']) ) {
   include_once("php/accesscontrol.php");
 }
 
