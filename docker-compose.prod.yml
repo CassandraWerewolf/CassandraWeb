@@ -6,7 +6,8 @@
 # "Update the stack" in Portainer uses the newest main build.
 #
 # Secrets come from the stack's environment variables in Portainer (never commit them):
-#   MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, BGG_USERNAME, BGG_PASSWORD, BGG_API_TOKEN
+#   MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, BGG_USERNAME, BGG_PASSWORD, BGG_API_TOKEN,
+#   CASSY_COOKIE_KEY (32 random bytes, base64; encrypts the "Remember BGG password" cookie)
 #
 # Swarm ignores `restart:` and `depends_on`; restarts are set with deploy.restart_policy.
 # "version" is obsolete for Compose but kept for older `docker stack deploy` tooling.
@@ -29,6 +30,7 @@ services:
       - "443:443"
     environment:
       <<: *app-env
+      CASSY_COOKIE_KEY: ${CASSY_COOKIE_KEY}
     volumes:
       - certs_data:/etc/letsencrypt:ro
       # Automod rulesets are edited through the site; keep them across redeploys.

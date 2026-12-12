@@ -6,6 +6,7 @@
 include_once 'common.php';
 include_once 'db.php';
 include_once 'auth.php';
+include_once 'bgg_cookie.php';
 include_once 'mobile_device_detect.php';
 
 dbConnect();
@@ -104,6 +105,10 @@ if ( $user['level'] === '0' ) {
 $uid = $user['id'];
 $username = $user['name'];
 $level = $user['level'];
+
+// The old "Remember BGG password" cookie held the password in plain text: encrypt it
+// now (TODO remove after 2027-12-01).
+bgg_upgrade_legacy_cookie($uid);
 
 function checkLevel($level,$num) {
 if ( $level <= 0 || $level > $num ) {

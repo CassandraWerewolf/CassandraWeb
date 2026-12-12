@@ -61,7 +61,7 @@ if ( $_GET['action'] == "add" ) {
 <script language='javascript'>
 <!--
 function bgg_pwd_note() {
-  alert("This will be stored as a cookie on your computer not in the Cassandra database.")
+  alert("This will be stored encrypted in a cookie on your computer, not in the Cassandra database. Logging out of Cassandra forgets it.")
 }
 //-->
 </script>
