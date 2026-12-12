@@ -3,6 +3,7 @@
 // return shapes, backed by fetch() calls to a PHP JSON API.
 
 import * as mock from '@/mock/data'
+import { ApiError } from './errors'
 import type { ChatRoomRow, ChatUserRow, GameActionsRow, MessageRow } from '@/mock/data'
 import type {
   ActionResult,
@@ -12,6 +13,7 @@ import type {
   ChatRoom,
   Game,
   GameActions,
+  LoginRequest,
   Me,
   Order,
   OrderRequest,
@@ -21,6 +23,9 @@ import type {
   Signup,
   Target,
 } from './types'
+
+/** True while the app runs on fake data (the login screen shows test accounts). */
+export const isMock = true
 
 const LATENCY_MS = 150
 const respond = <T>(value: T): Promise<T> =>
@@ -135,22 +140,76 @@ function roomSummary(room: ChatRoomRow, row: ChatUserRow): ChatRoom {
   }
 }
 
+// --- Login ----------------------------------------------------------------
+// The fake server keeps its "session cookie" in browser storage: localStorage when
+// you tick "Keep me logged in" (survives closing the browser), sessionStorage when
+// you don't (ends with the browser session), like the real cookie's expiry.
+
+const SESSION_KEY = 'cassy-mock-session'
+const sessionUserId = (): number | null => {
+  const v = localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY)
+  return v === null ? null : Number(v)
+}
+
+let onLoggedOut: () => void = () => {}
+/** Called whenever the server says you're not logged in (e.g. your login expired). */
+export function setLoggedOutHandler(fn: () => void) {
+  onLoggedOut = fn
+}
+
+/** What the server answers when you're not logged in. */
+const loggedOut = () => {
+  onLoggedOut()
+  return Promise.reject(new ApiError(401, 'logged_out', 'Please log in'))
+}
+/** Every data call starts with this check, like the API's bootstrap. */
+const notLoggedIn = (): boolean => sessionUserId() !== mock.me.id
+
+/**
+ * Log in with the site's rules (accesscontrol.php): same answer for an unknown
+ * user and a wrong password, so nobody can probe which user names exist.
+ */
+export function login({ name, password, remember }: LoginRequest): Promise<Me> {
+  const user = mock.accounts.find((a) => a.name.toLowerCase() === name.trim().toLowerCase())
+  if (!user || user.password !== password) {
+    return new Promise((_, reject) =>
+      setTimeout(() => reject(new ApiError(401, 'bad_credentials', "That user name and password don't match.")), LATENCY_MS),
+    )
+  }
+  if (user.level === '0') {
+    return Promise.reject(new ApiError(403, 'blocked', 'This user has been blocked from the Cassandra site.'))
+  }
+  ;(remember ? localStorage : sessionStorage).setItem(SESSION_KEY, String(user.id))
+  return respond({ id: user.id, name: user.name })
+}
+
+/** Same as the site's /logout.php: ends the session and clears the login cookies. */
+export function logout(): Promise<{ ok: true }> {
+  localStorage.removeItem(SESSION_KEY)
+  sessionStorage.removeItem(SESSION_KEY)
+  return respond({ ok: true })
+}
+
 export function getMe(): Promise<Me> {
+  if (notLoggedIn()) return loggedOut()
   return respond(mock.me)
 }
 
 /** Games In Progress where the logged-in player is alive. */
 export function getActiveGames(): Promise<Game[]> {
+  if (notLoggedIn()) return loggedOut()
   return respond(mock.games.map((g) => ({ ...g, action_status: actionStatus(g.id) })))
 }
 
 /** Games in Sign-up status. */
 export function getSignups(): Promise<Signup[]> {
+  if (notLoggedIn()) return loggedOut()
   return respond(mock.signups)
 }
 
 /** Rooms the player is in, each with unread_count and last_message. */
 export function getChatRooms(): Promise<ChatRoom[]> {
+  if (notLoggedIn()) return loggedOut()
   const rooms: ChatRoom[] = []
   for (const room of mock.chatRooms) {
     const row = myRow(room)
@@ -160,6 +219,7 @@ export function getChatRooms(): Promise<ChatRoom[]> {
 }
 
 export function getChatMessages(roomId: number): Promise<ChatMessage[]> {
+  if (notLoggedIn()) return loggedOut()
   const found = roomForMe(roomId)
   if (!found) return Promise.reject(new Error('You are not in this room'))
   const { room, row } = found
@@ -168,6 +228,7 @@ export function getChatMessages(roomId: number): Promise<ChatMessage[]> {
 
 /** Sets your Chat_users.last_view to now. */
 export function markChatRead(roomId: number): Promise<{ ok: true }> {
+  if (notLoggedIn()) return loggedOut()
   const found = roomForMe(roomId)
   if (!found) return Promise.reject(new Error('You are not in this room'))
   found.row.last_view = nowIso()
@@ -175,6 +236,7 @@ export function markChatRead(roomId: number): Promise<{ ok: true }> {
 }
 
 export function sendChatMessage(roomId: number, text: string): Promise<SendResult> {
+  if (notLoggedIn()) return loggedOut()
   const found = roomForMe(roomId)
   if (!found) return Promise.reject(new Error('You are not in this room'))
   const { room, row } = found
@@ -261,6 +323,7 @@ function actionState(gameId: number): Omit<ActionResult, 'posted'> {
 
 /** What the player may do in this game right now, with current orders and history. */
 export function getGameActions(gameId: number): Promise<GameActions> {
+  if (notLoggedIn()) return loggedOut()
   const snap = actionsSnapshot(gameId)
   return snap ? respond(snap) : Promise.reject(new Error('You are not playing in this game'))
 }
@@ -273,6 +336,7 @@ export function submitGameAction(
   gameId: number,
   { desc, target_id = null, text = '', room_ids = [], cancel = false }: OrderRequest,
 ): Promise<ActionResult> {
+  if (notLoggedIn()) return loggedOut()
   const ga = mock.gameActions[gameId]
   const game = mock.games.find((g) => g.id === gameId)
   if (!ga || !game) return Promise.reject(new Error('You are not playing in this game'))
@@ -320,6 +384,7 @@ export function submitGameAction(
 
 /** Lock (ready for dawn) or unlock the player's actions. */
 export function setGameActionLock(gameId: number, locked: boolean): Promise<ActionResult> {
+  if (notLoggedIn()) return loggedOut()
   const ga = mock.gameActions[gameId]
   if (!ga) return Promise.reject(new Error('You are not playing in this game'))
   ga.locked = locked

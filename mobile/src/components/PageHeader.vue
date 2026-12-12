@@ -29,7 +29,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
     <slot name="actions" />
   </header>
   <div class="heading">
-    <div v-if="eyebrow" class="eyebrow">{{ eyebrow }}</div>
+    <slot name="eyebrow">
+      <div v-if="eyebrow" class="eyebrow">{{ eyebrow }}</div>
+    </slot>
     <h1 class="display" :class="{ compact }">{{ title }}</h1>
     <p v-if="subtitle" class="muted">{{ subtitle }}</p>
   </div>

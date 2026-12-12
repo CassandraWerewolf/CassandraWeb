@@ -12,6 +12,21 @@ export interface Me {
   name: string
 }
 
+// --- Login ----------------------------------------------------------------
+
+export interface LoginRequest {
+  name: string
+  password: string
+  /** "Keep me logged in": a lasting cookie instead of one that ends with the browser session. */
+  remember: boolean
+}
+
+/**
+ * Why a call was refused. The API answers 401 (not logged in / wrong login) or 403
+ * (blocked, or not allowed) with one of these, never the site's HTML pages.
+ */
+export type ApiErrorReason = 'logged_out' | 'bad_credentials' | 'blocked' | 'forbidden'
+
 // --- Games --------------------------------------------------------------
 
 /** Games.auto_vt: how a tie for the vote lead is broken. */

@@ -35,6 +35,10 @@ npm install      # first time, and after package.json changes
 npm run dev      # http://localhost:5173/m/
 ```
 
+Log in with the mockup accounts: **Todd / wolf** logs in, **Banned / wolf** shows the blocked
+message, and anything else shows the wrong-password message. "Keep me logged in" keeps you logged
+in after closing the browser; log out from the greeting on the games page ("Good morning, Todd ⌄").
+
 To try it on your phone, on the same Wi-Fi:
 
 ```bash

@@ -1,17 +1,27 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppNav from '@/components/AppNav.vue'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
 
 const chat = useChatStore()
 const session = useSessionStore()
+const route = useRoute()
+const router = useRouter()
 
-// The chat badge shows on every tab, so load rooms once at start.
-onMounted(() => {
-  if (!session.me) session.load()
-  if (!chat.loaded) chat.load()
-})
+watch(
+  () => session.status,
+  (status) => {
+    // The chat badge shows on every tab, so load rooms as soon as you're logged in.
+    if (status === 'in' && !chat.loaded) chat.load()
+    // Logged out while using the app (e.g. your login expired): back to the login screen.
+    if (status === 'out' && !route.meta.public) {
+      router.replace({ name: 'login', query: { next: route.fullPath } })
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>

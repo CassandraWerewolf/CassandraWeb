@@ -81,6 +81,15 @@ const at = (offsetMs: number): IsoTime => new Date(now + offsetMs).toISOString()
 
 export const me: Me = { id: 7, name: 'Todd' }
 
+/**
+ * Users rows the fake login checks (name, password, level). Level '0' = blocked.
+ * Only Todd has fake game data; the others exist to show the login errors.
+ */
+export const accounts: { id: number; name: string; password: string; level: '0' | '1' | '2' | '3' }[] = [
+  { id: 7, name: 'Todd', password: 'wolf', level: '3' },
+  { id: 98, name: 'Banned', password: 'wolf', level: '0' },
+]
+
 // Messages from this user id are Cassy's system notices, not a player.
 export const CASSY_USER_ID = 0
 

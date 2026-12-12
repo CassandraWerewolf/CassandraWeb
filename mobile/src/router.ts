@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import HomeView from './views/HomeView.vue'
+import { useSessionStore } from './stores/session'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -7,6 +8,8 @@ declare module 'vue-router' {
     hideNav?: boolean
     /** The screen sets its own scroll position. */
     ownScroll?: boolean
+    /** Shown without logging in. */
+    public?: boolean
   }
 }
 
@@ -17,6 +20,12 @@ const router = createRouter({
   // Hash URLs (/m/#/chat) need no Apache rewrite rules when deployed.
   history: createWebHashHistory(),
   routes: [
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('./views/LoginView.vue'),
+      meta: { hideNav: true, public: true },
+    },
     { path: '/', name: 'games', component: HomeView },
     { path: '/chat', name: 'chat', component: () => import('./views/ChatListView.vue') },
     {
@@ -35,8 +44,16 @@ const router = createRouter({
   },
 })
 
-router.beforeEach((_to, from) => {
+router.beforeEach(async (to, from) => {
   if (!from.meta.ownScroll) scrollByPath.set(from.path, window.scrollY)
+
+  // Logged out: go to the login screen, remembering where you were headed.
+  const session = useSessionStore()
+  await session.ensure()
+  if (session.status !== 'in' && !to.meta.public) {
+    return { name: 'login', query: to.fullPath === '/' ? {} : { next: to.fullPath } }
+  }
+  if (session.status === 'in' && to.name === 'login') return { path: '/' }
 })
 
 export default router

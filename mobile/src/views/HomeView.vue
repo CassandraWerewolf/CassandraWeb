@@ -7,6 +7,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import GameCard from '@/components/GameCard.vue'
 import SignupCard from '@/components/SignupCard.vue'
 import GameActionSheet from '@/components/GameActionSheet.vue'
+import AccountSheet from '@/components/AccountSheet.vue'
 import { useGamesStore } from '@/stores/games'
 import { useSignupsStore } from '@/stores/signups'
 import { useChatStore } from '@/stores/chat'
@@ -21,6 +22,7 @@ const session = useSessionStore()
 // One action sheet for the whole feed; a card's chip says which game.
 const sheetOpen = ref(false)
 const sheetGame = ref<number | null>(null)
+const accountOpen = ref(false)
 function openActions(gameId: number) {
   sheetGame.value = gameId
   sheetOpen.value = true
@@ -68,7 +70,14 @@ const headline = computed(() => {
 <template>
   <v-pull-to-refresh @load="refresh">
     <div class="page">
-      <PageHeader :eyebrow="greeting" :title="headline" compact />
+      <PageHeader :title="headline" compact>
+        <template #eyebrow>
+          <!-- Tap your name for the account sheet (log out, full site). -->
+          <button class="greeting eyebrow" aria-label="Account and log out" @click="accountOpen = true">
+            {{ greeting }} <v-icon icon="mdi-chevron-down" size="16" />
+          </button>
+        </template>
+      </PageHeader>
 
       <!-- First load: placeholders shaped like the cards -->
       <div v-if="!games.loaded" class="stack">
@@ -99,10 +108,27 @@ const headline = computed(() => {
       </a>
     </div>
     <GameActionSheet v-model="sheetOpen" :game-id="sheetGame" />
+    <AccountSheet v-model="accountOpen" />
   </v-pull-to-refresh>
 </template>
 
 <style scoped>
+.greeting {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.greeting:active {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
 .stack {
   display: grid;
   gap: 12px;
