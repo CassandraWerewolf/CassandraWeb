@@ -102,5 +102,12 @@ function api_start(array $methods, bool $login = true): ?array {
   if ( $user === null && $login ) {
     api_fail(401, 'logged_out', 'Please log in.');
   }
+  // The site's permission checks (php/permissions.php) read the logged-in user
+  // from $uid and $level, as php/accesscontrol.php sets them for the pages. Set
+  // them here so the API calls those same checks, never a copy.
+  if ( $user !== null ) {
+    $GLOBALS['uid'] = (int) $user['id'];
+    $GLOBALS['level'] = $user['level'];
+  }
   return $user;
 }
