@@ -35,6 +35,10 @@ if ( isset ($_GET['game_id']) ) {
     }
   }
 }
+// **bold** *italic* ~~strike~~ (php/chat_rules.php), once for all the rooms; safe_html runs below.
+if ( isset($_POST['message']) && $_POST['message'] != '' ) {
+  $_POST['message'] = chat_markup($_POST['message']);
+}
 foreach ( $room_lp as $room_id ) {
   if ( $room_id == "null"  || $room_id == 0) { continue; }
   //Verify that the player requesting this data has access to this room.
