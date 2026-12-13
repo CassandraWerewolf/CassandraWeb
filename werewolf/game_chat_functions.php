@@ -579,7 +579,6 @@ function display_chat_room($room_id,$user_id) {
   $output .= "<input type='submit' id='send' name='send' value='Send' />\n";
   $output .= "<input type='button' id='pm' name='pm' value='GeekMail Transcript' onClick='javascript:geekMail();' />\n";
   $output .= "<input type='submit' id='full' name='full' value='View Entire Chat' onClick='javascript:entireChat();' />\n";
-  $output .= "<span style='margin-left: 8px; color: #555555; font-size: 9pt;'>*<i>italic</i>* &nbsp;**<b>bold</b>** &nbsp;__<u>underline</u>__ &nbsp;~~<strike>strike</strike>~~</span>\n";
   $output .= "</form>\n";
 
   return $output;
