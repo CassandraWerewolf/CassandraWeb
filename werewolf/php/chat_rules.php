@@ -154,3 +154,41 @@ function chat_unread_count(int $user_id, int $room_id): int {
 function mark_all_read($user_id, $game_id) {
   db_query("update Chat_users set last_view=now() where user_id=? and room_id in (select id from Chat_rooms where game_id=?)", [$user_id, $game_id]);
 }
+
+/**
+ * Discord-style formatting for a chat message: **bold**, *italic* or _italic_,
+ * and ~~strike~~ become <b>, <i> and <strike>. Run it once on the text as typed,
+ * before safe_html(). The rules:
+ *   - the opening marker starts a word and the closing marker ends one, so
+ *     snake_case_names and 2*3*4 stay as typed;
+ *   - there's no space just inside the markers ("* not this *" stays);
+ *   - there's a letter or number between them, and words made only of
+ *     punctuation (faces like *_* or ~_~) are never paired;
+ *   - a pair stays on one line.
+ * Nothing changes inside HTML tags or web addresses.
+ */
+function chat_markup(string $text): string {
+  // Split off the parts to leave alone: HTML tags, web addresses, and words made
+  // only of punctuation (faces like ~_~ or *-*, which must not pair up).
+  $parts = preg_split('~(<[^>]*>|\b(?:https?://|www\.)[^\s<]+|(?<!\S)[!-;=-@\[-`{-\~]*[*_\~][!-;=-@\[-`{-\~]*(?!\S))~iu', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+  if ( $parts === false ) {
+    return $text; // not valid UTF-8: leave it to safe_html
+  }
+  // Double markers first, so **bold** isn't read as two italics.
+  $marks = [['**', '*', 'b'], ['~~', '~', 'strike'], ['*', '*', 'i'], ['_', '_', 'i']];
+  foreach ( $parts as $i => $part ) {
+    if ( $i % 2 === 1 ) {
+      continue; // a tag, an address or a face
+    }
+    foreach ( $marks as [$mark, $char, $tag] ) {
+      $m = preg_quote($mark, '/');
+      $c = preg_quote($char, '/');
+      $part = preg_replace_callback(
+        "/(?<![\\p{L}\\p{N}$c])$m(?=[^\\s$c])([^\\n]*?[^\\s$c])$m(?![\\p{L}\\p{N}$c])/u",
+        fn($x) => preg_match('/[\p{L}\p{N}]/u', $x[1]) ? "<$tag>{$x[1]}</$tag>" : $x[0],
+        $part) ?? $part;
+    }
+    $parts[$i] = $part;
+  }
+  return implode('', $parts);
+}
