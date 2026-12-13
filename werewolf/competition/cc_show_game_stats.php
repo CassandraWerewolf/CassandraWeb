@@ -124,7 +124,7 @@ xmlHttp.send(null)
 function go_replace(user_id, action) {
   sure = confirm("Are you sure?")
   if ( sure ) {
-    location.href="/replace.php?user_id="+user_id+"&game_id="+game_id+"&action="+action
+    location.href="/replace.php?user_id="+user_id+"&game_id="+game_id+"&action="+action+"&csrf="+cassy_csrf
   }
 }
 
@@ -132,13 +132,14 @@ function go_replace(user_id, action) {
 </script>
 <script src='/assets/js/hint.js'></script>
 <script src='/competition/cc_control.js'></script>
+<?=csrf_js()?>
 <?php
 $open_comment = "><!--";
 $close_comment = "--";
 if ( $edit )  {
 ?>
-<script src='/edit_game.js'></script>
-<script src='/mod_control.js'></script>
+<script src='/edit_game.js?v=csrf2'></script>
+<script src='/mod_control.js?v=csrf2'></script>
 <script src='/assets/js/validation.js'></script>
 <?php
 $open_comment = "";
@@ -203,10 +204,10 @@ if ( $game['status'] == "Sign-up" ) {
   $result1 = mysql_query($sql1);
   $count = mysql_result($result1,0,0);
   if ( $count < $game['max_players'] && !$isplayer ) {
-    print "<a href='${here}sign_me_up.php?action=add&game_id=".$game['id']."'>Sign Me UP!!!</a>";
+    print "<a href='${here}sign_me_up.php?action=add&game_id=".$game['id']."&".csrf_query()."'>Sign Me UP!!!</a>";
   }
   if ( $isplayer ) {
-    print "<a href='${here}sign_me_up.php?action=remove&game_id=".$game['id']."'>Remove me</a>";
+    print "<a href='${here}sign_me_up.php?action=remove&game_id=".$game['id']."&".csrf_query()."'>Remove me</a>";
   }
 }
 print "</td></tr></table>";
@@ -269,7 +270,7 @@ print "</td></tr>\n";
 <tr><td align='center'><div>
 <?php
 if ( $CC_info['user_id'] == "" ) {
-  print "<a href='/competition/cc_claim.php?game_id=".$game['id']."'>Claim this game</a>";
+  print "<a href='/competition/cc_claim.php?game_id=".$game['id']."&".csrf_query()."'>Claim this game</a>";
 } else {
   print "This game has been claimed by ".$CC_info['name'].". <br />";
   if ( $CC_info['expire'] == 'open') {
@@ -289,8 +290,8 @@ if ( $CC_info['user_id'] == "" ) {
 	print "<tr><td style='font-weight:bold' align='right'>Type of Error:</td><td>".$CC_info['type_error']."</td></tr>";
 	print "<tr><td style='font-weight:bold' align='right'>Description of Error:</td><td>".$CC_info['desc_error']."</td></tr>";
 	print "<tr><td colspan='2' align='center'>";
-	print "<a href='/competition/cc_mod.php?game_id=".$game['id']."&action=accept'>[Accept]</a> ";
-	print "<a href='/competition/cc_mod.php?game_id=".$game['id']."&action=deny'>[Deny]</a> ";
+	print "<a href='/competition/cc_mod.php?game_id=".$game['id']."&action=accept&".csrf_query()."'>[Accept]</a> ";
+	print "<a href='/competition/cc_mod.php?game_id=".$game['id']."&action=deny&".csrf_query()."'>[Deny]</a> ";
 	print "</td></tr>";
 	print "</table>";
   }

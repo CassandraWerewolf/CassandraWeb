@@ -11,6 +11,7 @@ $result = mysql_query($sql);
 $site = mysql_fetch_array($result);
 
 if ( $_REQUEST['mode'] == "delete" ) {
+  csrf_require(); // changes data on GET: only from Cassy's own links or scripts (php/csrf.php)
   $sql = sprintf("delete from Social_users where site_id=%s and user_id=%s",quote_smart($site['id']),quote_smart($uid));
   $result = mysql_query($sql);
 ?> 

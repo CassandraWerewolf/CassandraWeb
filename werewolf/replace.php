@@ -1,6 +1,7 @@
 <?php
 
 include_once "php/accesscontrol.php";
+csrf_require(); // changes data on GET: only from Cassy's own links (php/csrf.php)
 include_once "php/db.php";
 include_once "php/bgg.php";
 include_once "php/common.php";

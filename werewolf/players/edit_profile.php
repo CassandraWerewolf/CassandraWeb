@@ -90,6 +90,7 @@ if ( $_REQUEST['q'] == "edit" ) {
   print "<br /><input type='button' name='submit' value='submit' onClick='submit_field()' />\n";
   print "</form>\n";
 } else if ( $_REQUEST['q'] == "submit" ) {
+  csrf_require(); // changes data on GET: only from Cassy's own links or scripts (php/csrf.php)
   $_REQUEST['value'] = safe_html($_REQUEST['value'],"<img><object><param><embed><a>");
   $sql = sprintf("update Bio set %s = %s where user_id=%s",$field,quote_smart($_REQUEST['value']),quote_smart($id));
   $result = mysql_query($sql);

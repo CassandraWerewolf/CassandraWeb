@@ -58,6 +58,42 @@ function csrf_has_proof(): bool {
   return $token !== '' && is_string($sent) && hash_equals($token, $sent);
 }
 
+// --- Links and JavaScript requests that change data on GET ---------------------
+// A plain link can't carry a form field, so such links carry the token in the URL
+// (csrf_query()), and JavaScript that builds such URLs reads it from cassy_csrf
+// (csrf_js()). JavaScript GET requests send the X-Cassy-Request header instead.
+// The page then calls csrf_require() before it changes anything. Referrer-Policy:
+// same-origin keeps the token out of other sites' logs.
+
+/** "csrf=<token>" for a link that changes data; add it with ? or &. */
+function csrf_query(): string {
+  return CSRF_FIELD . '=' . csrf_token();
+}
+
+/** A script tag defining cassy_csrf, for JavaScript that builds such links. */
+function csrf_js(): string {
+  return "<script>var cassy_csrf = " . json_encode(csrf_token()) . ";</script>\n";
+}
+
+/**
+ * For a page that changes data on GET: stop unless the request came from a Cassy
+ * page (a token in the URL or form, or Cassy's JavaScript header) and the browser
+ * doesn't label it as coming from another site. Call before any output.
+ */
+function csrf_require(): void {
+  if ( csrf_is_cross_site() ) {
+    csrf_refuse('cross-site request');
+  }
+  if ( ($_SERVER[CSRF_HEADER] ?? '') === '1' ) {
+    return;
+  }
+  $token = csrf_token();
+  $sent = $_GET[CSRF_FIELD] ?? $_POST[CSRF_FIELD] ?? null;
+  if ( $token === '' || ! is_string($sent) || ! hash_equals($token, $sent) ) {
+    csrf_refuse('missing or wrong token');
+  }
+}
+
 /** Refuse the request with a 403 page. */
 function csrf_refuse(string $why): never {
   error_log('CSRF: refused ' . ($_SERVER['REQUEST_METHOD'] ?? '') . ' ' . ($_SERVER['SCRIPT_NAME'] ?? '') . ': ' . $why);

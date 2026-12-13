@@ -5,7 +5,7 @@ var add = 0;
 
 function change_mode(template_id) {
   new_mode = document.getElementById('mode').value
-  location.href="/automod/change_mode.php?template_id="+template_id+"&mode="+new_mode
+  location.href="/automod/change_mode.php?template_id="+template_id+"&mode="+new_mode+"&csrf="+cassy_csrf
 }
 
 function setup_edit(call_function, td_id, template_id) {
@@ -31,7 +31,7 @@ function cancel(call_function, td_id, template_id) {
 function delete_me(template_id) {
   del = confirm("Are you sure you want to delete this template?");
   if ( del ) {
-    location.href="/automod/delete.php?template_id="+template_id
+    location.href="/automod/delete.php?template_id="+template_id+"&csrf="+cassy_csrf
   }
   return
 }

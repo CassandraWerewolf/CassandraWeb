@@ -270,7 +270,7 @@ function create_role_table($template_id,$edit=false,$add=0) {
     if ( $edit ) {
 	  # Copy and Delete
       $output .= "<td valign='top' $td_style>";
-	  $output .= "<a href='/automod/copy_role.php?role_id=".$role['id']."'><img src='/images/copy.png' border='0' /></a>";
+	  $output .= "<a href='/automod/copy_role.php?role_id=".$role['id']."&".csrf_query()."'><img src='/images/copy.png' border='0' /></a>";
 	  $output .= "</td>";
       $output .= "<td valign='top' $td_style>";
 	  $output .= "<input type='checkbox' name='delete_$count' />";

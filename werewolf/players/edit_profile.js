@@ -15,6 +15,7 @@ element = "edit_space"
 var url=dir+"edit_profile.php"
 xmlHttp=GetXmlHttpObject(stateChanged)
 xmlHttp.open("GET", url , false)
+xmlHttp.setRequestHeader("X-Cassy-Request", "1") // proves it came from a Cassy page (php/csrf.php)
 xmlHttp.send(null)
 hide_busy()
 } 
@@ -26,6 +27,7 @@ element = "edit_space"
 var url=dir+"edit_profile.php?q=edit&field="+field+"&user_id="+player_id
 xmlHttp=GetXmlHttpObject(stateChanged)
 xmlHttp.open("GET", url , false)
+xmlHttp.setRequestHeader("X-Cassy-Request", "1") // proves it came from a Cassy page (php/csrf.php)
 xmlHttp.send(null)
 hide_busy()
 } 
@@ -38,6 +40,7 @@ element = field+"_td"
 var url=dir+"edit_profile.php?q=submit&field="+field+"&value="+value+"&user_id="+player_id
 xmlHttp=GetXmlHttpObject(stateChanged)
 xmlHttp.open("GET", url , false)
+xmlHttp.setRequestHeader("X-Cassy-Request", "1") // proves it came from a Cassy page (php/csrf.php)
 xmlHttp.send(null)
 hide_busy()
 clear_edit()

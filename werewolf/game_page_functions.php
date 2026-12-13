@@ -270,14 +270,14 @@ function show_extra_status_info($game_id) {
     $result = mysql_query($sql);
     $count = mysql_result($result,0,0);
     if ( $count < $game['max_players'] && !$isplayer  && !$ismod ) {
-      $output .= "<a href='$domain/sign_me_up.php?action=add&game_id=$game_id'>Sign Me UP!!!</a>";
+      $output .= "<a href='$domain/sign_me_up.php?action=add&game_id=$game_id&".csrf_query()."'>Sign Me UP!!!</a>";
     }
     if ( $isplayer ) {
       $player_info = get_player_info($uid,$game_id);
       if ( $player_info['need_to_confirm'] == 1 ) {
-        $output .= "<a href='$domain/sign_me_up.php?action=confirm&game_id=$game_id'>Confirm</a><br />";
+        $output .= "<a href='$domain/sign_me_up.php?action=confirm&game_id=$game_id&".csrf_query()."'>Confirm</a><br />";
       }
-      $output .= "<a href='$domain/sign_me_up.php?action=remove&game_id=$game_id'>Remove me</a>";
+      $output .= "<a href='$domain/sign_me_up.php?action=remove&game_id=$game_id&".csrf_query()."'>Remove me</a>";
     }
   } 
   return $output;
