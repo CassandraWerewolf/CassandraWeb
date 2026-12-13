@@ -2,10 +2,11 @@
      bottom), then marks the room read so the badge drops. The tab bar is hidden
      here; the composer takes its place. -->
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import RoomIcon from '@/components/RoomIcon.vue'
 import CassyAvatar from '@/components/CassyAvatar.vue'
+import ChatText from '@/components/ChatText.vue'
 import GameActionSheet from '@/components/GameActionSheet.vue'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
@@ -13,6 +14,7 @@ import { useGamesStore } from '@/stores/games'
 import { formatClock } from '@/composables/useNow'
 import { actionIcon } from '@/lib/actionIcon'
 import { errorMessage } from '@/lib/errors'
+import { activeStyles, composerHtml, toggleFormat, type FormatStyle } from '@/lib/chatFormat'
 import type { CannotPostReason, ChatAction, ChatMessage } from '@/api/types'
 
 /** One row in the message stream. */
@@ -58,6 +60,7 @@ const ready = ref(false)
 const draft = ref('')
 const sending = ref(false)
 const error = ref('')
+// The real text box inside v-textarea (found after it renders; see the composer section).
 const textarea = ref<HTMLTextAreaElement | null>(null)
 
 onMounted(async () => {
@@ -71,8 +74,45 @@ onMounted(async () => {
   await nextTick()
   const divider = document.querySelector('.new-divider')
   if (divider) divider.scrollIntoView({ block: 'center' })
-  else window.scrollTo(0, document.body.scrollHeight)
+  else toBottom()
   chat.markRead(roomId.value)
+})
+
+// --- Page fits the screen above the keyboard ------------------------------
+// The messages scroll inside their own box and the composer sits under it in
+// normal flow (not pinned with position: fixed). On iPhone, a text box in a
+// pinned bar gets its selection highlight drawn in the wrong place once the
+// keyboard shifts the page, so the page is instead sized to the visible area
+// (visualViewport) and kept from scrolling.
+const scroller = ref<HTMLElement | null>(null)
+const viewHeight = ref<number | null>(null)
+const keyboardOpen = ref(false)
+const nearBottom = () => {
+  const s = scroller.value
+  return !!s && s.scrollHeight - s.scrollTop - s.clientHeight < 60
+}
+function toBottom(smooth = false) {
+  const s = scroller.value
+  if (s) s.scrollTo({ top: s.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+}
+async function fitViewport() {
+  const vv = window.visualViewport
+  if (!vv) return
+  const stick = nearBottom()
+  viewHeight.value = vv.height
+  keyboardOpen.value = window.innerHeight - vv.height > 120
+  if (window.scrollY || vv.offsetTop) window.scrollTo(0, 0)
+  await nextTick()
+  if (stick) toBottom()
+}
+onMounted(() => {
+  window.visualViewport?.addEventListener('resize', fitViewport)
+  window.visualViewport?.addEventListener('scroll', fitViewport)
+  fitViewport()
+})
+onUnmounted(() => {
+  window.visualViewport?.removeEventListener('resize', fitViewport)
+  window.visualViewport?.removeEventListener('scroll', fitViewport)
 })
 
 // --- People -------------------------------------------------------------
@@ -183,13 +223,6 @@ const limitText = computed(() => {
 })
 const canSend = computed(() => !!draft.value.trim() && !sending.value && !locked.value)
 
-function autoGrow() {
-  const t = textarea.value
-  if (!t) return
-  t.style.height = 'auto'
-  t.style.height = `${Math.min(t.scrollHeight, 140)}px`
-}
-
 async function send() {
   if (!canSend.value) return
   sending.value = true
@@ -197,15 +230,104 @@ async function send() {
   try {
     await chat.send(roomId.value, draft.value.trim())
     draft.value = ''
+    // Emptying the box doesn't always fire a selection change on iPhone, so the
+    // format pill would stay up: clear the remembered selection here.
+    sel.value = { start: 0, end: 0 }
     await nextTick()
-    autoGrow()
-    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
+    toBottom(true)
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
     sending.value = false
   }
 }
+
+// --- Format bar ---------------------------------------------------------
+// Like Instagram: highlight text and a pill with Bold / Italics / Strikethrough
+// floats above the text box (a layer over the messages, so the box never moves).
+// It wraps the words in Discord markers, which the server turns into formatting
+// when the message is sent. The box shows the markers and styles the words between
+// them as you type, so it is its own preview: a styled copy of the text (mirror)
+// is drawn under a text box whose own letters are invisible.
+const sel = ref({ start: 0, end: 0 })
+// Also checked against the text's length, so a selection left over from text that
+// is gone (sent or deleted) can never keep the pill up.
+const hasSelection = computed(() => sel.value.start !== sel.value.end && sel.value.end <= draft.value.length)
+const styles = computed(() => activeStyles(draft.value, sel.value.start, sel.value.end))
+// A trailing line break needs a character after it, or the copy is a line short.
+const mirrorHtml = computed(() => composerHtml(draft.value) + (draft.value.endsWith('\n') ? '\u200b' : ''))
+const mirror = ref<HTMLDivElement | null>(null)
+const entry = ref<HTMLDivElement | null>(null)
+const mirrorStyle = ref<Record<string, string>>({})
+function syncScroll() {
+  if (mirror.value && textarea.value) mirror.value.scrollTop = textarea.value.scrollTop
+}
+// The styled copy must sit exactly on the text box Vuetify draws. Rather than
+// hard-code Vuetify's padding and font (which a Vuetify update could change), copy
+// them from the real text box whenever it is created or changes size.
+const COPIED = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth',
+  'borderBottomWidth', 'borderLeftWidth', 'boxSizing', 'fontFamily', 'fontSize', 'fontWeight', 'fontStretch',
+  'lineHeight', 'letterSpacing', 'wordSpacing', 'textIndent', 'textTransform', 'tabSize'] as const
+function alignMirror() {
+  const t = textarea.value
+  const box = entry.value
+  if (!t || !box) return
+  const cs = getComputedStyle(t)
+  const a = t.getBoundingClientRect()
+  const b = box.getBoundingClientRect()
+  const style: Record<string, string> = {
+    left: `${a.left - b.left}px`,
+    top: `${a.top - b.top}px`,
+    width: `${a.width}px`,
+    height: `${a.height}px`,
+  }
+  for (const k of COPIED) style[k] = cs[k]
+  mirrorStyle.value = style
+  syncScroll()
+}
+let resizer: ResizeObserver | undefined
+watch(
+  entry,
+  (el) => {
+    resizer?.disconnect()
+    textarea.value = el?.querySelector<HTMLTextAreaElement>('textarea:not(.v-textarea__sizer)') ?? null
+    if (!textarea.value) return
+    resizer = new ResizeObserver(alignMirror)
+    resizer.observe(textarea.value)
+    alignMirror()
+  },
+  { flush: 'post' },
+)
+let blurTimer: number | undefined
+
+function readSelection() {
+  const t = textarea.value
+  if (t && document.activeElement === t) sel.value = { start: t.selectionStart, end: t.selectionEnd }
+}
+// Tapping a button can take focus from the text box for a moment: only hide the
+// bar if focus really went somewhere else.
+function onBlur() {
+  clearTimeout(blurTimer)
+  blurTimer = window.setTimeout(() => {
+    if (document.activeElement !== textarea.value) sel.value = { start: 0, end: 0 }
+  }, 250)
+}
+async function applyFormat(style: FormatStyle) {
+  const t = textarea.value
+  if (!t) return
+  const r = toggleFormat(draft.value, t.selectionStart, t.selectionEnd, style)
+  draft.value = r.text
+  await nextTick()
+  t.focus()
+  t.setSelectionRange(r.start, r.end)
+  sel.value = { start: r.start, end: r.end }
+}
+onMounted(() => document.addEventListener('selectionchange', readSelection))
+onUnmounted(() => {
+  document.removeEventListener('selectionchange', readSelection)
+  clearTimeout(blurTimer)
+  resizer?.disconnect()
+})
 
 // Enter sends; Shift+Enter adds a new line.
 function onKeydown(e: KeyboardEvent) {
@@ -217,7 +339,7 @@ function onKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div v-if="room" class="chat">
+  <div v-if="room" class="chat" :style="viewHeight ? { height: `${viewHeight}px` } : undefined">
     <header class="top">
       <v-btn icon="mdi-arrow-left" variant="text" aria-label="Back to chat rooms" @click="router.push('/chat')" />
       <RoomIcon :room="room" :size="36" />
@@ -227,6 +349,7 @@ function onKeydown(e: KeyboardEvent) {
       </div>
     </header>
 
+    <div ref="scroller" class="scroller">
     <main class="stream">
       <div v-if="!ready" class="loading">
         <v-progress-circular indeterminate size="28" color="primary" />
@@ -260,14 +383,34 @@ function onKeydown(e: KeyboardEvent) {
           </div>
           <div class="col">
             <div v-if="it.first && !it.mine" class="author">{{ it.name }}</div>
-            <div class="bubble">{{ it.text }}</div>
+            <div class="bubble"><ChatText :html="it.text" /></div>
             <div v-if="it.last" class="time">{{ it.time }}</div>
           </div>
         </div>
       </template>
     </main>
+    </div>
 
-    <footer class="composer">
+    <footer class="composer" :class="{ 'kb-open': keyboardOpen }">
+      <Transition name="pill">
+        <v-sheet v-if="hasSelection && !locked" class="fmt-pill" rounded="pill" elevation="8">
+          <v-btn-group rounded="pill" variant="text" density="comfortable" divided role="toolbar" aria-label="Format">
+            <v-btn
+              v-for="b in ([['bold', 'Bold'], ['italic', 'Italics'], ['strike', 'Strikethrough']] as const)"
+              :key="b[0]"
+              :class="['fmt', b[0]]"
+              :active="styles[b[0]]"
+              :aria-pressed="styles[b[0]]"
+              color="primary"
+              @pointerdown.prevent
+              @mousedown.prevent
+              @click="applyFormat(b[0])"
+            >
+              {{ b[1] }}
+            </v-btn>
+          </v-btn-group>
+        </v-sheet>
+      </Transition>
       <div v-if="locked" class="locked">
         <v-icon icon="mdi-lock-outline" size="18" />
         {{ lockText }}
@@ -288,28 +431,53 @@ function onKeydown(e: KeyboardEvent) {
         </div>
         <div v-if="error" class="err">{{ error }}</div>
         <div class="field">
-          <button
-            v-if="gameStatus"
-            class="act-btn"
-            :class="{ needed: actionNeeded }"
-            :aria-label="actionNeeded ? 'Game actions (action needed)' : 'Game actions'"
-            @click="actionSheet = true"
-          >
-            <v-icon icon="mdi-lightning-bolt" size="22" />
-            <span v-if="actionNeeded" class="dot" />
-          </button>
-          <textarea
-            ref="textarea"
-            v-model="draft"
-            rows="1"
-            :placeholder="myAlias ? `Message as ${myAlias}` : 'Message'"
-            aria-label="Message"
-            @input="autoGrow"
-            @keydown="onKeydown"
-          />
-          <button class="send" :disabled="!canSend" aria-label="Send" @click="send">
-            <v-icon icon="mdi-send" size="20" />
-          </button>
+          <v-badge v-if="gameStatus" :model-value="actionNeeded" dot color="warning" offset-x="8" offset-y="8">
+            <v-btn
+              icon="mdi-lightning-bolt"
+              density="compact"
+              :variant="actionNeeded ? 'tonal' : 'text'"
+              :color="actionNeeded ? 'warning' : undefined"
+              :aria-label="actionNeeded ? 'Game actions (action needed)' : 'Game actions'"
+              @click="actionSheet = true"
+            />
+          </v-badge>
+          <div ref="entry" class="entry">
+            <v-textarea
+              v-model="draft"
+              :placeholder="myAlias ? `Message as ${myAlias}` : 'Message'"
+              aria-label="Message"
+              class="composer-input"
+              @input="readSelection(); syncScroll()"
+              @scroll="syncScroll"
+              @keydown="onKeydown"
+              @select="readSelection"
+              @keyup="readSelection"
+              @mouseup="readSelection"
+              @touchend="readSelection"
+              @blur="onBlur"
+            >
+              <!-- Inside the box at the bottom right, like Instagram: it stays put
+                   as the box grows upward. Pressing it keeps the keyboard up. -->
+              <template #append-inner>
+                <v-btn
+                  class="send"
+                  icon="mdi-send"
+                  color="primary"
+                  variant="flat"
+                  rounded="pill"
+                  width="44"
+                  height="32"
+                  :disabled="!canSend"
+                  aria-label="Send"
+                  @pointerdown.prevent
+                  @mousedown.prevent
+                  @click="send"
+                />
+              </template>
+            </v-textarea>
+            <!-- eslint-disable-next-line vue/no-v-html -- escaped text plus fixed tags (composerHtml) -->
+            <div ref="mirror" class="mirror" aria-hidden="true" :style="mirrorStyle" v-html="mirrorHtml" />
+          </div>
         </div>
       </template>
     </footer>
@@ -320,13 +488,22 @@ function onKeydown(e: KeyboardEvent) {
 
 <style scoped>
 .chat {
-  min-height: 100vh;
+  /* Exactly the visible screen (above the keyboard when it's up; set in fitViewport) */
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Header */
 .top {
-  position: sticky;
-  top: 0;
+  flex: none;
   z-index: 10;
   display: flex;
   align-items: center;
@@ -356,7 +533,7 @@ function onKeydown(e: KeyboardEvent) {
 .stream {
   max-width: 640px;
   margin: 0 auto;
-  padding: 8px 12px calc(130px + env(safe-area-inset-bottom));
+  padding: 8px 12px 16px;
   display: flex;
   flex-direction: column;
 }
@@ -531,33 +708,6 @@ function onKeydown(e: KeyboardEvent) {
 .status.cancelled .st-icon {
   opacity: 0.5;
 }
-.act-btn {
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  color: rgba(var(--v-theme-on-surface), 0.8);
-}
-.act-btn.needed {
-  background: rgba(var(--v-theme-warning), 0.18);
-  color: rgb(var(--v-theme-warning));
-}
-.act-btn .dot {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: rgb(var(--v-theme-warning));
-  box-shadow: 0 0 0 2px rgb(var(--v-theme-background));
-}
 .time {
   margin: 3px 8px 0;
   font-size: 0.68rem;
@@ -566,15 +716,18 @@ function onKeydown(e: KeyboardEvent) {
 
 /* Composer */
 .composer {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  /* In normal flow under the messages, with no blur: both a pinned bar and a blur
+     layer can make iPhone draw the selection away from the text. */
+  position: relative;
+  flex: none;
   z-index: 10;
   padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
-  background: rgba(var(--v-theme-background), 0.85);
-  backdrop-filter: blur(18px) saturate(160%);
+  background: rgb(var(--v-theme-background));
   border-top: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+}
+/* The home-bar gap isn't needed while the keyboard covers it */
+.composer.kb-open {
+  padding-bottom: 8px;
 }
 .field {
   max-width: 640px;
@@ -583,45 +736,102 @@ function onKeydown(e: KeyboardEvent) {
   align-items: flex-end;
   gap: 8px;
 }
-textarea {
+/* The text box: Vuetify's v-textarea with its own letters made invisible, and a
+   styled copy of the text (mirror) laid exactly over it. The mirror copies the
+   real text box's size, padding and font at runtime (alignMirror), so the caret
+   lines up. Bold is drawn with a stroke and italic is slanted Inter (no italic
+   face is loaded), so neither changes a letter's width. */
+.entry {
+  position: relative;
   flex: 1;
-  resize: none;
-  max-height: 140px;
-  padding: 11px 16px;
-  border-radius: 22px;
-  font: inherit;
-  font-size: 1rem; /* 16px+ stops iPhone zooming in on focus */
-  line-height: 1.35;
-  color: inherit;
-  background: rgba(var(--v-theme-on-surface), 0.07);
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  outline: none;
+  min-width: 0;
 }
-textarea:focus {
-  border-color: rgba(var(--v-theme-primary), 0.6);
+.composer-input :deep(textarea) {
+  /* Vuetify fades the top of a textarea (for a floating label; we have none). On
+     iPhone that mask puts the box on its own layer and Safari then draws the
+     selection highlight and handles in the wrong place, so it's turned off here. */
+  -webkit-mask-image: none;
+  mask-image: none;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: rgb(var(--v-theme-on-surface));
 }
-textarea:disabled {
-  opacity: 0.5;
+.composer-input :deep(textarea::placeholder) {
+  -webkit-text-fill-color: rgba(var(--v-theme-on-surface), 0.45);
 }
-.send {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-on-primary));
-  transition: opacity 0.2s, transform 0.15s;
+.composer-input :deep(textarea::selection) {
+  background: rgba(var(--v-theme-primary), 0.3);
 }
-.send:active:not(:disabled) {
-  transform: scale(0.92);
+/* Send button: inside the box, pinned to its bottom edge so it stays put as the box
+   grows upward, and sized to fit a one-line box. */
+.composer-input :deep(.v-field--appended) {
+  padding-inline-end: 4px;
 }
-.send:disabled {
-  opacity: 0.35;
-  cursor: default;
+.composer-input :deep(.v-field__append-inner) {
+  align-self: stretch;
+  align-items: flex-end;
+  padding-top: 0;
+  padding-bottom: 4px;
+}
+.mirror {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-style: solid;
+  border-color: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  color: rgb(var(--v-theme-on-surface));
+}
+.mirror :deep(.mk) {
+  opacity: 0.45;
+}
+.mirror :deep(.b),
+.mirror :deep(.bi) {
+  -webkit-text-stroke: 0.035em currentColor;
+}
+.mirror :deep(.i),
+.mirror :deep(.bi) {
+  font-style: italic;
+}
+.mirror :deep(.u) {
+  text-decoration: underline;
+}
+.mirror :deep(.s) {
+  text-decoration: line-through;
+}
+/* Format pill: a layer floating just above the composer while text is highlighted */
+.fmt-pill {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px;
+  white-space: nowrap;
+}
+.fmt {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.fmt.bold {
+  font-weight: 750;
+}
+.fmt.italic {
+  font-style: italic;
+}
+.fmt.strike {
+  text-decoration: line-through;
+}
+.pill-enter-active,
+.pill-leave-active {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.pill-enter-from,
+.pill-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px) scale(0.96);
 }
 .limit,
 .err,

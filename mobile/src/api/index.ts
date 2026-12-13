@@ -4,6 +4,7 @@
 
 import * as mock from '@/mock/data'
 import { ApiError } from './errors'
+import { chatMarkup } from '@/lib/chatFormat'
 import type { ChatRoomRow, ChatUserRow, GameActionsRow, MessageRow } from '@/mock/data'
 import type {
   ActionResult,
@@ -242,7 +243,8 @@ export function sendChatMessage(roomId: number, text: string): Promise<SendResul
   const { room, row } = found
   if (!postPermission(room).can_post) return Promise.reject(new Error('You cannot post in this room'))
 
-  const stored: MessageRow = { id: Date.now(), room_id: roomId, user_id: mock.me.id, message: text, post_time: nowIso() }
+  // Like get_game_chat.php: the markers become HTML when the message is sent (chat_markup).
+  const stored: MessageRow = { id: Date.now(), room_id: roomId, user_id: mock.me.id, message: chatMarkup(text), post_time: nowIso() }
   mock.chatMessages.push(stored)
   row.last_view = stored.post_time
   // Same as get_game_chat.php: count down any limits that are set, never block.

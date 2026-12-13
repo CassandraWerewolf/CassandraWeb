@@ -53,5 +53,16 @@ export default createVuetify({
   defaults: {
     VCard: { rounded: 'xl', flat: true },
     VChip: { rounded: 'pill', size: 'small' },
+    // Chat composer: a rounded, borderless filled box that grows to 5 lines.
+    VTextarea: {
+      variant: 'solo-filled',
+      flat: true,
+      rounded: 'xl',
+      density: 'compact',
+      rows: 1,
+      maxRows: 5,
+      autoGrow: true,
+      hideDetails: true,
+    },
   },
 })

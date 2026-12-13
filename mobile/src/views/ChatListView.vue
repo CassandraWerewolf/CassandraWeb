@@ -8,6 +8,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import RoomIcon from '@/components/RoomIcon.vue'
 import { useChatStore } from '@/stores/chat'
 import { formatAgo, useNow } from '@/composables/useNow'
+import { plainText } from '@/lib/chatFormat'
 
 const chat = useChatStore()
 const now = useNow()
@@ -48,7 +49,7 @@ function preview(room: ChatRoom) {
     const a = m.action
     return `${who} ${a.cancelled ? 'cancelled' : 'submitted'} ${a.desc}${a.target ? ` → ${a.target}` : ''}`
   }
-  return `${who}: ${m.message}`
+  return `${who}: ${plainText(m.message)}`
 }
 
 function badges(room: ChatRoom) {
