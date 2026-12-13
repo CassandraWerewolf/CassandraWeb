@@ -107,7 +107,7 @@ function blockSubmit() {
 function enter_submit(evt) {
    evt = ( evt ) ? evt : event;
    var charCode = (evt.charCode) ? evt.charCode : (( evt.keyCode) ? evt.keyCode : ((evt.which) ? evt.which : 0));
-   if ( charCode == 13 ) {
+   if ( charCode == 13 && !evt.shiftKey ) { // Shift+Enter starts a new line
      sendChatText()
      return false;
    }
