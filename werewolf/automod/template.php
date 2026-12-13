@@ -69,7 +69,7 @@ if ( isset($_POST['submit']) ) {
 <head>
 <title>AutoMod Template: <?=$template['name'];?></title>
 <link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
-<script language='javascript' src='/automod/edit_script.js'></script>
+<?=csrf_js()?><script language='javascript' src='/automod/edit_script.js?v=csrf2'></script>
 </head>
 <body>
 <?php display_menu(); ?>

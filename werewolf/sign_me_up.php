@@ -18,6 +18,7 @@ dbConnect();
 // same rules the game page uses to show the links.
 $action = $_GET['action'] ?? '';
 if ( in_array($action, array('add', 'confirm', 'remove'), true) ) {
+  csrf_require(); // changes data on GET: only from Cassy's own links (php/csrf.php)
   $game_id = perm_id($_GET['game_id'] ?? null);
   $game = perm_game($game_id);
   if ( $game === null || $game['status'] !== 'Sign-up' ) {

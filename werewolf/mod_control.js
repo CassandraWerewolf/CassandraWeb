@@ -61,19 +61,19 @@ function submit_activate_vt() {
   nf = document.tiebreaker.allow_nightfall.checked
   nl = document.tiebreaker.allow_nolynch.checked
   //alert("You have chosen "+tb+ " as your tiebreaker")
-  location.href=dir+"vote_tally.php?action=activate&tieb="+tb+"&nf="+nf+"&nl="+nl+"&game_id="+game_id+"&from="+myURL
+  location.href=dir+"vote_tally.php?action=activate&tieb="+encodeURIComponent(tb)+"&nf="+nf+"&nl="+nl+"&game_id="+game_id+"&from="+myURL+"&csrf="+cassy_csrf
 }
 
 function retrieve_vt() {
   alert("It may take up to a minute for the vote tally to be posted.")
-  location.href=dir+"vote_tally.php?action=retrieve&game_id="+game_id+"&from="+myURL
+  location.href=dir+"vote_tally.php?action=retrieve&game_id="+game_id+"&from="+myURL+"&csrf="+cassy_csrf
 }
 
 function activate_aliases() {
   activate = confirm("Are you sure, this can not be undone.")
   if ( activate ) {
     alert("You must now assign all players different Aliases")
-    location.href=dir+"activate_aliases.php?game_id="+game_id
+    location.href=dir+"activate_aliases.php?game_id="+game_id+"&csrf="+cassy_csrf
   }
 }
 
@@ -92,7 +92,7 @@ function submit_activate_mpw() {
   myelement.style.visibility='hidden'
   hr = document.missing.hr.value
   //alert("You have chosen "+hr+ " as your warning hr")
-  location.href=dir+"missing_warning.php?action=activate&hr="+hr+"&game_id="+game_id+"&from="+myURL
+  location.href=dir+"missing_warning.php?action=activate&hr="+encodeURIComponent(hr)+"&game_id="+game_id+"&from="+myURL+"&csrf="+cassy_csrf
 }
 
 

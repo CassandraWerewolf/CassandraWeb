@@ -32,6 +32,7 @@ function getChatText() {
     room_id = document.getElementById('room_id').value
 	if ( room_id != 0 ) {
       receiveReq.open("GET", dir+'get_game_chat.php?room_id='+room_id+'&last='+lastMessage, true);
+      receiveReq.setRequestHeader("X-Cassy-Request", "1") // proves it came from a Cassy page (php/csrf.php)
       receiveReq.onreadystatechange = handleReceiveChat;
       receiveReq.send(null);
 	}
@@ -222,6 +223,7 @@ function mark_as_read() {
   action = "read_all"
   if (sendReq.readyState == 4 || sendReq.readyState == 0) {
     receiveReq.open("GET", dir+'get_game_chat.php?game_id='+game_id+'&room_id='+room_id+'&last='+lastMessage+"&action="+action, true);
+    receiveReq.setRequestHeader("X-Cassy-Request", "1") // proves it came from a Cassy page (php/csrf.php)
     receiveReq.onreadystatechange = handleReceiveChat;
     receiveReq.send(null);
   }

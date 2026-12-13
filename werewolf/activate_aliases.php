@@ -3,6 +3,7 @@
 // This page is called from the Moderator Controls to Control the Auto Vote Tally features.
 
 include_once "php/accesscontrol.php";
+csrf_require(); // changes data on GET: only from Cassy's own links (php/csrf.php)
 include_once "php/db.php";
 include_once "php/bgg.php";
 

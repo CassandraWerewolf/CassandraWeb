@@ -54,7 +54,7 @@ while ( $site = mysql_fetch_array($result) ) {
     }
     print "<td><table width='100%'><tr><td>$userinfo</td>";
     print "<td align='right'><a href='/social/new_user.php?site_name=".$site['site_name']."&mode=edit'><img border='0' src='/images/edit.png' /></a>";
-    print " <a href='/social/new_user.php?site_name=".$site['site_name']."&mode=delete'><img border='0' width='15px' src='/images/delete.png' /></a></td></tr></table>";
+    print " <a href='/social/new_user.php?site_name=".$site['site_name']."&mode=delete&".csrf_query()."'><img border='0' width='15px' src='/images/delete.png' /></a></td></tr></table>";
     print "</td>";
   } else {
     print "<td><a href='/social/new_user.php?site_name=".$site['site_name']."&mode=add'><img border='0' src='/images/add.png' /></a></td>";

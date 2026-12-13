@@ -14,6 +14,7 @@ include_once "php/permissions.php";
 dbconnect();
 
 if (isset($_GET['action']) && $_GET['action'] == "read_all") {
+  csrf_require(); // changes data on GET: only from Cassy's own links or scripts (php/csrf.php)
   $read_game = perm_id($_GET['game_id'] ?? null);
   if ( is_game_participant($read_game) ) {
     mark_all_read($uid, $read_game);
