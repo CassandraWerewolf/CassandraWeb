@@ -29,7 +29,7 @@ Return to <a href='index.php'>Main Page</a>
 </head>
 <body>
 <center>
-<form method='post' action='<?=self_url()?>' >
+<form method='post' action='<?=self_url()?>' ><?=csrf_field()?>
 Please Enter a New Password: <input type='password' name='password1' /><br />
 Confirm Password: <input type='password' name='password2' /><br />
 <input type='submit' name='newPass' value=' Change Password ' />

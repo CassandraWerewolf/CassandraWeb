@@ -151,6 +151,7 @@ function notify_moderator($game_id,$action="",$username="") {
 // own browser (not in the database); see php/bgg_cookie.php. It is never printed into
 // a page: forms show a "(saved)" placeholder, and a blank field means "use the saved one".
 include_once __DIR__ . '/bgg_cookie.php';
+include_once __DIR__ . '/csrf.php';
 
 // Returns the BGG password for this POST: what was typed, or the saved one if the
 // field was left blank. Saves it when "remember" is ticked. Only a POSTed form can
@@ -200,7 +201,7 @@ function geekmail_form($to="",$subject="",$message="") {
   $output .= "</script>";
 
   $output .= "<h2>Compose GeekMail</h2>\n";
-  $output .= "<form name='send_message' method='post' action='/send_geekmail.php'>\n";
+  $output .= "<form name='send_message' method='post' action='/send_geekmail.php'>" . csrf_field() . "\n";
   $output .= "<table class='forum_table'>\n";
   $output .= "<tr><td>BGG Password:</td><td><input type='password' name='bggpwd' value=''" . bgg_password_placeholder() . " /></td></tr>\n";
   $output .= "<tr><td></td><td><input type='checkbox' name='remember' />Remember BGG password. <a href='javascript:bgg_pwd_note()'>Read First</a></td></tr>\n";

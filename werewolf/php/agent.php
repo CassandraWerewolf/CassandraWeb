@@ -17,6 +17,8 @@ at http://www.gnu.org/licenses/gpl.txt
 
 // produce the client-side script (json.js & agent.js)
 if(isset($_GET['ajaxagent']) && $_GET['ajaxagent']=='js') {
+  // Label it as JavaScript: browsers refuse mislabelled scripts (X-Content-Type-Options: nosniff).
+  header('Content-Type: application/javascript; charset=utf-8');
 ?>
 <!--
 /*
@@ -224,6 +226,7 @@ function Agent() {
     if((aa_cfunc==null)||(aa_cfunc=="")) {
       xmlHttpObject.open('POST', aa_url, false);
       xmlHttpObject.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+      xmlHttpObject.setRequestHeader("X-Cassy-Request", "1"); // proves it came from a Cassy page (php/csrf.php)
       //xmlHttpObject.setRequestHeader("Content-length", arguments.length+1);
       //xmlHttpObject.setRequestHeader("Connection", "close"); // not needed
       xmlHttpObject.send(aa_poststr);
@@ -256,6 +259,7 @@ function Agent() {
       }
       xmlHttpObject.open('POST', aa_url, true);
       xmlHttpObject.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+      xmlHttpObject.setRequestHeader("X-Cassy-Request", "1"); // proves it came from a Cassy page (php/csrf.php)
       //xmlHttpObject.setRequestHeader("Content-length", arguments.length+1);
       //xmlHttpObject.setRequestHeader("Connection", "close"); // not needed
       xmlHttpObject.send(aa_poststr);
@@ -1309,7 +1313,7 @@ class Agent {
 	$cgi = "?";
 	if ( preg_match("/\?/",$aa_url) ) { $cgi = "&"; }
 ?>
-<script type="text/javascript" src="<?=htmlspecialchars($aa_url, ENT_QUOTES);?><?=$cgi;?>ajaxagent=js&this_url=<?php echo urlencode($aa_url); ?>">
+<script type="text/javascript" src="<?=htmlspecialchars($aa_url, ENT_QUOTES);?><?=$cgi;?>ajaxagent=js&v=csrf1&this_url=<?php echo urlencode($aa_url); ?>">
 <!--
 /*
 --------------------------------------------------------------------

@@ -33,6 +33,8 @@ final class AuthState {
   public static array|null|false $user = false;
   /** The selector of this browser's token, once known. */
   public static ?string $selector = null;
+  /** The secret half of this browser's token (from the cookie, or just issued). Never stored. */
+  public static ?string $validator = null;
 }
 
 // --- Passwords --------------------------------------------------------------
@@ -116,6 +118,7 @@ function auth_logout(): void {
   bgg_forget_password();
   AuthState::$user = null;
   AuthState::$selector = null;
+  AuthState::$validator = null;
 }
 
 /** Log $uid out everywhere. */
@@ -158,6 +161,7 @@ function auth_user(): ?array {
     $user = auth_user_for_selector($selector, $validator);
     if ( $user ) {
       AuthState::$selector = $selector;
+      AuthState::$validator = $validator;
       return AuthState::$user = $user;
     }
     // Revoked (logged out elsewhere, password changed), expired, or forged.
@@ -166,6 +170,15 @@ function auth_user(): ?array {
 
   // Logged in with the old code: upgrade quietly so nobody is logged out.
   return AuthState::$user = auth_upgrade_legacy_login();
+}
+
+/**
+ * A secret only this browser's login cookie holds (its validator), for deriving
+ * per-login values such as the CSRF token (php/csrf.php). Null when not logged in.
+ * Call auth_user() first.
+ */
+function auth_browser_secret(): ?string {
+  return AuthState::$user ? AuthState::$validator : null;
 }
 
 // --- Tokens (internal) ------------------------------------------------------
@@ -181,6 +194,7 @@ function auth_issue_token(int $uid, bool $persistent): string {
     [$uid, $selector, hash('sha256', $validator), $persistent ? 1 : 0, $days],
   );
   auth_set_cookie($selector . '.' . $validator, $persistent ? time() + 86400 * AUTH_PERSISTENT_DAYS : 0);
+  AuthState::$validator = $validator;
   return $selector;
 }
 

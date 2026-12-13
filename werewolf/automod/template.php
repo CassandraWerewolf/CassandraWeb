@@ -75,7 +75,7 @@ if ( isset($_POST['submit']) ) {
 <?php display_menu(); ?>
 <a href='/automod'>Return to Automod Home</a><br />
 <div style='padding:10px;'>
-<form method='post' action='<?=self_url()?>'>
+<form method='post' action='<?=self_url()?>'><?=csrf_field()?>
 <input type='hidden' name='template_id' value='<?=$template_id;?>' />
 <table border='0'>
 <tr><td valign='top'>

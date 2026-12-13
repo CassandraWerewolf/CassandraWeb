@@ -926,7 +926,7 @@ function goa_form($game_id) {
   $output .= "<p>The Order description should fit in to the phrase 'Player: _______ Player'. Put commas between words to give the player more than one game order possibility.</p>";
   $output .= "<p>You can group players together so that they can see eachother's orders.  This is needed for wolves and maybe masons.  To do this just give them all the same group name.  Make sure you also give them all the same action description.  If they are not part of a group leave it blank.</p>";
   $output .= "</div>";
-  $output .= "<form name='game_orders' method='post' action='".self_url()."'>";
+  $output .= "<form name='game_orders' method='post' action='".self_url()."'>" . csrf_field();
   $output .= "<input type='hidden' name='game_id' value='$game_id' />";
   $output .= "<table class='forum_table'>";
   $output .= "<tr><th>Player</th><th>Order Description</th><th>Game Order Choices</th><th>Group Name</th></tr>";
@@ -1092,7 +1092,7 @@ function assign_roles_form($game_id) {
   $sql = sprintf("select role_name from Players where game_id=%s order by role_name",quote_smart($game_id));
   $result = mysql_query($sql);
   $num_players = mysql_num_rows($result);
-  $output = "<form name='roles' method='post' action='".self_url()."'>\n";
+  $output = "<form name='roles' method='post' action='".self_url()."'>" . csrf_field() . "\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $output .= "<input type='hidden' name='num' value='$num_players' />\n";
   $output .= "<table class='forum_table'>\n";
@@ -1149,7 +1149,7 @@ function assign_roles_submit($data) {
 
 function pm_players_form($game_id) {
   global $domain;
-  $output = "<form name='pm_player' action='$domain/pm_players.php' method='POST'>\n";
+  $output = "<form name='pm_player' action='$domain/pm_players.php' method='POST'>" . csrf_field() . "\n";
   $output .= "<table border='0' class='forum_table' >\n";
   $output .= "<input type='hidden' name='game_id' value='$game_id' />\n";
   $sql = sprintf("select id, name from Users_game_all, Users where Users_game_all.user_id = Users.id and game_id=%s order by name",quote_smart($game_id));

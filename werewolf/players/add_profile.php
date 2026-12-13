@@ -71,7 +71,7 @@ exit;
 <center>
 <h1>Add a profile for <?=$username;?></h1>
 <p>All fields are optional.  Only those fields that you add data for will be shown<br />to other werewolf players. The ones with *'s are ones that we would like to<br />be filled out for various other Cassandra utilities we would like to add.</p>
-<form method='post' action='<?=self_url()?>'>
+<form method='post' action='<?=self_url()?>'><?=csrf_field()?>
 <table class='forum_table'>
 <input type='hidden' name='user_id' value='<?=$uid;?>' />
 <?php
