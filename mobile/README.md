@@ -116,7 +116,7 @@ app never shows anyone something the main site would hide from them. The secrecy
   - group orders only to members of the group
   - no roles
 - **The server decides what you may do**, for example `can_post` with a reason. The app only displays it.
-- **Writes are POST only,** with CSRF protection no weaker than the main site's.
+- **Writes are never `GET`:** `POST`, `PUT` or `DELETE` with the `X-Cassy-Request: 1` header, checked by the site's own CSRF code (`php/csrf.php`).
 - **Test with a permission matrix in the dev VM** before merging. Check each endpoint as: logged out, a blocked
   (level 0) user, a non-member, a replaced player, a dead player, a moderator, and a Finished game.
 
@@ -127,4 +127,4 @@ app never shows anyone something the main site would hide from them. The secrecy
 - **Unread:** count `Chat_messages.post_time > Chat_users.last_view`, the same rule as `chat_function.php`.
 - **Game-action posts** are stored today as `<b>Kill Maple </b>`. The API should send the parts (`desc`, `target`, `text`, `cancelled`), so the app never renders database HTML.
 - **Serving:** build to `werewolf/m/` and serve at `/m/`. The router uses hash URLs (`/m/#/chat`), so Apache needs no rewrite rules. A Node build stage would be added to `php/Dockerfile`.
-- **Login:** reuse the existing session from `php/accesscontrol.php`, after the auth hardening work.
+- **Login:** the site's own login code (`php/auth.php`) and its one login cookie; see `docs/mobile-phase-2-plan.md`.
