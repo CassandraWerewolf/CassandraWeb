@@ -1,4 +1,4 @@
-# Cassy Mobile
+# Cassandra Mobile
 
 A mobile-first front end for Cassandra Werewolf, built with Vue 3, Vuetify 4, Pinia and Vue Router.
 It answers one question: **what needs me right now?**

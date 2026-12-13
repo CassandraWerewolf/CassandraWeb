@@ -24,7 +24,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   <header class="bar" :class="{ scrolled }">
     <div class="brand display">
       <CassyAvatar />
-      Cassy
+      Cassandra
     </div>
     <slot name="actions" />
   </header>

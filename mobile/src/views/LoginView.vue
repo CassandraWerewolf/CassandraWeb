@@ -48,7 +48,7 @@ async function submit() {
   <main class="login">
     <div class="brand">
       <CassyAvatar :size="96" />
-      <h1 class="display">Cassy</h1>
+      <h1 class="display">Cassandra</h1>
       <p class="muted">Your Cassandra Werewolf games, on your phone</p>
     </div>
 
