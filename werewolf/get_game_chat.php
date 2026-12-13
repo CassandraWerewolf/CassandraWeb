@@ -23,13 +23,14 @@ if (isset($_GET['action']) && $_GET['action'] == "read_all") {
   exit;
 }
 
-$room_lp = explode(",",$_GET['room_id']);
+$room_param = $_GET['room_id'] ?? ''; // the crawl and stale tabs can call without a room
+$room_lp = explode(",",$room_param);
 if ( isset ($_GET['game_id']) ) {
   // Brodcast message.  Create a room loop.
   $sql = sprintf ("select id from Chat_rooms where game_id=%s",quote_smart($_GET['game_id']));
   $result = mysql_query($sql);
   while ( $room = mysql_fetch_array($result) ) {
-    if ( $room['id'] != $_GET['room_id'] ) {
+    if ( $room['id'] != $room_param ) {
       $room_lp[] = $room['id'];
     }
   }
