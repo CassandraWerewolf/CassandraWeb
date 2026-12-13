@@ -208,6 +208,61 @@ function format_around(open,close) {
   document.getElementById('text').value = a+open+b+close+c
 }
 
+// The Bold / Italics / Underline / Strike buttons, the same as the mobile app's
+// format pill (toggleFormat in mobile/src/lib/chatFormat.ts; keep them in step):
+// puts Discord markers around the highlighted words, or takes them off if that
+// style is already on, and keeps the words highlighted so styles can be stacked
+// (Bold then Italics gives ***word***). Spaces at the edges stay outside the
+// markers, and each line gets its own pair (a pair can't cross a line).
+var FORMAT_MARKS = { bold: '**', italic: '*', underline: '__', strike: '~~' }
+
+function format_run(s, at, ch, step) {
+  var n = 0
+  if (step < 0) { while (at - n - 1 >= 0 && s.charAt(at - n - 1) == ch) n++ }
+  else { while (at + n < s.length && s.charAt(at + n) == ch) n++ }
+  return n
+}
+
+function format_is_on(s, start, end, style) {
+  var ch = FORMAT_MARKS[style].charAt(0)
+  var before = format_run(s, start, ch, -1)
+  var after = format_run(s, end, ch, 1)
+  // Stars are shared: ** is bold, * is italic, *** is both.
+  if (style == 'italic') return before % 2 == 1 && after % 2 == 1
+  return before >= 2 && after >= 2
+}
+
+function format_toggle(style) {
+  var t = document.getElementById('text')
+  var text = t.value
+  var start = t.selectionStart
+  var end = t.selectionEnd
+  var mark = FORMAT_MARKS[style]
+  while (start < end && /\s/.test(text.charAt(start))) start++
+  while (end > start && /\s/.test(text.charAt(end - 1))) end--
+  if (start == end) { t.focus(); return }
+
+  if (format_is_on(text, start, end, style)) {
+    var n = mark.length
+    t.value = text.slice(0, start - n) + text.slice(start, end) + text.slice(end + n)
+    start -= n
+    end -= n
+  } else {
+    var selected = text.slice(start, end)
+    var lines = selected.split('\n')
+    var wrapped = lines.map(function (line) {
+      return line.replace(/^(\s*)([\s\S]*?)(\s*)$/, function (all, a, body, b) {
+        return body ? a + mark + body + mark + b : a + b
+      })
+    }).join('\n')
+    t.value = text.slice(0, start) + wrapped + text.slice(end)
+    if (lines.length == 1) { start += mark.length; end += mark.length }
+    else end = start + wrapped.length
+  }
+  t.focus()
+  t.setSelectionRange(start, end)
+}
+
 function geekMail() {
   room_id = document.getElementById('room_id').value
     location.href=dir+'geekmail_chat.php?room_id='+room_id

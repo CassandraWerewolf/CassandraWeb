@@ -524,10 +524,11 @@ function chat_room_list($user_id,$game_id) {
 function format_options() {
   $output = "";
   // Discord-style markers, turned into HTML when the message is sent (chat_markup, php/chat_rules.php).
-  $output .= "<a href='javascript:format_around(\"**\",\"**\")'>Bold</a><br />\n";
-  $output .= "<a href='javascript:format_around(\"*\",\"*\")'>Italics</a><br />\n";
-  $output .= "<a href='javascript:format_around(\"__\",\"__\")'>Underline</a><br />\n";
-  $output .= "<a href='javascript:format_around(\"~~\",\"~~\")'>Strike</a><br />\n";
+  // format_toggle (game_chat.js) keeps the words highlighted, so styles can be stacked.
+  $output .= "<a href='javascript:format_toggle(\"bold\")'>Bold</a><br />\n";
+  $output .= "<a href='javascript:format_toggle(\"italic\")'>Italics</a><br />\n";
+  $output .= "<a href='javascript:format_toggle(\"underline\")'>Underline</a><br />\n";
+  $output .= "<a href='javascript:format_toggle(\"strike\")'>Strike</a><br />\n";
   $output .= "<a href='javascript:format_around(\"\",\"\\n\")'>New Line</a> (or Shift+Enter)<br />\n";
 
   return $output;
