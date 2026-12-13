@@ -11,9 +11,17 @@ const open = ref(false)
 </script>
 
 <template>
-  <button class="cassy-avatar" aria-label="View Cassy's portrait" @click="open = true">
-    <img :src="avatar" alt="" :width="size" :height="size" />
-  </button>
+  <v-btn
+    class="cassy-avatar"
+    icon
+    variant="text"
+    :width="size"
+    :height="size"
+    aria-label="View Cassy's portrait"
+    @click="open = true"
+  >
+    <v-avatar :image="avatar" :size="size" class="ring" />
+  </v-btn>
 
   <v-dialog
     v-model="open"
@@ -41,21 +49,12 @@ const open = ref(false)
 
 <style scoped>
 .cassy-avatar {
-  appearance: none;
-  border: 0;
-  padding: 0;
-  background: none;
-  cursor: pointer;
-  border-radius: 50%;
-  line-height: 0;
   transition: transform 0.15s ease;
 }
 .cassy-avatar:active {
   transform: scale(0.92);
 }
-.cassy-avatar img {
-  border-radius: 50%;
-  object-fit: cover;
+.ring {
   box-shadow:
     0 0 0 1.5px rgba(var(--v-theme-primary), 0.55),
     0 0 12px rgba(201, 211, 255, 0.25);

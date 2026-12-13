@@ -73,9 +73,17 @@ const headline = computed(() => {
       <PageHeader :title="headline" compact>
         <template #eyebrow>
           <!-- Tap your name for the account sheet (log out, full site). -->
-          <button class="greeting eyebrow" aria-label="Account and log out" @click="accountOpen = true">
-            {{ greeting }} <v-icon icon="mdi-chevron-down" size="16" />
-          </button>
+          <v-btn
+            class="greeting eyebrow"
+            variant="text"
+            rounded="pill"
+            size="small"
+            append-icon="mdi-chevron-down"
+            aria-label="Account and log out"
+            @click="accountOpen = true"
+          >
+            {{ greeting }}
+          </v-btn>
         </template>
       </PageHeader>
 
@@ -114,20 +122,16 @@ const headline = computed(() => {
 
 <style scoped>
 .greeting {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
+  /* A Vuetify text button that still reads as the page's small caps eyebrow line */
+  height: auto;
   margin: -6px -8px;
   padding: 6px 8px;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
   color: inherit;
-  cursor: pointer;
 }
-.greeting:active {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+.greeting :deep(.v-btn__append) {
+  margin-inline-start: 2px;
 }
 .stack {
   display: grid;

@@ -60,7 +60,7 @@ const actionChip = computed(() => {
 </script>
 
 <template>
-  <div class="game glass" :class="[`tone-${cardTone}`, { hero }]">
+  <v-card class="game glass" :class="[`tone-${cardTone}`, { hero }]">
     <!-- The whole card opens BGG; the action chip sits above this link. -->
     <a
       :href="url"
@@ -103,31 +103,29 @@ const actionChip = computed(() => {
         />
         <span>{{ standingText }}</span>
       </div>
-      <button
+      <v-chip
         v-if="actionChip"
         class="action-chip"
-        :class="`chip-${actionChip.tone}`"
+        :color="actionChip.tone === 'warn' ? 'warning' : actionChip.tone === 'ok' ? 'success' : undefined"
+        variant="tonal"
+        link
+        :prepend-icon="actionChip.icon"
+        append-icon="mdi-chevron-right"
         :aria-label="`Game actions: ${actionChip.text}`"
         @click="emit('actions', game.id)"
       >
-        <v-icon :icon="actionChip.icon" size="15" />
         {{ actionChip.text }}
-        <v-icon icon="mdi-chevron-right" size="15" class="chev" />
-      </button>
+      </v-chip>
     </div>
 
     <v-icon class="open" icon="mdi-open-in-new" size="16" />
-  </div>
+  </v-card>
 </template>
 
 <style scoped>
 .game {
-  position: relative;
-  display: block;
   padding: 16px;
   border-radius: 24px;
-  color: inherit;
-  text-decoration: none;
   transition: transform 0.15s ease, box-shadow 0.3s;
 }
 .game:has(.hit:active) {
@@ -144,36 +142,17 @@ const actionChip = computed(() => {
   outline-offset: 2px;
 }
 .action-chip {
-  position: relative;
   z-index: 2; /* above the card link */
   display: flex;
   width: fit-content;
-  align-items: center;
-  gap: 6px;
   margin: 12px auto 0; /* centred under the tally and status line */
-  padding: 6px 8px 6px 12px;
-  border: 0;
-  border-radius: 99px;
-  font: inherit;
-  font-size: 0.8rem;
   font-weight: 600;
-  cursor: pointer;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  color: rgba(var(--v-theme-on-surface), 0.8);
 }
 .action-chip:active {
   transform: scale(0.96);
 }
-.action-chip .chev {
+.action-chip :deep(.v-chip__append) {
   opacity: 0.6;
-}
-.chip-warn {
-  background: rgba(var(--v-theme-warning), 0.16);
-  color: rgb(var(--v-theme-warning));
-}
-.chip-ok {
-  background: rgba(var(--v-theme-success), 0.14);
-  color: rgb(var(--v-theme-success));
 }
 .row {
   display: flex;

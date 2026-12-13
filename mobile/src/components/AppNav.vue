@@ -36,11 +36,13 @@ function go(tab: Tab) {
 
 <template>
   <nav v-if="!route.meta.hideNav" class="pill glass" :class="{ hidden }" aria-label="Main">
-    <button
+    <v-btn
       v-for="tab in tabs"
       :key="tab.to"
       class="tab"
       :class="{ on: isActive(tab) }"
+      variant="text"
+      rounded="pill"
       :aria-label="tab.badge ? `${tab.label}, ${tab.badge} unread` : tab.label"
       :aria-current="isActive(tab) ? 'page' : undefined"
       @click="go(tab)"
@@ -54,10 +56,10 @@ function go(tab: Tab) {
       >
         <v-icon :icon="isActive(tab) ? tab.active : tab.icon" size="26" />
       </v-badge>
-    </button>
-    <a class="tab" href="https://cassandrawerewolf.com/" aria-label="Go to the full site">
+    </v-btn>
+    <v-btn class="tab" variant="text" rounded="pill" href="https://cassandrawerewolf.com/" aria-label="Go to the full site">
       <v-icon icon="mdi-web" size="26" />
-    </a>
+    </v-btn>
   </nav>
 </template>
 
@@ -81,18 +83,13 @@ function go(tab: Tab) {
   opacity: 0;
 }
 .tab {
-  appearance: none;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
+  /* Vuetify buttons, shaped as the pill's 60 x 48 tabs */
+  min-width: 60px;
   width: 60px;
   height: 48px;
-  border-radius: 999px;
+  padding: 0;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, transform 0.1s;
 }
 .tab.on {
   color: rgb(var(--v-theme-on-surface));

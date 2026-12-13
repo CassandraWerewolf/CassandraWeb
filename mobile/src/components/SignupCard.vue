@@ -35,7 +35,7 @@ const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.th
 </script>
 
 <template>
-  <a :href="url" target="_blank" rel="noopener" class="signup glass" :class="{ compact }">
+  <v-card :href="url" target="_blank" rel="noopener" class="signup glass" :class="{ compact }">
     <div class="top">
       <span class="eyebrow">{{ signup.complex || 'Game' }}</span>
       <v-chip v-if="signup.i_am_in" color="success" variant="tonal" prepend-icon="mdi-check">You're in</v-chip>
@@ -50,16 +50,13 @@ const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.th
       <span class="nums">{{ seatsText }}</span>
       <span class="muted">{{ startText }}</span>
     </div>
-  </a>
+  </v-card>
 </template>
 
 <style scoped>
 .signup {
-  display: block;
   padding: 16px;
   border-radius: 24px;
-  color: inherit;
-  text-decoration: none;
   transition: transform 0.15s ease;
 }
 .signup:active {
