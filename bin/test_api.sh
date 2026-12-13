@@ -63,6 +63,28 @@ json_str() {  # json_str TEXT: TEXT as a JSON string (enough for user names and 
 login_json() {  # login_json NAME PASSWORD REMEMBER
   printf '{"name":%s,"password":%s,"remember":%s}' "$(json_str "$1")" "$(json_str "$2")" "$3"
 }
+# shape LABEL "key1 key2 ...": the last body is a JSON list whose items have exactly these
+# keys, tally rows exactly votee/votes and votes exactly voter/vote_count/unvoted.
+shape() {
+  local label=$1 keys=$2 out
+  out=$(php -r '
+    $want = explode(" ", $argv[1]); sort($want);
+    $list = json_decode(file_get_contents($argv[2]), true);
+    if (!is_array($list) || !array_is_list($list)) { echo "not a JSON list"; exit(1); }
+    $same = function (array $a, array $w): bool { $k = array_keys($a); sort($k); sort($w); return $k === $w; };
+    foreach ($list as $i => $item) {
+      if (!$same($item, $want)) { echo "item $i keys: " . implode(",", array_keys($item)); exit(1); }
+      foreach ($item["tally"] ?? [] as $row) {
+        if (!$same($row, ["votee", "votes"])) { echo "tally row keys: " . implode(",", array_keys($row)); exit(1); }
+        foreach ($row["votes"] as $v) {
+          if (!$same($v, ["voter", "vote_count", "unvoted"])) { echo "vote keys: " . implode(",", array_keys($v)); exit(1); }
+        }
+      }
+    }
+    echo count($list);
+  ' "$keys" "$WORK/body")
+  if [ $? -eq 0 ]; then ok "$label: only the agreed fields ($out items)"; else bad "$label: fields" "$out"; fi
+}
 fresh() { rm -f "$JAR"; touch "$JAR"; }
 auth_cookie_line() { grep '^set-cookie: __host-cassy_auth=' <<<"$HEADERS" | tail -1; }
 
@@ -76,6 +98,10 @@ grep -q '^cache-control: no-store' <<<"$HEADERS" && ok 'me: Cache-Control no-sto
 api POST /api/me.php;                expect 'me: POST is 405' 405 '"method_not_allowed"'
 api GET /api/login.php;              expect 'login: GET is 405' 405 '"method_not_allowed"'
 req GET /api/_bootstrap.php;         expect 'bootstrap file is not served' 403
+for ep in games signups; do
+  api GET /api/$ep.php;              expect "$ep: 401 logged_out" 401 '"logged_out"'
+  api POST /api/$ep.php;             expect "$ep: POST is 405" 405 '"method_not_allowed"'
+done
 
 echo "-- login refusals"
 api POST /api/login.php "$(login_json "$API_USER" 'wrong-password-x' false)"
@@ -134,6 +160,15 @@ api GET /api/me.php;                 expect 'me after the site login: 200' 200 '
 req POST /api/logout.php;            expect 'logout without X-Cassy-Request: 403' 403 '"forbidden"'
 api GET /api/me.php;                 expect '... and still logged in' 200
 api POST /api/logout.php;            expect 'logout' 200
+
+echo "-- games and sign-ups (only the fields in mobile/src/api/types.ts)"
+fresh
+api POST /api/login.php "$(login_json "$API_USER" "$API_PASS" false)"
+api GET /api/games.php;              expect 'games: 200' 200
+shape games 'id number title parent_title thread_id moderators phase day next_deadline auto_vt tally action_status'
+api GET /api/signups.php;            expect 'signups: 200' 200
+shape signups 'id thread_id title moderators signed max_players start_date swf complex i_am_in'
+api POST /api/logout.php
 
 if [ -n "$DB_CMD" ]; then
   echo "-- blocked user (DB_CMD set)"
