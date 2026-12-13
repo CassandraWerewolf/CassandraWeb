@@ -19,6 +19,13 @@ if ( ! is_current_player($ga_game_id) || game_effective_status($ga_game_id) !== 
 
 
 if ( isset($_POST['submit']) || isset($_POST['cancel'])) {
+  // The order's name and text go into the game's chat rooms and the moderator's
+  // order lists as HTML, so clean them first (php/common.php). Empty stays empty.
+  foreach ( ['desc', 'user_text'] as $field ) {
+    if ( isset($_POST[$field]) && $_POST[$field] !== '' ) {
+      $_POST[$field] = safe_html($_POST[$field]);
+    }
+  }
   $sql = sprintf("select phase from Games where id=%s",quote_smart($ga_game_id));
   $result = mysql_query($sql);
   $game_phase = mysql_result($result,0,0);
