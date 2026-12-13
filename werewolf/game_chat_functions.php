@@ -4,6 +4,7 @@ include_once "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "configure_chat_functions.php";
 include_once "configure_physics_functions.php";
+include_once __DIR__ . "/php/chat_rules.php";
 
 dbConnect();
 
@@ -23,11 +24,11 @@ function display_chat($room_id,$status,$uid) {
   $output .= "<tr><th>Room: $room_name</th></tr>\n";
   $format = '%b %e, %h:%i %p';
   if ( $status == "In Progress" ) {
-    $sql = sprintf("select date_sub(last_view, interval 1 second) as last_view, open, if(close is null, now(), close) as close, if(close is null, 'open', if(close < now(), 'close', 'open')) as eye, now() from Chat_users where room_id=%s and user_id=%s",quote_smart($room_id),quote_smart($uid));
-    $result = mysql_query($sql); $last_view = mysql_result($result,0,0); $open =
- mysql_result($result,0,1);
-    $close = mysql_result($result,0,2);
-    $eye_status = mysql_result($result,0,3);
+    $window = chat_read_window((int) $uid, (int) $room_id); // php/chat_rules.php
+    $last_view = $window['last_view'] ?? false;
+    $open = $window['open'] ?? false;
+    $close = $window['close'] ?? false;
+    $eye_status = $window['eye'] ?? false;
     $sql = sprintf("select coalesce(alias,name) as name, message, color, date_format(post_time,%s) as post_time from Chat_messages inner join Users on Chat_messages.user_id=Users.id left join Chat_users on Chat_users.user_id=Users.id and Chat_messages.room_id = Chat_users.room_id where Chat_messages.room_id=%s and (post_time > %s and post_time < %s) order by Chat_messages.id",quote_smart($format),quote_smart($room_id),quote_smart($open),quote_smart($close));
   } else {
     $sql = sprintf("select coalesce(alias,name) as name, message, color, date_format(post_time,%s) as post_time from Chat_messages inner join Users on Chat_messages.user_id=Users.id left join Chat_users on Chat_users.user_id=Users.id and Chat_messages.room_id = Chat_users.room_id where Chat_messages.room_id=%s order by Chat_messages.id",quote_smart($format),quote_smart($room_id),quote_smart($room_id));
@@ -497,9 +498,7 @@ function chat_room_list($user_id,$game_id) {
     $sql2 = sprintf("select count(*) from Chat_messages where post_time >= %s and post_time <= %s and room_id=%s",quote_smart($room['open']),quote_smart($room['close']),quote_smart($room['id']));
 	$result2 = mysql_query($sql2);
 	$num_messages = mysql_result($result2,0,0);
-    $sql2 = sprintf("select count(*) from Chat_messages, Chat_users where Chat_messages.room_id=Chat_users.room_id and Chat_messages.room_id=%s and Chat_users.user_id=%s and post_time > last_view and post_time >= %s and post_time <= %s",quote_smart($room['id']),quote_smart($user_id),quote_smart($room['open']),quote_smart($room['close']));
-    $result2 = mysql_query($sql2);
-	$new_messages = mysql_result($result2,0,0);
+    $new_messages = chat_unread_count((int) $user_id, (int) $room['id']); // php/chat_rules.php
     $output .= "<a href='javascript:change_room(\"".$room['id']."\")'>".$room['name']."</a> ($num_messages)";
 	if ( $room['lock'] == "On" ) {
 	  $output .= "<img src='/images/lock_green.gif' />";
@@ -583,19 +582,9 @@ function display_chat_room($room_id,$user_id) {
 }
 
 function list_players($room_id,$show_online=false,$user=0) {
-  $sql = sprintf("select * from Chat_users where room_id=%s and user_id=%s",quote_smart($room_id),quote_smart($user));
-  $result = mysql_query($sql);
-  $user_result = mysql_fetch_array($result);
-  if ($user_result && $user_result['close'] != "" && $user_result['lock'] == 'On') {
-    return "";
-  }
-  $sql = sprintf("select coalesce(alias,name) as name, color, max_post, remaining_post, if(last_view>(date_sub(now(), interval 3 second)),'(online)','') as available, Chat_users.lock, close from Chat_users, Users where Chat_users.user_id=Users.id and room_id=%s order by name asc",quote_smart($room_id),quote_smart($room_id));
-  $result = mysql_query($sql);
+  // Who the viewer is shown: php/chat_rules.php.
   $output = "";
-  while ( $player = mysql_fetch_array($result) ) {
-    if ($player['name'] == '<!-- invis -->' || ($player['lock'] != 'Off' && $player['close'] != '')) {
-      continue;
-    }
+  foreach ( chat_visible_members((int) $room_id, (int) $user) as $player ) {
     $output .= "<span style='color:".$player['color'].";'>".$player['name']."</span> ";
 	if ( $show_online ) {
 	  $output .= $player['available'];
