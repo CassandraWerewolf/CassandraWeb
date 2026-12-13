@@ -72,7 +72,7 @@ if ( $site['url'] != "" ) {
 print $a_start.$site['site_name'].$a_end;
 ?>
 </h1>
-<form method='POST' action='<?=self_url()?>'>
+<form method='POST' action='<?=self_url()?>'><?=csrf_field()?>
 <table class='forum_table'>
 <?php
 $userinfo = "";

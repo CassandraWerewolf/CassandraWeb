@@ -77,7 +77,7 @@ function sendChatText() {
   }
   if (sendReq.readyState == 4 || sendReq.readyState == 0) {
     sendReq.open("POST", dir+'get_game_chat.php?room_id='+room_id+'&last='+lastMessage, true);
-    sendReq.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
+    sendReq.setRequestHeader('Content-Type','application/x-www-form-urlencoded'); sendReq.setRequestHeader('X-Cassy-Request', '1'); // proves it came from a Cassy page (php/csrf.php)
     sendReq.onreadystatechange = handleSendChat;
     var param = 'message=' + escape(document.getElementById('text').value);
     sendReq.send(param);
@@ -238,7 +238,7 @@ function sendBroadcastText() {
   if ( document.getElementById('post_to_all').checked ) {
     if (sendReq.readyState == 4 || sendReq.readyState == 0) {
 	  sendReq.open("POST", dir+'get_game_chat.php?game_id='+game_id+'&room_id='+room_id+'&last='+lastMessage, true);
-	  sendReq.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
+	  sendReq.setRequestHeader('Content-Type','application/x-www-form-urlencoded'); sendReq.setRequestHeader('X-Cassy-Request', '1'); // proves it came from a Cassy page (php/csrf.php)
 	  sendReq.onreadystatechange = handleSendChat;
 	  var param = 'message=' + escape(document.getElementById('broad_text').value);
 	  sendReq.send(param);
@@ -258,7 +258,7 @@ function sendBroadcastText() {
   }
   if (sendReq.readyState == 4 || sendReq.readyState == 0) {
     sendReq.open("POST", dir+'get_game_chat.php?room_id='+room_id+'&last='+lastMessage, true);
-    sendReq.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
+    sendReq.setRequestHeader('Content-Type','application/x-www-form-urlencoded'); sendReq.setRequestHeader('X-Cassy-Request', '1'); // proves it came from a Cassy page (php/csrf.php)
     sendReq.onreadystatechange = handleSendChat;
     var param = 'message=' + escape(document.getElementById('broad_text').value);
     sendReq.send(param);

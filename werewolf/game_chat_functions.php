@@ -112,7 +112,7 @@ function mod_controls() {
 }
 
 function broadcast_form($game_id) {
-  $output = "<form id='broadcast_form' name='brodcast' method='post' onSubmit=' return sendBroadcastText()'; >";
+  $output = "<form id='broadcast_form' name='brodcast' method='post' onSubmit=' return sendBroadcastText()'; >" . csrf_field();
   $output .= "<input type='hidden' id='game_id' name='game_id' value='$game_id;' />";
   $output .= "<table border='0'>";
   $output .= "<tr><th colspan='2'>Broadcast message:</th></tr>";
@@ -247,7 +247,7 @@ function phys_order_input($user_id,$game_id) {
         $opt_limit .= mysql_result($result_limit,0,0);
         $opt_limit .= " moves left)";
       }
-      $output .= "<br /><form id='move_action' method='post' action ='/game_action.php'>";
+      $output .= "<br /><form id='move_action' method='post' action ='/game_action.php'>" . csrf_field();
       $output .= "<input type='hidden' id='ga_user_id' name='user_id' value='$user_id' />";
       $output .= "<input type='hidden' id='ga_game_id' name='game_id' value='$game_id' />";
       $output .= "Movement Options: $opt_limit<br /><select name='exit'>";
@@ -263,7 +263,7 @@ function phys_order_input($user_id,$game_id) {
     $sql = sprintf("select id, name FROM Items where game_id=%s and owner_type='loc' and owner_ref_id=%s and visibility in ('conceal','obvious')",quote_smart($game_id),quote_smart($loc_id));
     $result = mysql_query($sql);
     if ( mysql_num_rows($result) > 0 ) {
-      $output .= "<br /><form id='remote_item_action' method='post' action ='/game_action.php'>";
+      $output .= "<br /><form id='remote_item_action' method='post' action ='/game_action.php'>" . csrf_field();
       $output .= "<input type='hidden' id='ga_user_id' name='user_id' value='$user_id' />";
       $output .= "<input type='hidden' id='ga_game_id' name='game_id' value='$game_id' />";
       $output .= "Visible Items:<br /><select name='rem_item'>";
@@ -280,7 +280,7 @@ function phys_order_input($user_id,$game_id) {
   $sql_inv = sprintf("select id, name, mobility FROM Items where game_id=%s and owner_type='user' and owner_ref_id=%s", quote_smart($game_id), quote_smart($orig_user));
   $result_inv = mysql_query($sql_inv);
   if (mysql_num_rows($result_inv) > 0) {
-      $output .= "<br /><form id='inv_item_action' method='post' action ='/game_action.php'>";
+      $output .= "<br /><form id='inv_item_action' method='post' action ='/game_action.php'>" . csrf_field();
       $output .= "<input type='hidden' id='ga_user_id' name='user_id' value='$user_id' />";
       $output .= "<input type='hidden' id='ga_game_id' name='game_id' value='$game_id' />";
       $output .= "<input type='hidden' id='ga_loc_id' name='loc_id' value='$loc_id' />";
@@ -337,7 +337,7 @@ function game_order_input($user_id,$game_id,$day) {
   }
   #If dead, or actions are locked don't show the order form
   if ( $actions['death_day'] == "" && $actions['ga_lock'] == "" ) {
-    $output .= "<br /><form id='game_action' method='post' action='/game_action.php'>";
+    $output .= "<br /><form id='game_action' method='post' action='/game_action.php'>" . csrf_field();
 	$output .= "<input type='hidden' id='ga_user_id' name='user_id' value='$user_id' />";
     $output .= "<input type='hidden' id='ga_game_id' name='game_id' value='$game_id' />";
 	$output .= "<table border='0'><tr>";
@@ -567,7 +567,7 @@ function display_chat_room($room_id,$user_id) {
   $output .= "</div></td>";
   $output .= "</tr></table>";
   $output .= "<div id='div_chat' style='height: 300px; width: 500px; overflow: auto; background-color: #dddddd; border: 1px solid #555555;'> </div>";
-  $output .= "<form id='room' name='room' onSubmit=\"return blockSubmit()\" method='post' >\n";
+  $output .= "<form id='room' name='room' onSubmit=\"return blockSubmit()\" method='post' >" . csrf_field() . "\n";
   $output .= "  <input type='hidden' id='room_id' name='room_id' value='$room_id' />\n";
   $output .= "<input type='hidden' id='message' name='message' value='' />\n";
   $output .= "<input type='hidden' id='to' name='to' value='' />\n";

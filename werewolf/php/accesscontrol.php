@@ -7,6 +7,7 @@ include_once 'common.php';
 include_once 'db.php';
 include_once 'auth.php';
 include_once 'bgg_cookie.php';
+include_once 'csrf.php';
 include_once 'mobile_device_detect.php';
 
 dbConnect();
@@ -78,7 +79,13 @@ location.href='/logout.php'
 exit;
 }
 
+$is_post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+
 if ( isset($_POST['login']) ) {
+  // Another site may not log you in (to an account of its choosing) either.
+  if ( csrf_is_cross_site() ) {
+    csrf_refuse('cross-site login');
+  }
   $login = auth_attempt_login(
     (string) ($_POST['uname'] ?? ''),
     (string) ($_POST['pwd'] ?? ''),
@@ -109,6 +116,17 @@ $level = $user['level'];
 // The old "Remember BGG password" cookie held the password in plain text: encrypt it
 // now (TODO remove after 2027-12-01).
 bgg_upgrade_legacy_cookie($uid);
+
+// Every logged-in POST must come from a Cassy page (see php/csrf.php). The login form
+// itself is exempt: it was shown before there was a login to derive a token from.
+if ( $is_post && ! isset($_POST['login']) ) {
+  if ( csrf_is_cross_site() ) {
+    csrf_refuse('cross-site request');
+  }
+  if ( ! csrf_has_proof() ) {
+    csrf_refuse('missing or wrong token');
+  }
+}
 
 function checkLevel($level,$num) {
 if ( $level <= 0 || $level > $num ) {

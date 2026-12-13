@@ -47,9 +47,21 @@ RUN apt-get update \
     && apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false \
     && rm -rf /var/lib/apt/lists/* /root/.cpanm
 
-# Apache: URL rewriting (used by .htaccess files) and TLS; hide version details.
-RUN a2enmod rewrite ssl \
-    && printf 'ServerTokens Prod\nServerSignature Off\n' > /etc/apache2/conf-available/zz-hardening.conf \
+# Apache: URL rewriting (used by .htaccess files), TLS and response headers; hide version
+# details. Security headers on every response:
+#   X-Frame-Options / frame-ancestors: other sites can't show Cassy pages in a frame
+#   Referrer-Policy: page addresses aren't sent to other sites (e.g. links to BGG)
+#   X-Content-Type-Options: browsers trust the declared file type (no guessing)
+# HSTS is set only in the production HTTPS site (php/sites), never for localhost.
+RUN a2enmod rewrite ssl headers \
+    && printf '%s\n' \
+         'ServerTokens Prod' \
+         'ServerSignature Off' \
+         'Header always set X-Frame-Options "SAMEORIGIN"' \
+         'Header always set Content-Security-Policy "frame-ancestors '"'"'self'"'"'"' \
+         'Header always set Referrer-Policy "same-origin"' \
+         'Header always set X-Content-Type-Options "nosniff"' \
+       > /etc/apache2/conf-available/zz-hardening.conf \
     && a2enconf zz-hardening
 
 # PHP settings: production defaults plus a few overrides.
