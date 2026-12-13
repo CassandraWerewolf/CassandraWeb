@@ -5,7 +5,7 @@ var add = 0;
 
 function change_mode(template_id) {
   new_mode = document.getElementById('mode').value
-  location.href="/automod/change_mode.php?template_id="+template_id+"&mode="+new_mode+"&csrf="+cassy_csrf
+  location.href="/automod/change_mode.php?template_id="+template_id+"&mode="+encodeURIComponent(new_mode)+"&csrf="+cassy_csrf
 }
 
 function setup_edit(call_function, td_id, template_id) {
