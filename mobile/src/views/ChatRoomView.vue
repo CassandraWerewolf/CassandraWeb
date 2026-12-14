@@ -554,6 +554,10 @@ function onKeydown(e: KeyboardEvent) {
 
 /* Stream */
 .stream {
+  /* Full width up to 640px. The width is needed: inside v-infinite-scroll (a flex
+     column) auto margins alone shrink it to the widest message. */
+  width: 100%;
+  box-sizing: border-box;
   max-width: 640px;
   margin: 0 auto;
   padding: 8px 12px 16px;
