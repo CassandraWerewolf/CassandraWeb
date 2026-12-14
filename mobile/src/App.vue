@@ -2,6 +2,7 @@
 import { defineAsyncComponent, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppNav from '@/components/AppNav.vue'
+import AppStatus from '@/components/AppStatus.vue'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
 
@@ -36,6 +37,7 @@ watch(
       </transition>
     </router-view>
     <AppNav />
+    <AppStatus />
     <component :is="DevThemeToggle" v-if="DevThemeToggle" />
   </v-app>
 </template>

@@ -20,7 +20,7 @@ const open = ref(false)
     variant="text"
     :width="size"
     :height="size"
-    aria-label="View Cassy's portrait"
+    aria-label="View Cassandra's portrait"
     @click="open = true"
   >
     <v-avatar :image="avatar" :size="size" class="ring" />
@@ -36,7 +36,7 @@ const open = ref(false)
     <figure @click="open = false">
       <img
         :src="portrait"
-        alt="Cassy: a young Roman woman in a sheer golden veil, holding red flowers, seated between two stone pillars before a dark arch carved with cherubs."
+        alt="Cassandra: a young Roman woman in a sheer golden veil, holding red flowers, seated between two stone pillars before a dark arch carved with cherubs."
       />
       <v-btn
         class="close"

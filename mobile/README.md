@@ -26,6 +26,20 @@ It answers one question: **what needs me right now?**
   - **⚡ button:** opens game actions. Orders can be posted, in bold, to the rooms you tick. Only "Mod chat -" rooms are ticked by default, as on the full site.
 - **Sign-ups tab:** games open for sign-up, each with a seat meter.
 - **Full site:** the globe icon links to the full site.
+- **Home screen (PWA):** "Add to Home Screen" gives an app with Cassy's face as its icon that opens full screen.
+  On an iPhone the home-screen app has its own login, separate from Safari's.
+  - **vite-plugin-pwa** (`vite.config.ts`) writes the manifest and a service worker. The worker keeps the app
+    itself (code, styles, fonts, Cassy's pictures), so it opens instantly and still opens offline. It never keeps
+    API data: games and chat always come live.
+  - **Offline:** a snackbar says so; games and chat update once the connection is back.
+  - **After a deploy:** a "new version" snackbar offers Reload. It never reloads by itself, so a half-typed chat
+    message isn't lost. Phones look for a new version when the app comes back to the front, and hourly.
+    Apache never caches `sw.js` (`php/mobile.conf`).
+  - **Not in `npm run dev`:** there's no service worker there.
+  - **Icons** (`public/icon-*.png`, `public/apple-touch-icon.png`) are head-and-shoulders crops of
+    `werewolf/images/a-young-woman-from-ancient-rome-upscaled.png`: `cwebp -crop 175 85 380 380` (maskable:
+    `-crop 128 38 475 475`, looser because Android trims it to its central 80%). The link-preview picture and the
+    in-app avatar use the avatar crop, `-crop 83 95 560 560`.
 
 Out of scope for now: physics orders (switched off in production) and moderator tools.
 
@@ -100,6 +114,9 @@ src/
   composables/        Shared clock and time formatting.
   styles/main.css     Theme backgrounds, typography helpers.
   plugins/vuetify.ts  Colours for light and dark themes.
+public/               Copied into the build as is: home-screen icons, manifest, link-preview picture, favicon.
+art/priestess/        The High Priestess home-screen icon and link-preview picture, kept for switching back.
+                      Not built or served.
 ```
 
 Rules that keep it easy to connect to real data:
