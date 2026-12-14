@@ -14,6 +14,9 @@ const dark: ThemeDefinition = {
     surface: '#121a30',
     'surface-bright': '#1b2442',
     'surface-variant': '#26304f',
+    // Text on surface-variant (snackbars, tooltips). Without it Vuetify uses its own
+    // default, which was unreadable on our colours.
+    'on-surface-variant': '#e7eaf4',
     'on-surface': '#e7eaf4', // moon silver
     'on-background': '#e7eaf4',
     primary: '#c9d3ff', // moonlight
@@ -33,6 +36,7 @@ const light: ThemeDefinition = {
     surface: '#ffffff',
     'surface-bright': '#ffffff',
     'surface-variant': '#e7e2d6',
+    'on-surface-variant': '#1a1f33',
     'on-surface': '#1a1f33',
     'on-background': '#1a1f33',
     primary: '#27345e',
