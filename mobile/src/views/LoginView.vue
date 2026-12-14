@@ -36,7 +36,7 @@ async function submit() {
     await session.login({ name: name.value.trim(), password: password.value, remember: remember.value })
     await router.replace(nextPath())
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : `Couldn't reach Cassy: ${errorMessage(e)}`
+    error.value = e instanceof ApiError ? e.message : `Couldn't reach Cassandra: ${errorMessage(e)}`
     password.value = ''
   } finally {
     busy.value = false
