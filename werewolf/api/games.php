@@ -11,6 +11,7 @@
 // logged-in user sees on the game's tally page.
 include_once __DIR__ . '/_bootstrap.php';
 include_once __DIR__ . '/../php/game_deadlines.php';
+include_once __DIR__ . '/../php/game_orders.php';
 
 $me = api_start(['GET']);
 $uid = (int) $me['id'];
@@ -64,8 +65,8 @@ while ( $g = mysqli_fetch_assoc($result) ) {
     'next_deadline' => api_time($deadline),
     'auto_vt' => $g['auto_vt'],
     'tally' => game_tally($id, (int) $g['day']),
-    // Filled in by step 6, once the order rules are shared functions.
-    'action_status' => null,
+    // Your order state for the card's chip (php/game_orders.php).
+    'action_status' => game_order_status($uid, $id),
   ];
 }
 api_send($games);

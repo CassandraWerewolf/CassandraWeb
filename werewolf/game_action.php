@@ -5,6 +5,7 @@ include_once "php/db.php";
 include_once "php/common.php";
 include_once "configure_physics_functions.php";
 include_once "php/permissions.php";
+include_once "php/game_orders.php";
 
 dbConnect();
 
@@ -18,77 +19,73 @@ if ( ! is_current_player($ga_game_id) || game_effective_status($ga_game_id) !== 
 }
 
 
+/**
+ * Like error(): show $msg and go back to the chat page. It also leaves a flag
+ * that game_chat.js reads on its way back, so the Game Orders tab is redrawn and
+ * shows the change at once. Refusals use error(), which keeps what was typed.
+ */
+function order_done(string $msg): never {
+?>
+<html>
+<head>
+<script>
+alert(<?=json_encode($msg)?>);
+try { sessionStorage.setItem("cassy_orders_changed", "1"); } catch (e) {}
+history.back();
+</script>
+</head>
+<body></body>
+</html>
+<?php
+  exit;
+}
+
 if ( isset($_POST['submit']) || isset($_POST['cancel'])) {
-  // The order's name and text go into the game's chat rooms and the moderator's
-  // order lists as HTML, so clean them first (php/common.php). Empty stays empty.
-  foreach ( ['desc', 'user_text'] as $field ) {
-    if ( isset($_POST[$field]) && $_POST[$field] !== '' ) {
-      $_POST[$field] = safe_html($_POST[$field]);
+  // The order rules are shared with the mobile app (php/game_orders.php), which
+  // checks each choice against what the order form offers. The day is always the
+  // game's current day; the form's own day field is no longer used.
+  // The action list holds the actions and a "Cancel <action>" choice for each
+  // order that counts today (value "cancel:<action>"). A form left open from
+  // before may still send the old cancel button instead.
+  $desc = (string) ($_POST['desc'] ?? '');
+  $cancel = isset($_POST['cancel']);
+  $seat = game_order_seat($ga_user_id, $ga_game_id);
+  if ( $seat !== null && ! in_array($desc, $seat['actions'], true) && str_starts_with($desc, ORDER_CANCEL_PREFIX) ) {
+    $desc = substr($desc, strlen(ORDER_CANCEL_PREFIX));
+    $cancel = true;
+  }
+  $target_id = null;
+  if ( isset($_POST['target_id']) && $_POST['target_id'] !== '' ) {
+    $target_id = ctype_digit((string) $_POST['target_id']) ? (int) $_POST['target_id'] : -1;
+  }
+  $room_ids = [];
+  foreach ( game_order_rooms($ga_user_id, $ga_game_id) as $room ) {
+    if ( isset($_POST['room_'.$room['id']]) ) {
+      $room_ids[] = $room['id'];
     }
   }
-  $sql = sprintf("select phase from Games where id=%s",quote_smart($ga_game_id));
-  $result = mysql_query($sql);
-  $game_phase = mysql_result($result,0,0);
-  if ( $game_phase ==  'night' && $_POST['target_id'] == '0' ) {
-    error("Please input the players name now that the game is in night phase rather than the generic 'Daykill Victim' as your target");
+  $done = game_order_submit($ga_user_id, $ga_game_id, $desc, $target_id,
+    isset($_POST['user_text']) ? (string) $_POST['user_text'] : null, $room_ids, $cancel);
+  if ( isset($done['refusal']) ) {
+    error(ORDER_REFUSALS[$done['refusal']]);
   }
-  $sql = sprintf("insert into Game_orders (id, user_id, game_id, `desc`, day) values (NULL, %s,%s,%s,%s)",quote_smart($ga_user_id),quote_smart($ga_game_id),quote_smart($_POST['desc']),quote_smart($_POST['day']));
-  $result = mysql_query($sql);
-  $order_id = mysql_insert_id();
-  $message = "<b>".$_POST['desc']." ";
-  if ( isset($_POST['target_id']) ) {
-    $sql = sprintf("update Game_orders set target_id=%s where id=%s",quote_smart($_POST['target_id']),quote_smart($order_id));
-    $result=mysql_query($sql);
-	if ( $_POST['target_id'] != "" ) {
-	  if ( $_POST['target_id'] != '0' ) {
-        $sql = sprintf("select name from Users where id=%s",quote_smart($_POST['target_id']));
-        $result=mysql_query($sql);
-        $target = mysql_result($result,0,0);
-        $message .= $target." ";
-	  } else {
-        $message .= "Daykill Victim ";
-	  }
-	}
-  }
-  if ( isset($_POST['user_text']) ) {
-    $sql = sprintf("update Game_orders set user_text=%s where id=%s",quote_smart($_POST['user_text']),quote_smart($order_id));
-	$result = mysql_query($sql);
-	$message .= $_POST['user_text'];
-  }
-  if ( isset($_POST['cancel']) ) {
-    $sql = sprintf("update Game_orders set cancel='1' where id=%s",quote_smart($order_id));
-    $result=mysql_query($sql);
-	$message .= "canceled";
-  }
-  $message .= "</b>";
-  $sql = sprintf("select id from Chat_rooms, Chat_users where Chat_rooms.id=Chat_users.room_id and Chat_rooms.`lock`='Off' and Chat_users.`lock`='Off' and user_id=%s and game_id=%s order by name",quote_smart($ga_user_id),quote_smart($ga_game_id));
-  $result = mysql_query($sql);
-  while ( $room = mysql_fetch_array($result) ) {
-    if ( isset($_POST['room_'.$room['id']]) ) {
-      $sql2 = sprintf("insert into Chat_messages (id, room_id, user_id, message, post_time) values (NULL, %s,%s,%s, now() )",quote_smart($room['id']),quote_smart($ga_user_id),quote_smart($message));
-	  $result2=mysql_query($sql2);
-	}
-  }
-  if ( isset($_POST['cancel']) ) {
-    error("Your Game Order has been canceled.");
+  if ( $cancel ) {
+    order_done("Your Game Order has been canceled.");
   } else {
-    error("Your Game Order has been recorded.");
+    order_done("Your Game Order has been recorded.");
   }
-} elseif ( $_REQUEST['action'] == 'lock' || $_REQUEST['action'] == 'unlock' ) {
-  # The seat the logged-in player holds now (not one they were replaced in).
-  $sql = sprintf("select original_id from Players_all where user_id=%s and game_id=%s and type in ('player','replacement')",quote_smart($ga_user_id),quote_smart($ga_game_id));
-  $result = mysql_query($sql);
-  $user_id = mysql_result($result,0,0);
-  if ($_REQUEST['action'] == 'lock' ) {
-	$lock = "'1'";
-	$msg = "Your game actions have been locked.  They will be unlocked at dawn, unless you manually unlock them first.";
-  }	else { 
-    $lock = "null";
-	$msg = "Your game actions have been unlocked.  You may modify your orders, however in order to hasten processing of dawn you must relock them.";
-  }	
-  $sql = sprintf("update Players set ga_lock=$lock where user_id=%s and game_id=%s",quote_smart($user_id),quote_smart($ga_game_id));
-  $result = mysql_query($sql);
-  error($msg);
+} elseif ( $_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['lock', 'unlock'], true) ) {
+  // A POST, so the site's CSRF check (php/accesscontrol.php) covers it.
+  $lock = $_POST['action'] === 'lock';
+  $refusal = game_order_set_lock($ga_user_id, $ga_game_id, $lock);
+  if ( $refusal !== null ) {
+    error(ORDER_REFUSALS[$refusal]);
+  }
+  if ( $lock ) {
+    order_done("Your game actions have been locked.  They will be unlocked at dawn, unless you manually unlock them first.");
+  } else {
+    order_done("Your game actions have been unlocked.  You may modify your orders, however in order to hasten processing of dawn you must relock them.");
+  }
 } else { # possibly physics orders
   $game_id = $ga_game_id;
   $sub_id = $ga_user_id;

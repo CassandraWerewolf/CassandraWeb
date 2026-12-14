@@ -335,17 +335,47 @@ function enter_broadcast(evt) {
    return true;
 }
 
+// After an order, cancel, lock or unlock, game_action.php shows its message and
+// comes back here (history.back), leaving a flag: redraw the Game Orders tab so the
+// change shows without reloading the page.
+window.addEventListener("pageshow", function () {
+  var changed = false
+  try {
+    changed = sessionStorage.getItem("cassy_orders_changed") === "1"
+    sessionStorage.removeItem("cassy_orders_changed")
+  } catch (e) {}
+  if (changed) switch_tab(2)
+})
+
+// Locking changes data, so it is a POST carrying the page's CSRF token (the
+// hidden ga_csrf field in the Game Orders tab), never a plain link.
+function post_ga_lock(action) {
+  var form = document.createElement("form")
+  form.method = "post"
+  form.action = "/game_action.php"
+  var fields = { game_id: game_id, action: action, csrf: document.getElementById("ga_csrf").value }
+  for (var name in fields) {
+    var input = document.createElement("input")
+    input.type = "hidden"
+    input.name = name
+    input.value = fields[name]
+    form.appendChild(input)
+  }
+  document.body.appendChild(form)
+  form.submit()
+}
+
 function lock_ga() {
   sure = confirm("Are you sure you want to lock your game action?  While locked, you will not be able to change it.  The Order form will be locked until the next Dawn is posted and read by cassy, or if you unlock it.")
   if ( sure ) {
-    location.href="/game_action.php?user_id="+user_id+"&game_id="+game_id+"&action=lock"
+    post_ga_lock("lock")
   }
 }
 
 function unlock_ga() {
   sure = confirm("Are you sure you want to unlock your game action?  You will be able to change your actions, but dawn will not be able to be processed until either the regularly scheduled time or until you relock it.")
   if ( sure ) {
-    location.href="/game_action.php?user_id="+user_id+"&game_id="+game_id+"&action=unlock"
+    post_ga_lock("unlock")
   }
 }
 
