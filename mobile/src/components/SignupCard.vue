@@ -31,13 +31,31 @@ const seats = computed(() => {
   return Array.from({ length: total }, (_, i) => i < signed)
 })
 
+// Complexity icons, after the full site's pictures (images/<level>_large.png):
+// a face that turns into a wolf and then a skull, in the same colours. High is
+// deep orange, not red: red is kept for "you lead the vote".
+const COMPLEXITY: Record<string, { icon: string; color: string }> = {
+  Newbie: { icon: 'mdi-baby-face-outline', color: '#42A5F5' },
+  Low: { icon: 'mdi-paw-outline', color: '#66BB6A' },
+  Medium: { icon: 'mdi-dog', color: '#FFB300' },
+  High: { icon: 'mdi-emoticon-devil-outline', color: '#FF7043' },
+  Extreme: { icon: 'mdi-skull-outline', color: '#B0BEC5' },
+  // Beyond Extreme: named for Kima, who moderated some of the hardest games
+  // ever. His avatar was Hobbes, so a tiger-orange cat.
+  Kima: { icon: 'mdi-cat', color: '#FB8C00' },
+}
+const complexity = computed(() => COMPLEXITY[props.signup.complex] ?? null)
+
 const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.thread_id}`)
 </script>
 
 <template>
   <v-card :href="url" target="_blank" rel="noopener" class="signup glass" :class="{ compact }">
     <div class="top">
-      <span class="eyebrow">{{ signup.complex || 'Game' }}</span>
+      <span class="level">
+        <v-icon v-if="complexity" :icon="complexity.icon" :color="complexity.color" size="18" />
+        <span class="eyebrow">{{ signup.complex || 'Game' }}</span>
+      </span>
       <v-chip v-if="signup.i_am_in" color="success" variant="tonal" prepend-icon="mdi-check">You're in</v-chip>
     </div>
     <div class="title display">{{ signup.title }}</div>
@@ -67,6 +85,11 @@ const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.th
   align-items: center;
   justify-content: space-between;
   min-height: 24px;
+}
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .title {
   margin-top: 6px;
