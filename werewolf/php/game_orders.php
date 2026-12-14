@@ -237,17 +237,28 @@ function game_order_cancellable(int $user_id, int $game_id, array $seat, string 
  * Your order state for a game card: whether you have actions, whether any order
  * counts today, and whether you have locked. Null when you hold no seat.
  *
- * @return array{has_actions: bool, submitted: bool, locked: bool}|null
+ * action_count is how many actions you have; order_count is how many of them have
+ * an order that counts today (yours or your group's), so a card can show none,
+ * some or all orders in. An order for an action you no longer have isn't counted.
+ *
+ * @return array{has_actions: bool, submitted: bool, locked: bool, action_count: int, order_count: int}|null
  */
 function game_order_status(int $user_id, int $game_id): ?array {
   $seat = game_order_seat($user_id, $game_id);
   if ( $seat === null ) {
     return null;
   }
+  // Actions compare as game_order_current() keys them: case and trailing spaces ignored.
+  $key = fn(string $desc): string => strtolower(rtrim($desc));
+  $actions = array_unique(array_map($key, $seat['actions']));
+  $current = game_order_current($user_id, $game_id, $seat);
+  $ordered = array_unique(array_map(fn($o) => $key((string) $o['desc']), $current));
   return [
-    'has_actions' => count($seat['actions']) > 0,
-    'submitted' => count(game_order_current($user_id, $game_id, $seat)) > 0,
+    'has_actions' => count($actions) > 0,
+    'submitted' => count($current) > 0,
     'locked' => $seat['locked'],
+    'action_count' => count($actions),
+    'order_count' => count(array_intersect($actions, $ordered)),
   ];
 }
 
