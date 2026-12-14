@@ -96,7 +96,7 @@ src/
   components/         GameCard, GameActionSheet, AppNav (floating tab bar), CassyAvatar, ...
   lib/voteLead.ts     Vote-lead and tiebreak rules (mirrors the Tally_display_lhlv / _lhv views).
   lib/orderHistory.ts Order history for display: cancels folded into their orders, grouped by action.
-  composables/        Shared clock, time formatting, hide-on-scroll.
+  composables/        Shared clock and time formatting.
   styles/main.css     Theme backgrounds, typography helpers.
   plugins/vuetify.ts  Colours for light and dark themes.
 ```
@@ -114,7 +114,7 @@ Rules that keep it easy to connect to real data:
 - **"Moonlit village" look:** dark-first, with a parchment light theme that follows the phone's setting. Headings use Fraunces and text uses Inter. Both fonts are bundled, so no requests go to Google.
 - **Red only ever means "you lead the vote".** Amber means "act soon". Don't use red for anything else, including notification badges.
 - **Feed-app behaviour:**
-  - The tab bar hides while you scroll down.
+  - The tab bar is always visible (hiding it on scroll got in the way).
   - Tapping the current tab scrolls back to the top.
   - Pull down to refresh.
   - Each tab remembers its scroll position.

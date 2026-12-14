@@ -1,15 +1,13 @@
-<!-- Floating pill tab bar (Instagram-style). Hides on scroll down; tapping the
-     current tab scrolls back to the top. -->
+<!-- Floating pill tab bar (Instagram-style). Always visible (Todd: hiding it on
+     scroll got in the way); tapping the current tab scrolls back to the top. -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useChatStore } from '@/stores/chat'
-import { useScrollHide } from '@/composables/useScrollHide'
 
 const route = useRoute()
 const router = useRouter()
 const chat = useChatStore()
-const { hidden } = useScrollHide()
 
 interface Tab {
   label: string
@@ -35,7 +33,7 @@ function go(tab: Tab) {
 </script>
 
 <template>
-  <nav v-if="!route.meta.hideNav" class="pill glass" :class="{ hidden }" aria-label="Main">
+  <nav v-if="!route.meta.hideNav" class="pill glass" aria-label="Main">
     <v-btn
       v-for="tab in tabs"
       :key="tab.to"
@@ -76,11 +74,6 @@ function go(tab: Tab) {
   border-radius: 999px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(20px) saturate(160%);
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
-}
-.pill.hidden {
-  transform: translate(-50%, calc(100% + 30px));
-  opacity: 0;
 }
 .tab {
   /* Vuetify buttons, shaped as the pill's 60 x 48 tabs */
