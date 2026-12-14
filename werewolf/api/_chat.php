@@ -69,3 +69,26 @@ function chat_api_message(array $row, int $room_id, int $uid): array {
     ],
   ];
 }
+
+/**
+ * The post limit shown for $room_id (PostLimit), or null when none is set: the
+ * room's limit, else yours. Each post counts it down (chat_post_message()); at 0
+ * the database locks the room or your place, so you can't post (cannot_post_reason).
+ */
+function chat_post_limit(int $uid, int $room_id): ?array {
+  $result = db_query("select r.max_post as room_max, r.remaining_post as room_remaining,
+                             cu.max_post as my_max, cu.remaining_post as my_remaining
+                        from Chat_rooms r left join Chat_users cu on cu.room_id = r.id and cu.user_id = ?
+                       where r.id = ?", [$uid, $room_id]);
+  $r = $result instanceof mysqli_result ? mysqli_fetch_assoc($result) : null;
+  if ( ! $r ) {
+    return null;
+  }
+  if ( $r['room_max'] !== null ) {
+    return ['scope' => 'room', 'max' => (int) $r['room_max'], 'remaining' => max(0, (int) $r['room_remaining'])];
+  }
+  if ( $r['my_max'] !== null ) {
+    return ['scope' => 'you', 'max' => (int) $r['my_max'], 'remaining' => max(0, (int) $r['my_remaining'])];
+  }
+  return null;
+}

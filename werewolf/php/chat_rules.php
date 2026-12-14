@@ -19,7 +19,10 @@ include_once __DIR__ . '/db.php';
  *   - your read window has closed (the page shows that as locked): 'window_closed';
  *   - the game (or, for a sub-thread, its parent) is Finished: 'game_finished';
  *   - it hasn't started (not In Progress) and you aren't its moderator: 'game_not_started'.
- * Post limits are counted when a message is sent but never stop one.
+ * Post limits: each post counts down the room's and the poster's remaining posts
+ * (chat_post_message()). When one reaches 0, database triggers (Chat_rooms_bu,
+ * Chat_users_bu) lock the room or the member's place, which shows up here as
+ * 'room_locked' or 'you_locked'.
  */
 function chat_post_refusal(int $user_id, int $room_id): ?string {
   $result = db_query("select g.status, parent.status as parent_status, r.`lock` as room_lock, cu.`lock` as user_lock,
@@ -148,6 +151,45 @@ function chat_unread_count(int $user_id, int $room_id): int {
       and post_time > last_view and post_time >= open and post_time <= if(close is null, now(), close)", [$room_id, $user_id]);
   $row = $result instanceof mysqli_result ? mysqli_fetch_row($result) : null;
   return $row ? (int) $row[0] : 0;
+}
+
+/**
+ * Post $html (already through chat_markup() and safe_html()) to $room_id as
+ * $user_id, when chat_user_can_post() allows it. Post limits are counted down for
+ * everyone but the game's moderators; at 0 the database locks the room or the
+ * poster's place (see chat_post_refusal()). From
+ * get_game_chat.php. Returns the new message's id, or null when posting isn't allowed.
+ */
+function chat_post_message(int $user_id, int $room_id, string $html): ?int {
+  if ( ! chat_user_can_post($user_id, $room_id) ) {
+    return null;
+  }
+  db_query("insert into Chat_messages (room_id, user_id, message, post_time) values (?, ?, ?, now())", [$room_id, $user_id, $html]);
+  $message_id = (int) mysql_insert_id();
+  // Is the poster a moderator of the room's game? (the first row of Users_game_all)
+  $result = db_query("select `type` from Users_game_all, Chat_rooms where Users_game_all.game_id = Chat_rooms.game_id and Chat_rooms.id=? and user_id=?", [$room_id, $user_id]);
+  if ( mysql_result($result,0,0) != "moderator" ) {
+    db_query("update Chat_rooms set remaining_post = remaining_post-1 where id=?", [$room_id]);
+    db_query("update Chat_users set remaining_post = remaining_post-1 where room_id=? and user_id=?", [$room_id, $user_id]);
+  }
+  return $message_id;
+}
+
+/**
+ * Mark $room_id read for $user_id: their last view becomes now while their read
+ * window is open, else the moment it closed. Nothing changes for someone who
+ * isn't a member. From get_game_chat.php.
+ */
+function chat_mark_read(int $user_id, int $room_id): void {
+  $window = chat_read_window($user_id, $room_id);
+  if ( $window === null ) {
+    return;
+  }
+  if ( $window['eye'] == "open" ) {
+    db_query("update Chat_users set last_view=now() where user_id=? and room_id=?", [$user_id, $room_id]);
+  } else {
+    db_query("update Chat_users set last_view=? where user_id=? and room_id=?", [$window['close'], $user_id, $room_id]);
+  }
 }
 
 /** Mark every room of the game as read for $user_id. From get_game_chat.php. */

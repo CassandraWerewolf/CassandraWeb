@@ -51,15 +51,7 @@ foreach ( $room_lp as $room_id ) {
   //Check to see if a message was sent.
   if(isset($_POST['message']) && $_POST['message'] != '') {
     $_POST['message'] = safe_html($_POST['message'],"<a>");
-    if ( chat_user_can_post($uid, $room_id) ) {
-      db_query("insert into Chat_messages (room_id, user_id, message, post_time) values (?, ?, ?, now())", [$room_id, $uid, $_POST['message']]);
-      //Find out if poster is a moderator
-      $result = db_query("select `type` from Users_game_all, Chat_rooms where Users_game_all.game_id = Chat_rooms.game_id and Chat_rooms.id=? and user_id=?", [$room_id, $uid]);
-      if ( mysql_result($result,0,0) != "moderator" ) {
-        db_query("update Chat_rooms set remaining_post = remaining_post-1 where id=?", [$room_id]);
-        db_query("update Chat_users set remaining_post = remaining_post-1 where room_id=? and user_id=?", [$room_id, $uid]);
-      }
-    }
+    chat_post_message((int) $uid, (int) $room_id, $_POST['message']); // php/chat_rules.php: the post check, the insert, post limits
   }
 }
 
@@ -142,15 +134,8 @@ if(!isset($_GET['room_id'])) {
 $xml .= '</root>';
 print $xml;
 
-//Update last_view to now.
-if ( $eye_status == "open" ) {
-  $sql = sprintf("update Chat_users set last_view=now() where user_id=%s and room_id=%s",quote_smart($uid),quote_smart($_GET['room_id']));
-  $result = mysql_query($sql);
-} else {
-  $sql = sprintf("update Chat_users set last_view=%s where user_id=%s and room_id=%s",quote_smart($close),quote_smart($uid),quote_smart($_GET['room_id']));
-  $result = mysql_query($sql);
+//Update last_view: now, or when the window closed (php/chat_rules.php).
+chat_mark_read((int) $uid, (int) ($_GET['room_id'] ?? 0));
 
-}
-
-// chat_user_can_post() and mark_all_read() are in php/chat_rules.php.
+// chat_user_can_post(), chat_post_message(), chat_mark_read() and mark_all_read() are in php/chat_rules.php.
 ?>
