@@ -2,8 +2,11 @@
      Esc or the back gesture to close. The full image loads only when opened. -->
 <script setup lang="ts">
 import { ref } from 'vue'
-import avatar from '@/assets/cassy.webp'
-import portrait from '@/assets/cassy-full.webp'
+// The players' long-time avatar. To switch to the High Priestess portrait,
+// import cassy-priestess.webp and cassy-priestess-full.webp instead (and
+// swap the alt text below). Only the imported pair goes into the build.
+import avatar from '@/assets/cassy-rome.webp'
+import portrait from '@/assets/cassy-rome-full.webp'
 
 withDefaults(defineProps<{ size?: number }>(), { size: 32 })
 
@@ -33,7 +36,7 @@ const open = ref(false)
     <figure @click="open = false">
       <img
         :src="portrait"
-        alt="Cassy as the High Priestess: a veiled seer with glowing green eyes and a triple-moon crown, seated between two pillars beneath a full moon, an owl at her side."
+        alt="Cassy: a young Roman woman in a sheer golden veil, holding red flowers, seated between two stone pillars before a dark arch carved with cherubs."
       />
       <v-btn
         class="close"

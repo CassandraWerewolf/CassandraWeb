@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { defineAsyncComponent, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppNav from '@/components/AppNav.vue'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
+
+// npm run dev only: a theme switch (System / Light / Dark). The build drops it.
+const DevThemeToggle = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/DevThemeToggle.vue')) : null
 
 const chat = useChatStore()
 const session = useSessionStore()
@@ -33,5 +36,6 @@ watch(
       </transition>
     </router-view>
     <AppNav />
+    <component :is="DevThemeToggle" v-if="DevThemeToggle" />
   </v-app>
 </template>

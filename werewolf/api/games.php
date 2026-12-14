@@ -91,16 +91,18 @@ function game_moderators(int $game_id): array {
  * The day's votes grouped by who was voted for, as the tally page shows them
  * (Tally_votes, the view behind Tally_display_lhlv / _lhv).
  *
- * @return list<array{votee: string, votes: list<array{voter: string, vote_count: int, unvoted: bool}>}>
+ * @return list<array{votee: string, votes: list<array{voter: string, vote_count: int, unvoted: bool, nightfall: bool}>}>
  */
 function game_tally(int $game_id, int $day): array {
-  $result = db_query('select votee, voter, vote_count, unvoted from Tally_votes where game_id = ? and day = ? order by vote_count', [$game_id, $day]);
+  $result = db_query('select votee, voter, vote_count, unvoted, nightfall from Tally_votes where game_id = ? and day = ? order by vote_count', [$game_id, $day]);
   $rows = [];
   while ( $v = mysqli_fetch_assoc($result) ) {
     $rows[$v['votee']][] = [
       'voter' => $v['voter'],
       'vote_count' => (int) $v['vote_count'],
       'unvoted' => $v['unvoted'] === 'Yes',
+      // Locked by a nightfall vote: it can't be changed, but it still counts (the tally page's '*').
+      'nightfall' => $v['nightfall'] === 'Yes',
     ];
   }
   $tally = [];

@@ -9,6 +9,10 @@
 //   lhlv (Longest Held Last Vote): the player whose most recent active vote is the oldest.
 //   lhv  (Longest Held Vote):      the player whose earliest active vote is the oldest.
 //   No:                            everyone tied for the lead counts as leading.
+//
+// `ranked` lists everyone with votes in the order the tally page shows them:
+// most votes first, ties in tiebreak order (LHV for lhv games, LHLV otherwise,
+// as show_game_tally.php does). Nightfall-locked votes still count.
 
 import type { AutoVt, TallyRow } from '@/api/types'
 
@@ -17,13 +21,22 @@ const IGNORED_VOTEES = new Set(['nightfall'])
 interface RowSummary {
   votee: string
   total: number
+  /** Active votes locked by nightfall. */
+  locked: number
   lastVote: number
   firstVote: number
 }
 
+export interface RankedRow {
+  name: string
+  votes: number
+  /** How many of those votes are locked by nightfall. */
+  locked: number
+}
+
 export interface Standing {
-  /** Who to compare you with on the card. */
-  rival: { name: string; votes: number } | null
+  /** Everyone with at least one vote, in tally order (see above). */
+  ranked: RankedRow[]
   myVotes: number
   topVotes: number
   /** Everyone tied for the most votes. */
@@ -36,10 +49,12 @@ export interface Standing {
 }
 
 function summarize(row: TallyRow): RowSummary {
-  const active = row.votes.filter((v) => !v.unvoted).map((v) => v.vote_count)
+  const live = row.votes.filter((v) => !v.unvoted)
+  const active = live.map((v) => v.vote_count)
   return {
     votee: row.votee,
     total: active.length,
+    locked: live.filter((v) => v.nightfall).length,
     lastVote: active.length ? Math.max(...active) : Infinity,
     firstVote: active.length ? Math.min(...active) : Infinity,
   }
@@ -52,8 +67,14 @@ export function voteStanding(tally: TallyRow[] | null | undefined, me: string | 
   const topVotes = rows.reduce((max, r) => Math.max(max, r.total), 0)
 
   if (topVotes === 0) {
-    return { rival: null, myVotes, topVotes, tied: [], leaders: [], iLead: false, tiebreak: null }
+    return { ranked: [], myVotes, topVotes, tied: [], leaders: [], iLead: false, tiebreak: null }
   }
+
+  const tieKey = (r: RowSummary) => (autoVt === 'lhv' ? r.firstVote : r.lastVote)
+  const ranked = rows
+    .filter((r) => r.total > 0)
+    .sort((a, b) => b.total - a.total || tieKey(a) - tieKey(b))
+    .map((r) => ({ name: r.votee, votes: r.total, locked: r.locked }))
 
   const tied = rows.filter((r) => r.total === topVotes)
   let leaders: RowSummary[]
@@ -67,15 +88,8 @@ export function voteStanding(tally: TallyRow[] | null | undefined, me: string | 
 
   const names = leaders.map((r) => r.votee)
 
-  // Who to compare you with: another player tied with you, else the runner-up
-  // if you lead alone, else the leader.
-  const others = rows.filter((r) => r.votee !== me).sort((a, b) => b.total - a.total)
-  const iAmTied = !!mine && tied.includes(mine)
-  const rivalRow = (iAmTied ? tied.find((r) => r.votee !== me) : null) ?? others[0]
-  const rival = rivalRow ? { name: rivalRow.votee, votes: rivalRow.total } : null
-
   return {
-    rival,
+    ranked,
     myVotes,
     topVotes,
     tied: tied.map((r) => r.votee),

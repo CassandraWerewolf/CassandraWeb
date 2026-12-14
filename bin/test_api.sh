@@ -64,7 +64,7 @@ login_json() {  # login_json NAME PASSWORD REMEMBER
   printf '{"name":%s,"password":%s,"remember":%s}' "$(json_str "$1")" "$(json_str "$2")" "$3"
 }
 # shape LABEL "key1 key2 ...": the last body is a JSON list whose items have exactly these
-# keys, tally rows exactly votee/votes and votes exactly voter/vote_count/unvoted.
+# keys, tally rows exactly votee/votes and votes exactly voter/vote_count/unvoted/nightfall.
 shape() {
   local label=$1 keys=$2 out
   out=$(php -r '
@@ -77,7 +77,7 @@ shape() {
       foreach ($item["tally"] ?? [] as $row) {
         if (!$same($row, ["votee", "votes"])) { echo "tally row keys: " . implode(",", array_keys($row)); exit(1); }
         foreach ($row["votes"] as $v) {
-          if (!$same($v, ["voter", "vote_count", "unvoted"])) { echo "vote keys: " . implode(",", array_keys($v)); exit(1); }
+          if (!$same($v, ["voter", "vote_count", "unvoted", "nightfall"])) { echo "vote keys: " . implode(",", array_keys($v)); exit(1); }
         }
       }
     }

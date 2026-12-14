@@ -47,6 +47,8 @@ export interface Vote {
   /** The vote's sequence number in the day (lower = cast earlier). */
   vote_count: number
   unvoted: boolean
+  /** Locked by a nightfall vote: it can't be changed, but it still counts. */
+  nightfall: boolean
 }
 
 export interface TallyRow {

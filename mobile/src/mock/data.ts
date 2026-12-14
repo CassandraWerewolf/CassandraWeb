@@ -94,16 +94,24 @@ export const accounts: { id: number; name: string; password: string; level: '0' 
 // Messages from this user id are Cassy's system notices, not a player.
 export const CASSY_USER_ID = 0
 
-// Helper: build a tally row. Each vote is [voter, vote_count] or [voter, vote_count, 'unvoted'].
-type VoteSpec = [voter: string, vote_count: number, flag?: 'unvoted']
+// Helper: build a tally row. Each vote is [voter, vote_count], or with 'unvoted' or
+// 'nightfall' (locked: it still counts) as a third item.
+// A 'nightfall' votee row is a nightfall vote from someone with no current vote.
+type VoteSpec = [voter: string, vote_count: number, flag?: 'unvoted' | 'nightfall']
 const row = (votee: string, ...votes: VoteSpec[]): TallyRow => ({
   votee,
-  votes: votes.map(([voter, vote_count, flag]) => ({ voter, vote_count, unvoted: flag === 'unvoted' })),
+  votes: votes.map(([voter, vote_count, flag]) => ({
+    voter,
+    vote_count,
+    unvoted: flag === 'unvoted',
+    nightfall: flag === 'nightfall',
+  })),
 })
 
 export const games: GameRow[] = [
   {
     // Tied 4–4 with LHLV: Todd's last vote (31) came before Grimm's (38), so Todd leads → RED.
+    // Some votes are locked by nightfall, so the card shows the darker part and the key.
     id: 2101,
     number: 812,
     parent_title: null,
@@ -115,9 +123,9 @@ export const games: GameRow[] = [
     next_deadline: at(5 * HOUR + 12 * MIN),
     auto_vt: 'lhlv',
     tally: [
-      row('Todd', ['Grimm', 4], ['Maple', 12], ['Owlbear', 20], ['Pip', 31]),
-      row('Grimm', ['Todd', 6], ['Juniper', 14], ['Rook', 22], ['Sable', 38]),
-      row('Maple', ['Thistle', 9], ['Wren', 15, 'unvoted']),
+      row('Todd', ['Grimm', 4, 'nightfall'], ['Maple', 12, 'nightfall'], ['Owlbear', 20], ['Pip', 31]),
+      row('Grimm', ['Todd', 6], ['Juniper', 14, 'nightfall'], ['Rook', 22], ['Sable', 38]),
+      row('Maple', ['Thistle', 9, 'nightfall'], ['Wren', 15, 'unvoted']),
     ],
   },
   {
@@ -170,7 +178,8 @@ export const games: GameRow[] = [
     tally: [],
   },
   {
-    // Long title; Todd has 1 vote, the leader has 5 → not red.
+    // Long title; 8 players have votes, so the card shows the top 5 plus Todd's row
+    // (1 vote, 8th). Grimm, Maple and Rook tie on 2; LHLV orders them. → not red.
     id: 2107,
     number: 818,
     parent_title: null,
@@ -183,7 +192,13 @@ export const games: GameRow[] = [
     auto_vt: 'lhlv',
     tally: [
       row('Pip', ['Grimm', 1], ['Maple', 3], ['Rook', 6], ['Sable', 8], ['Wren', 10]),
-      row('Todd', ['Pip', 4]),
+      row('Owlbear', ['Ash', 2], ['Birch', 11], ['Cedar', 15]),
+      row('Rook', ['Fern', 5], ['Hazel', 24]),
+      row('Grimm', ['Ivy', 7], ['Larch', 13]),
+      row('Maple', ['Moss', 9], ['Reed', 19]),
+      row('Sable', ['Sage', 16]),
+      row('Wren', ['Tansy', 20]),
+      row('Todd', ['Yew', 22]),
     ],
   },
 ]
