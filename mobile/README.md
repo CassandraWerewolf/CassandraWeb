@@ -118,7 +118,10 @@ Rules that keep it easy to connect to real data:
   - Tapping the current tab scrolls back to the top.
   - Pull down to refresh.
   - Each tab remembers its scroll position.
-- **Cassy's avatar** (`src/assets/cassy*.webp`) is the project owner's own generated artwork.
+- **Cassy's avatar:** the app uses the site's long-time avatar, the young Roman woman
+  (`src/assets/cassy-rome*.webp`, made from the originals in `werewolf/images/a-young-woman-from-ancient-rome*`).
+  The High Priestess portrait (`src/assets/cassy-priestess*.webp`, the project owner's own generated
+  artwork) is kept for later. To switch, change the two imports in `CassyAvatar.vue`.
 
 ## Phase 2 rule: same permissions as the main site
 
