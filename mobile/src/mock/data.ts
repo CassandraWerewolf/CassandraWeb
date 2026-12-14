@@ -419,9 +419,10 @@ const order = (player: string, desc: string, target: string, minutesAgo: number,
 //   group:       ga_group; the latest order from anyone in the group counts
 //   history:     Game_orders by day, newest day first
 export const gameActions: Record<number, GameActionsRow> = {
-  // Wolves group: Grimm already put in tonight's kill for the group.
+  // Wolves group: Grimm already put in tonight's kill for the group, but not a
+  // recruit → "1 of 2 orders in".
   2101: {
-    actions: ['Kill'],
+    actions: ['Kill', 'Recruit'],
     target_type: 'alive',
     text: false,
     group: 'Wolves',

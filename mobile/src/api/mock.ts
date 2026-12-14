@@ -280,10 +280,17 @@ function actionStatus(gameId: number): ActionStatus | null {
   const ga = mock.gameActions[gameId]
   const game = mock.games.find((g) => g.id === gameId)
   if (!ga || !game) return null
+  // Actions compare as the server keys them: case and trailing spaces ignored.
+  const key = (desc: string) => desc.trimEnd().toLowerCase()
+  const actions = new Set(ga.actions.map(key))
+  const current = currentOrders(ga, game.day)
+  const ordered = new Set(current.map((o) => key(o.desc)))
   return {
-    has_actions: ga.actions.length > 0,
-    submitted: currentOrders(ga, game.day).length > 0,
+    has_actions: actions.size > 0,
+    submitted: current.length > 0,
     locked: ga.locked,
+    action_count: actions.size,
+    order_count: [...actions].filter((a) => ordered.has(a)).length,
   }
 }
 

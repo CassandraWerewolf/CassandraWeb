@@ -58,8 +58,13 @@ export interface TallyRow {
 /** Your game-action state in a game, for the chip on the game card. */
 export interface ActionStatus {
   has_actions: boolean
+  /** Any order counts today. */
   submitted: boolean
   locked: boolean
+  /** How many actions you have. */
+  action_count: number
+  /** How many of them have an order that counts today (yours or your group's). */
+  order_count: number
 }
 
 /** A game In Progress where you are alive (a sub-thread counts while its parent runs). */

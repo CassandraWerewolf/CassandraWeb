@@ -59,9 +59,15 @@ const actionChip = computed(() => {
   const a = props.game.action_status
   if (!a) return null
   if (a.locked) return { text: 'Locked for dawn', icon: 'mdi-lock-check-outline', tone: 'ok' }
-  if (a.has_actions && !a.submitted) return { text: 'Action needed', icon: 'mdi-lightning-bolt', tone: 'warn' }
-  if (a.submitted) return { text: 'Order in · not locked', icon: 'mdi-check-circle-outline', tone: 'plain' }
-  return { text: 'Not locked for dawn', icon: 'mdi-lock-open-variant-outline', tone: 'plain' }
+  if (!a.has_actions) return { text: 'Not locked for dawn', icon: 'mdi-lock-open-variant-outline', tone: 'plain' }
+  // None, some or all orders in. Nothing is required ("use it or lose it"),
+  // but a forgotten second order is worth a nudge.
+  if (a.order_count === 0) return { text: 'Action needed', icon: 'mdi-lightning-bolt', tone: 'warn' }
+  if (a.order_count < a.action_count) {
+    return { text: `${a.order_count} of ${a.action_count} orders in`, icon: 'mdi-lightning-bolt', tone: 'some' }
+  }
+  const all = a.action_count > 1 ? 'All orders in' : 'Order in'
+  return { text: `${all} · not locked`, icon: 'mdi-check-circle-outline', tone: 'plain' }
 })
 </script>
 
@@ -113,8 +119,8 @@ const actionChip = computed(() => {
       <v-chip
         v-if="actionChip"
         class="action-chip"
-        :color="actionChip.tone === 'warn' ? 'warning' : actionChip.tone === 'ok' ? 'success' : undefined"
-        variant="tonal"
+        :color="actionChip.tone === 'warn' || actionChip.tone === 'some' ? 'warning' : actionChip.tone === 'ok' ? 'success' : undefined"
+        :variant="actionChip.tone === 'some' ? 'outlined' : 'tonal'"
         link
         :prepend-icon="actionChip.icon"
         append-icon="mdi-chevron-right"

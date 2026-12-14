@@ -50,7 +50,8 @@ const actionSheet = ref(false)
 const gameStatus = computed(() => games.list.find((g) => g.id === room.value?.game_id)?.action_status ?? null)
 const actionNeeded = computed(() => {
   const a = gameStatus.value
-  return !!a && !a.locked && a.has_actions && !a.submitted
+  // Orange until every action has an order in (none or some).
+  return !!a && !a.locked && a.has_actions && a.order_count < a.action_count
 })
 
 const roomId = computed(() => Number(route.params.roomId))
