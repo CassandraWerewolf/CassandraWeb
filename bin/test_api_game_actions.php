@@ -276,7 +276,8 @@ check('answer: the post, as the message list sends it',
   count($j['posted'] ?? []) === 1 && ($j['posted'][0]['message'] ?? '') === $expected && ($j['posted'][0]['from'] ?? '') === 'me');
 check('answer: the order counts today, status submitted',
   ($j['actions']['current'][0]['desc'] ?? '') === 'Kill' && ($j['actions']['current'][0]['target'] ?? '') === $name($B)
-  && ($j['status'] ?? null) === ['has_actions' => true, 'submitted' => true, 'locked' => false], json_encode($j['status'] ?? null));
+  && ($j['status'] ?? null) === ['has_actions' => true, 'submitted' => true, 'locked' => false,
+                                  'action_count' => 3, 'order_count' => 1], json_encode($j['status'] ?? null));
 check('answer: times are UTC', str_ends_with($j['actions']['current'][0]['at'] ?? '', 'Z'));
 
 [, $jb] = api($pb, 'GET');
@@ -381,7 +382,35 @@ echo "\nGame card\n";
 $card = array_values(array_filter($games ?? [], fn($g) => $g['id'] === $gid))[0] ?? null;
 [, $j] = api($pa, 'GET');
 check('games.php: action_status as game_actions reports it', $card !== null
-  && $card['action_status'] === ['has_actions' => true, 'submitted' => count($j['current']) > 0, 'locked' => false],
+  && $card['action_status'] === ['has_actions' => true, 'submitted' => count($j['current']) > 0, 'locked' => false,
+                                 'action_count' => 3, 'order_count' => count($j['current'])],
   json_encode($card['action_status'] ?? null));
+
+// --- Orders in: none, some or all ----------------------------------------------------------
+echo "\nOrder counts\n";
+// C (no group, no orders) gets two actions; Protect keeps the form's leading space.
+seat($c, ['game_action' => 'alive', 'ga_desc' => 'Kill, Protect']);
+$counts = function (string $cookie): ?array {
+  global $gid;
+  [, $games] = call('/api/games.php', $cookie);
+  $card = array_values(array_filter($games ?? [], fn($g) => $g['id'] === $gid))[0] ?? null;
+  return $card === null ? null : array_intersect_key($card['action_status'] ?? [], ['action_count' => 1, 'order_count' => 1, 'submitted' => 1]);
+};
+check('none in: 0 of 2', $counts($pc) === ['submitted' => false, 'action_count' => 2, 'order_count' => 0], json_encode($counts($pc)));
+[$s, $j] = api($pc, 'POST', ['desc' => 'Kill', 'target_id' => $A]);
+check('some in: 1 of 2', $s === 200 && $j['status']['action_count'] === 2 && $j['status']['order_count'] === 1
+  && $j['status']['submitted'] === true, json_encode($j['status'] ?? null));
+[$s, $j] = api($pc, 'POST', ['desc' => ' Protect', 'target_id' => $B]);
+check('all in: 2 of 2', $s === 200 && $j['status']['action_count'] === 2 && $j['status']['order_count'] === 2,
+  json_encode($j['status'] ?? null));
+[$s] = api($pc, 'POST', ['desc' => 'Kill', 'target_id' => $B]);
+check('a replaced order still counts once', $s === 200
+  && $counts($pc) === ['submitted' => true, 'action_count' => 2, 'order_count' => 2], json_encode($counts($pc)));
+[$s, $j] = api($pc, 'POST', ['desc' => ' Protect', 'cancel' => true]);
+check('a cancel takes it back to 1 of 2', $s === 200 && $j['status']['order_count'] === 1, json_encode($j['status'] ?? null));
+seat($c, ['ga_desc' => 'Protect']);
+check("an order for an action you no longer have isn't counted",
+  $counts($pc) === ['submitted' => true, 'action_count' => 1, 'order_count' => 0], json_encode($counts($pc)));
+seat($c, ['game_action' => 'none', 'ga_desc' => '']);
 
 finish();
