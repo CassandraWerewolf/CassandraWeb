@@ -1,6 +1,8 @@
-<!-- One chat room, messenger style. Opens at the "New messages" line (or the
-     bottom), then marks the room read so the badge drops. The tab bar is hidden
-     here; the composer takes its place. -->
+<!-- One chat room, messenger style. Opens with the first unread message at the
+     top of the screen (or at the bottom when nothing is new), then marks the room
+     read so the badge drops. New messages glow moon silver and fade as they come
+     into view. Scrolling up loads older messages. The tab bar is hidden here; the
+     composer takes its place. -->
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,17 +14,15 @@ import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
 import { useGamesStore } from '@/stores/games'
 import { formatClock } from '@/composables/useNow'
-import { actionIcon } from '@/lib/actionIcon'
 import { errorMessage } from '@/lib/errors'
 import { activeStyles, composerHtml, toggleFormat, type FormatStyle } from '@/lib/chatFormat'
-import type { CannotPostReason, ChatAction, ChatMessage } from '@/api/types'
+import type { CannotPostReason, ChatMessage } from '@/api/types'
 
 /** One row in the message stream. */
 type StreamItem =
   | { type: 'day'; key: string; label: string }
   | { type: 'new'; key: string }
-  | { type: 'cassy'; key: number; text: string }
-  | ({ type: 'status'; key: number; who: string; color: string; time: string } & ChatAction)
+  | { type: 'cassy'; key: number; text: string; fresh: boolean }
   | {
       type: 'msg'
       key: number
@@ -35,6 +35,8 @@ type StreamItem =
       name: string
       initial: string
       color: string
+      /** Posted by someone else since your last visit: it glows until seen. */
+      fresh: boolean
     }
 
 const route = useRoute()
@@ -69,11 +71,17 @@ onMounted(async () => {
   if (!games.loaded) games.load()
   if (!room.value) return router.replace('/chat')
   readUpTo.value = room.value.last_view
-  await chat.loadMessages(roomId.value)
+  try {
+    // Loads back as far as your last-read point, so the room can open there.
+    await chat.loadMessages(roomId.value, readUpTo.value)
+  } catch (e) {
+    error.value = errorMessage(e)
+  }
   ready.value = true
   await nextTick()
+  // The first unread message at the top of the screen, under the "New messages" line.
   const divider = document.querySelector('.new-divider')
-  if (divider) divider.scrollIntoView({ block: 'center' })
+  if (divider) divider.scrollIntoView({ block: 'start' })
   else toBottom()
   chat.markRead(roomId.value)
 })
@@ -84,7 +92,9 @@ onMounted(async () => {
 // pinned bar gets its selection highlight drawn in the wrong place once the
 // keyboard shifts the page, so the page is instead sized to the visible area
 // (visualViewport) and kept from scrolling.
-const scroller = ref<HTMLElement | null>(null)
+// The messages' scrolling box is the infinite scroll (it loads older pages at the top).
+const infinite = ref<{ $el: HTMLElement } | null>(null)
+const scroller = computed<HTMLElement | null>(() => infinite.value?.$el ?? null)
 const viewHeight = ref<number | null>(null)
 const keyboardOpen = ref(false)
 const nearBottom = () => {
@@ -129,8 +139,8 @@ const nameOf = (m: ChatMessage) => (m.from === 'me' ? 'You' : (m.author.name ?? 
 // --- Message stream -----------------------------------------------------
 const GROUP_GAP_MS = 5 * 60 * 1000
 const dayKey = (iso: string) => new Date(iso).toDateString()
-// Status posts (Cassy notices, game actions) break a run of bubbles.
-const isStatus = (m: ChatMessage) => m.from === 'cassy' || !!m.action
+// Cassy's notices break a run of bubbles. Game orders arrive as ordinary posts in bold.
+const isStatus = (m: ChatMessage) => m.from === 'cassy'
 const sameRun = (a: ChatMessage | undefined, b: ChatMessage | undefined): boolean =>
   !!a && !!b && !isStatus(a) && !isStatus(b) &&
   a.from === b.from && a.author.name === b.author.name && dayKey(a.post_time) === dayKey(b.post_time) &&
@@ -162,24 +172,13 @@ const items = computed<StreamItem[]>(() => {
       out.push({ type: 'new', key: 'new' })
       dividerPlaced = true
     }
+    const fresh = !!readTo && !mine && m.post_time > readTo
     if (m.from === 'cassy') {
-      out.push({ type: 'cassy', key: m.id, text: m.message })
+      out.push({ type: 'cassy', key: m.id, text: m.message, fresh })
       return
     }
     const name = nameOf(m)
     const color = m.author.color ?? '#888888'
-    if (m.action) {
-      // A game action the server accepted and the player chose to post here.
-      out.push({
-        type: 'status',
-        key: m.id,
-        who: name,
-        color,
-        time: formatClock(m.post_time),
-        ...m.action,
-      })
-      return
-    }
     out.push({
       type: 'msg',
       key: m.id,
@@ -191,10 +190,31 @@ const items = computed<StreamItem[]>(() => {
       name,
       initial: name.charAt(0).toUpperCase(),
       color,
+      fresh,
     })
   })
   return out
 })
+
+// --- Older messages and the new-message glow ------------------------------
+// Scrolling to the top loads the page before (v-infinite-scroll keeps your place).
+// The last page is reported as 'ok' too, because Vuetify only keeps your place
+// for 'ok'; the next call then says 'empty' ("Start of chat").
+async function loadOlder({ done }: { done: (status: 'ok' | 'empty' | 'error') => void }) {
+  if (!chat.hasOlder[roomId.value]) return done('empty')
+  try {
+    await chat.loadOlder(roomId.value)
+    done('ok')
+  } catch {
+    done('error')
+  }
+}
+// New messages fade from glowing once they have been on screen (v-intersect).
+const seen = ref(new Set<number>())
+function markSeen(key: number, visible: boolean) {
+  if (visible) seen.value.add(key)
+}
+const SEEN_OPTIONS = { threshold: 0.6 }
 
 // --- Composer -----------------------------------------------------------
 // The server decides (chat_user_can_post); the app only explains.
@@ -211,7 +231,8 @@ const lockText = computed(() => {
   const reason = room.value?.cannot_post_reason
   return reason ? LOCK_REASONS[reason] : 'You can read this room, but not post.'
 })
-// Post limits are rare; when one is set it is shown, never enforced (same as the main site).
+// Post limits are rare. Each post counts one down; at 0 the server locks the room
+// (or your place in it), and the room then shows as read-only.
 const postLimit = computed(() => room.value?.post_limit ?? null)
 const limitText = computed(() => {
   const l = postLimit.value
@@ -243,7 +264,7 @@ async function send() {
 }
 
 // --- Format bar ---------------------------------------------------------
-// Like Instagram: highlight text and a pill with Bold / Italics / Strikethrough
+// Like Instagram: highlight text and a pill with Bold / Italics / Underline / Strikethrough
 // floats above the text box (a layer over the messages, so the box never moves).
 // It wraps the words in Discord markers, which the server turns into formatting
 // when the message is sent. The box shows the markers and styles the words between
@@ -349,35 +370,37 @@ function onKeydown(e: KeyboardEvent) {
       </div>
     </header>
 
-    <div ref="scroller" class="scroller">
+    <div v-if="!ready" class="scroller loading">
+      <v-progress-circular indeterminate size="28" color="primary" />
+    </div>
+    <v-infinite-scroll v-else ref="infinite" class="scroller" side="start" margin="200" @load="loadOlder">
+    <template #empty><div class="day start"><span>Start of chat</span></div></template>
+    <template #error><div class="day start"><span>Couldn't load older messages</span></div></template>
+    <template #loading><v-progress-circular indeterminate size="20" color="primary" class="my-2" /></template>
     <main class="stream">
-      <div v-if="!ready" class="loading">
-        <v-progress-circular indeterminate size="28" color="primary" />
-      </div>
 
       <template v-for="it in items" :key="it.key">
         <div v-if="it.type === 'day'" class="day"><span>{{ it.label }}</span></div>
 
         <div v-else-if="it.type === 'new'" class="new-divider"><span>New messages</span></div>
 
-        <div v-else-if="it.type === 'cassy'" class="cassy">
+        <div
+          v-else-if="it.type === 'cassy'"
+          v-intersect="it.fresh ? { handler: (on: boolean) => markSeen(it.key, on), options: SEEN_OPTIONS } : undefined"
+          class="cassy"
+          :class="{ fresh: it.fresh, seen: seen.has(it.key) }"
+        >
           <CassyAvatar :size="22" />
           <span>{{ it.text }}</span>
         </div>
 
-        <div v-else-if="it.type === 'status'" class="status" :class="{ cancelled: it.cancelled }" :style="{ '--c': it.color }">
-          <span class="st-icon"><v-icon :icon="actionIcon(it.desc)" size="16" /></span>
-          <div class="st-body">
-            <div>
-              <b class="st-who">{{ it.who }}</b> {{ it.cancelled ? 'cancelled' : 'submitted' }}
-              <b>{{ it.desc }}</b><template v-if="it.target"> → {{ it.target }}</template>
-            </div>
-            <div v-if="it.text" class="st-note">“{{ it.text }}”</div>
-          </div>
-          <span class="st-time">{{ it.time }}</span>
-        </div>
-
-        <div v-else class="msg" :class="{ mine: it.mine, first: it.first, last: it.last }" :style="{ '--c': it.color }">
+        <div
+          v-else
+          v-intersect="it.fresh ? { handler: (on: boolean) => markSeen(it.key, on), options: SEEN_OPTIONS } : undefined"
+          class="msg"
+          :class="{ mine: it.mine, first: it.first, last: it.last, fresh: it.fresh, seen: seen.has(it.key) }"
+          :style="{ '--c': it.color }"
+        >
           <div v-if="!it.mine" class="av" aria-hidden="true">
             <span v-if="it.last" class="initial">{{ it.initial }}</span>
           </div>
@@ -389,14 +412,14 @@ function onKeydown(e: KeyboardEvent) {
         </div>
       </template>
     </main>
-    </div>
+    </v-infinite-scroll>
 
     <footer class="composer" :class="{ 'kb-open': keyboardOpen }">
       <Transition name="pill">
         <v-sheet v-if="hasSelection && !locked" class="fmt-pill" rounded="pill" elevation="8">
           <v-btn-group rounded="pill" variant="text" density="comfortable" divided role="toolbar" aria-label="Format">
             <v-btn
-              v-for="b in ([['bold', 'Bold'], ['italic', 'Italics'], ['strike', 'Strikethrough']] as const)"
+              v-for="b in ([['bold', 'Bold'], ['italic', 'Italics'], ['underline', 'Underline'], ['strike', 'Strikethrough']] as const)"
               :key="b[0]"
               :class="['fmt', b[0]]"
               :active="styles[b[0]]"
@@ -431,16 +454,15 @@ function onKeydown(e: KeyboardEvent) {
         </div>
         <div v-if="error" class="err">{{ error }}</div>
         <div class="field">
-          <v-badge v-if="gameStatus" :model-value="actionNeeded" dot color="warning" offset-x="8" offset-y="8">
-            <v-btn
-              icon="mdi-lightning-bolt"
-              density="compact"
-              :variant="actionNeeded ? 'tonal' : 'text'"
-              :color="actionNeeded ? 'warning' : undefined"
-              :aria-label="actionNeeded ? 'Game actions (action needed)' : 'Game actions'"
-              @click="actionSheet = true"
-            />
-          </v-badge>
+          <v-btn
+            v-if="gameStatus"
+            icon="mdi-lightning-bolt"
+            density="compact"
+            :variant="actionNeeded ? 'tonal' : 'text'"
+            :color="actionNeeded ? 'warning' : undefined"
+            :aria-label="actionNeeded ? 'Game actions (action needed)' : 'Game actions'"
+            @click="actionSheet = true"
+          />
           <div ref="entry" class="entry">
             <v-textarea
               v-model="draft"
@@ -554,6 +576,35 @@ function onKeydown(e: KeyboardEvent) {
   background: rgba(var(--v-theme-on-surface), 0.07);
   color: rgba(var(--v-theme-on-surface), 0.65);
 }
+/* New messages glow moon silver, then fade once they have been on screen. */
+.msg.fresh .bubble,
+.cassy.fresh {
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0.45),
+    0 0 18px 2px rgba(var(--v-theme-on-surface), 0.28);
+  transition: box-shadow 2.4s ease-out 0.6s;
+}
+.msg.fresh.seen .bubble,
+.cassy.fresh.seen {
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0),
+    0 0 18px 2px rgba(var(--v-theme-on-surface), 0);
+}
+/* Reduce Motion: a faint outline only, no glow spreading around the bubble. */
+@media (prefers-reduced-motion: reduce) {
+  .msg.fresh .bubble,
+  .cassy.fresh {
+    box-shadow: 0 0 0 1px rgba(var(--v-theme-on-surface), 0.35);
+    transition: box-shadow 1.2s linear 0.6s;
+  }
+  .msg.fresh.seen .bubble,
+  .cassy.fresh.seen {
+    box-shadow: 0 0 0 1px rgba(var(--v-theme-on-surface), 0);
+  }
+}
+.day.start {
+  margin-top: 8px;
+}
 .new-divider {
   display: flex;
   align-items: center;
@@ -657,56 +708,6 @@ function onKeydown(e: KeyboardEvent) {
 }
 .mine:not(.first) .bubble {
   border-top-right-radius: 6px;
-}
-/* Game-action status posts: centred, like Cassy's notices, tinted by the player's colour */
-.status {
-  align-self: center;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: min(100%, 440px);
-  margin: 12px 0;
-  padding: 8px 14px 8px 8px;
-  border-radius: 16px;
-  font-size: 0.85rem;
-  line-height: 1.35;
-  background: color-mix(in srgb, var(--c) 10%, rgb(var(--v-theme-surface)));
-  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
-}
-.st-icon {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  background: var(--c);
-}
-.st-body {
-  flex: 1;
-  min-width: 0;
-}
-.st-who {
-  color: color-mix(in srgb, var(--c) 60%, rgb(var(--v-theme-on-surface)));
-}
-.st-note {
-  margin-top: 2px;
-  font-style: italic;
-  color: rgba(var(--v-theme-on-surface), 0.75);
-}
-.st-time {
-  flex: none;
-  align-self: flex-start;
-  font-size: 0.68rem;
-  color: rgba(var(--v-theme-on-surface), 0.5);
-}
-.status.cancelled .st-body > div:first-child {
-  text-decoration: line-through;
-  text-decoration-color: rgba(var(--v-theme-on-surface), 0.5);
-}
-.status.cancelled .st-icon {
-  opacity: 0.5;
 }
 .time {
   margin: 3px 8px 0;
@@ -820,6 +821,9 @@ function onKeydown(e: KeyboardEvent) {
 }
 .fmt.italic {
   font-style: italic;
+}
+.fmt.underline {
+  text-decoration: underline;
 }
 .fmt.strike {
   text-decoration: line-through;

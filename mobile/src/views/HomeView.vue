@@ -61,8 +61,8 @@ const headline = computed(() => {
   if (danger.value.length === 1 && onlyDanger) return `On the block in ${onlyDanger.title}`
   if (danger.value.length > 1) return `On the block in ${danger.value.length} games`
   if (all.some((g) => g.nearMiss)) return 'One vote from the block'
-  const nextDay = all.find((g) => g.phase === 'day')
-  if (nextDay) return `Next dusk in ${formatCountdown(new Date(nextDay.next_dusk).getTime() - now.value)}`
+  const nextDay = all.find((g) => g.phase === 'day' && g.next_deadline !== null)
+  if (nextDay?.next_deadline) return `Next dusk in ${formatCountdown(new Date(nextDay.next_deadline).getTime() - now.value)}`
   return 'Night falls on the village'
 })
 </script>

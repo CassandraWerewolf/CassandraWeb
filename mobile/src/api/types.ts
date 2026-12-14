@@ -22,10 +22,20 @@ export interface LoginRequest {
 }
 
 /**
- * Why a call was refused. The API answers 401 (not logged in / wrong login) or 403
- * (blocked, or not allowed) with one of these, never the site's HTML pages.
+ * Why a call failed: the API's {"error": ...} (it never answers with the site's HTML
+ * pages), or 'network' when the server couldn't be reached.
+ *   401 logged_out / bad_credentials / blocked; 403 forbidden / blocked;
+ *   400 bad_request; 405 method_not_allowed; 500 server_error.
  */
-export type ApiErrorReason = 'logged_out' | 'bad_credentials' | 'blocked' | 'forbidden'
+export type ApiErrorReason =
+  | 'logged_out'
+  | 'bad_credentials'
+  | 'blocked'
+  | 'forbidden'
+  | 'bad_request'
+  | 'method_not_allowed'
+  | 'server_error'
+  | 'network'
 
 // --- Games --------------------------------------------------------------
 
@@ -52,17 +62,21 @@ export interface ActionStatus {
   locked: boolean
 }
 
-/** A game In Progress where you are alive. */
+/** A game In Progress where you are alive (a sub-thread counts while its parent runs). */
 export interface Game {
   id: number
-  number: number
+  /** The game's number; a sub-thread shows its parent's. Null before it has one. */
+  number: number | null
   title: string
+  /** For a sub-thread, the title of the game it belongs to. */
+  parent_title: string | null
   /** BoardGameGeek thread; the card opens https://boardgamegeek.com/thread/<id>/new */
   thread_id: number
   moderators: string[]
   phase: 'day' | 'night'
   day: number
-  next_dusk: IsoTime
+  /** The next dusk by day, the next dawn by night; null when the game has no deadline set. */
+  next_deadline: IsoTime | null
   auto_vt: AutoVt
   tally: TallyRow[]
   action_status: ActionStatus | null
@@ -85,20 +99,12 @@ export interface Signup {
 
 // --- Chat ---------------------------------------------------------------
 
-/** A game action posted to a room, sent as parts (the main site stores HTML). */
-export interface ChatAction {
-  desc: string
-  target: string
-  text: string
-  cancelled: boolean
-}
-
 export interface ChatMessage {
   id: number
   room_id: number
   post_time: IsoTime
+  /** As stored on the main site: a little HTML (ChatText shows it safely). Game orders arrive as bold text. */
   message: string
-  action: ChatAction | null
   /** Who posted, without saying which user: you, another player, or Cassy. */
   from: 'me' | 'player' | 'cassy'
   author: {
@@ -124,7 +130,10 @@ export type CannotPostReason =
   | 'game_finished'
   | 'game_not_started'
 
-/** A post limit in effect for you. Rare; shown only, never enforced. */
+/**
+ * A post limit in effect for you. Rare. Each post counts it down; at 0 the server
+ * locks the room (or your place in it), and posting is refused.
+ */
 export interface PostLimit {
   scope: 'room' | 'you'
   max: number
@@ -175,7 +184,7 @@ export interface OrderDay {
 }
 
 export interface Target {
-  /** 0 = "Today's daykill victim". */
+  /** 0 = "Today's Daykill Victim". */
   id: number
   name: string
   status: 'Living' | 'Dead' | 'Daykill'
@@ -204,12 +213,18 @@ export interface GameActions {
   /** Players.ga_group: the latest order from anyone in the group counts. */
   group: string | null
   locked: boolean
+  /** Dead players see their history but can't send orders or lock. */
+  alive: boolean
   targets: Target[]
   rooms: PostRoom[]
   current: Order[]
   history: OrderDay[]
 }
 
+/**
+ * An order to send. A cancel names only the action (desc): the server cancels the
+ * order for it that counts today, and the post repeats that order's target and note.
+ */
 export interface OrderRequest {
   desc: string
   target_id?: number | null

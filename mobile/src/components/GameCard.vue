@@ -11,8 +11,13 @@ import type { AutoVt } from '@/api/types'
 const props = withDefaults(defineProps<{ game: GameView; hero?: boolean }>(), { hero: false })
 
 const now = useNow()
-const msLeft = computed(() => new Date(props.game.next_dusk).getTime() - now.value)
 const isDay = computed(() => props.game.phase === 'day')
+// The next dusk by day, the next dawn by night; null when the game has no deadline set.
+const msLeft = computed(() =>
+  props.game.next_deadline === null ? null : new Date(props.game.next_deadline).getTime() - now.value,
+)
+const countdown = computed(() => (msLeft.value === null ? '—' : formatCountdown(msLeft.value)))
+const clockLabel = computed(() => (msLeft.value === null ? 'no deadline' : isDay.value ? 'to dusk' : 'to dawn'))
 const s = computed(() => props.game.standing)
 
 const session = useSessionStore()
@@ -38,11 +43,12 @@ const nearMiss = computed(() => props.game.nearMiss)
 
 const cardTone = computed(() => {
   if (props.game.inDanger) return 'danger'
-  if (nearMiss.value || (isDay.value && isSoon(msLeft.value))) return 'soon'
+  if (nearMiss.value || (isDay.value && msLeft.value !== null && isSoon(msLeft.value))) return 'soon'
   return 'calm'
 })
 
 const phaseLabel = computed(() => `${isDay.value ? 'Day' : 'Night'} ${props.game.day}`)
+const metaLabel = computed(() => (props.game.number === null ? phaseLabel.value : `${phaseLabel.value} · #${props.game.number}`))
 const url = computed(() => `https://boardgamegeek.com/thread/${props.game.thread_id}/new`)
 const barPct = (n: number) => (s.value.topVotes ? Math.max(6, (n / s.value.topVotes) * 100) : 0)
 
@@ -67,21 +73,22 @@ const actionChip = computed(() => {
       target="_blank"
       rel="noopener"
       class="hit"
-      :aria-label="`${game.title}, ${phaseLabel}, dusk in ${formatCountdown(msLeft)}. ${standingText}. Opens the BGG thread.`"
+      :aria-label="`${game.title}, ${phaseLabel}, ${msLeft === null ? 'no deadline set' : `${countdown} ${clockLabel}`}. ${standingText}. Opens the BGG thread.`"
     />
     <div v-if="hero" class="alert eyebrow">
       <span class="pulse" /> You lead the vote
     </div>
 
     <div class="row">
-      <DuskRing :progress="duskProgress(msLeft)" :phase="game.phase" :tone="cardTone" :size="hero ? 64 : 52" />
+      <DuskRing :progress="msLeft === null ? 0 : duskProgress(msLeft)" :phase="game.phase" :tone="cardTone" :size="hero ? 64 : 52" />
       <div class="main">
-        <div class="meta eyebrow">{{ phaseLabel }} · #{{ game.number }}</div>
+        <div class="meta eyebrow">{{ metaLabel }}</div>
         <div class="title display">{{ game.title }}</div>
+        <div v-if="game.parent_title" class="parent">in {{ game.parent_title }}</div>
       </div>
       <div class="clock">
-        <div class="time nums">{{ formatCountdown(msLeft) }}</div>
-        <div class="eyebrow">to dusk</div>
+        <div class="time nums">{{ countdown }}</div>
+        <div class="eyebrow">{{ clockLabel }}</div>
       </div>
     </div>
 
@@ -171,6 +178,14 @@ const actionChip = computed(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.parent {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .meta {
   margin-bottom: 2px;

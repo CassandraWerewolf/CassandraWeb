@@ -80,7 +80,7 @@ phone ── https://cassandrawerewolf.com/m/            static app (Vue build, 
 | `getSignups` | `Games` in Sign-up, with `Players` count and whether you're in |
 | `getChatRooms` | `Chat_rooms` + your `Chat_users` row. Unread count and last message inside your open/close window. Members: alias or name, never `<!-- invis -->` or members who left. `can_post` + reason from `chat_user_can_post`. |
 | `getChatMessages` | `Chat_messages` in your window, `coalesce(alias, name)`, `from: me/player/cassy`, no `user_id` |
-| `markChatRead` (`PUT`), `sendChatMessage` (`POST`) | Same writes as `get_game_chat.php` (post rules from #56; post limits counted, not enforced) |
+| `markChatRead` (`PUT`), `sendChatMessage` (`POST`) | Same writes as `get_game_chat.php` (post rules from #56; post limits count down, and at 0 database triggers lock the room or the member's place) |
 | game actions | The rules in `game_action.php` and the order form in `game_chat_functions.php`, moved into shared functions first |
 
 ## Steps (each one is a PR: VM-tested, then merged by Todd)

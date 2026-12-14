@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --mode mock",
+    "dev:vm": "vite --mode vm",
     "typecheck": "vue-tsc --build",
     "build": "vue-tsc --build && vite build",
     "preview": "vite preview"

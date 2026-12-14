@@ -3,12 +3,13 @@
 A mobile-first front end for Cassandra Werewolf, built with Vue 3, Vuetify 4, Pinia and Vue Router.
 It answers one question: **what needs me right now?**
 
-> **Status: mockup.** Everything runs on fake data in `src/mock/data.ts`. Nothing talks to the
-> real database yet, and nothing here is deployed. Phase 2 connects it to a PHP JSON API.
+> **Status: connected, not yet deployed.** The app talks to the main site's JSON API
+> (`werewolf/api/`). For design work, `npm run dev` still runs it on fake data
+> (`src/mock/data.ts`). Phase 2 step 8 builds it into the site at `/m/`.
 
 ## What it does
 
-- **Games tab:** your active games, ordered by the next dusk.
+- **Games tab:** your active games, ordered by the next deadline (dusk by day, dawn by night).
   - **Headline:** says what matters most right now ("On the block in 2 games", "Next dusk in 5h 11m").
   - **Countdown:** each game shows a live countdown to dusk.
   - **Red** means you lead the vote. This uses the game's tiebreaker (LHLV or LHV). If no tiebreaker is set, any tie for the lead counts.
@@ -17,9 +18,11 @@ It answers one question: **what needs me right now?**
   - **Chip on each card:** your game-action status. Tap it to submit, cancel or lock orders.
 - **Chat tab:** rooms grouped by game, with unread rooms first. The tab's badge counts rooms with unread messages.
   - **Inside a room:** messenger-style bubbles in each player's colour, with aliases in alias rooms.
-  - **"New messages" line:** the room opens at the point you'd read up to.
-  - **Locked rooms and post limits** are shown in place of the typing box, or above it.
-  - **⚡ button:** opens game actions. Accepted orders can post a status line to the rooms you tick. Only "Mod chat -" rooms are ticked by default, as on the full site.
+  - **Opening a room:** the first unread message is at the top of the screen, under a "New messages" line. New messages glow moon silver and fade once they've been on screen.
+  - **Scrolling up** loads older messages, 100 at a time, back to "Start of chat".
+  - **Formatting:** highlight text for the Bold / Italics / Underline / Strikethrough pill, or type `**bold**`, `*italic*`, `__underline__`, `~~strike~~`.
+  - **Locked rooms and post limits** are shown in place of the typing box, or above it. A post limit counts down with each post, and at 0 the room (or your place in it) locks.
+  - **⚡ button:** opens game actions. Orders can be posted, in bold, to the rooms you tick. Only "Mod chat -" rooms are ticked by default, as on the full site.
 - **Sign-ups tab:** games open for sign-up, each with a seat meter.
 - **Full site:** the globe icon links to the full site.
 
@@ -32,10 +35,16 @@ You need Node.js 20.19+ or 22.12+ (`brew install node` gives you the latest).
 ```bash
 cd mobile
 npm install      # first time, and after package.json changes
-npm run dev      # http://localhost:5173/m/
+npm run dev      # fake data: http://localhost:5173/m/
+npm run dev:vm   # real data from the dev VM (its /api), at the same address
 ```
 
-Log in with the mockup accounts: **Todd / wolf** logs in, **Banned / wolf** shows the blocked
+`npm run dev:vm` sends `/api` to the dev VM (`https://172.16.69.133:8443`; set `CASSY_VM` to use another
+address). Log in with a real account from the VM's data. The login cookie needs a secure page:
+browsers count `http://localhost` as one, but not your Mac's network address, so on a phone test a
+build served by the VM instead.
+
+On fake data, log in with the mockup accounts: **Todd / wolf** logs in, **Banned / wolf** shows the blocked
 message, and anything else shows the wrong-password message. "Keep me logged in" keeps you logged
 in after closing the browser; log out from the greeting on the games page ("Good morning, Todd ⌄").
 
@@ -63,13 +72,16 @@ Vite strips types itself, so the TypeScript version doesn't affect the built app
 
 ```
 src/
-  api/types.ts        What the server sends: the phase-2 API contract. Start here.
-  api/index.ts        The only data source. Returns mock data now; becomes fetch() calls in phase 2.
+  api/types.ts        What the server sends: the API contract. Start here.
+  api/index.ts        The only data source the stores use.
+  api/http.ts         The real API (fetch() to /api/...). What every build uses.
+  api/mock.ts         The same functions on fake data, for `npm run dev`. Never in a build.
   mock/data.ts        Fake database rows: games, sign-ups, chat rooms, messages and game actions.
   stores/             Pinia stores: session, games, signups, chat, actions.
   views/              One file per screen: HomeView (games), SignupsView, ChatListView, ChatRoomView.
   components/         GameCard, GameActionSheet, AppNav (floating tab bar), CassyAvatar, ...
   lib/voteLead.ts     Vote-lead and tiebreak rules (mirrors the Tally_display_lhlv / _lhv views).
+  lib/orderHistory.ts Order history for display: cancels folded into their orders, grouped by action.
   composables/        Shared clock, time formatting, hide-on-scroll.
   styles/main.css     Theme backgrounds, typography helpers.
   plugins/vuetify.ts  Colours for light and dark themes.
@@ -78,8 +90,9 @@ src/
 Rules that keep it easy to connect to real data:
 
 - **Screens never call the API.** They read from stores. Stores call `src/api/`.
-- **`src/api/types.ts` defines the shape of the phase-2 API.** Keep the function names and types, and replace the bodies.
-  If a field isn't in a type, the app can't use it, so the server must not send it.
+- **`src/api/types.ts` defines the shape of the API.** `api/http.ts` and `api/mock.ts` offer the same functions
+  (`api/check.ts` makes the type check fail if they drift apart). If a field isn't in a type, the app can't use it,
+  so the server must not send it.
 - **The vote-lead rule is a pure function** (`lib/voteLead.ts`), so the same rule can be reused with real data.
 
 ## Design rules
@@ -125,6 +138,6 @@ app never shows anyone something the main site would hide from them. The secrecy
 - **No push, no websockets, no background polling,** to keep load on the server low. Data loads when a screen opens and on pull-to-refresh, and countdowns tick on the phone. Open question: polling every 5–10 s while a chat room is open (the current chat polls every second).
 - **Next dusk:** use `Games.automod_nextdeadline` when it's set. Otherwise, use `lynch_time` (BGG time) on the next day enabled in `Auto_dusk`.
 - **Unread:** count `Chat_messages.post_time > Chat_users.last_view`, the same rule as `chat_function.php`.
-- **Game-action posts** are stored today as `<b>Kill Maple </b>`. The API should send the parts (`desc`, `target`, `text`, `cancelled`), so the app never renders database HTML.
+- **Game-action posts** are stored as bold text (`<b>Kill Maple </b>`, `<b>Canceled Kill Maple</b>`) and arrive as ordinary messages. `ChatText.vue` shows any stored message safely: it rebuilds only bold, italics, underline, strike, line breaks and http(s) links, and never inserts raw HTML.
 - **Serving:** build to `werewolf/m/` and serve at `/m/`. The router uses hash URLs (`/m/#/chat`), so Apache needs no rewrite rules. A Node build stage would be added to `php/Dockerfile`.
 - **Login:** the site's own login code (`php/auth.php`) and its one login cookie; see `docs/mobile-phase-2-plan.md`.

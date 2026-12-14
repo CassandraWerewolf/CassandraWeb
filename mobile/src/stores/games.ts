@@ -37,9 +37,9 @@ export const useGamesStore = defineStore('games', () => {
     }),
   )
 
-  // Soonest dusk first.
+  // Soonest deadline first; games with no deadline set last.
   const sorted = computed(() =>
-    [...games.value].sort((a, b) => a.next_dusk.localeCompare(b.next_dusk)),
+    [...games.value].sort((a, b) => (a.next_deadline ?? '\uffff').localeCompare(b.next_deadline ?? '\uffff')),
   )
 
   async function load() {

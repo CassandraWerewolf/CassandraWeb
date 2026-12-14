@@ -1,5 +1,8 @@
 <!-- Bottom sheet for submitting, cancelling and locking game actions (orders).
-     Mirrors game_chat_functions.php's order form and game_action.php. -->
+     Mirrors the main site's order form; the server (php/game_orders.php) checks
+     every choice. Each order under "In effect" has its own Cancel button: a cancel
+     names the action, and the server cancels its order that counts today,
+     posting "Canceled Kill Maple" with that order's details. -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useActionsStore } from '@/stores/actions'
@@ -7,6 +10,7 @@ import { useSessionStore } from '@/stores/session'
 import { actionIcon } from '@/lib/actionIcon'
 import { formatAgo } from '@/composables/useNow'
 import { errorMessage } from '@/lib/errors'
+import { foldHistory, STATUS_LABEL } from '@/lib/orderHistory'
 import type { GameActions, Order } from '@/api/types'
 
 const props = withDefaults(
@@ -74,6 +78,10 @@ const canSubmit = computed(
   () => !!data.value && !!desc.value && (!needsTarget.value || targetId.value !== null) && !busy.value,
 )
 
+const history = computed(() => (data.value ? foldHistory(data.value.history, data.value.day) : []))
+// Your own orders need no name; a group member's do.
+const byOther = (o: Order) => (o.player !== session.me?.name ? o.player : '')
+
 const orderLine = (o: Order) => [o.target && `→ ${o.target}`, o.text && `“${o.text}”`].filter(Boolean).join(' ')
 
 async function run(fn: () => Promise<void>, message: string) {
@@ -105,10 +113,9 @@ function submit() {
   })
 }
 
-function cancelOrder() {
+function cancelOrder(action: string) {
   const gameId = props.gameId
-  const action = desc.value
-  if (gameId === null || !action) return
+  if (gameId === null) return
   run(() => store.cancel(gameId, action, rooms.value), `${action} order cancelled`)
 }
 
@@ -144,18 +151,37 @@ function setLock(locked: boolean) {
             <div class="label">In effect</div>
             <div v-for="o in data.current" :key="o.desc + o.at" class="order">
               <v-icon :icon="actionIcon(o.desc)" size="20" />
-              <div class="min-w-0">
+              <div class="min-w-0 grow">
                 <div class="order-main"><b>{{ o.desc }}</b> {{ orderLine(o) }}</div>
                 <div class="order-sub">
                   by {{ o.player === session.me?.name ? 'you' : o.player }}<template v-if="data.group"> for {{ data.group }}</template> ·
                   {{ formatAgo(o.at) }}
                 </div>
               </div>
+              <v-btn
+                v-if="data.alive && !data.locked"
+                variant="text"
+                size="small"
+                :disabled="busy"
+                :aria-label="`Cancel ${o.desc} ${orderLine(o)}`.trim()"
+                @click="cancelOrder(o.desc)"
+              >
+                Cancel
+              </v-btn>
+            </div>
+          </section>
+
+          <!-- Dead: history only, as on the full site -->
+          <section v-if="!data.alive" class="locked">
+            <v-icon icon="mdi-skull-outline" size="28" />
+            <div>
+              <div class="locked-title">You're out of the game</div>
+              <div class="muted small">Dead players can't send or lock orders. Your order history is below.</div>
             </div>
           </section>
 
           <!-- Locked: form hidden, as on the full site -->
-          <section v-if="data.locked" class="locked">
+          <section v-else-if="data.locked" class="locked">
             <v-icon icon="mdi-lock-check-outline" size="28" color="success" />
             <div>
               <div class="locked-title">Locked for dawn</div>
@@ -234,9 +260,6 @@ function setLock(locked: boolean) {
             </section>
 
             <div class="buttons">
-              <v-btn v-if="currentForDesc" variant="tonal" :disabled="busy" prepend-icon="mdi-cancel" @click="cancelOrder">
-                Cancel {{ desc }}
-              </v-btn>
               <v-spacer />
               <v-btn color="primary" variant="flat" :disabled="!canSubmit" :loading="busy" @click="submit">
                 {{ currentForDesc ? 'Replace order' : 'Submit order' }}
@@ -249,7 +272,7 @@ function setLock(locked: boolean) {
           </section>
 
           <!-- Lock / unlock -->
-          <section class="lock">
+          <section v-if="data.alive" class="lock">
             <template v-if="confirming">
               <div class="small">
                 {{
@@ -288,11 +311,18 @@ function setLock(locked: boolean) {
             <v-expansion-panel>
               <v-expansion-panel-title><v-icon icon="mdi-history" size="18" class="mr-2" /> Order history</v-expansion-panel-title>
               <v-expansion-panel-text>
-                <div v-for="h in data.history" :key="h.day" class="hist-day">
+                <div v-for="h in history" :key="h.day" class="hist-day">
                   <div class="label">Day {{ h.day }}</div>
-                  <div v-for="o in h.orders" :key="o.at + o.player" class="hist-row" :class="{ cancelled: o.cancelled }">
-                    <span>{{ o.player }}: {{ o.desc }} {{ orderLine(o) }}</span>
-                    <span class="muted">{{ o.cancelled ? 'cancelled · ' : '' }}{{ formatAgo(o.at) }}</span>
+                  <div v-for="a in h.actions" :key="a.desc" class="hist-action">
+                    <div class="hist-desc">{{ a.desc }}</div>
+                    <div v-for="(l, i) in a.lines" :key="i" class="hist-row" :class="l.status">
+                      <span class="dot" aria-hidden="true" />
+                      <span class="what">
+                        {{ orderLine(l.order).replace(/^→ /, '') || '(no target)' }}
+                        <span v-if="byOther(l.order)" class="who">by {{ byOther(l.order) }}</span>
+                      </span>
+                      <span class="when">{{ STATUS_LABEL[l.status] }} · {{ formatAgo(l.at) }}</span>
+                    </div>
                   </div>
                 </div>
               </v-expansion-panel-text>
@@ -326,6 +356,7 @@ function setLock(locked: boolean) {
 }
 .body {
   overflow-y: auto;
+  overflow-x: hidden; /* long names wrap; the sheet never scrolls sideways */
   padding: 4px 20px calc(20px + env(safe-area-inset-bottom));
 }
 .center {
@@ -372,6 +403,15 @@ section + .buttons,
   background: rgba(var(--v-theme-primary), 0.1);
   border: 1px solid rgba(var(--v-theme-primary), 0.25);
 }
+.current .order .grow {
+  flex: 1;
+}
+.current .order .v-btn {
+  flex-shrink: 0;
+}
+.order-main {
+  overflow-wrap: anywhere;
+}
 .current .order + .order {
   margin-top: 8px;
 }
@@ -414,15 +454,51 @@ section + .buttons,
 .hist-day + .hist-day {
   margin-top: 12px;
 }
+.hist-action + .hist-action {
+  margin-top: 8px;
+}
+.hist-desc {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
 .hist-row {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: baseline;
+  gap: 8px;
   font-size: 0.85rem;
   padding: 3px 0;
+  color: rgba(var(--v-theme-on-surface), 0.5);
 }
-.hist-row.cancelled span:first-child {
-  text-decoration: line-through;
-  opacity: 0.6;
+.hist-row .dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  align-self: center;
+}
+.hist-row .what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hist-row .who {
+  font-size: 0.78rem;
+}
+.hist-row .when {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+}
+/* The order that counts: full contrast and a moon-silver dot. */
+.hist-row.current,
+.hist-row.counted {
+  color: rgb(var(--v-theme-on-surface));
+}
+.hist-row.current .dot,
+.hist-row.counted .dot {
+  background: rgb(var(--v-theme-on-surface));
+}
+.hist-row.current .what {
+  font-weight: 600;
 }
 </style>

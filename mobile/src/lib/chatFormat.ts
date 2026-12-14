@@ -8,7 +8,7 @@
 // - plainText(): a stored message without its tags, for one-line previews.
 // Showing a stored message is ChatText.vue's job (it never inserts raw HTML).
 
-export type FormatStyle = 'bold' | 'italic' | 'strike'
+export type FormatStyle = 'bold' | 'italic' | 'underline' | 'strike'
 
 /** Marker, the character it's made of, and the tags it becomes. Longest markers first. */
 const MARKS: [mark: string, char: string, open: string, close: string][] = [
@@ -46,7 +46,7 @@ export function chatMarkup(text: string): string {
 /** Does the text contain anything chatMarkup() would format? (for the preview line) */
 export const hasFormatting = (text: string): boolean => chatMarkup(text) !== text
 
-const MARKER: Record<FormatStyle, string> = { bold: '**', italic: '*', strike: '~~' }
+const MARKER: Record<FormatStyle, string> = { bold: '**', italic: '*', underline: '__', strike: '~~' }
 
 /** How many times `ch` repeats just before index `at` (backwards) or from it (forwards). */
 function runBefore(s: string, at: number, ch: string): number {
@@ -110,6 +110,7 @@ export function activeStyles(text: string, start: number, end: number): Record<F
   return {
     bold: start < end && isOn(text, start, end, 'bold'),
     italic: start < end && isOn(text, start, end, 'italic'),
+    underline: start < end && isOn(text, start, end, 'underline'),
     strike: start < end && isOn(text, start, end, 'strike'),
   }
 }

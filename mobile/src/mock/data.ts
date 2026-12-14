@@ -1,7 +1,7 @@
 // Fake data for the mockups. Shapes match what the phase-2 JSON API should return.
 // Times are relative to page load so countdowns and "unread" always look realistic.
 
-import type { ChatAction, Game, IsoTime, Me, Signup, TallyRow, TargetType } from '@/api/types'
+import type { Game, IsoTime, Me, Signup, TallyRow, TargetType } from '@/api/types'
 
 // --- Row types: the database as the fake server sees it -------------------
 
@@ -40,7 +40,6 @@ export interface MessageRow {
   user_id: number
   message: string
   post_time: IsoTime
-  action?: ChatAction
 }
 
 export interface RosterRow {
@@ -65,6 +64,8 @@ export interface GameActionsRow {
   text: boolean
   group: string | null
   locked: boolean
+  /** False once the player is dead (Players.death_day set). */
+  alive?: boolean
   players: RosterRow[]
   history: { day: number; orders: OrderRow[] }[]
 }
@@ -105,12 +106,13 @@ export const games: GameRow[] = [
     // Tied 4–4 with LHLV: Todd's last vote (31) came before Grimm's (38), so Todd leads → RED.
     id: 2101,
     number: 812,
+    parent_title: null,
     title: 'The Haunting of Hollow Creek',
     thread_id: 3759608,
     moderators: ['Bob Archer'],
     phase: 'day',
     day: 3,
-    next_dusk: at(5 * HOUR + 12 * MIN),
+    next_deadline: at(5 * HOUR + 12 * MIN),
     auto_vt: 'lhlv',
     tally: [
       row('Todd', ['Grimm', 4], ['Maple', 12], ['Owlbear', 20], ['Pip', 31]),
@@ -122,12 +124,13 @@ export const games: GameRow[] = [
     // Tied 3–3 with no tiebreaker set → RED. Dusk under an hour away (seconds shown).
     id: 2098,
     number: 809,
+    parent_title: null,
     title: 'Masons of the Marsh',
     thread_id: 3751120,
     moderators: ['Juniper'],
     phase: 'day',
     day: 2,
-    next_dusk: at(42 * MIN + 30 * 1000),
+    next_deadline: at(42 * MIN + 30 * 1000),
     auto_vt: 'No',
     tally: [
       row('Maple', ['Todd', 3], ['Rook', 7], ['Wren', 19]),
@@ -139,12 +142,13 @@ export const games: GameRow[] = [
     // Tied 2–2 with LHV: Owlbear's first vote (2) is older than Todd's (5), so Owlbear leads → not red.
     id: 2104,
     number: 815,
+    parent_title: null,
     title: 'Lovers & Liars',
     thread_id: 3762245,
     moderators: ['Sable', 'Wren'],
     phase: 'day',
     day: 1,
-    next_dusk: at(27 * HOUR + 3 * MIN),
+    next_deadline: at(27 * HOUR + 3 * MIN),
     auto_vt: 'lhv',
     tally: [
       row('Owlbear', ['Grimm', 2], ['Todd', 9]),
@@ -155,12 +159,13 @@ export const games: GameRow[] = [
     // Night phase: no vote lead at night → not red. Countdown runs to the next dusk.
     id: 2095,
     number: 806,
+    parent_title: null,
     title: 'Night of the Long Fangs',
     thread_id: 3748890,
     moderators: ['Rook'],
     phase: 'night',
     day: 4,
-    next_dusk: at(19 * HOUR + 40 * MIN),
+    next_deadline: at(19 * HOUR + 40 * MIN),
     auto_vt: 'lhlv',
     tally: [],
   },
@@ -168,12 +173,13 @@ export const games: GameRow[] = [
     // Long title; Todd has 1 vote, the leader has 5 → not red.
     id: 2107,
     number: 818,
+    parent_title: null,
     title: 'The Extraordinarily Long-Winded Chronicles of the Village That Could Not Agree on Anything',
     thread_id: 3765531,
     moderators: ['Thistle'],
     phase: 'day',
     day: 5,
-    next_dusk: at(2 * 24 * HOUR + 6 * HOUR),
+    next_deadline: at(2 * 24 * HOUR + 6 * HOUR),
     auto_vt: 'lhlv',
     tally: [
       row('Pip', ['Grimm', 1], ['Maple', 3], ['Rook', 6], ['Sable', 8], ['Wren', 10]),
@@ -343,15 +349,13 @@ export const chatRooms: ChatRoomRow[] = [
 
 // Chat_messages. Unread = post_time later than your last_view, inside your window.
 let nextId = 9000
-// `action` marks a game-action post ({ desc, target, text, cancelled }). The real
-// site stores these as "<b>Kill Maple </b>"; the phase-2 API should send the parts.
-const msg = (room_id: number, user_id: number, minutesAgo: number, message: string, action: ChatAction | null = null): MessageRow => ({
+// Game-action posts are stored as bold text, e.g. "<b>Kill Maple </b>", as on the main site.
+const msg = (room_id: number, user_id: number, minutesAgo: number, message: string): MessageRow => ({
   id: nextId++,
   room_id,
   user_id,
   message,
   post_time: at(-minutesAgo * MIN),
-  ...(action && { action }),
 })
 
 export const chatMessages: MessageRow[] = [
@@ -359,7 +363,7 @@ export const chatMessages: MessageRow[] = [
   msg(501, 0, 181, 'Older messages are hidden for faster loading.'),
   msg(501, 12, 180, 'Kill tonight: I say Maple. She is reading us too well.'),
   msg(501, 7, 170, 'Agreed. I can bus Grimm a little today to look clean.'),
-  msg(501, 12, 125, 'Kill Maple', { desc: 'Kill', target: 'Maple', text: '', cancelled: false }),
+  msg(501, 12, 125, '<b>Kill Maple </b>'),
   msg(501, 15, 120, 'Careful, the seer claim might come tomorrow.'),
   msg(501, 12, 35, 'Heads up — Todd is tied for the lead on the wagon.'),
   msg(501, 15, 20, 'Pip just voted you. We need one more on Grimm before dusk.'),

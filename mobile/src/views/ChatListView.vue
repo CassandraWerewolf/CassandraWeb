@@ -43,12 +43,9 @@ const headline = computed(() => {
 function preview(room: ChatRoom) {
   const m = room.last_message
   if (!m) return 'No messages yet'
-  if (m.from === 'cassy') return m.message
+  // Messages are stored HTML: show their text only.
+  if (m.from === 'cassy') return plainText(m.message)
   const who = m.from === 'me' ? 'You' : (m.author.name ?? 'Someone')
-  if (m.action) {
-    const a = m.action
-    return `${who} ${a.cancelled ? 'cancelled' : 'submitted'} ${a.desc}${a.target ? ` → ${a.target}` : ''}`
-  }
   return `${who}: ${plainText(m.message)}`
 }
 
