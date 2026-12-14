@@ -313,17 +313,24 @@ function setLock(locked: boolean) {
               <v-expansion-panel-text>
                 <div v-for="h in history" :key="h.day" class="hist-day">
                   <div class="label">Day {{ h.day }}</div>
-                  <div v-for="a in h.actions" :key="a.desc" class="hist-action">
-                    <div class="hist-desc">{{ a.desc }}</div>
-                    <div v-for="(l, i) in a.lines" :key="i" class="hist-row" :class="l.status">
-                      <span class="dot" aria-hidden="true" />
-                      <span class="what">
-                        {{ orderLine(l.order).replace(/^→ /, '') || '(no target)' }}
-                        <span v-if="byOther(l.order)" class="who">by {{ byOther(l.order) }}</span>
-                      </span>
-                      <span class="when">{{ STATUS_LABEL[l.status] }} · {{ formatAgo(l.at) }}</span>
-                    </div>
-                  </div>
+                  <v-list density="compact" bg-color="transparent" class="hist-list">
+                    <template v-for="a in h.actions" :key="a.desc">
+                      <v-list-subheader class="hist-desc">{{ a.desc }}</v-list-subheader>
+                      <v-list-item
+                        v-for="(l, i) in a.lines"
+                        :key="i"
+                        class="hist-item"
+                        :class="l.status"
+                        :title="orderLine(l.order).replace(/^→ /, '') || '(no target)'"
+                        :subtitle="byOther(l.order) ? `by ${byOther(l.order)}` : undefined"
+                      >
+                        <template #prepend><span class="dot" aria-hidden="true" /></template>
+                        <template #append>
+                          <span class="when">{{ STATUS_LABEL[l.status] }} · {{ formatAgo(l.at) }}</span>
+                        </template>
+                      </v-list-item>
+                    </template>
+                  </v-list>
                 </div>
               </v-expansion-panel-text>
             </v-expansion-panel>
@@ -454,51 +461,51 @@ section + .buttons,
 .hist-day + .hist-day {
   margin-top: 12px;
 }
-.hist-action + .hist-action {
-  margin-top: 8px;
+.hist-list {
+  padding: 0;
 }
 .hist-desc {
+  min-height: 28px;
+  padding-inline: 0 !important;
   font-size: 0.8rem;
   font-weight: 700;
-  margin-bottom: 2px;
+  color: rgb(var(--v-theme-on-surface));
+  opacity: 1;
 }
-.hist-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+.hist-item {
+  min-height: 30px !important;
+  padding-inline: 0 !important;
   font-size: 0.85rem;
-  padding: 3px 0;
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  opacity: 0.5;
 }
-.hist-row .dot {
-  flex-shrink: 0;
+.hist-item :deep(.v-list-item-title) {
+  font-size: 0.85rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.hist-item :deep(.v-list-item__prepend) {
+  width: 15px;
+}
+.hist-item .dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  align-self: center;
 }
-.hist-row .what {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.hist-row .who {
+.hist-item .when {
+  margin-left: 8px;
   font-size: 0.78rem;
-}
-.hist-row .when {
-  flex-shrink: 0;
-  font-size: 0.78rem;
+  white-space: nowrap;
 }
 /* The order that counts: full contrast and a moon-silver dot. */
-.hist-row.current,
-.hist-row.counted {
-  color: rgb(var(--v-theme-on-surface));
+.hist-item.current,
+.hist-item.counted {
+  opacity: 1;
 }
-.hist-row.current .dot,
-.hist-row.counted .dot {
+.hist-item.current .dot,
+.hist-item.counted .dot {
   background: rgb(var(--v-theme-on-surface));
 }
-.hist-row.current .what {
+.hist-item.current :deep(.v-list-item-title) {
   font-weight: 600;
 }
 </style>
