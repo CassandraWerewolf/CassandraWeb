@@ -47,10 +47,30 @@ const cardTone = computed(() => {
   return 'calm'
 })
 
+// Your bar: red only when you lead the vote, moonlight otherwise.
+const barColor = computed(() => (cardTone.value === 'danger' ? 'danger' : 'primary'))
+
 const phaseLabel = computed(() => `${isDay.value ? 'Day' : 'Night'} ${props.game.day}`)
 const metaLabel = computed(() => (props.game.number === null ? phaseLabel.value : `${phaseLabel.value} · #${props.game.number}`))
 const url = computed(() => `https://boardgamegeek.com/thread/${props.game.thread_id}/new`)
-const barPct = (n: number) => (s.value.topVotes ? Math.max(6, (n / s.value.topVotes) * 100) : 0)
+
+// The tally on the card: up to 5 players with votes, in tally order. If you
+// have votes but aren't in the top 5, your row is added; with none, "You 0".
+const TOP = 5
+const voteRows = computed(() => {
+  const st = s.value
+  const name = me.value
+  const rows = st.ranked.slice(0, TOP).map((r) => ({ ...r, you: r.name === name }))
+  if (!rows.some((r) => r.you)) {
+    const mine = st.ranked.find((r) => r.name === name)
+    rows.push({ ...(mine ?? { name: name ?? 'You', votes: 0, locked: 0 }), you: true })
+  }
+  return rows
+})
+// The key only when the card shows both kinds of vote.
+const showKey = computed(
+  () => voteRows.value.some((r) => r.locked > 0) && voteRows.value.some((r) => r.votes > r.locked),
+)
 
 const emit = defineEmits<{ actions: [gameId: number] }>()
 
@@ -99,15 +119,32 @@ const actionChip = computed(() => {
     </div>
 
     <div class="standing">
+      <!-- Each bar: votes that can still change in the usual colour; nightfall-locked
+           votes (the main bar, from the left) darker with an outline. -->
       <div v-if="isDay && s.topVotes > 0" class="bars" aria-hidden="true">
-        <span class="who">You</span>
-        <div class="bar you"><span :style="{ width: `${barPct(s.myVotes)}%` }" /></div>
-        <span class="count nums">{{ s.myVotes }}</span>
-        <template v-if="s.rival">
-          <span class="who">{{ s.rival.name }}</span>
-          <div class="bar top"><span :style="{ width: `${barPct(s.rival.votes)}%` }" /></div>
-          <span class="count nums">{{ s.rival.votes }}</span>
+        <template v-for="r in voteRows" :key="r.name">
+          <span class="who" :class="{ me: r.you }">{{ r.you ? 'You' : r.name }}</span>
+          <v-progress-linear
+            class="vote-bar"
+            :class="{ you: r.you, 'part-locked': r.locked > 0 && r.locked < r.votes }"
+            :max="s.topVotes"
+            :model-value="r.locked"
+            :buffer-value="r.votes"
+            :buffer-color="r.you ? barColor : 'on-surface'"
+            :style="r.you ? { '--bar': `var(--v-theme-${barColor})` } : undefined"
+            :buffer-opacity="r.you ? 1 : 0.28"
+            bg-color="on-surface"
+            :bg-opacity="0.07"
+            height="6"
+            rounded
+            rounded-bar
+          />
+          <span class="count nums">{{ r.votes }}</span>
         </template>
+        <div v-if="showKey" class="key">
+          <span><v-progress-linear class="vote-bar swatch" :model-value="1" :max="1" bg-color="on-surface" :bg-opacity="0" height="6" rounded rounded-bar />Nightfall (locked)</span>
+          <span><v-progress-linear class="vote-bar swatch" :buffer-value="1" :max="1" buffer-color="on-surface" :buffer-opacity="0.28" bg-color="on-surface" :bg-opacity="0" height="6" rounded rounded-bar />Vote</span>
+        </div>
       </div>
       <div class="text">
         <v-icon
@@ -229,23 +266,45 @@ const actionChip = computed(() => {
   text-align: right;
   font-weight: 700;
 }
-.bar {
-  height: 5px;
-  border-radius: 99px;
-  background: rgba(var(--v-theme-on-surface), 0.07);
-  overflow: hidden;
+.who.me {
+  color: rgb(var(--v-theme-on-surface));
 }
-.bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  transition: width 0.4s ease;
+/* Nightfall-locked votes are Vuetify's main bar (from the left). Darker means
+   closer to death, so they're the bar's colour mixed toward black (darker in
+   both themes), outlined in that colour so each one stays countable. Votes
+   that can still change are the buffer bar in the usual colour. Vuetify has
+   no prop for a mixed fill or an outline, hence this CSS. */
+.vote-bar {
+  --bar: var(--v-theme-on-surface);
 }
-.bar.you span {
-  background: rgb(var(--v-theme-primary));
+.vote-bar :deep(.v-progress-linear__determinate) {
+  background: color-mix(in srgb, rgb(var(--bar)) 25%, black);
+  box-shadow: inset 0 0 0 1px rgba(var(--bar), 0.45);
 }
-.bar.top span {
-  background: rgba(var(--v-theme-on-surface), 0.28);
+.vote-bar.you :deep(.v-progress-linear__determinate) {
+  background: color-mix(in srgb, rgb(var(--bar)) 45%, black);
+  box-shadow: inset 0 0 0 1px rgb(var(--bar));
+}
+/* Where the locked part meets the rest, keep the join square. */
+.vote-bar.part-locked :deep(.v-progress-linear__determinate) {
+  border-radius: 9999px 0 0 9999px;
+}
+.key {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 16px;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+.key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  width: 18px;
+  flex: none;
 }
 .text {
   display: flex;
@@ -289,9 +348,6 @@ const actionChip = computed(() => {
 .tone-danger .time,
 .tone-danger .text {
   color: rgb(var(--v-theme-danger));
-}
-.tone-danger .bar.you span {
-  background: rgb(var(--v-theme-danger));
 }
 @keyframes glow {
   0%,

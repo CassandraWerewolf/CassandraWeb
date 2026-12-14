@@ -14,6 +14,7 @@ It answers one question: **what needs me right now?**
   - **Countdown:** each game shows a live countdown to dusk.
   - **Red** means you lead the vote. This uses the game's tiebreaker (LHLV or LHV). If no tiebreaker is set, any tie for the lead counts.
   - **Amber** means dusk is under an hour away, or you're tied but the tiebreaker saves you.
+  - **Tally:** up to 5 players with votes, in the tally page's order (ties in tiebreak order). Your row is added if you're outside the top 5, or shown as "You 0". Nightfall-locked votes still count: they fill the bar from the left, darker and outlined, and a key appears only when a card shows both kinds.
   - **Tapping a card** opens the BGG thread at your first unread post (`/thread/<id>/new`).
   - **Chip on each card:** your game-action status. Tap it to submit, cancel or lock orders.
 - **Chat tab:** rooms grouped by game, with unread rooms first. The tab's badge counts rooms with unread messages.
@@ -111,6 +112,7 @@ Rules that keep it easy to connect to real data:
 
 ## Design rules
 
+- **Use Vuetify components wherever possible.** Before hand-building any UI, look in `node_modules/vuetify/lib/components/` for a component or prop that already does it (for example `v-slide-group` has `draggable` and `scroll-snap`; the vote bars are `v-progress-linear` with its buffer bar). Hand-built markup only when Vuetify has nothing for it.
 - **"Moonlit village" look:** dark-first, with a parchment light theme that follows the phone's setting. Headings use Fraunces and text uses Inter. Both fonts are bundled, so no requests go to Google.
 - **Red only ever means "you lead the vote".** Amber means "act soon". Don't use red for anything else, including notification badges.
 - **Feed-app behaviour:**
