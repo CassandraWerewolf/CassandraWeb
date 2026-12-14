@@ -1,39 +1,136 @@
-<html>
-<head>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cassandra Secrecy Agreement</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f5f5ff;
+        color: #222;
+        font-family: Verdana, Helvetica, Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 32px 40px 40px;
+        background: #fff;
+        min-height: 100vh;
+        box-sizing: border-box;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 26px;
+        line-height: 1.3;
+      }
+      h2 {
+        margin: 32px 0 12px;
+        font-size: 18px;
+      }
+      .date {
+        margin: 0 0 24px;
+        color: #666;
+        font-size: 13px;
+      }
+      .admins {
+        margin: 0 0 24px;
+        padding: 12px 16px;
+        background: #f5f5ff;
+        border-left: 4px solid #404e82;
+      }
+      .admins p {
+        margin: 0;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin-bottom: 14px;
+      }
+      a {
+        color: #0000cc;
+      }
+      a:visited {
+        color: #800080;
+      }
+      @media (max-width: 600px) {
+        main {
+          padding: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Cassandra Secrecy Agreement</h1>
+      <p class="date">
+        Updated December 13, 2026 (first published October 22, 2018)
+      </p>
 
-<style>
-	  	  <!--
-body,td,div,p,a,font,span{font-family:arial,sans-serif;}
-.f {font-size:83%;}
-//-->
-          </style>
-<title>Cassandra Secrecy Agreement</title>
-</head>
-<body class=search bgcolor="#ffffff" text="#000000" link="#0000CC" vlink="#800080" alink="#ff0000" topmargin=3> 
+      <div class="admins">
+        <p><b>Admin:</b> Beowulf</p>
+        <p><b>Admins Emeritus:</b> Melsana and Pilotbob</p>
+      </div>
 
-<b>Cassandra Secrecy Agreement</b>
-<p class=f>October 22, 2018</p>
+      <p>
+        We recognize that secrecy and confidentiality is sacrosanct when dealing
+        with werewolf game data. This Policy applies to all of the information
+        that we wish to collect in our database. We, the admins named above,
+        pledge not to view any data that should be kept secret until the games
+        are over. The game pages are set up so that admins cannot view this
+        information through the site until the Moderators switch their games to
+        "Finished" status, and the database is set up so that we cannot
+        accidentally see roles and such. The people who run the server can still
+        reach the database directly, so they could see that data by deliberately
+        querying it. We promise never to do this. Passwords are required to view
+        and edit the data, and they are stored as one-way hashes, so nobody,
+        including us, can read them.
+      </p>
 
-<p class=f>We recognize that secrecy and confidentiality is sacrosanct when dealing with werewolf game data. This Policy applies to all of the information that we wish to collect in our database. We (Melsana and Pilotbob) pledge not to view any data that should be kept secret until the games are over. We have the game pages setup in such a way that we CANNOT view the information until the Moderators switch their games to "Finished" status.  We also have the database set up in a way that we can not accidentally see roles and such.  The only way we could get that data would be to deliberatly query the database.  We promise never to do this.  Passwords are required to view and edit the data and these passwords are encrypted in the database.
-</p>
-	
+      <h2 id="information">Information we collect and how we use it</h2>
 
-<p class=f><a name="information"></a><b>Information we collect and how we use it:</b></p>
+      <ul>
+        <li>
+          <b>Player &amp; Moderator Names</b> - We track the players and
+          moderators of every game. This allows us to see who plays the most,
+          moderates the most, and monitor new users over time.
+        </li>
+        <li>
+          <b>Game Information</b> - We track when the games start and end, who
+          won, and also have a description field for a short summary for the
+          game.
+        </li>
+        <li>
+          <b>Game Posts</b> - Every post made by every player in every game is
+          loaded into the database. The posts themselves are viewable: view the
+          (xx posts) link on the game page by user.
+        </li>
+        <li>
+          <b>Chats</b> - Every chat message made by every player in every game
+          is loaded into the database. During a game, only the players and
+          moderators added to a chat can read it. When the game is closed all
+          chats become fully public. Do not share information or make comments
+          you do not want exposed to the internet at large.
+        </li>
+        <li>
+          <b>Player Role Types</b> - Role type information will allow us to do
+          analyses on particular roles across all players. An example is who has
+          won the most games as a Seer. Or who has lost the most games as a
+          wolf. We would like for this information to be put into the database
+          by Moderators when they start a game. We have the database setup so
+          that only the Moderator can see all of the data. Individual players
+          can see their role info, but not the comments field. The database
+          maintainers have pledged not to look at this data either (see above).
+        </li>
+      </ul>
 
-<ul><font size="-1">
-<li><b>Player & Moderator Names</b> - We track the players and moderators of every game. This allows us to see who plays the most, moderates the most, and monitor new users over time.
-<br><br>
-<li><b>Game Information</b> - We track when the games start and end, who won, and also have a description field for a short summary for the game.
-<br><br>
-<li><b>Game Posts</b> - Every post made by every player in every game is loaded into the database. The posts themselves are viewable view the (xx posts) link on the game page by user.
-<br><br>
-<li><b>Chats</b> - Every chat message made by every player in every game is loaded into the database. During a game, only players the moderator added to the chats can read them. When the game is closed all chats become fully public. Do not share information or make comments you do not want exposed to the internet at large.
-<br><br>
-<li><b>Player Role Types</b> - Role type information will allow us to do analyses on particular roles across all players. An example is who has won the most games as a Seer. Or who has lost the most games as a wolf. We would like for this information to be put into the database by Moderators when they start a game. We have the database setup so that only the Moderator can see all of the data. Individual players can see their role info, but not the comments field. The database maintainers will have no access to this data either.
-</font></ul>
-
-<p class=f>If you have any questions about this Policy, please feel free to <a href="mailto:cassandrawerewolf@gmail.com">contact us</a></p>
-
-
-</body>
+      <p>
+        If you have any questions about this Policy, please feel free to
+        <a href="mailto:cassandrawerewolf@gmail.com">contact us</a>.
+      </p>
+    </main>
+  </body>
 </html>
