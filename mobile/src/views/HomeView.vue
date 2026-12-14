@@ -13,6 +13,7 @@ import { useSignupsStore } from '@/stores/signups'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
 import { formatCountdown, useNow } from '@/composables/useNow'
+import { useDragScroll } from '@/composables/useDragScroll'
 
 const games = useGamesStore()
 const signups = useSignupsStore()
@@ -23,6 +24,10 @@ const session = useSessionStore()
 const sheetOpen = ref(false)
 const sheetGame = ref<number | null>(null)
 const accountOpen = ref(false)
+
+// The sign-up strip: swipe on a phone; with a mouse, drag it or use the arrows.
+const strip = ref<HTMLElement | null>(null)
+const { dragging, canLeft, canRight, step } = useDragScroll(strip)
 function openActions(gameId: number) {
   sheetGame.value = gameId
   sheetOpen.value = true
@@ -106,8 +111,26 @@ const headline = computed(() => {
           <span class="eyebrow">Open for sign-up</span>
           <router-link to="/signups" class="see-all">See all</router-link>
         </div>
-        <div class="strip">
-          <SignupCard v-for="s in signups.list" :key="s.id" :signup="s" compact />
+        <div class="strip-wrap">
+          <div ref="strip" class="strip" :class="{ dragging }">
+            <SignupCard v-for="s in signups.list" :key="s.id" :signup="s" compact />
+          </div>
+          <v-btn
+            v-show="canLeft"
+            class="arrow left"
+            icon="mdi-chevron-left"
+            size="small"
+            aria-label="Earlier sign-ups"
+            @click="step(-1)"
+          />
+          <v-btn
+            v-show="canRight"
+            class="arrow right"
+            icon="mdi-chevron-right"
+            size="small"
+            aria-label="More sign-ups"
+            @click="step(1)"
+          />
         </div>
       </section>
 
@@ -170,6 +193,43 @@ const headline = computed(() => {
 }
 .strip::-webkit-scrollbar {
   display: none;
+}
+.strip-wrap {
+  position: relative;
+}
+/* Mouse only: a touch screen swipes and never sees these. */
+.arrow {
+  display: none !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .strip {
+    cursor: grab;
+  }
+  .strip.dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    user-select: none;
+  }
+  .strip.dragging :deep(a) {
+    cursor: grabbing;
+  }
+  .arrow {
+    display: inline-flex !important;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    background: rgba(var(--v-theme-surface), 0.85) !important;
+    color: rgb(var(--v-theme-on-surface)) !important;
+    border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+    backdrop-filter: blur(8px);
+  }
+  .arrow.left {
+    left: -8px;
+  }
+  .arrow.right {
+    right: -8px;
+  }
 }
 .classic {
   display: flex;
