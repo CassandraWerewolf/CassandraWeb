@@ -31,7 +31,21 @@ updates:
       - dependency-name: vimeo/psalm
         update-types: ["version-update:semver-major"]
 
-  # Base images in Dockerfiles.
+  # The mobile app (mobile/package.json): Vue, Vuetify, Pinia, Vite and their tools.
+  # Minor and patch bumps come as one PR; a major bump (e.g. Vuetify 4 -> 5) comes on
+  # its own. Test the app in the VM (`npm run dev:vm`, then pr-test) before merging.
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Base images in Dockerfiles (php/Dockerfile also has the node image for the app build).
   - package-ecosystem: docker
     directories:
       - /php

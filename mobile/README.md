@@ -3,9 +3,9 @@
 A mobile-first front end for Cassandra Werewolf, built with Vue 3, Vuetify 4, Pinia and Vue Router.
 It answers one question: **what needs me right now?**
 
-> **Status: connected, not yet deployed.** The app talks to the main site's JSON API
-> (`werewolf/api/`). For design work, `npm run dev` still runs it on fake data
-> (`src/mock/data.ts`). Phase 2 step 8 builds it into the site at `/m/`.
+> **Status: built into the site at `/m/`, not yet linked.** The app talks to the main site's
+> JSON API (`werewolf/api/`). For design work, `npm run dev` still runs it on fake data
+> (`src/mock/data.ts`). Step 9 adds a link to it from the main site.
 
 ## What it does
 
@@ -41,8 +41,22 @@ npm run dev:vm   # real data from the dev VM (its /api), at the same address
 
 `npm run dev:vm` sends `/api` to the dev VM (`https://172.16.69.133:8443`; set `CASSY_VM` to use another
 address). Log in with a real account from the VM's data. The login cookie needs a secure page:
-browsers count `http://localhost` as one, but not your Mac's network address, so on a phone test a
-build served by the VM instead.
+browsers count `http://localhost` as one, but not your Mac's network address, so on a phone test the
+build the VM serves at `https://172.16.69.133:8443/m/` (after `pr-test`, or any image build there).
+
+## How it's built and served
+
+- **Build:** `php/Dockerfile` has a Node stage that runs `npm ci` and `npm run build` (type check
+  first), so a type error stops the image build and the deploy. Only `dist/` is copied into the site
+  image, at `/opt/cassy-mobile`; Node is not in the site's image.
+- **Serving:** `php/mobile.conf` maps `/m/` to that folder. It's outside the web root on purpose: the
+  dev setup mounts `werewolf/` over `/var/www/html`, which would hide it. The router uses hash URLs
+  (`/m/#/chat`), so Apache needs no rewrite rules.
+- **Caching:** `index.html` is checked on every visit (`no-cache`), so a deploy shows up straight away;
+  `assets/*` have content hashes in their names and are cached for a year.
+- **Content-Security-Policy** (for `/m/` only): scripts, API calls, fonts and images only from the
+  site, no inline scripts; inline styles are allowed for Vuetify.
+- **Updates:** Dependabot opens npm PRs for `mobile/` weekly.
 
 On fake data, log in with the mockup accounts: **Todd / wolf** logs in, **Banned / wolf** shows the blocked
 message, and anything else shows the wrong-password message. "Keep me logged in" keeps you logged
@@ -139,5 +153,4 @@ app never shows anyone something the main site would hide from them. The secrecy
 - **Next dusk:** use `Games.automod_nextdeadline` when it's set. Otherwise, use `lynch_time` (BGG time) on the next day enabled in `Auto_dusk`.
 - **Unread:** count `Chat_messages.post_time > Chat_users.last_view`, the same rule as `chat_function.php`.
 - **Game-action posts** are stored as bold text (`<b>Kill Maple </b>`, `<b>Canceled Kill Maple</b>`) and arrive as ordinary messages. `ChatText.vue` shows any stored message safely: it rebuilds only bold, italics, underline, strike, line breaks and http(s) links, and never inserts raw HTML.
-- **Serving:** build to `werewolf/m/` and serve at `/m/`. The router uses hash URLs (`/m/#/chat`), so Apache needs no rewrite rules. A Node build stage would be added to `php/Dockerfile`.
 - **Login:** the site's own login code (`php/auth.php`) and its one login cookie; see `docs/mobile-phase-2-plan.md`.

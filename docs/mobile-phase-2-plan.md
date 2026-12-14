@@ -124,11 +124,14 @@ branch until step 7 connects it, and it reaches `main` in step 8.
 7. **Connect the app.** Replace the bodies in `src/api/index.ts` with `fetch()` calls, keeping
    the function names and types. Keep the mock data for design work: `npm run dev` uses the
    mock, and `npm run dev:vm` proxies `/api` to the dev VM.
-8. **Build it into the image.** Add a Node build stage to `php/Dockerfile` that runs
+8. **Build it into the image.** A Node build stage in `php/Dockerfile` runs
    `npm ci && npm run build` (the build includes the type check) and copies `mobile/dist` to
-   `/var/www/html/m/`. Apache cache headers: `index.html` never cached, hashed assets cached for a
-   year. Add npm to Dependabot. **Ships unlinked:** `/m/` works, but nothing on the main site
-   points to it yet.
+   `/opt/cassy-mobile`, served at `/m/` by `php/mobile.conf`. It's outside `/var/www/html`
+   because the dev setup mounts `werewolf/` there, which would hide it from `pr-test`. Apache
+   cache headers: `index.html` never cached, hashed assets cached for a year; a
+   Content-Security-Policy for `/m/` only. npm added to Dependabot; `.dockerignore` keeps
+   `node_modules` and local secrets out of the build. **Ships unlinked:** `/m/` works, but
+   nothing on the main site points to it yet.
 9. **Try it, then link it.** Todd and a few players use it for a while. When it's ready, add a
    "Mobile" link to the main site's menu. The prerequisites for this step, the auth work (#72,
    #73) and the CSRF work across the main site (#74, #75), are done.

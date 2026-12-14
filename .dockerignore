@@ -1,0 +1,9 @@
+# Files the image build never needs (php/Dockerfile copies only php/, bin/, werewolf/
+# and mobile/). Keeping them out makes the build context smaller and keeps local
+# secrets out of it.
+.git
+**/node_modules
+mobile/dist
+.env
+**/.env
+**/.env.*
