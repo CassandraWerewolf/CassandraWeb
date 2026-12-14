@@ -4,9 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0f1f" />
-    <!-- Same wolf-head icon as the classic site. -->
+    <!-- Same wolf-head icon as the classic site in browser tabs. -->
     <link rel="icon" href="/favicon.ico" sizes="16x16" />
+    <!-- Add to Home Screen: Cassy's face as the icon, full screen, named "Cassandra".
+         vite-plugin-pwa adds the manifest link (see vite.config.ts).
+         The priestess versions are kept in art/priestess/. -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Cassandra" />
     <title>Cassandra</title>
     <meta name="description" content="Your Cassandra Werewolf games, chat rooms and sign-ups, made for your phone." />
 
@@ -19,8 +23,8 @@
     <meta property="og:url" content="https://cassandrawerewolf.com/m/" />
     <meta property="og:image" content="https://cassandrawerewolf.com/m/cassy-card.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="256" />
-    <meta property="og:image:height" content="256" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
     <meta property="og:image:alt" content="Cassy, the Cassandra Werewolf moderator bot" />
     <!-- "summary" = square thumbnail beside the text, which Slack and Discord crop into their own rounded box. -->
     <meta name="twitter:card" content="summary" />
