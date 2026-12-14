@@ -8,7 +8,9 @@
 // The rules are the order form's (php/game_orders.php, shared with game_action.php):
 // only someone holding a seat in a game In Progress, as game_action.php checks
 // with is_current_player(). Moderators use the full site. target_id 0 is "Today's
-// Daykill Victim"; omit it (or send null) for no target.
+// Daykill Victim"; omit it (or send null) for no target. A cancel names only the
+// action (desc): it cancels the order for that action that counts today, and the
+// post repeats that order's target and note.
 //
 // Refusals answer 403 with a reason, as chat_send.php does:
 //   {"error": "forbidden", "reason": "<ORDER_REFUSALS key>", "message": "..."}
@@ -92,7 +94,8 @@ function game_actions_state(int $uid, int $game_id): array {
     api_fail(403, 'forbidden', 'Only a player in this game can send orders while it is in progress.');
   }
   $title = mysqli_fetch_row(db_query('select title from Games where id = ?', [$game_id]))[0] ?? '';
-  $orders = fn(array $list) => array_map(fn($o) => ['at' => chat_api_time($o['at'])] + $o, $list);
+  // Orders as the app sees them: API times, and no target ids.
+  $orders = fn(array $list) => array_map(fn($o) => array_diff_key(['at' => chat_api_time($o['at'])] + $o, ['target_id' => 1]), $list);
   return [
     'game_id' => $game_id,
     'game_title' => (string) $title,

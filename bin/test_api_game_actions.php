@@ -292,13 +292,40 @@ check("group: the latest order from anyone in the group counts",
 
 [$s, $j] = api($pa, 'POST', ['desc' => 'Kill', 'cancel' => true, 'room_ids' => [$mod_room, $team_room]]);
 $order = latest_order();
-check('cancel: 200, stored as cancelled with no target', $s === 200 && $order['cancel'] !== null
-  && $order['target_id'] === null && $order['desc'] === 'Kill');
-check('cancel: "<b>Kill canceled</b>" posted to both rooms',
-  latest_message($mod_room)['message'] === '<b>Kill canceled</b>' && latest_message($team_room)['message'] === '<b>Kill canceled</b>');
+check("cancel: 200, stored as cancel 2 with the cancelled order's target", $s === 200 && (int) $order['cancel'] === 2
+  && (int) $order['target_id'] === $C && $order['user_text'] === '' && $order['desc'] === 'Kill', json_encode($order));
+check('cancel: the history shows which order was cancelled',
+  ($j['actions']['history'][0]['orders'][0]['target'] ?? '') === $name($C) && ! isset($j['actions']['history'][0]['orders'][0]['target_id']));
+$expected = '<b>Canceled Kill ' . $name($C) . '</b>';
+check("cancel: the order it cancels (the group's latest) posted to both rooms, \"Canceled\" first",
+  latest_message($mod_room)['message'] === $expected && latest_message($team_room)['message'] === $expected,
+  latest_message($mod_room)['message']);
 check('cancel: no order counts now', ($j['actions']['current'] ?? null) === [] && $j['status']['submitted'] === false);
 check('history: newest first, cancel marked', ($j['actions']['history'][0]['day'] ?? 0) === $day
   && count($j['actions']['history'][0]['orders']) === 3 && $j['actions']['history'][0]['orders'][0]['cancelled'] === true);
+
+check('cancel with nothing to cancel: 403 nothing_to_cancel',
+  refused(api($pa, 'POST', ['desc' => 'Kill', 'cancel' => true]), 'nothing_to_cancel'));
+
+// The order form: a "Cancel ..." choice in the action list for each order that counts.
+$thread = one('select thread_id from Games where id = ?', [$gid])['thread_id'];
+$tab = fn() => call("/game_chat.php?thread_id=$thread&tab=2", $pa)[2];
+check('form: no Cancel choice and no Cancel button when nothing counts',
+  ! str_contains($tab(), "value='cancel:") && ! str_contains($tab(), 'Cancel Previous Order'));
+page($pa, ['desc' => 'Kill', 'target_id' => $C, 'user_text' => 'new avatar', 'room_' . $mod_room => 'on', 'submit' => 'Submit']);
+check('form: a Cancel choice for the order', str_contains($tab(), "<option value='cancel:Kill'>Cancel Kill " . $name($C) . "</option>"));
+// The form still sends its other fields as they stand (the first target, an empty note): ignored.
+page($pa, ['desc' => 'cancel:Kill', 'target_id' => $B, 'user_text' => '', 'room_' . $mod_room => 'on', 'submit' => 'Submit']);
+check('form cancel: posts the cancelled order, not the form\'s fields',
+  latest_message($mod_room)['message'] === '<b>Canceled Kill ' . $name($C) . ' new avatar</b>', latest_message($mod_room)['message']);
+check('form cancel: the Cancel choice is gone', ! str_contains($tab(), "value='cancel:"));
+check('order log: "Canceled: <target> <note>" for the cancel', str_contains($tab(), '<td>Canceled: ' . $name($C) . ' new avatar</td>'));
+db_query("insert into Game_orders (user_id, game_id, `desc`, target_id, user_text, cancel, day) values (?, ?, 'Kill', ?, '', 1, ?)",
+  [$A, $gid, $B, $day]);
+check('order log: an old-style cancel still shows just "canceled"', str_contains($tab(), '<td>canceled</td>'));
+[, $j] = api($pa, 'GET');
+check("history: an old-style cancel shows no target", ($j['history'][0]['orders'][0]['target'] ?? 'x') === ''
+  && $j['history'][0]['orders'][0]['cancelled'] === true);
 
 [$s, $j] = api($pa, 'POST', ['desc' => ' Protect', 'target_id' => $A]);
 check('an action with a leading space, as the form sends it: 200', $s === 200 && latest_order()['desc'] === ' Protect');

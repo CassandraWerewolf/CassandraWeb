@@ -187,13 +187,13 @@ function game_order_logx($user_id,$game_id,$mod) {
   }
   if ($mod)
   {
-    $sql = sprintf("select p.id as user_id, p.name as user, ga_group, Roles.`type`, `desc`, if(cancel is null, concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text),'canceled') as target, last_updated, Game_orders.day as day from Game_orders left join Users t on t.id=Game_orders.target_id, Users p, Roles, Players_all, Players where Game_orders.user_id=p.id and Players_all.original_id=Players.user_id and Players_all.user_id=Game_orders.user_id and Players_all.game_id=Game_orders.game_id and Players.game_id=Players_all.game_id and Roles.id=Players.role_id and Game_orders.game_id=%s order by last_updated desc",quote_smart($game_id));
+    $sql = sprintf("select p.id as user_id, p.name as user, ga_group, Roles.`type`, `desc`, if(cancel is null, concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text), if(cancel=2, concat('Canceled: ', concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text)), 'canceled')) as target, last_updated, Game_orders.day as day from Game_orders left join Users t on t.id=Game_orders.target_id, Users p, Roles, Players_all, Players where Game_orders.user_id=p.id and Players_all.original_id=Players.user_id and Players_all.user_id=Game_orders.user_id and Players_all.game_id=Game_orders.game_id and Players.game_id=Players_all.game_id and Roles.id=Players.role_id and Game_orders.game_id=%s order by last_updated desc",quote_smart($game_id));
   } else {
     if ($group != "")
     {
-      $sql = sprintf("select p.id as user_id, p.name as user, ga_group, Roles.`type`, `desc`, if(cancel is null, concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text),'canceled') as target, last_updated, Game_orders.day as day from Game_orders left join Users t on t.id=Game_orders.target_id, Users p, Roles, Players_all, Players where Game_orders.user_id=p.id and Players_all.original_id=Players.user_id and Players_all.user_id=Game_orders.user_id and Players_all.game_id=Game_orders.game_id and Players.game_id=Players_all.game_id and Roles.id=Players.role_id and Game_orders.game_id=%s and (p.id=%s or ga_group=%s) order by last_updated desc",quote_smart($game_id), quote_smart($user_id), quote_smart($group));
+      $sql = sprintf("select p.id as user_id, p.name as user, ga_group, Roles.`type`, `desc`, if(cancel is null, concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text), if(cancel=2, concat('Canceled: ', concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text)), 'canceled')) as target, last_updated, Game_orders.day as day from Game_orders left join Users t on t.id=Game_orders.target_id, Users p, Roles, Players_all, Players where Game_orders.user_id=p.id and Players_all.original_id=Players.user_id and Players_all.user_id=Game_orders.user_id and Players_all.game_id=Game_orders.game_id and Players.game_id=Players_all.game_id and Roles.id=Players.role_id and Game_orders.game_id=%s and (p.id=%s or ga_group=%s) order by last_updated desc",quote_smart($game_id), quote_smart($user_id), quote_smart($group));
     } else {
-      $sql = sprintf("select p.id as user_id, p.name as user, ga_group, Roles.`type`, `desc`, if(cancel is null, concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text),'canceled') as target, last_updated, Game_orders.day as day from Game_orders left join Users t on t.id=Game_orders.target_id, Users p, Roles, Players_all, Players where Game_orders.user_id=p.id and Players_all.original_id=Players.user_id and Players_all.user_id=Game_orders.user_id and Players_all.game_id=Game_orders.game_id and Players.game_id=Players_all.game_id and Roles.id=Players.role_id and Game_orders.game_id=%s and p.id=%s order by last_updated desc",quote_smart($game_id), quote_smart($user_id));
+      $sql = sprintf("select p.id as user_id, p.name as user, ga_group, Roles.`type`, `desc`, if(cancel is null, concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text), if(cancel=2, concat('Canceled: ', concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text)), 'canceled')) as target, last_updated, Game_orders.day as day from Game_orders left join Users t on t.id=Game_orders.target_id, Users p, Roles, Players_all, Players where Game_orders.user_id=p.id and Players_all.original_id=Players.user_id and Players_all.user_id=Game_orders.user_id and Players_all.game_id=Game_orders.game_id and Players.game_id=Players_all.game_id and Roles.id=Players.role_id and Game_orders.game_id=%s and p.id=%s order by last_updated desc",quote_smart($game_id), quote_smart($user_id));
     }
   }
   $result = mysql_query($sql);
@@ -349,6 +349,14 @@ function game_order_input($user_id,$game_id,$day) {
 	    $value = htmlspecialchars($desc, ENT_QUOTES);
 	    $output .=  "<option value='$value'>$value</option>";
 	  }
+	  // One "Cancel ..." choice for each order that counts today; the list is
+	  // redrawn after every order (game_chat.js), so used ones disappear.
+	  foreach ( game_order_current((int) $user_id, (int) $game_id, $seat) as $order ) {
+	    if ( ! in_array($order['desc'], $seat['actions'], true) ) { continue; }
+	    $value = htmlspecialchars(ORDER_CANCEL_PREFIX . $order['desc'], ENT_QUOTES);
+	    $label = htmlspecialchars(trim("Cancel " . trim($order['desc']) . " " . $order['target']), ENT_QUOTES);
+	    $output .=  "<option value='$value'>$label</option>";
+	  }
 	  $output .= "</select><br />";
 	  # Show drop down list of players names if needed
 	  if ( $seat['target_type'] != "none" ) {
@@ -378,7 +386,7 @@ function game_order_input($user_id,$game_id,$day) {
         $special = $room['default'] ? "checked='checked'" : "";
         $output .=  "<input type='checkbox' name='room_".$room['id']."' $special />".$room['name']."<br />";
       }
-      $output .= "<input type='submit' name='submit' value='Submit' /><input type='submit' name='cancel' value='Cancel Previous Order' /></td>";
+      $output .= "<input type='submit' name='submit' value='Submit' /></td>";
     }
     $output .= "<td valign='top'><p>To bring dawn early, all players must 'lock game actions' even if they don't have any.</p>";
     $output .= "<input type='button' name='lock' value='Lock Game Action' onClick='lock_ga()' /></td>";
@@ -452,7 +460,7 @@ function game_order_log($user_id,$game_id,$day) {
 	  $group = mysql_result($result,0,0);
 	}
   }
-  $sql = sprintf("select p.id as user_id, p.name as user, ga_group, Roles.`type`, `desc`, if(cancel is null, concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text),'canceled') as target, last_updated from Game_orders left join Users t on t.id=Game_orders.target_id, Users p, Roles, Players_all, Players where Game_orders.user_id=p.id and Players_all.original_id=Players.user_id and Players_all.user_id=Game_orders.user_id and Players_all.game_id=Game_orders.game_id and Players.game_id=Players_all.game_id and Roles.id=Players.role_id and Game_orders.game_id=%s and Game_orders.day=%s order by last_updated desc",quote_smart($game_id),quote_smart($day));
+  $sql = sprintf("select p.id as user_id, p.name as user, ga_group, Roles.`type`, `desc`, if(cancel is null, concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text), if(cancel=2, concat('Canceled: ', concat(coalesce(concat(if(target_id=0,'Daykill Victim',t.name),' '),''),user_text)), 'canceled')) as target, last_updated from Game_orders left join Users t on t.id=Game_orders.target_id, Users p, Roles, Players_all, Players where Game_orders.user_id=p.id and Players_all.original_id=Players.user_id and Players_all.user_id=Game_orders.user_id and Players_all.game_id=Game_orders.game_id and Players.game_id=Players_all.game_id and Roles.id=Players.role_id and Game_orders.game_id=%s and Game_orders.day=%s order by last_updated desc",quote_smart($game_id),quote_smart($day));
   $result = mysql_query($sql);
   $count = mysql_num_rows($result);
   if ( $count == 0 ) { return; }

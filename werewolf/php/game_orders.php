@@ -19,6 +19,17 @@
 
 include_once __DIR__ . '/db.php';
 
+/**
+ * Game_orders.cancel for a cancel made here: the row repeats the target and note
+ * of the order it cancels, so the order log can say which one. Cancels made by
+ * the old form (cancel = 1) carry whatever the form had selected, so the log
+ * shows those as just "canceled". Automod only checks that cancel is set.
+ */
+const ORDER_CANCEL_WITH_DETAILS = 2;
+
+/** The order form's value for a "Cancel <action>" choice in its action list. */
+const ORDER_CANCEL_PREFIX = 'cancel:';
+
 /** The longest note the Game_orders table keeps (user_text is varchar(255)). */
 const ORDER_TEXT_MAX = 255;
 
@@ -34,6 +45,7 @@ const ORDER_REFUSALS = [
   'bad_text'         => "This action doesn't take a note.",
   'text_too_long'    => 'The note can be at most 255 characters.',
   'bad_room'         => "Orders can't be posted to that room.",
+  'nothing_to_cancel' => 'There is no order for that action to cancel today.',
 ];
 
 /**
@@ -189,18 +201,36 @@ function game_order_history(int $user_id, int $game_id, array $seat): array {
 
 /** One Game_orders row as an order. */
 function game_order_row(array $row): array {
+  $cancelled = $row['cancel'] !== null && $row['cancel'] !== '';
+  // An old-style cancel's target and note are only what its form had selected.
+  $details = ! $cancelled || (int) $row['cancel'] === ORDER_CANCEL_WITH_DETAILS;
   $target = '';
-  if ( $row['target_id'] !== null ) {
+  if ( $details && $row['target_id'] !== null ) {
     $target = (int) $row['target_id'] === 0 ? 'Daykill Victim' : (string) ($row['target_name'] ?? '');
   }
   return [
     'player' => (string) $row['player'],
     'desc' => (string) $row['desc'],
     'target' => $target,
-    'text' => (string) $row['user_text'],
-    'cancelled' => $row['cancel'] !== null && $row['cancel'] !== '',
+    'text' => $details ? (string) $row['user_text'] : '',
+    'cancelled' => $cancelled,
     'at' => (string) $row['last_updated'],
+    // For game_order_submit() only; the API leaves it out.
+    'target_id' => $details && $row['target_id'] !== null ? (int) $row['target_id'] : null,
   ];
+}
+
+/**
+ * The order for $desc that counts today and so can be cancelled, or null. The
+ * order form lists one "Cancel ..." choice for each (game_order_input).
+ */
+function game_order_cancellable(int $user_id, int $game_id, array $seat, string $desc): ?array {
+  foreach ( game_order_current($user_id, $game_id, $seat) as $order ) {
+    if ( strtolower(rtrim($order['desc'])) === strtolower(rtrim($desc)) ) {
+      return $order;
+    }
+  }
+  return null;
 }
 
 /**
@@ -223,10 +253,12 @@ function game_order_status(int $user_id, int $game_id): ?array {
 
 /**
  * Submit or cancel an order (game_action.php): records a Game_orders row and posts
- * "<b>action target note</b>" (or "... canceled") to each chosen room.
+ * "<b>action target note</b>" (or "<b>Canceled action target note</b>") to each chosen room.
  *
- * $target_id is null for no target; 0 is "Today's Daykill Victim". A cancel needs
- * no target or note. Returns ['refusal' => reason] (see ORDER_REFUSALS) or
+ * $target_id is null for no target; 0 is "Today's Daykill Victim". A cancel names
+ * only the action: it cancels the order for that action that counts today (see
+ * game_order_current()), and its post repeats that order's target and note; any
+ * target or note sent with it is ignored. Returns ['refusal' => reason] (see ORDER_REFUSALS) or
  * ['order_id' => id, 'message_ids' => [room id => message id]].
  *
  * @param list<int> $room_ids
@@ -248,7 +280,16 @@ function game_order_submit(int $user_id, int $game_id, string $desc, ?int $targe
   }
 
   $target_name = null;
-  if ( $target_id !== null ) {
+  if ( $cancel ) {
+    $cancelled = game_order_cancellable($user_id, $game_id, $seat, $desc);
+    if ( $cancelled === null ) {
+      return ['refusal' => 'nothing_to_cancel'];
+    }
+    // The cancel row and its post repeat the cancelled order's target and note.
+    $target_id = $cancelled['target_id'];
+    $target_name = $cancelled['target'] !== '' ? $cancelled['target'] : null;
+    $text = $cancelled['text'];
+  } elseif ( $target_id !== null ) {
     if ( $target_id === 0 && $seat['phase'] === 'night' ) {
       return ['refusal' => 'daykill_at_night'];
     }
@@ -260,12 +301,12 @@ function game_order_submit(int $user_id, int $game_id, string $desc, ?int $targe
     if ( $target_name === null ) {
       return ['refusal' => 'bad_target'];
     }
-  } elseif ( ! $cancel && game_order_targets($game_id, $seat) !== [] ) {
+  } elseif ( game_order_targets($game_id, $seat) !== [] ) {
     // The form always sends a target when it lists any.
     return ['refusal' => 'target_required'];
   }
 
-  if ( $text !== null && $text !== '' ) {
+  if ( ! $cancel && $text !== null && $text !== '' ) {
     if ( ! $seat['text'] ) {
       return ['refusal' => 'bad_text'];
     }
@@ -288,18 +329,16 @@ function game_order_submit(int $user_id, int $game_id, string $desc, ?int $targe
   $stored_desc = $desc !== '' ? safe_html($desc) : $desc;
   db_query("insert into Game_orders (user_id, game_id, `desc`, target_id, user_text, cancel, day)
     values (?, ?, ?, ?, ?, ?, ?)",
-    [$user_id, $game_id, $stored_desc, $target_id, $text ?? '', $cancel ? 1 : null, $seat['day']]);
+    [$user_id, $game_id, $stored_desc, $target_id, $text ?? '', $cancel ? ORDER_CANCEL_WITH_DETAILS : null, $seat['day']]);
   $order_id = (int) mysql_insert_id();
 
-  $message = "<b>" . $stored_desc . " ";
+  $order = $stored_desc . " ";
   if ( $target_name !== null ) {
-    $message .= $target_name . " ";
+    $order .= $target_name . " ";
   }
-  $message .= $text ?? '';
-  if ( $cancel ) {
-    $message .= "canceled";
-  }
-  $message .= "</b>";
+  $order .= $text ?? '';
+  // A cancel reads "Canceled Kill Bob note", so the word can't run into the note.
+  $message = "<b>" . ( $cancel ? "Canceled " . rtrim($order) : $order ) . "</b>";
 
   $message_ids = [];
   foreach ( $room_ids as $room_id ) {

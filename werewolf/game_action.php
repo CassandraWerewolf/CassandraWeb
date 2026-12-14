@@ -19,11 +19,41 @@ if ( ! is_current_player($ga_game_id) || game_effective_status($ga_game_id) !== 
 }
 
 
+/**
+ * Like error(): show $msg and go back to the chat page. It also leaves a flag
+ * that game_chat.js reads on its way back, so the Game Orders tab is redrawn and
+ * shows the change at once. Refusals use error(), which keeps what was typed.
+ */
+function order_done(string $msg): never {
+?>
+<html>
+<head>
+<script>
+alert(<?=json_encode($msg)?>);
+try { sessionStorage.setItem("cassy_orders_changed", "1"); } catch (e) {}
+history.back();
+</script>
+</head>
+<body></body>
+</html>
+<?php
+  exit;
+}
+
 if ( isset($_POST['submit']) || isset($_POST['cancel'])) {
   // The order rules are shared with the mobile app (php/game_orders.php), which
   // checks each choice against what the order form offers. The day is always the
   // game's current day; the form's own day field is no longer used.
+  // The action list holds the actions and a "Cancel <action>" choice for each
+  // order that counts today (value "cancel:<action>"). A form left open from
+  // before may still send the old cancel button instead.
+  $desc = (string) ($_POST['desc'] ?? '');
   $cancel = isset($_POST['cancel']);
+  $seat = game_order_seat($ga_user_id, $ga_game_id);
+  if ( $seat !== null && ! in_array($desc, $seat['actions'], true) && str_starts_with($desc, ORDER_CANCEL_PREFIX) ) {
+    $desc = substr($desc, strlen(ORDER_CANCEL_PREFIX));
+    $cancel = true;
+  }
   $target_id = null;
   if ( isset($_POST['target_id']) && $_POST['target_id'] !== '' ) {
     $target_id = ctype_digit((string) $_POST['target_id']) ? (int) $_POST['target_id'] : -1;
@@ -34,15 +64,15 @@ if ( isset($_POST['submit']) || isset($_POST['cancel'])) {
       $room_ids[] = $room['id'];
     }
   }
-  $done = game_order_submit($ga_user_id, $ga_game_id, (string) ($_POST['desc'] ?? ''), $target_id,
+  $done = game_order_submit($ga_user_id, $ga_game_id, $desc, $target_id,
     isset($_POST['user_text']) ? (string) $_POST['user_text'] : null, $room_ids, $cancel);
   if ( isset($done['refusal']) ) {
     error(ORDER_REFUSALS[$done['refusal']]);
   }
   if ( $cancel ) {
-    error("Your Game Order has been canceled.");
+    order_done("Your Game Order has been canceled.");
   } else {
-    error("Your Game Order has been recorded.");
+    order_done("Your Game Order has been recorded.");
   }
 } elseif ( $_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['lock', 'unlock'], true) ) {
   // A POST, so the site's CSRF check (php/accesscontrol.php) covers it.
@@ -52,9 +82,9 @@ if ( isset($_POST['submit']) || isset($_POST['cancel'])) {
     error(ORDER_REFUSALS[$refusal]);
   }
   if ( $lock ) {
-    error("Your game actions have been locked.  They will be unlocked at dawn, unless you manually unlock them first.");
+    order_done("Your game actions have been locked.  They will be unlocked at dawn, unless you manually unlock them first.");
   } else {
-    error("Your game actions have been unlocked.  You may modify your orders, however in order to hasten processing of dawn you must relock them.");
+    order_done("Your game actions have been unlocked.  You may modify your orders, however in order to hasten processing of dawn you must relock them.");
   }
 } else { # possibly physics orders
   $game_id = $ga_game_id;

@@ -335,6 +335,18 @@ function enter_broadcast(evt) {
    return true;
 }
 
+// After an order, cancel, lock or unlock, game_action.php shows its message and
+// comes back here (history.back), leaving a flag: redraw the Game Orders tab so the
+// change shows without reloading the page.
+window.addEventListener("pageshow", function () {
+  var changed = false
+  try {
+    changed = sessionStorage.getItem("cassy_orders_changed") === "1"
+    sessionStorage.removeItem("cassy_orders_changed")
+  } catch (e) {}
+  if (changed) switch_tab(2)
+})
+
 // Locking changes data, so it is a POST carrying the page's CSRF token (the
 // hidden ga_csrf field in the Game Orders tab), never a plain link.
 function post_ga_lock(action) {
