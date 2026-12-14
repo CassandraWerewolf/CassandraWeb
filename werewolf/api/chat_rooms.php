@@ -17,9 +17,7 @@ $uid = (int) $me['id'];
 
 $result = db_query(
   "select r.id, r.game_id, r.name, g.title as game_title,
-          r.max_post as room_max, r.remaining_post as room_remaining,
           cu.user_id is not null as member, cu.alias, cu.last_view,
-          cu.max_post as my_max, cu.remaining_post as my_remaining,
           exists(select 1 from Chat_users a where a.room_id = r.id
                   and coalesce(a.alias, '') not in ('', ?)) as masked
      from Chat_rooms r
@@ -51,12 +49,6 @@ while ( $r = mysqli_fetch_assoc($result) ) {
   );
 
   $refusal = chat_post_refusal($uid, $room_id);
-  $post_limit = null;
-  if ( $r['room_max'] !== null ) {
-    $post_limit = ['scope' => 'room', 'max' => (int) $r['room_max'], 'remaining' => max(0, (int) $r['room_remaining'])];
-  } elseif ( $member && $r['my_max'] !== null ) {
-    $post_limit = ['scope' => 'you', 'max' => (int) $r['my_max'], 'remaining' => max(0, (int) $r['my_remaining'])];
-  }
 
   $last = chat_window_messages($room_id, $access['window'], 0, null, 1);
 
@@ -71,7 +63,7 @@ while ( $r = mysqli_fetch_assoc($result) ) {
     'last_view' => $member ? chat_api_time($r['last_view']) : null,
     'can_post' => $refusal === null,
     'cannot_post_reason' => $refusal,
-    'post_limit' => $post_limit,
+    'post_limit' => chat_post_limit($uid, $room_id),
     'unread_count' => $member ? chat_unread_count($uid, $room_id) : 0,
     'last_message' => $last ? chat_api_message($last[0], $room_id, $uid) : null,
   ];

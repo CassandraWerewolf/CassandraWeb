@@ -5,96 +5,18 @@
 //   docker compose exec -T web php /opt/werewolf/test_api_chat.php
 //
 // It picks real users for each row of the matrix (docs/mobile-phase-2-plan.md),
-// logs in as each one with a temporary token, calls the endpoints over HTTPS, and
-// deletes those tokens when it starts and when it finishes. Nothing else in the
-// database changes (a blocked user's token is deleted by the API itself).
-//
-// Users.level is an enum of the strings '0'-'3': compare it with strings (level = 0
-// would compare the enum's position, not its value).
+// logs in as each one with a temporary token (api_test_lib.php) and calls the
+// endpoints over HTTPS. Nothing else in the database changes.
 //
 // Expected answers are worked out here with SQL of its own, not with the
 // functions the endpoints use, so a mistake in those shows up as a failure.
 //
-// CASSY_ROOT: the site's code (default /var/www/html). CASSY_URL: where it is
-// served (default https://localhost; the VM's certificate isn't checked).
+// CASSY_ROOT and CASSY_URL: see api_test_lib.php.
 
-$root = getenv('CASSY_ROOT') ?: '/var/www/html';
-$base = rtrim(getenv('CASSY_URL') ?: 'https://localhost', '/');
-include_once "$root/php/db.php";
-dbConnect();
+include_once __DIR__ . '/api_test_lib.php';
 
 const HIDDEN = '<!-- invis -->';
 const PAGE = 100;
-
-$pass = 0;
-$fail = 0;
-// Test logins last exactly TEST_LOGIN_SECONDS (the site's own last 30 or 365 days),
-// so ones left by a run that was cut short can be found and deleted.
-const TEST_LOGIN_SECONDS = 3601;
-const DELETE_TEST_LOGINS = 'delete from Remember_tokens where persistent = 0 and timestampdiff(second, created, expires) = ' . TEST_LOGIN_SECONDS;
-db_query(DELETE_TEST_LOGINS);
-register_shutdown_function(fn() => db_query(DELETE_TEST_LOGINS));
-
-function check(string $label, bool $ok, string $detail = ''): bool {
-  global $pass, $fail;
-  $ok ? $pass++ : $fail++;
-  printf("  %s  %s%s\n", $ok ? 'ok  ' : 'FAIL', $label, $ok || $detail === '' ? '' : "\n        $detail");
-  return $ok;
-}
-
-/** @return list<array<string, mixed>> */
-function rows(string $sql, array $params = []): array {
-  $result = db_query($sql, $params);
-  $out = [];
-  while ( $result instanceof mysqli_result && ($row = mysqli_fetch_assoc($result)) ) {
-    $out[] = $row;
-  }
-  return $out;
-}
-
-function one(string $sql, array $params = []): ?array {
-  return rows($sql, $params)[0] ?? null;
-}
-
-/** A login cookie for $uid, made the way php/auth.php makes them. */
-function login_as(int $uid): string {
-  $selector = bin2hex(random_bytes(8));
-  $validator = bin2hex(random_bytes(32));
-  db_query("insert into Remember_tokens (user_id, selector, validator_hash, persistent, expires, created)
-            values (?, ?, ?, 0, now() + interval ? second, now())", [$uid, $selector, hash('sha256', $validator), TEST_LOGIN_SECONDS]);
-  return "$selector.$validator";
-}
-
-/** @return array{0: int, 1: mixed, 2: string} status, decoded JSON, raw body */
-function call(string $path, ?string $cookie, string $method = 'GET'): array {
-  global $base;
-  $headers = ['X-Cassy-Request: 1'];
-  if ( $cookie !== null ) {
-    $headers[] = "Cookie: __Host-cassy_auth=$cookie";
-  }
-  $context = stream_context_create([
-    'http' => ['method' => $method, 'header' => implode("\r\n", $headers), 'ignore_errors' => true, 'timeout' => 60],
-    'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
-  ]);
-  $raw = (string) @file_get_contents($base . $path, false, $context);
-  $status = isset($http_response_header[0]) && preg_match('/ (\d{3})/', $http_response_header[0], $m) ? (int) $m[1] : 0;
-  return [$status, json_decode($raw, true), $raw];
-}
-
-/** Every key anywhere in $data. */
-function all_keys(mixed $data): array {
-  if ( ! is_array($data) ) {
-    return [];
-  }
-  $keys = [];
-  foreach ( $data as $k => $v ) {
-    if ( is_string($k) ) {
-      $keys[$k] = true;
-    }
-    $keys += array_flip(all_keys($v));
-  }
-  return array_keys($keys);
-}
 
 /** Games In Progress, or sub-threads whose main game is. */
 const RUNNING = "(g.status = 'In Progress' or (g.status = 'Sub-Thread' and exists(
@@ -114,9 +36,7 @@ function member_rooms(int $uid): array {
 /** The leak check on one answer: no user ids, no hidden marker, no real name behind an alias. */
 function leak_check(string $who, string $raw, array $room_ids): void {
   $data = json_decode($raw, true);
-  $bad_keys = array_intersect(all_keys($data), ['user_id', 'uid', 'original_id']);
-  check("$who: no user ids", $bad_keys === [], 'keys: ' . implode(', ', $bad_keys));
-  check("$who: no hidden-member marker", ! str_contains($raw, 'invis'));
+  no_ids_check($who, $raw);
   if ( $room_ids === [] ) {
     return;
   }
@@ -331,5 +251,4 @@ if ( $finished_room && $outsider ) {
   echo "  (no finished room found)\n";
 }
 
-printf("\n%d passed, %d failed\n", $pass, $fail);
-exit($fail ? 1 : 0);
+finish();
