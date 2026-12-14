@@ -1,0 +1,6 @@
+// Two parts: the app (runs in the browser) and the Vite config (runs in Node).
+// `npm run typecheck` checks both.
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}
