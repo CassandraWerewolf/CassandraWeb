@@ -43,7 +43,7 @@ $sql = sprintf("select Games.id id, Games.title title from Games, Moderators whe
 $result = mysql_query($sql);
 if (mysql_num_rows($result) > 0) {
 ?>
-<form id='import_form'  action="import_physics.php" method="post" enctype="multipart/form-data">
+<form id='import_form'  action="import_physics.php" method="post" enctype="multipart/form-data"><?=csrf_field()?>
 <select name='import_game_id'>
 <?php 
     while ($game = mysql_fetch_array($result)) {

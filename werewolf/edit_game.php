@@ -32,6 +32,12 @@ if ( ! $can_edit ) {
   exit;
 }
 
+// Only the e_* requests just show an edit form; all others (s_ save, a_/an_ add,
+// d_ delete) change data.
+if ( ! str_starts_with((string) $_REQUEST['q'], 'e_') ) {
+  csrf_require(); // changes data on GET: only from Cassy's own links or scripts (php/csrf.php)
+}
+
 switch ( $_REQUEST['q'] ) {
 
 # Replace text with form to edit_moderators.

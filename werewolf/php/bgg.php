@@ -147,28 +147,40 @@ function notify_moderator($game_id,$action="",$username="") {
   BGG::authAsCassy()->send_geekmail($to, $subject, $message) ;
 }
 
-// "Remember BGG password": the password is kept in an HttpOnly cookie in the
-// user's own browser (not in the database). It is never printed into a page:
-// forms show a "(saved)" placeholder, and a blank field means "use the saved one".
+// "Remember BGG password": the password is kept encrypted in a cookie in the user's
+// own browser (not in the database); see php/bgg_cookie.php. It is never printed into
+// a page: forms show a "(saved)" placeholder, and a blank field means "use the saved one".
+include_once __DIR__ . '/bgg_cookie.php';
+include_once __DIR__ . '/csrf.php';
 
-// Returns the BGG password for this POST: what was typed, or the saved cookie if
-// the field was left blank. Saves it when "remember" is ticked. Only a POSTed form
-// can save it (a GET link can't). Call before any output, because it may set a cookie.
+// Returns the BGG password for this POST: what was typed, or the saved one if the
+// field was left blank. Saves it when "remember" is ticked. Only a POSTed form can
+// save it (a GET link can't). Call before any output, because it may set a cookie.
+// Uses the logged-in user ($uid from php/accesscontrol.php).
 function bgg_password_from_post() {
+  global $uid;
   if ( ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' ) {
     return '';
   }
+  $uid = (int) ($uid ?? 0);
   $typed = (string) ($_POST['bggpwd'] ?? '');
-  $pwd = ( $typed !== '' ) ? $typed : (string) ($_COOKIE['bgg_password'] ?? '');
+  $pwd = $typed;
+  if ( $pwd === '' ) {
+    // The old plaintext cookie is still used while there is no key to convert it.
+    $pwd = bgg_saved_password($uid) ?? (string) ($_COOKIE[BGG_LEGACY_COOKIE] ?? '');
+  }
   if ( ($_POST['remember'] ?? '') == 'on' && $pwd !== '' ) {
-    setcookie('bgg_password', $pwd, time()+60*60*24*365, '/', '', true, true);
+    bgg_save_password($uid, $pwd);
   }
   return $pwd;
 }
 
 // Extra attribute for the BGG password <input>: a "(saved)" placeholder when one is remembered.
 function bgg_password_placeholder() {
-  return ( (string) ($_COOKIE['bgg_password'] ?? '') !== '' ) ? " placeholder='(saved)'" : "";
+  global $uid;
+  $saved = bgg_has_saved_password((int) ($uid ?? 0))
+        || (string) ($_COOKIE[BGG_LEGACY_COOKIE] ?? '') !== '';
+  return $saved ? " placeholder='(saved)'" : "";
 }
 
 // Escapes text for HTML (attributes and element content). Existing entities such
@@ -183,13 +195,13 @@ function geekmail_form($to="",$subject="",$message="") {
   $output = "<script language='javascript'>\n";
   $output .= "<!--\n";
   $output .= "function bgg_pwd_note() {\n";
-  $output .= "alert('This will be stored as a cookie on your computer not in the Cassandra database.')\n";
+  $output .= "alert('This will be stored encrypted in a cookie on your computer, not in the Cassandra database. Logging out of Cassandra forgets it.')\n";
   $output .= "}\n";
   $output .= "//-->>\n";
   $output .= "</script>";
 
   $output .= "<h2>Compose GeekMail</h2>\n";
-  $output .= "<form name='send_message' method='post' action='/send_geekmail.php'>\n";
+  $output .= "<form name='send_message' method='post' action='/send_geekmail.php'>" . csrf_field() . "\n";
   $output .= "<table class='forum_table'>\n";
   $output .= "<tr><td>BGG Password:</td><td><input type='password' name='bggpwd' value=''" . bgg_password_placeholder() . " /></td></tr>\n";
   $output .= "<tr><td></td><td><input type='checkbox' name='remember' />Remember BGG password. <a href='javascript:bgg_pwd_note()'>Read First</a></td></tr>\n";

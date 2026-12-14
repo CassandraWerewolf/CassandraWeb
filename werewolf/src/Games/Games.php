@@ -198,16 +198,19 @@ class Games
             'needs_replacement' => [],
         ];
 
-        if (isset($_SESSION['uid'])) {
+        // auth.php is loaded (by accesscontrol.php) only when the visitor has a login cookie.
+        $user = function_exists('auth_user') ? auth_user() : null;
+        if ($user !== null) {
+            $uid = (int) $user['id'];
             #Get list of games this user is in
-            $sql = sprintf("select game_id from Users_game_all join Games on Users_game_all.game_id = Games.id where user_id=%s and Games.status != 'Finished' union (select game_id from Users_game_all join Games on Users_game_all.game_id = Games.id where user_id=%s and Games.status = 'Finished' and number is not null order by Games.end_date desc limit 10)", $_SESSION['uid'], $_SESSION['uid']);
+            $sql = sprintf("select game_id from Users_game_all join Games on Users_game_all.game_id = Games.id where user_id=%d and Games.status != 'Finished' union (select game_id from Users_game_all join Games on Users_game_all.game_id = Games.id where user_id=%d and Games.status = 'Finished' and number is not null order by Games.end_date desc limit 10)", $uid, $uid);
             $result = mysql_query($sql);
             while ($game = mysql_fetch_array($result)) {
                 $this->games_notifications['signed_up'][] = $game['game_id'];
             }
 
             #Get list of games this user has new chat messages
-            $sql = sprintf("select Games.id from Games, Chat_users, Chat_rooms, Chat_messages where Chat_users.room_id=Chat_rooms.id and Chat_rooms.id=Chat_messages.room_id and Chat_messages.post_time >= Chat_users.last_view and Chat_messages.post_time > Chat_users.open and Chat_messages.post_time < if(Chat_users.close is null, now(), Chat_users.close) and Games.id=Chat_rooms.game_id and Games.status ='In Progress' and Chat_users.user_id=%s",quote_smart($_SESSION['uid']));
+            $sql = sprintf("select Games.id from Games, Chat_users, Chat_rooms, Chat_messages where Chat_users.room_id=Chat_rooms.id and Chat_rooms.id=Chat_messages.room_id and Chat_messages.post_time >= Chat_users.last_view and Chat_messages.post_time > Chat_users.open and Chat_messages.post_time < if(Chat_users.close is null, now(), Chat_users.close) and Games.id=Chat_rooms.game_id and Games.status ='In Progress' and Chat_users.user_id=%d", $uid);
             $result = mysql_query($sql);
             while ($game = mysql_fetch_array($result)) {
                 $this->games_notifications['new_chat'][] = $game['id'];

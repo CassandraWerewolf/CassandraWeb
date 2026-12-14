@@ -20,6 +20,9 @@ services:
       MYSQL_PASSWORD: userpassword
       BGG_USERNAME: 'Cassandra Project'
       BGG_PASSWORD: nopassword
+      # Encrypts the "Remember BGG password" cookie. Set it in .env (never committed);
+      # without it, that option is simply off. See php/bgg_cookie.php.
+      CASSY_COOKIE_KEY: ${CASSY_COOKIE_KEY:-}
     volumes:
       - ./werewolf:/var/www/html
       - ./bin:/opt/werewolf

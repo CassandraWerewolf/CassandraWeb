@@ -40,7 +40,7 @@ if ( isset($_POST['submit']) ) {
   $sql = sprintf("insert into Games (id, start_date, title, status, thread_id, description, swf, aprox_length, max_players, player_list_id, complex, deadline_speed, lynch_time, na_deadline, day_length, night_length) values(NULL, %s, %s, 'Sign-up', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",quote_smart($start_date),quote_smart($_POST['title']),quote_smart($_POST['thread_id']),quote_smart($_POST['description']),quote_smart($swf),quote_smart($_POST['aprox_length']),quote_smart($_POST['max_players']),$player_list_id,quote_smart($_POST['complex']),quote_smart($_POST['deadline_speed']),quote_smart($lynch_db),quote_smart($night_db),quote_smart($day_length),quote_smart($night_length));
   $result = mysql_query($sql);
   $game_id = mysql_insert_id();
-  $sql = sprintf("insert into Moderators (user_id, game_id) values (%s, %s)",quote_smart($_SESSION['uid']),quote_smart($game_id));
+  $sql = sprintf("insert into Moderators (user_id, game_id) values (%s, %s)",quote_smart($uid),quote_smart($game_id));
   $result = mysql_query($sql);
 
   // clean the cache since this action will change the front page
@@ -145,7 +145,7 @@ function show_deadlines() {
 <h1>Add a New Game - Sign-up Mode</h1>
 <p>Use this form to add a new game in signup mode.  <br />You must already have a BGG thread set up for sign-ups, with your rules posted. <br />This is for Moderators only, you can not post someone elses game.</p>
 <table border='0' class='thin_table'>
-<form name='create_new' method='post' action='<?=self_url()?>' onSubmit='return validate_form()'>
+<form name='create_new' method='post' action='<?=self_url()?>' onSubmit='return validate_form()'><?=csrf_field()?>
 <tr><td align='right'>Moderator:</td><td><?=$username;?></td></tr>
 <tr><td align='right'>Game Name:</td><td><input type='text' name='title' /></td></tr>
 <tr><td align='right'>BGG Thread ID:</td><td><input type='text' name='thread_id' /></td></tr>

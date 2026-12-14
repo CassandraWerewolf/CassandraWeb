@@ -1,0 +1,3 @@
+# Shared code (php/*.php, compat/, rss/ and their data files) is included by the
+# pages and the API, never served: a direct request gets 403 Forbidden.
+Require all denied

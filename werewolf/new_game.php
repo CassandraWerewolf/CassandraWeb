@@ -96,7 +96,7 @@ print "</td>\n";
 <center>
 <form name='add_game' action='<?=self_url()?>' method="post">
 <!--
-<form name='add_game' action='../controler/info.php' method="post">
+<form name='add_game' action='../controler/info.php' method="post"><?=csrf_field()?>
 -->
 <h1>New Werewolf Game Confimation Page</h1>
 <table border='1'>
@@ -178,7 +178,7 @@ $count++;
 <center>
 <form name="add_game" action="<?=self_url()?>" method="post">
 <!--
-<form name="add_game" action="../controler/info.php" method="post">
+<form name="add_game" action="../controler/info.php" method="post"><?=csrf_field()?>
 -->
 <h1>New Werewolf Game Page</h1>
 <p>This page will be used to allow me to enter new games into the database.  Eventually the code here can be modified to allow Moderators to add their own games to the database.</p>

@@ -30,7 +30,7 @@ $sql = sprintf("select * from AM_template order by id");
 $result = mysql_query($sql);
 while ( $template = mysql_fetch_array($result) ) {
   print "<tr>";
-  print "<td><a href='/automod/copy_template.php?template_id=".$template['id']."'><img src='/images/copy.png' border='0'></a></td>";
+  print "<td><a href='/automod/copy_template.php?template_id=".$template['id']."&".csrf_query()."'><img src='/images/copy.png' border='0'></a></td>";
   print "<td><a href='/automod/template/".$template['id']."'>".$template['id']."</a></td>";
   print "<td><a href='/automod/template/".$template['id']."'>".$template['name']."</a></td>";
   print "<td>".get_player_page($template['owner_id'])."</td>";

@@ -171,7 +171,7 @@ var is_mod = "<?=$mod;?>";
 var current_tab = "<?=$tab;?>";
 //-->
 </script>
-<script src="/game_chat.js"></script>
+<script src="/game_chat.js?v=ordersync"></script>
 <script src="/configure_chat.js"></script>
 <script src='/assets/js/color_picker.js'></script>
 </head>

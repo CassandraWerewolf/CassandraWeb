@@ -432,27 +432,122 @@ function create_dropdown($name,$selected,$list,$extra="",$multiple=false) {
   return $output;
 }
 
+/**
+ * Clean HTML that a user typed, keeping only harmless formatting.
+ *
+ * Allowed everywhere: b, i, u, br, font, color, hr, ul, ol, li, strike. A caller
+ * may allow more tags with $tags, e.g. "<a>" or "<lynch><night>".
+ *
+ * The text is read with PHP's HTML5 parser, the same way a browser reads it, so
+ * tricks that fool pattern matching don't work. Then:
+ *   - script, style, svg, object, embed and similar are removed with everything inside;
+ *     <object>, <param> and <embed> (Flash) are never allowed, even if a caller asks;
+ *   - any other tag that isn't allowed is removed but its text is kept (as strip_tags did);
+ *   - comments are removed;
+ *   - an allowed tag keeps only title (hover text) and the attributes in
+ *     SAFE_HTML_ATTRIBUTES; a link or image keeps its address only when it is
+ *     http, https, mailto (links only) or relative;
+ *   - an <iframe>, where allowed, must be a Google Calendar embed, or it is removed.
+ * Text without a "<" can't hold a tag and is returned unchanged.
+ */
+const SAFE_HTML_BASE_TAGS = ['b', 'i', 'u', 'br', 'font', 'color', 'hr', 'ul', 'ol', 'li', 'strike'];
+const SAFE_HTML_DROP_WITH_CONTENT = ['script', 'style', 'template', 'svg', 'math', 'object', 'embed', 'param',
+  'applet', 'iframe', 'frame', 'frameset', 'noscript', 'base', 'link', 'meta', 'title', 'head'];
+const SAFE_HTML_ATTRIBUTES = [
+  'a'      => ['href', 'target'],
+  'img'    => ['src', 'alt', 'width', 'height'],
+  'font'   => ['color', 'size', 'face'],
+  'iframe' => ['src', 'width', 'height', 'frameborder', 'scrolling'],
+];
+
 function safe_html($text,$tags='') {
-  
-  # List of allowable tags:
-  $allow = "<b>"; # Bold
-  $allow .= "<i>"; # Italics
-  $allow .= "<u>"; # Underline
-  $allow .= "<br>"; # Line Break
-  $allow .= "<font>"; # Font specifier
-  $allow .= "<color>"; # Color specifier
-  $allow .= "<hr>"; # Horizontal Rule
-  $allow .= "<ul>"; # Unordered list
-  $allow .= "<ol>"; # Ordered list
-  $allow .= "<li>"; # List item
-  $allow .= "<strike>"; # strike text
-  $allow .= $tags;
+  $text = (string) $text;
+  if ( strpos($text, '<') === false ) {
+    return $text !== '' ? $text : " ";
+  }
+  $allowed = SAFE_HTML_BASE_TAGS;
+  preg_match_all('/<([a-z][a-z0-9]*)>/i', (string) $tags, $m);
+  foreach ( $m[1] as $tag ) {
+    $allowed[] = strtolower($tag);
+  }
+  $allowed = array_diff(array_unique($allowed), ['object', 'param', 'embed']);
 
-  $safe_text = strip_tags($text,$allow);
+  $doc = Dom\HTMLDocument::createFromString('<!DOCTYPE html><html><body></body></html>', LIBXML_NOERROR, 'UTF-8');
+  $body = $doc->body;
+  $body->innerHTML = $text;
+  safe_html_clean($body, $allowed);
+  $safe_text = $body->innerHTML;
 
-  $safe_text = ($safe_text) ? $safe_text : " ";
+  return $safe_text !== '' ? $safe_text : " ";
+}
 
-  return $safe_text;
+/** Clean the children of $parent in place. See safe_html(). */
+function safe_html_clean(Dom\Node $parent, array $allowed): void {
+  foreach ( iterator_to_array($parent->childNodes) as $node ) {
+    if ( $node instanceof Dom\Text ) {
+      continue;
+    }
+    if ( ! $node instanceof Dom\Element ) {
+      $node->remove(); // comments and anything else that isn't an element or text
+      continue;
+    }
+    $name = strtolower($node->localName);
+    $is_html = $node->namespaceURI === 'http://www.w3.org/1999/xhtml';
+    if ( $name === 'iframe' && $is_html && in_array('iframe', $allowed, true) && safe_html_calendar_src($node->getAttribute('src') ?? '') ) {
+      // An allowed Google Calendar embed: keep it, attributes checked below.
+    } elseif ( ! $is_html || in_array($name, SAFE_HTML_DROP_WITH_CONTENT, true) ) {
+      $node->remove();
+      continue;
+    } elseif ( ! in_array($name, $allowed, true) ) {
+      safe_html_clean($node, $allowed);
+      while ( $node->firstChild ) {
+        $parent->insertBefore($node->firstChild, $node);
+      }
+      $node->remove();
+      continue;
+    }
+    $keep = array_merge(['title'], SAFE_HTML_ATTRIBUTES[$name] ?? []); // title: hover text, on any allowed tag
+    foreach ( iterator_to_array($node->attributes) as $attr ) {
+      $attr_name = strtolower($attr->name);
+      $value = $attr->value;
+      $ok = in_array($attr_name, $keep, true) && match ($attr_name) {
+        'href'   => safe_html_url($value, ['http', 'https', 'mailto']),
+        'src'    => $name === 'iframe' ? safe_html_calendar_src($value) : safe_html_url($value, ['http', 'https']),
+        'target' => in_array($value, ['_blank', '_new'], true),
+        'color'  => (bool) preg_match('/^#?[a-z0-9]{1,20}$/i', $value),
+        'size'   => (bool) preg_match('/^[+-]?[0-9]$/', $value),
+        'face'   => (bool) preg_match('/^[a-z0-9 ,\'-]{1,100}$/i', $value),
+        'width', 'height' => (bool) preg_match('/^[0-9]{1,5}%?$/', $value),
+        'frameborder' => (bool) preg_match('/^[01]$/', $value),
+        'scrolling'   => in_array(strtolower($value), ['yes', 'no', 'auto'], true),
+        default  => true, // title, alt: plain text, the serializer escapes it
+      };
+      if ( ! $ok ) {
+        $node->removeAttribute($attr->name);
+      }
+    }
+    if ( $name === 'a' && $node->hasAttribute('target') ) {
+      $node->setAttribute('rel', 'noopener noreferrer');
+    }
+    safe_html_clean($node, $allowed);
+  }
+}
+
+/**
+ * Is $url safe to link to: one of $schemes, or relative? Browsers ignore spaces
+ * and control characters in a scheme ("java\tscript:"), so they're removed first.
+ */
+function safe_html_url(string $url, array $schemes): bool {
+  $plain = preg_replace('/[\x00-\x20\x7f]+/', '', $url);
+  if ( preg_match('/^([a-z][a-z0-9+.\-]*):/i', $plain, $m) ) {
+    return in_array(strtolower($m[1]), $schemes, true);
+  }
+  return true;
+}
+
+/** Is $src a Google Calendar embed (the only iframe the calendar guide allows)? */
+function safe_html_calendar_src(string $src): bool {
+  return (bool) preg_match('#^(https?:)?//(www\.google\.com/calendar/|calendar\.google\.com/calendar/)#i', trim($src));
 }
 
 function page_header($title,$extra="") {

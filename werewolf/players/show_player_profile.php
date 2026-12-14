@@ -71,7 +71,7 @@ var myURL = <?=js_value($_SERVER['REQUEST_URI'])?>;
 if ( $edit ) {
 ?>
 <script src='/assets/js/color_picker.js'></script>
-<script src='/players/edit_profile.js'></script>
+<script src='/players/edit_profile.js?v=csrf2'></script>
 <script src='/assets/js/ajax.js'></script>
 <script src='/assets/js/hint.js'></script>
 <script src='/assets/js/validation.js'></script>

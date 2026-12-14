@@ -1,20 +1,12 @@
 <?php
 
-session_start();
+include_once 'php/db.php';
+include_once 'php/auth.php';
 
-if ( isset($_COOKIE['cassy_uid']) ) {
-  setcookie ('cassy_uid',"",time()-3600,'/','',true, true);
-  setcookie ('cassy_uid',"",time()-3600,'/','.cassandrawerewolf.com',false, true);  
-  setcookie ('cassy_uid',"",time()-3600,'/','cassandrawerewolf.com',false, true);  
-}
-if ( isset($_COOKIE['cassy_pwd']) ) {
-  setcookie ('cassy_pwd',"",time()-3600,'/','',true, true);
-  setcookie ('cassy_pwd',"",time()-3600,'/','.cassandrawerewolf.com',false, true);
-  setcookie ('cassy_pwd',"",time()-3600,'/','cassandrawerewolf.com',false, true);
-}
-
-unset($_SESSION['uid']);
-unset($_SESSION['pwd']);
+dbConnect();
+// Ends this browser's login token and clears the login cookies (including the
+// old cassy_uid / cassy_pwd ones).
+auth_logout();
 
 ?>
 

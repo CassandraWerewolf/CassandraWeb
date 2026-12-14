@@ -9,3 +9,5 @@ node_modules
 .claude/settings.local.json
 # Mobile app build output (built from mobile/, never committed)
 /mobile/dist/
+# Local secrets for docker compose (e.g. CASSY_COOKIE_KEY); never committed
+.env

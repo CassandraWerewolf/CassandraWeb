@@ -7,9 +7,9 @@ if ( isset($_POST['newPass']) ) {
 if ( $_POST['password1'] != $_POST['password2'] ) {
   error("Passwords do not match, please try again.");
 }
-$result = db_query("Update Users set password = MD5(?) where id = ?", [(string) $_POST['password1'], $uid]);
-$_SESSION['pwd'] = $_POST['password1'];
-if ( isset($_COOKIE['cassy_pwd']) ) { $_COOKIE['cassy_pwd'] = $_POST['password1']; }
+$result = db_query("Update Users set password = ? where id = ?", [auth_hash_password((string) $_POST['password1']), $uid]);
+// Log out your other browsers and devices; this one stays logged in.
+auth_password_changed($uid);
 ?>
 <html>
 <head>
@@ -29,7 +29,7 @@ Return to <a href='index.php'>Main Page</a>
 </head>
 <body>
 <center>
-<form method='post' action='<?=self_url()?>' >
+<form method='post' action='<?=self_url()?>' ><?=csrf_field()?>
 Please Enter a New Password: <input type='password' name='password1' /><br />
 Confirm Password: <input type='password' name='password2' /><br />
 <input type='submit' name='newPass' value=' Change Password ' />

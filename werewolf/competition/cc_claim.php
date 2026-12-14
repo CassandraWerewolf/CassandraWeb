@@ -2,6 +2,7 @@
 
 include_once "../setup.php";
 include_once(ROOT_PATH . "/php/accesscontrol.php");
+csrf_require(); // changes data on GET: only from Cassy's own links (php/csrf.php)
 include_once(ROOT_PATH . "/php/db.php");
 
 dbConnect();

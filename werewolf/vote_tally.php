@@ -9,6 +9,7 @@ include_once "php/bgg.php";
 dbConnect();
 
 if ( isset($_GET['action']) ) {
+csrf_require(); // changes data on GET: only from Cassy's own links (php/csrf.php)
 $action = $_GET['action'];
   // Check that the user requesting this page is a moderator of the game.
   $sql = sprintf("select * from Moderators where user_id=%s and game_id=%s",quote_smart($uid),quote_smart($_GET['game_id']));

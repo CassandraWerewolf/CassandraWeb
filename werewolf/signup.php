@@ -3,6 +3,7 @@
 include_once "php/common.php";
 include_once "php/db.php";
 include_once "php/bgg.php";
+include_once "php/auth.php";
 //include_once "php/accesscontrol.php";
 
 //checkLevel($level,2);
@@ -23,7 +24,9 @@ $result = db_query("insert into Users set name=?, password='none'", [$bggid]);
 }
 // Random, so nobody can work out the new password from the time of the request.
 $newpass = bin2hex(random_bytes(6));
-if ( !db_query("update Users set password = MD5(?) where name=?", [$newpass, $bggid]) ) {
+// Anyone can request a password for any user, so this doesn't log the owner out
+// of other devices (that would let anyone do it); it only replaces the password.
+if ( !db_query("update Users set password = ? where name=?", [auth_hash_password($newpass), $bggid]) ) {
   error('Database error #200 occurred in processing your submission.\\nIf this error persists, please contact cassandra.project@gmail.com');
 }
 $to = $bggid;

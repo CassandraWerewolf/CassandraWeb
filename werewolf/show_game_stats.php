@@ -116,13 +116,14 @@ xmlHttp.send(null)
 function go_replace(user_id, action) {
   sure = confirm("Are you sure?")
   if ( sure ) {
-    location.href="/replace.php?user_id="+user_id+"&game_id="+game_id+"&action="+action
+    location.href="/replace.php?user_id="+user_id+"&game_id="+game_id+"&action="+action+"&csrf="+cassy_csrf
   }
 }
 
 //-->
 </script>
 <script src='/assets/js/hint.js'></script>
+<?=csrf_js()?>
 <?php
 print time_dropdown_js();
 $open_comment = "><!--";
@@ -130,8 +131,8 @@ $close_comment = "--";
 if ( $edit )  {
 ?>
 <script src='/assets/js/color_picker.js'></script>
-<script src='<?=$here;?>edit_game.js'></script>
-<script src='<?=$here;?>mod_control.js'></script>
+<script src='<?=$here;?>edit_game.js?v=csrf2'></script>
+<script src='<?=$here;?>mod_control.js?v=csrf2'></script>
 <script src='/assets/js/validation.js'></script>
 <?php
 $open_comment = "";
@@ -192,13 +193,13 @@ if ( $game['status'] == "Sign-up" ) {
   $result1 = db_query("select count(*) from Players where game_id=?", [$game['id']]);
   $count = mysql_result($result1,0,0);
   if ( $count < $game['max_players'] && !$isplayer ) {
-    print "<a href='${here}sign_me_up.php?action=add&game_id=".$game['id']."'>Sign Me UP!!!</a>";
+    print "<a href='${here}sign_me_up.php?action=add&game_id=".$game['id']."&".csrf_query()."'>Sign Me UP!!!</a>";
   }
   if ( $isplayer ) {
     if ( $player_info['need_to_confirm'] == 1 ) {
-      print "<a href='${here}sign_me_up.php?action=confirm&game_id=".$game['id']."'>Confirm</a><br />";
+      print "<a href='${here}sign_me_up.php?action=confirm&game_id=".$game['id']."&".csrf_query()."'>Confirm</a><br />";
 	}
-    print "<a href='${here}sign_me_up.php?action=remove&game_id=".$game['id']."'>Remove me</a>";
+    print "<a href='${here}sign_me_up.php?action=remove&game_id=".$game['id']."&".csrf_query()."'>Remove me</a>";
   }
 }
 print "</td></tr></table>";

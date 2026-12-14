@@ -18,6 +18,7 @@ dbConnect();
 // same rules the game page uses to show the links.
 $action = $_GET['action'] ?? '';
 if ( in_array($action, array('add', 'confirm', 'remove'), true) ) {
+  csrf_require(); // changes data on GET: only from Cassy's own links (php/csrf.php)
   $game_id = perm_id($_GET['game_id'] ?? null);
   $game = perm_game($game_id);
   if ( $game === null || $game['status'] !== 'Sign-up' ) {
@@ -61,13 +62,13 @@ if ( $_GET['action'] == "add" ) {
 <script language='javascript'>
 <!--
 function bgg_pwd_note() {
-  alert("This will be stored as a cookie on your computer not in the Cassandra database.")
+  alert("This will be stored encrypted in a cookie on your computer, not in the Cassandra database. Logging out of Cassandra forgets it.")
 }
 //-->
 </script>
 <body>
 <h1>Post a message in the sign-up thread</h1>
-<form name='post_message' method='post' action='<?=self_url()?>' >
+<form name='post_message' method='post' action='<?=self_url()?>' ><?=csrf_field()?>
 <input type='hidden' name='thread_id' value='<?=bgg_html($thread_id);?>' />
 <table class='forum_table'>
 <tr><td>BGG Password:</td><td><input type='password' name='bggpwd' value=''<?=bgg_password_placeholder();?> /></td></tr>
