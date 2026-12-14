@@ -3,11 +3,15 @@ import { defineAsyncComponent, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppNav from '@/components/AppNav.vue'
 import AppStatus from '@/components/AppStatus.vue'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
 
 // npm run dev only: a theme switch (System / Light / Dark). The build drops it.
 const DevThemeToggle = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/DevThemeToggle.vue')) : null
+
+// Reload when the connection comes back, or after a minute away from the app.
+useAutoRefresh()
 
 const chat = useChatStore()
 const session = useSessionStore()
