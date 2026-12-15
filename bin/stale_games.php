@@ -147,7 +147,7 @@ function send(string $to, array $mail): void {
     sleep(MAIL_PAUSE_SECONDS);
   }
   $bgg ??= BGG::authAsCassy();
-  $bgg->send_geekmail($to, $mail[0], $mail[1]);
+  $bgg->send_geekmail($to, $mail[0], $mail[1], true); // copy kept in Cassandra's Sent folder
   $sent++;
 }
 
