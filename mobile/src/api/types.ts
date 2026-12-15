@@ -107,7 +107,7 @@ export interface Signup {
   /** Standard games have a daily dusk and dawn; Fast games have day and night lengths. */
   deadline_speed: 'Standard' | 'Fast'
   /** Standard: the first dusk and dawn (on the start date, or today when it starts when
-   *  full), so the app can show them in the player's own time. Null if not set. */
+   *  full). The app shows them in BGG time; the date picks CST or CDT. Null if not set. */
   dusk: IsoTime | null
   dawn: IsoTime | null
   /** Fast: how long a day and a night last, in minutes. Null if not set. */

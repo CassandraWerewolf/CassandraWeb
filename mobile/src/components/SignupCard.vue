@@ -3,7 +3,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Signup } from '@/api/types'
-import { COMPLEXITY } from '@/lib/signups'
+import { BGG_TZ, COMPLEXITY } from '@/lib/signups'
 
 const props = withDefaults(defineProps<{ signup: Signup; compact?: boolean }>(), { compact: false })
 
@@ -14,9 +14,10 @@ const startText = computed(() => {
   const d = new Date(g.start_date)
   const days = Math.round((d.getTime() - Date.now()) / DAY)
   // The year only when it isn't this year (a few games carry dates from 1999).
-  const otherYear = d.getFullYear() !== new Date().getFullYear()
+  const year = (x: Date) => x.toLocaleDateString('en-US', { timeZone: BGG_TZ, year: 'numeric' })
+  const otherYear = year(d) !== year(new Date())
   const when = d.toLocaleDateString(undefined, {
-    weekday: 'short', month: 'short', day: 'numeric', ...(otherYear ? { year: 'numeric' } : {}),
+    timeZone: BGG_TZ, weekday: 'short', month: 'short', day: 'numeric', ...(otherYear ? { year: 'numeric' } : {}),
   })
   if (days < 0) return `Was to start ${when}`
   return days <= 1 ? `Starts ${when}` : `Starts in ${days} days · ${when}`
@@ -38,9 +39,12 @@ const seats = computed(() => {
 
 const complexity = computed(() => COMPLEXITY[props.signup.complex] ?? null)
 
-// Dusk and dawn in the player's own time; Fast games show how long a day and night last.
+// Dates, dusk and dawn in BGG time (what players see on the site), with the zone named
+// ("6:00 PM CST"); Fast games show how long a day and night last.
 const clock = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : null
+  iso
+    ? new Date(iso).toLocaleTimeString('en-US', { timeZone: BGG_TZ, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+    : null
 const length = (minutes: number | null) => {
   if (minutes === null) return null
   const h = Math.floor(minutes / 60)

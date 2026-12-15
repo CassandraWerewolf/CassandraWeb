@@ -2,7 +2,7 @@
 import type { Signup } from '@/api/types'
 
 /** BGG time: the zone the site and database use for every date. */
-const BGG_TZ = 'America/Chicago'
+export const BGG_TZ = 'America/Chicago'
 /** A game is stale this many calendar days (BGG time) after its start date. */
 const STALE_AFTER_DAYS = 3
 
