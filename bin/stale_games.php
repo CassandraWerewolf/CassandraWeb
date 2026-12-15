@@ -12,12 +12,11 @@
 //      started or was canceled) loses its warning. If it goes stale again, it
 //      gets a fresh warning and a fresh GRACE_DAYS.
 //   2. Cancel: a game still stale GRACE_DAYS after its warning is canceled
-//      (game_cancel(): status, and Cassandra's sign-up post says so), and its
-//      moderators get a geekmail saying so.
-//   3. Warn: a stale game with no warning gets one: a geekmail to its
-//      moderators with the date it will be canceled.
-// At most MAX_MAILS_PER_RUN geekmails go out per run, MAIL_PAUSE_SECONDS
-// apart, so a backlog is worked off over several runs without upsetting BGG.
+//      (game_cancel(): status, and Cassandra's sign-up post says so).
+//   3. Warn: a stale game with no warning is marked as warned today.
+// Then each moderator gets one geekmail listing their games from steps 2 and 3,
+// MAIL_PAUSE_SECONDS apart so BGG isn't flooded. One moderator may have many
+// stale games; one message each keeps that from turning into spam.
 //
 // In the scripts container:
 //     php /opt/werewolf/stale_games.php            dry run: shows what it would do
@@ -35,7 +34,6 @@ require_once '/var/www/html/php/game_cancel.php';
 
 const STALE_AFTER_DAYS = 3;
 const GRACE_DAYS = 14;
-const MAX_MAILS_PER_RUN = 5;
 const MAIL_PAUSE_SECONDS = 20;
 const SITE = 'https://cassandrawerewolf.com';
 const LOCK_FILE = '/tmp/stale_games.lock';
@@ -67,10 +65,11 @@ dbConnect();
 $stale = "g.status = 'Sign-up' and g.swf = 'No' and g.automod_id is null
           and coalesce(datediff(now(), g.start_date) > " . STALE_AFTER_DAYS . ", 0)";
 
-/** The game's moderators' BGG names, without Cassandra herself. */
+/** The game's moderators' BGG names, without Cassandra herself or blank names. */
 function moderators(int $game_id): array {
   $result = db_query("select u.name from Moderators m join Users u on u.id = m.user_id
-                       where m.game_id = ? and u.name <> 'Cassandra Project' order by u.name", [$game_id]);
+                       where m.game_id = ? and u.name <> 'Cassandra Project' and trim(u.name) <> ''
+                       order by u.name", [$game_id]);
   $names = [];
   while ( $result && ( $row = mysqli_fetch_assoc($result) ) ) {
     $names[] = $row['name'];
@@ -78,70 +77,80 @@ function moderators(int $game_id): array {
   return $names;
 }
 
-function start_text(array $game): string {
-  return date('F j, Y', strtotime($game['start_date']));
+function games(string $sql): array {
+  $result = db_query($sql);
+  return $result ? mysqli_fetch_all($result, MYSQLI_ASSOC) : [];
 }
 
-function warning_mail(array $game, string $deadline): array {
-  $title = $game['title'];
+/** "Title" (was to start Month d, yyyy) and its link, for a list in a geekmail. */
+function game_lines(array $games): string {
+  $out = '';
+  foreach ( $games as $game ) {
+    $out .= '- "' . $game['title'] . '" (was to start ' . date('F j, Y', strtotime($game['start_date'])) . ")\n"
+          . '  ' . SITE . '/game/' . $game['thread_id'] . "\n";
+  }
+  return $out;
+}
+
+function warning_mail(array $games, string $deadline): array {
+  $one = count($games) === 1;
   return [
-    "Your game \"$title\" will be canceled on $deadline",
-    "Your game \"$title\" was set to start on " . start_text($game) . ", and that date has passed. "
-    . "It no longer shows on Cassandra's sign-up list, but players can still find it and join.\n\n"
-    . "If the game is still going ahead, set a new start date on its game page. "
+    $one ? "Your game \"{$games[0]['title']}\" will be canceled on $deadline"
+         : count($games) . " of your games will be canceled on $deadline",
+    ( $one ? "The start date of your game has passed:" : "The start dates of these games of yours have passed:" ) . "\n\n"
+    . game_lines($games) . "\n"
+    . ( $one ? "It no longer shows" : "They no longer show" ) . " on Cassandra's sign-up list, but players can still find "
+    . ( $one ? "it" : "them" ) . " and join.\n\n"
+    . "If a game is still going ahead, set a new start date on its game page. "
     . "If it isn't, you can cancel it there now: Moderator Controls, \"Cancel this game\".\n\n"
-    . "If nothing changes, Cassandra will cancel the game on $deadline.\n\n"
-    . SITE . "/game/" . $game['thread_id'] . "\n",
+    . "Otherwise Cassandra will cancel " . ( $one ? "it" : "them" ) . " on $deadline.\n",
   ];
 }
 
-function canceled_mail(array $game): array {
-  $title = $game['title'];
+function canceled_mail(array $games): array {
+  $one = count($games) === 1;
   return [
-    "Your game \"$title\" has been canceled",
-    "Cassandra has canceled your game \"$title\". Its start date, " . start_text($game) . ", had passed, "
-    . "and the game wasn't updated in the " . GRACE_DAYS . " days after her notice.\n\n"
-    . "Her sign-up post in the game thread now says the game is canceled, and nobody can join it.\n\n"
-    . SITE . "/game/" . $game['thread_id'] . "\n",
+    $one ? "Your game \"{$games[0]['title']}\" has been canceled" : count($games) . " of your games have been canceled",
+    "Cassandra has canceled " . ( $one ? "this game" : "these games" ) . " of yours:\n\n"
+    . game_lines($games) . "\n"
+    . "The start date had passed, and nothing changed in the " . GRACE_DAYS . " days after her notice. "
+    . "Her sign-up post in each game thread now says the game is canceled, and nobody can join.\n",
   ];
 }
 
-$mails = 0;
+/** Each moderator's games: [name => [game, ...]]. */
+function by_moderator(array $games): array {
+  $out = [];
+  foreach ( $games as $game ) {
+    foreach ( moderators((int) $game['id']) as $name ) {
+      $out[$name][] = $game;
+    }
+  }
+  ksort($out, SORT_NATURAL | SORT_FLAG_CASE);
+  return $out;
+}
+
 $bgg = null;
-/** Send one geekmail to the game's moderators. False when this run's limit is reached. */
-function send(array $to, array $mail): bool {
-  global $mails, $bgg, $apply;
-  if ( $to === [] ) {
-    return true; // nobody to tell; the game is still handled
-  }
+$sent = 0;
+function send(string $to, array $mail): void {
+  global $apply, $bgg, $sent;
   if ( ! $apply ) {
-    return true;
+    return;
   }
-  if ( $mails >= MAX_MAILS_PER_RUN ) {
-    return false;
-  }
-  if ( $mails > 0 ) {
+  if ( $sent > 0 ) {
     sleep(MAIL_PAUSE_SECONDS);
   }
   $bgg ??= BGG::authAsCassy();
-  $bgg->send_geekmail(implode(', ', $to), $mail[0], $mail[1]);
-  $mails++;
-  return true;
+  $bgg->send_geekmail($to, $mail[0], $mail[1]);
+  $sent++;
 }
 
-$shown = ['warning' => false, 'canceled' => false];
-function show_sample(string $kind, array $to, array $mail): void {
-  global $shown, $apply;
-  if ( $apply || $shown[$kind] ) {
-    return;
-  }
-  $shown[$kind] = true;
-  echo "\n----- Sample $kind geekmail -----\nTo: " . implode(', ', $to) . "\nSubject: $mail[0]\n\n$mail[1]-----\n\n";
+function show(string $to, array $mail): void {
+  echo "\n----- To: $to -----\nSubject: $mail[0]\n\n$mail[1]";
 }
 
 // 1. Forget warnings on games that aren't stale any more.
-$result = db_query("select g.id, g.title from Games g where g.stale_notice_at is not null and not ($stale)");
-while ( $result && ( $game = mysqli_fetch_assoc($result) ) ) {
+foreach ( games("select g.id, g.title from Games g where g.stale_notice_at is not null and not ($stale)") as $game ) {
   say("no longer stale, warning cleared: game {$game['id']} \"{$game['title']}\"");
   if ( $apply ) {
     db_query("update Games set stale_notice_at = null where id = ?", [(int) $game['id']]);
@@ -149,49 +158,45 @@ while ( $result && ( $game = mysqli_fetch_assoc($result) ) ) {
 }
 
 // 2. Cancel games still stale GRACE_DAYS after their warning.
-$result = db_query("select g.id, g.title, g.thread_id, g.start_date from Games g
-                     where $stale and g.stale_notice_at <= now() - interval " . GRACE_DAYS . " day
-                     order by g.stale_notice_at");
-$due = $result ? mysqli_fetch_all($result, MYSQLI_ASSOC) : [];
-foreach ( $due as $game ) {
-  $id = (int) $game['id'];
-  $to = moderators($id);
-  $mail = canceled_mail($game);
-  show_sample('canceled', $to, $mail);
-  if ( $apply && $mails >= MAX_MAILS_PER_RUN && $to !== [] ) {
-    say("mail limit reached; the rest wait for the next run");
-    exit(0);
+$canceled = [];
+foreach ( games("select g.id, g.title, g.thread_id, g.start_date from Games g
+                  where $stale and g.stale_notice_at <= now() - interval " . GRACE_DAYS . " day
+                  order by g.start_date desc") as $game ) {
+  if ( $apply ) {
+    if ( ! game_cancel((int) $game['id']) ) {
+      continue; // it started or was canceled meanwhile
+    }
+    sleep(MAIL_PAUSE_SECONDS); // game_cancel() edited a BGG post
   }
-  if ( $apply && ! game_cancel($id) ) {
-    continue; // it started or was canceled meanwhile
-  }
-  send($to, $mail);
-  say(( $apply ? 'canceled' : 'would cancel' ) . ": game $id \"{$game['title']}\" (moderators: " . implode(', ', $to) . ")");
+  $canceled[] = $game;
+  say(( $apply ? 'canceled' : 'would cancel' ) . ": game {$game['id']} \"{$game['title']}\"");
 }
 
 // 3. Warn about newly stale games.
-$deadline_time = strtotime('+' . GRACE_DAYS . ' days');
-$deadline = date('l, F j', $deadline_time);
-$result = db_query("select g.id, g.title, g.thread_id, g.start_date from Games g
-                     where $stale and g.stale_notice_at is null
-                     order by g.start_date desc");
-$new = $result ? mysqli_fetch_all($result, MYSQLI_ASSOC) : [];
-foreach ( $new as $game ) {
-  $id = (int) $game['id'];
-  $to = moderators($id);
-  $mail = warning_mail($game, $deadline);
-  show_sample('warning', $to, $mail);
-  if ( ! send($to, $mail) ) {
-    say("mail limit reached; the rest wait for the next run");
-    break;
-  }
+$deadline = date('l, F j', strtotime('+' . GRACE_DAYS . ' days'));
+$warned = games("select g.id, g.title, g.thread_id, g.start_date from Games g
+                  where $stale and g.stale_notice_at is null
+                  order by g.start_date desc");
+foreach ( $warned as $game ) {
   if ( $apply ) {
-    db_query("update Games set stale_notice_at = now() where id = ?", [$id]);
+    db_query("update Games set stale_notice_at = now() where id = ?", [(int) $game['id']]);
   }
-  say(( $apply ? 'warned' : 'would warn' ) . ": game $id \"{$game['title']}\", started " . start_text($game)
-      . " (moderators: " . ( $to === [] ? 'none' : implode(', ', $to) ) . ")");
+  say(( $apply ? 'warned' : 'would warn' ) . ": game {$game['id']} \"{$game['title']}\"");
 }
 
-if ( ! $apply ) {
-  say(count($due) . " to cancel, " . count($new) . " to warn. Dry run: nothing was changed or sent.");
+// One geekmail per moderator for each kind of news.
+$mails = 0;
+foreach ( [['canceled', $canceled], ['warning', $warned]] as [$kind, $games] ) {
+  foreach ( by_moderator($games) as $name => $theirs ) {
+    $mail = $kind === 'canceled' ? canceled_mail($theirs) : warning_mail($theirs, $deadline);
+    if ( ! $apply ) {
+      show($name, $mail);
+    }
+    send($name, $mail);
+    $mails++;
+    say(( $apply ? 'mailed' : 'would mail' ) . " $name: $kind, " . count($theirs) . " game(s)");
+  }
 }
+
+say(count($canceled) . " canceled, " . count($warned) . " warned, $mails geekmails"
+    . ( $apply ? '.' : '. Dry run: nothing was changed or sent.' ));
