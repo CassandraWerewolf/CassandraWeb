@@ -14,6 +14,9 @@ const dark: ThemeDefinition = {
     surface: '#121a30',
     'surface-bright': '#1b2442',
     'surface-variant': '#26304f',
+    // Cards (the .glass style): two shades above surface, so they stand out from the
+    // night-ink background.
+    card: '#26304f',
     // Text on surface-variant (snackbars, tooltips). Without it Vuetify uses its own
     // default, which was unreadable on our colours.
     'on-surface-variant': '#e7eaf4',
@@ -21,6 +24,7 @@ const dark: ThemeDefinition = {
     'on-background': '#e7eaf4',
     primary: '#c9d3ff', // moonlight
     'on-primary': '#0a0f1f',
+    'pill-on': '#2b3666', // fill of a filter pill that is on
     secondary: '#8a93b5',
     danger: '#ff5a5f',
     error: '#ff5a5f',
@@ -36,11 +40,13 @@ const light: ThemeDefinition = {
     surface: '#ffffff',
     'surface-bright': '#ffffff',
     'surface-variant': '#e7e2d6',
+    card: '#ffffff', // cards (the .glass style)
     'on-surface-variant': '#1a1f33',
     'on-surface': '#1a1f33',
     'on-background': '#1a1f33',
     primary: '#27345e',
     'on-primary': '#ffffff',
+    'pill-on': '#dfe5f8', // fill of a filter pill that is on
     secondary: '#5f6787',
     danger: '#c62828',
     error: '#c62828',

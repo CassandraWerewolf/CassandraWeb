@@ -204,43 +204,76 @@ export const games: GameRow[] = [
   },
 ]
 
+// A time of day in BGG time (US Central, here as standard time -06:00) on the day
+// `days` from now: the API's dusk and dawn for a Standard game.
+const bggAt = (days: number, hhmm: string): IsoTime =>
+  `${new Date(now + days * 24 * HOUR).toISOString().slice(0, 10)}T${hhmm}:00-06:00`
+
+const signup = (s: Partial<Signup> & Pick<Signup, 'id' | 'title' | 'complex'>): Signup => ({
+  thread_id: 3760000 + s.id,
+  moderators: ['Owlbear'],
+  signed: 0,
+  max_players: null,
+  start_date: null,
+  swf: false,
+  i_am_in: false,
+  automod: false,
+  deadline_speed: 'Standard',
+  dusk: null,
+  dawn: null,
+  day_minutes: null,
+  night_minutes: null,
+  ...s,
+})
+
 export const signups: Signup[] = [
-  {
-    id: 2110,
-    thread_id: 3768011,
-    title: 'Winter Wolves: A Newbie Game',
-    moderators: ['Bob Archer'],
-    signed: 9,
-    max_players: 13,
-    start_date: at(4 * 24 * HOUR),
-    swf: false,
-    complex: 'Newbie',
-    i_am_in: true,
-  },
-  {
-    id: 2111,
-    thread_id: 3768420,
-    title: 'Clockwork Conspiracy',
-    moderators: ['Owlbear', 'Pip'],
-    signed: 15,
-    max_players: 16,
-    start_date: null,
-    swf: true, // starts when full
-    complex: 'High',
-    i_am_in: false,
-  },
-  {
-    id: 2112,
-    thread_id: 3769102,
-    title: 'The Midnight Masquerade',
-    moderators: ['Maple'],
-    signed: 4,
-    max_players: null,
-    start_date: at(11 * 24 * HOUR),
-    swf: false,
-    complex: 'Medium',
-    i_am_in: false,
-  },
+  signup({
+    id: 2110, title: 'Winter Wolves: A Newbie Game', complex: 'Newbie', moderators: ['Bob Archer'],
+    signed: 9, max_players: 13, start_date: at(4 * 24 * HOUR), i_am_in: true,
+    dusk: bggAt(4, '18:00'), dawn: bggAt(5, '09:00'),
+  }),
+  signup({
+    id: 2111, title: 'Clockwork Conspiracy', complex: 'High', moderators: ['Owlbear', 'Pip'],
+    signed: 15, max_players: 16, swf: true, // starts when full
+    deadline_speed: 'Fast', day_minutes: 24 * 60, night_minutes: 12 * 60,
+  }),
+  signup({
+    id: 2112, title: 'The Midnight Masquerade', complex: 'Medium', moderators: ['Maple'],
+    signed: 4, start_date: at(11 * 24 * HOUR), // no player limit
+    dusk: bggAt(11, '20:00'), dawn: bggAt(12, '08:00'),
+  }),
+  signup({
+    id: 2113, title: 'Lantern Festival Fast Fiver', complex: 'Low', moderators: ['Juniper'],
+    signed: 3, max_players: 5, start_date: at(26 * HOUR),
+    deadline_speed: 'Fast', day_minutes: 12 * 60, night_minutes: 6 * 60,
+  }),
+  signup({
+    id: 2114, title: 'The Long Night', complex: 'Extreme', moderators: ['Thistle', 'Rook'],
+    signed: 2, max_players: 21, start_date: at(20 * 24 * HOUR),
+    dusk: bggAt(20, '21:00'), dawn: bggAt(21, '10:00'),
+  }),
+  signup({
+    id: 2115, title: "Kima's Labyrinth", complex: 'Kima', moderators: ['Grimm'],
+    signed: 6, max_players: 9, swf: true,
+    dusk: bggAt(0, '19:00'), dawn: bggAt(1, '07:00'),
+  }),
+  // Stale: start date long past (a 1999 "parking" date) and 10 days past.
+  signup({
+    id: 2116, title: 'Number Theory', complex: 'High', moderators: ['Wren'],
+    signed: 4, max_players: 25, start_date: '1999-12-07T06:00:00Z',
+    dusk: bggAt(0, '18:00'), dawn: bggAt(1, '09:00'),
+  }),
+  signup({
+    id: 2117, title: 'Avalon Werewolf', complex: 'Medium', moderators: ['Sable', 'Wren'],
+    signed: 7, max_players: 13, start_date: at(-10 * 24 * HOUR),
+    dusk: bggAt(-10, '18:00'), dawn: bggAt(-9, '09:00'),
+  }),
+  // Automod with a past date: never stale (the front page keeps automod games).
+  signup({
+    id: 2118, title: 'Robot Uprising (automod)', complex: 'Low', moderators: ['Cassandra'],
+    signed: 5, max_players: 7, start_date: at(-10 * 24 * HOUR), automod: true,
+    deadline_speed: 'Fast', day_minutes: 48 * 60, night_minutes: 24 * 60,
+  }),
 ]
 
 // --- Chat (shaped like the tables, not like the API) ----------------------

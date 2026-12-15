@@ -3,17 +3,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Signup } from '@/api/types'
+import { COMPLEXITY } from '@/lib/signups'
 
 const props = withDefaults(defineProps<{ signup: Signup; compact?: boolean }>(), { compact: false })
 
 const DAY = 24 * 3600 * 1000
 const startText = computed(() => {
   const g = props.signup
-  if (g.swf) return 'Starts when full'
   if (!g.start_date) return 'Start date to be set'
   const d = new Date(g.start_date)
   const days = Math.round((d.getTime() - Date.now()) / DAY)
-  const when = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  // The year only when it isn't this year (a few games carry dates from 1999).
+  const otherYear = d.getFullYear() !== new Date().getFullYear()
+  const when = d.toLocaleDateString(undefined, {
+    weekday: 'short', month: 'short', day: 'numeric', ...(otherYear ? { year: 'numeric' } : {}),
+  })
+  if (days < 0) return `Was to start ${when}`
   return days <= 1 ? `Starts ${when}` : `Starts in ${days} days · ${when}`
 })
 
@@ -31,20 +36,29 @@ const seats = computed(() => {
   return Array.from({ length: total }, (_, i) => i < signed)
 })
 
-// Complexity icons, after the full site's pictures (images/<level>_large.png):
-// a face that turns into a wolf and then a skull, in the same colours. High is
-// deep orange, not red: red is kept for "you lead the vote".
-const COMPLEXITY: Record<string, { icon: string; color: string }> = {
-  Newbie: { icon: 'mdi-baby-face-outline', color: '#42A5F5' },
-  Low: { icon: 'mdi-paw-outline', color: '#66BB6A' },
-  Medium: { icon: 'mdi-dog', color: '#FFB300' },
-  High: { icon: 'mdi-emoticon-devil-outline', color: '#FF7043' },
-  Extreme: { icon: 'mdi-skull-outline', color: '#B0BEC5' },
-  // Beyond Extreme: named for Kima, who moderated some of the hardest games
-  // ever. His avatar was Hobbes, so a tiger-orange cat.
-  Kima: { icon: 'mdi-cat', color: '#FB8C00' },
-}
 const complexity = computed(() => COMPLEXITY[props.signup.complex] ?? null)
+
+// Dusk and dawn in the player's own time; Fast games show how long a day and night last.
+const clock = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : null
+const length = (minutes: number | null) => {
+  if (minutes === null) return null
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return h && m ? `${h}h ${m}m` : h ? `${h}h` : `${m}m`
+}
+const phases = computed(() => {
+  const g = props.signup
+  return g.deadline_speed === 'Fast'
+    ? [
+        { icon: 'mdi-white-balance-sunny', label: 'Days', value: length(g.day_minutes) },
+        { icon: 'mdi-weather-night', label: 'Nights', value: length(g.night_minutes) },
+      ]
+    : [
+        { icon: 'mdi-weather-sunset-down', label: 'Dusk', value: clock(g.dusk) },
+        { icon: 'mdi-weather-sunset-up', label: 'Dawn', value: clock(g.dawn) },
+      ]
+})
 
 const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.thread_id}`)
 </script>
@@ -66,7 +80,25 @@ const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.th
     </div>
     <div class="foot">
       <span class="nums">{{ seatsText }}</span>
-      <span class="muted">{{ startText }}</span>
+      <div class="phases">
+        <template v-for="p in phases" :key="p.label">
+          <span v-if="p.value" class="phase muted">
+            <v-icon :icon="p.icon" size="15" />
+            {{ p.label }} {{ p.value }}
+          </span>
+        </template>
+      </div>
+      <v-chip
+        v-if="signup.swf"
+        class="swf"
+        size="small"
+        color="primary"
+        variant="tonal"
+        prepend-icon="mdi-account-multiple-check-outline"
+      >
+        Starts when full
+      </v-chip>
+      <span v-else class="muted">{{ startText }}</span>
     </div>
   </v-card>
 </template>
@@ -120,8 +152,24 @@ const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.th
 .foot {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 4px;
   font-size: 0.85rem;
+}
+.phases {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.swf {
+  margin-top: 2px;
 }
 
 .compact {

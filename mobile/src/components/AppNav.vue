@@ -83,6 +83,8 @@ function go(tab: Tab) {
   padding: 0;
   color: rgba(var(--v-theme-on-surface), 0.7);
   transition: background 0.2s, color 0.2s, transform 0.1s;
+  /* VBtn hides overflow, which cut the top off the unread badge. */
+  overflow: visible;
 }
 .tab.on {
   color: rgb(var(--v-theme-on-surface));

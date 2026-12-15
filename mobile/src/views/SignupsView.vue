@@ -3,6 +3,7 @@ import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
 import { computed, onMounted } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SignupCard from '@/components/SignupCard.vue'
+import SignupFilterButton from '@/components/SignupFilterButton.vue'
 import { useSignupsStore } from '@/stores/signups'
 
 const signups = useSignupsStore()
@@ -15,11 +16,10 @@ async function refresh({ done }: PullToRefreshLoad) {
   done('ok')
 }
 
-const mine = computed(() => signups.list.filter((s) => s.i_am_in))
 const subtitle = computed(() => {
   if (!signups.loaded) return ''
-  const n = signups.list.length
-  const m = mine.value.length
+  const n = signups.shown.length
+  const m = signups.shown.filter((s) => s.i_am_in).length
   const games = `${n} ${n === 1 ? 'game is' : 'games are'} looking for players`
   return m ? `${games}. You're signed up for ${m}.` : `${games}.`
 })
@@ -28,13 +28,26 @@ const subtitle = computed(() => {
 <template>
   <v-pull-to-refresh @load="refresh">
     <div class="page">
-      <PageHeader eyebrow="Join a game" title="Sign-ups" :subtitle="subtitle" />
+      <PageHeader eyebrow="Join a game" title="Sign-ups" :subtitle="subtitle">
+        <template #title-action>
+          <SignupFilterButton v-if="signups.loaded" />
+        </template>
+      </PageHeader>
+
       <div v-if="!signups.loaded" class="stack">
         <v-skeleton-loader v-for="n in 3" :key="n" type="article" class="glass skel" />
       </div>
-      <div v-else class="stack">
-        <SignupCard v-for="s in signups.list" :key="s.id" :signup="s" />
-      </div>
+      <v-empty-state
+        v-else-if="!signups.shown.length"
+        icon="mdi-filter-remove-outline"
+        title="No games match"
+        text="Try other filters, or reset them."
+        action-text="Reset filters"
+        @click:action="signups.resetFilters()"
+      />
+      <TransitionGroup v-else tag="div" name="list" class="stack">
+        <SignupCard v-for="s in signups.shown" :key="s.id" :signup="s" />
+      </TransitionGroup>
     </div>
   </v-pull-to-refresh>
 </template>
@@ -47,5 +60,14 @@ const subtitle = computed(() => {
 .skel {
   border-radius: 24px;
   background: transparent;
+}
+/* Re-sorting slides the cards into place; filtered-out cards leave at once. */
+.list-move,
+.list-enter-active {
+  transition: all 0.3s ease;
+}
+.list-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
 }
 </style>

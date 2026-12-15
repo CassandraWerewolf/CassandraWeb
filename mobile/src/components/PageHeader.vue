@@ -32,7 +32,13 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
     <slot name="eyebrow">
       <div v-if="eyebrow" class="eyebrow">{{ eyebrow }}</div>
     </slot>
-    <h1 class="display" :class="{ compact }">{{ title }}</h1>
+    <!-- title-action: a control at the right end of the title's line (Sign-ups' filters),
+         centred on the title. Pages without one keep the plain title. -->
+    <div v-if="$slots['title-action']" class="title-row" :class="{ compact }">
+      <h1 class="display" :class="{ compact }">{{ title }}</h1>
+      <slot name="title-action" />
+    </div>
+    <h1 v-else class="display" :class="{ compact }">{{ title }}</h1>
     <p v-if="subtitle" class="muted">{{ subtitle }}</p>
   </div>
 </template>
@@ -65,6 +71,21 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 }
 .heading {
   padding: 12px 2px 18px;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* The h1's own bottom margin (0.67em) moves here, so the control centres on the
+     title and the space below it stays as on the other pages. */
+  margin-bottom: calc(2.1rem * 0.67);
+}
+.title-row.compact {
+  margin-bottom: calc(1.55rem * 0.67);
+}
+.title-row h1 {
+  margin-bottom: 0;
 }
 h1 {
   font-size: 2.1rem;
