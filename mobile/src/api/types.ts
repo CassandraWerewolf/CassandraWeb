@@ -147,6 +147,16 @@ export interface PostLimit {
   remaining: number
 }
 
+/** What's new in your rooms since a message id (api/chat_updates.php). */
+export interface ChatUpdates {
+  /** Ask from this id next time. */
+  latest_id: number
+  /** New messages in all your rooms, oldest first. */
+  messages: ChatMessage[]
+  /** Too many to send (a long time away): reload the rooms instead. */
+  more: boolean
+}
+
 export interface ChatRoom {
   id: number
   game_id: number

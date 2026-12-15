@@ -51,6 +51,38 @@ function chat_room_access(int $uid, int $room_id): ?array {
 }
 
 /**
+ * The rooms the chat list offers $uid, before the per-room checks (chat_room_access):
+ * rooms you're a member of, plus every room of a game you moderate, in games In
+ * Progress (and sub-threads whose main game is In Progress). Shared by
+ * chat_rooms.php and chat_updates.php, so both always cover the same rooms.
+ *
+ * @return list<array{id: string, game_id: string, name: string, game_title: string, member: string, alias: ?string, last_view: ?string, masked: string}>
+ */
+function chat_listed_rooms(int $uid): array {
+  $result = db_query(
+    "select r.id, r.game_id, r.name, g.title as game_title,
+            cu.user_id is not null as member, cu.alias, cu.last_view,
+            exists(select 1 from Chat_users a where a.room_id = r.id
+                    and coalesce(a.alias, '') not in ('', ?)) as masked
+       from Chat_rooms r
+       join Games g on g.id = r.game_id
+       left join Games parent on parent.id = g.parent_game_id
+       left join Chat_users cu on cu.room_id = r.id and cu.user_id = ?
+      where ( cu.user_id is not null
+              or exists(select 1 from Moderators m where m.game_id = r.game_id and m.user_id = ?) )
+        and ( g.status = 'In Progress'
+              or (g.status = 'Sub-Thread' and parent.status = 'In Progress') )
+      order by g.id, r.name",
+    [HIDDEN_ALIAS, $uid, $uid]
+  );
+  $rows = [];
+  while ( $result instanceof mysqli_result && ($r = mysqli_fetch_assoc($result)) ) {
+    $rows[] = $r;
+  }
+  return $rows;
+}
+
+/**
  * A row from chat_window_messages() as the app's ChatMessage (mobile/src/api/types.ts).
  * Game actions are sent as stored, with action null, until step 6.
  */

@@ -8,7 +8,12 @@ import { CHAT_PAGE_SIZE } from '@/api/constants'
 /** When opening a room, load back at most this many messages to reach your last-read point. */
 const OPEN_MAX_MESSAGES = 500
 
-/** Chat rooms and their messages. Shared by the app-bar badge, the room list and the room screen. */
+/**
+ * Chat rooms and their messages. Shared by the tab bar's badge, the room list and
+ * the room screen. Live updates (poll(), run by composables/useChatPolling.ts) add
+ * new messages from every room: appended to rooms already loaded, which then reopen
+ * instantly, and counted in the unread badges and previews.
+ */
 export const useChatStore = defineStore('chat', () => {
   const rooms = ref<ChatRoom[]>([])
   const messagesByRoom = ref<Record<number, ChatMessage[]>>({})
@@ -17,6 +22,10 @@ export const useChatStore = defineStore('chat', () => {
   const loading = ref(false)
   const loaded = ref(false)
   const error = ref<string | null>(null)
+  /** The room on screen, if any (set by the room screen): new messages there are marked read. */
+  const viewing = ref<number | null>(null)
+  /** The newest message id the updates have covered; 0 until the first ask. */
+  let cursor = 0
 
   /** Number shown in the chat badge: rooms with at least one unread message. */
   const unreadRoomCount = computed(() => rooms.value.filter((r) => r.unread_count > 0).length)
@@ -36,6 +45,9 @@ export const useChatStore = defineStore('chat', () => {
     loading.value = true
     error.value = null
     try {
+      // Where updates start, asked before the rooms so nothing falls in between.
+      // (Anything counted twice is skipped by id; see take().)
+      if (cursor === 0) cursor = (await api.getChatUpdates(0)).latest_id
       rooms.value = await api.getChatRooms()
       loaded.value = true
     } catch (e) {
@@ -84,7 +96,9 @@ export const useChatStore = defineStore('chat', () => {
 
   async function send(roomId: number, text: string) {
     const { message, post_limit } = await api.sendChatMessage(roomId, text)
-    ;(messagesByRoom.value[roomId] ??= []).push(message)
+    const list = (messagesByRoom.value[roomId] ??= [])
+    // An update may already have brought it in.
+    if (!list.some((m) => m.id === message.id)) list.push(message)
     const room = roomById(roomId)
     if (room) {
       room.post_limit = post_limit
@@ -103,5 +117,54 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  return { receive, rooms, messagesByRoom, hasOlder, loadOlder, loading, loaded, error, unreadRoomCount, sortedRooms, roomById, load, loadMessages, markRead, send }
+  /** One new message from the updates, for its room. Returns false for a room the list doesn't have yet. */
+  function take(m: ChatMessage): boolean {
+    const list = messagesByRoom.value[m.room_id]
+    if (list && !list.some((x) => x.id === m.id)) list.push(m)
+    const room = roomById(m.room_id)
+    if (!room) return false
+    // Only what's newer than the room's last message counts: the rest is already in it.
+    if (m.id > (room.last_message?.id ?? 0)) {
+      room.last_message = m
+      // Unread counts are for rooms you're a member of (a moderator just reading has none).
+      if (m.from !== 'me' && room.last_view !== null && room.id !== viewing.value) room.unread_count++
+    }
+    return true
+  }
+
+  let polling: Promise<void> | null = null
+  /** Ask for what's new in all your rooms (never two asks at once). */
+  function poll(): Promise<void> {
+    polling ??= (async () => {
+      try {
+        if (!loaded.value) return
+        const after = cursor
+        const u = await api.getChatUpdates(after)
+        cursor = u.latest_id
+        // You had no rooms with messages, and now you do (after=0 sends no messages): load them.
+        if (after === 0 && u.latest_id > 0) return await load()
+        if (u.more) {
+          // A long time away: start fresh rather than replay hundreds of messages.
+          const open = viewing.value
+          messagesByRoom.value = {}
+          await load()
+          if (open !== null) await loadMessages(open)
+          return
+        }
+        let unknownRoom = false
+        let newHere = false
+        for (const m of u.messages) {
+          if (!take(m)) unknownRoom = true
+          if (m.room_id === viewing.value && m.from !== 'me') newHere = true
+        }
+        if (unknownRoom) await load() // you've been added to a room
+        if (newHere && viewing.value !== null && document.visibilityState === 'visible') await markRead(viewing.value)
+      } finally {
+        polling = null
+      }
+    })()
+    return polling
+  }
+
+  return { viewing, poll, receive, rooms, messagesByRoom, hasOlder, loadOlder, loading, loaded, error, unreadRoomCount, sortedRooms, roomById, load, loadMessages, markRead, send }
 })

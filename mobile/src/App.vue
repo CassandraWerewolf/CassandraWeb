@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppNav from '@/components/AppNav.vue'
 import AppStatus from '@/components/AppStatus.vue'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
+import { useChatPolling } from '@/composables/useChatPolling'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
 
@@ -12,6 +13,8 @@ const DevThemeToggle = import.meta.env.DEV ? defineAsyncComponent(() => import('
 
 // Reload when the connection comes back, or after a minute away from the app.
 useAutoRefresh()
+// New chat messages in all your rooms: every second in a room, 5 s on the list, 30 s elsewhere.
+useChatPolling()
 
 const chat = useChatStore()
 const session = useSessionStore()

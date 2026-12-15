@@ -1,6 +1,6 @@
 <?php
 // test_api_chat.php: the permission matrix and leak check for the mobile app's chat
-// API (werewolf/api/chat_rooms.php, chat_messages.php), run against the real data
+// API (werewolf/api/chat_rooms.php, chat_messages.php, chat_updates.php), run against the real data
 // in the dev VM:
 //   docker compose exec -T web php /opt/werewolf/test_api_chat.php
 //
@@ -122,6 +122,73 @@ function check_messages(string $who, int $uid, string $cookie, int $room_id, ?ar
   }
 }
 
+/**
+ * Check chat_updates.php for a user, against their room list ($rooms, checked by
+ * check_rooms first): their read window in rooms they're in, the whole room in
+ * rooms they only moderate. Expected ids come from SQL of its own.
+ */
+function check_updates(string $who, int $uid, string $cookie, array $rooms): void {
+  $member = member_rooms($uid);
+  $ids = array_map(fn($r) => (int) $r['id'], $rooms);
+  // No rooms: nothing to start after (and no "in (0)", which old messages with room id 0 would match).
+  $top = $ids ? (int) one('select coalesce(max(id), 0) as n from Chat_messages where room_id in (' . implode(',', $ids) . ')')['n'] : 0;
+
+  [$s, $u, $raw] = call('/api/chat_updates.php?after=0', $cookie);
+  check("$who: updates after=0 give only where to start", $s === 200 && ($u['latest_id'] ?? null) === $top
+    && ($u['messages'] ?? null) === [] && ($u['more'] ?? null) === false, "status $s: " . substr($raw, 0, 200));
+  if ( ! $ids ) {
+    return;
+  }
+  $in = implode(',', $ids);
+
+  // The messages they may read with an id above $after, oldest first.
+  $readable = function (int $after) use ($ids, $member): array {
+    $out = [];
+    foreach ( $ids as $id ) {
+      $w = $member[$id] ?? null;
+      $where = $w ? 'and m.post_time >= ? and m.post_time <= ?' : '';
+      $params = $w ? [$id, $after, $w['open'], $w['close']] : [$id, $after];
+      // Messages whose author account is gone aren't shown anywhere (the chat joins Users).
+      foreach ( rows("select m.id from Chat_messages m join Users u on u.id = m.user_id
+                       where m.room_id = ? and m.id > ? $where", $params) as $r ) {
+        $out[] = (int) $r['id'];
+      }
+    }
+    sort($out);
+    return $out;
+  };
+  // Start just before their 20th-newest readable message, so there's something to send.
+  $recent = array_slice(array_reverse($readable(max(0, $top - 5000))), 0, 20);
+  if ( ! $recent ) {
+    echo "  ($who: no recent messages to check updates with)
+";
+    return;
+  }
+  $after = end($recent) - 1;
+  $waiting = (int) one("select count(*) as n from Chat_messages where id > ? and room_id in ($in)", [$after])['n'];
+
+  [$s, $u, $raw] = call("/api/chat_updates.php?after=$after", $cookie);
+  if ( ! check("$who: updates answer 200", $s === 200 && is_array($u), "status $s: " . substr($raw, 0, 200)) ) {
+    return;
+  }
+  check("$who: updates give the newest id in their rooms", ($u['latest_id'] ?? null) === $top, 'got ' . ($u['latest_id'] ?? 'none') . ", want $top");
+  if ( $waiting > 200 ) {
+    check("$who: more than 200 waiting says more, with no messages", ($u['more'] ?? null) === true && ($u['messages'] ?? null) === []);
+    return;
+  }
+  $got = array_map(fn($m) => (int) $m['id'], $u['messages'] ?? []);
+  $want = $readable($after);
+  check("$who: updates give exactly the " . count($want) . ' new messages they may read, oldest first', $got === $want,
+    'got ' . implode(',', array_slice($got, 0, 5)) . '…, want ' . implode(',', array_slice($want, 0, 5)) . '…');
+  $stray = array_filter($u['messages'] ?? [], fn($m) => ! in_array((int) $m['room_id'], $ids, true));
+  check("$who: updates only from their listed rooms", $stray === []);
+  $mine = array_filter($u['messages'] ?? [], fn($m) => $m['from'] === 'me');
+  $mine_ok = $mine === [] || (int) one('select count(*) as n from Chat_messages where user_id = ? and id in (' .
+      implode(',', array_map(fn($m) => (int) $m['id'], $mine)) . ')', [$uid])['n'] === count($mine);
+  check("$who: updates mark only their own posts as theirs", $mine_ok);
+  leak_check("$who updates", $raw, $ids);
+}
+
 echo "Chat API permission matrix ($base)\n";
 
 // --- Fixtures from the real data -------------------------------------------
@@ -161,6 +228,8 @@ echo "\nLogged out\n";
 check('rooms: 401 logged_out', $s === 401 && ($j['error'] ?? '') === 'logged_out', "status $s");
 [$s, $j] = call("/api/chat_messages.php?room_id={$game_rooms[0]}", null);
 check('messages: 401 logged_out', $s === 401 && ($j['error'] ?? '') === 'logged_out', "status $s");
+[$s, $j] = call('/api/chat_updates.php?after=0', null);
+check('updates: 401 logged_out', $s === 401 && ($j['error'] ?? '') === 'logged_out', "status $s");
 
 // --- Blocked --------------------------------------------------------------------
 echo "\nBlocked user\n";
@@ -182,6 +251,14 @@ check('messages: room_id=abc is 400', $s === 400, "status $s");
 check('messages: no room_id is 400', $s === 400, "status $s");
 [$s] = call('/api/chat_messages.php?room_id=99999999', $player_cookie);
 check('messages: a room that does not exist is 403', $s === 403, "status $s");
+[$s] = call('/api/chat_updates.php', $player_cookie);
+check('updates: no after is 400', $s === 400, "status $s");
+[$s] = call('/api/chat_updates.php?after=abc', $player_cookie);
+check('updates: after=abc is 400', $s === 400, "status $s");
+[$s] = call('/api/chat_updates.php?after=-1', $player_cookie);
+check('updates: after=-1 is 400', $s === 400, "status $s");
+[$s] = call('/api/chat_updates.php?after=0', $player_cookie, 'POST');
+check('updates: POST is 405', $s === 405, "status $s");
 
 // --- Not in the game ---------------------------------------------------------------
 foreach ( ['Logged in, not in the game' => $outsider, 'Admin, not in the game' => $admin] as $who => $user ) {
@@ -197,6 +274,10 @@ foreach ( ['Logged in, not in the game' => $outsider, 'Admin, not in the game' =
   check("$who: none of game $gid's rooms", $seen === []);
   [$s, $j] = call("/api/chat_messages.php?room_id={$game_rooms[0]}", $cookie);
   check("$who: reading game $gid's room is 403", $s === 403 && ($j['error'] ?? '') === 'forbidden', "status $s");
+  [$s, $u] = call('/api/chat_updates.php?after=1', $cookie);
+  $theirs = array_filter($u['messages'] ?? [], fn($m) => in_array((int) $m['room_id'], $game_rooms, true));
+  check("$who: updates have nothing from game $gid's rooms", $theirs === [] || ($u['more'] ?? false) === true);
+  check_updates($who, (int) $user['user_id'], $cookie, $rooms ?: []);
 }
 
 // --- Players ----------------------------------------------------------------------
@@ -218,6 +299,7 @@ foreach ( ['Player (alive)' => $alive, 'Dead player' => $dead, 'Replaced player'
   foreach ( array_slice($member, 0, 4, true) as $room_id => $w ) {
     check_messages($who, $uid, $cookie, $room_id, $w);
   }
+  check_updates($who, $uid, $cookie, $rooms);
 }
 
 // --- Moderator ----------------------------------------------------------------------
@@ -233,6 +315,7 @@ if ( $mod ) {
     foreach ( array_slice($game_rooms, 0, 4) as $room_id ) {
       check_messages('Moderator', $uid, $cookie, $room_id, $member[$room_id] ?? null);
     }
+    check_updates('Moderator', $uid, $cookie, $rooms);
   }
 } else {
   echo "  (no moderator found)\n";

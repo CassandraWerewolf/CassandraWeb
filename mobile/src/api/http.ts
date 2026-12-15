@@ -11,6 +11,7 @@ import type {
   ApiErrorReason,
   ChatMessage,
   ChatRoom,
+  ChatUpdates,
   Game,
   GameActions,
   LoginRequest,
@@ -113,6 +114,14 @@ export function getChatRooms(): Promise<ChatRoom[]> {
 /** The newest page of messages, or the page before message `before`; oldest first. */
 export function getChatMessages(roomId: number, before?: number): Promise<ChatMessage[]> {
   return call('GET', `chat_messages.php?${query({ room_id: roomId, before })}`)
+}
+
+/**
+ * New messages in all your rooms since message `after` (0 = just tell me where to
+ * start). Read-only: marking a room read is markChatRead.
+ */
+export function getChatUpdates(after: number): Promise<ChatUpdates> {
+  return call('GET', `chat_updates.php?${query({ after })}`)
 }
 
 /** Sets your last view to now (or to when your window closed). */

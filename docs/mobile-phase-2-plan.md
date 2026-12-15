@@ -23,7 +23,10 @@ site: a small PHP JSON API, the app built into the site's Docker image and serve
 2. **Send only what `mobile/src/api/types.ts` describes.** If a field isn't in a type, the server
    doesn't send it. Chat data has no user ids, no real names behind aliases, no hidden members,
    and no posts outside your read window.
-3. **No push, no background polling** (Vultr cost). The app loads on open, on pull-to-refresh
+3. **No push, no background polling** (Vultr cost). *Updated 2026-12-14:* chat checks for new
+   messages on a timer while the app is on screen (1 s in a room, as the chat page does; 5 s on the
+   room list; 30 s elsewhere), one request for all rooms (`api/chat_updates.php`). Everything else
+   still follows this rule. The app loads on open, on pull-to-refresh
    and after you post. Countdowns tick on the phone.
 4. **One small PR per step.** Merging deploys, so every PR is tested in the dev VM
    (`pr-test <n>`) before it is merged.

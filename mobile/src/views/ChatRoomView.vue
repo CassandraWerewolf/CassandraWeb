@@ -1,8 +1,10 @@
 <!-- One chat room, messenger style. Opens with the first unread message at the
      top of the screen (or at the bottom when nothing is new), then marks the room
      read so the badge drops. New messages glow moon silver and fade as they come
-     into view. Scrolling up loads older messages. The tab bar is hidden here; the
-     composer takes its place. -->
+     into view. Scrolling up loads older messages. New messages arrive live
+     (composables/useChatPolling.ts) and scroll into view if you're at the bottom.
+     A room already loaded opens straight from the chat store. The tab bar is hidden
+     here; the composer takes its place. -->
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -72,9 +74,11 @@ onMounted(async () => {
   if (!games.loaded) games.load()
   if (!room.value) return router.replace('/chat')
   readUpTo.value = room.value.last_view
+  chat.viewing = roomId.value
   try {
-    // Loads back as far as your last-read point, so the room can open there.
-    await chat.loadMessages(roomId.value, readUpTo.value)
+    // Loads back as far as your last-read point, so the room can open there. A room
+    // opened before is already in the store, kept current by the live updates.
+    if (!chat.messagesByRoom[roomId.value]) await chat.loadMessages(roomId.value, readUpTo.value)
   } catch (e) {
     error.value = errorMessage(e)
   }
@@ -122,9 +126,23 @@ onMounted(() => {
   fitViewport()
 })
 onUnmounted(() => {
+  if (chat.viewing === roomId.value) chat.viewing = null
   window.visualViewport?.removeEventListener('resize', fitViewport)
   window.visualViewport?.removeEventListener('scroll', fitViewport)
 })
+
+// New messages from the live updates: follow them down if you were at the bottom,
+// otherwise leave you where you're reading. (Runs before the page updates, so
+// "at the bottom" is measured before they're added.)
+watch(
+  () => messages.value.at(-1)?.id,
+  async (last, before) => {
+    if (!ready.value || last === undefined || before === undefined || last <= before) return
+    const stick = nearBottom()
+    await nextTick()
+    if (stick) toBottom(true)
+  },
+)
 
 // --- People -------------------------------------------------------------
 // The server sends display names only (aliases where set) and leaves out hidden
