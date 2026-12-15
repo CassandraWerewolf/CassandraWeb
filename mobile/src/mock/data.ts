@@ -91,8 +91,9 @@ export const accounts: { id: number; name: string; password: string; level: '0' 
   { id: 98, name: 'Banned', password: 'wolf', level: '0' },
 ]
 
-// Messages from this user id are Cassy's system notices, not a player.
-export const CASSY_USER_ID = 0
+// Messages from this user id are Cassandra's own posts (automod results and the
+// like), not a player: 306, as on the server (api/_chat.php).
+export const CASSY_USER_ID = 306
 
 // Helper: build a tally row. Each vote is [voter, vote_count], or with 'unvoted' or
 // 'nightfall' (locked: it still counts) as a third item.
@@ -248,7 +249,7 @@ export const signups: Signup[] = [
 // see user ids, real names behind aliases, hidden members or out-of-window posts.
 
 // Users.name, for posters who are not (or no longer) in Chat_users.
-export const users: Record<number, string> = { 0: 'Cassandra Project', 3: 'Bob Archer', 7: 'Todd', 12: 'Grimm', 15: 'Sable', 18: 'Wren', 21: 'Rook', 24: 'Juniper', 33: 'Thistle' }
+export const users: Record<number, string> = { 306: 'Cassandra', 3: 'Bob Archer', 7: 'Todd', 12: 'Grimm', 15: 'Sable', 18: 'Wren', 21: 'Rook', 24: 'Juniper', 33: 'Thistle' }
 
 // A Chat_users row. alias '<!-- invis -->' = hidden member (usually a moderator
 // watching). lock 'On' with a close time = the player left or was removed.
@@ -374,8 +375,7 @@ const msg = (room_id: number, user_id: number, minutesAgo: number, message: stri
 })
 
 export const chatMessages: MessageRow[] = [
-  // Wolf Den: 3 unread. user_id 0 = Cassy (the site posts as "Cassandra Project").
-  msg(501, 0, 181, 'Older messages are hidden for faster loading.'),
+  // Wolf Den: 3 unread.
   msg(501, 12, 180, 'Kill tonight: I say Maple. She is reading us too well.'),
   msg(501, 7, 170, 'Agreed. I can bus Grimm a little today to look clean.'),
   msg(501, 12, 125, '<b>Kill Maple </b>'),
@@ -396,6 +396,7 @@ export const chatMessages: MessageRow[] = [
   msg(504, 24, 60, 'If you die, I die. Please be careful today.'),
   msg(504, 7, 50, 'Noted 😅'),
   // Seer – Mod: 2 unread, read-only
+  msg(505, 306, 610, 'You viewed Wren as a Non-Wolf'), // as the site's automod posts it
   msg(505, 21, 600, 'Night 3 result: Grimm is a wolf.'),
   msg(505, 21, 120, 'Night 4: send your target when this room unlocks at dawn.'),
   msg(505, 21, 100, 'Reminder: results are posted here only.'),

@@ -111,7 +111,7 @@ src/
   components/         GameCard, GameActionSheet, AppNav (floating tab bar), CassyAvatar, ...
   lib/voteLead.ts     Vote-lead and tiebreak rules (mirrors the Tally_display_lhlv / _lhv views).
   lib/orderHistory.ts Order history for display: cancels folded into their orders, grouped by action.
-  composables/        Shared clock and time formatting; reload on reconnect or return (useAutoRefresh).
+  composables/        Shared clock and time formatting; reload on reconnect or return (useAutoRefresh); live chat (useChatPolling).
   styles/main.css     Theme backgrounds, typography helpers.
   plugins/vuetify.ts  Colours for light and dark themes.
 public/               Copied into the build as is: home-screen icons, manifest, link-preview picture, favicon.
@@ -137,8 +137,12 @@ Rules that keep it easy to connect to real data:
   - Tapping the current tab scrolls back to the top.
   - Pull down to refresh.
   - Games, sign-ups and the chat room list also reload when the connection comes back, and when you return to the
-    app after more than a minute away (`composables/useAutoRefresh.ts`). There's no polling; an open chat room
-    doesn't fetch new messages by itself yet.
+    app after more than a minute away (`composables/useAutoRefresh.ts`).
+  - **Live chat** (`composables/useChatPolling.ts`): one request (`/api/chat_updates.php`) brings new messages from
+    all your rooms: every second while a chat room is on screen (as the full site's chat does), every 5 seconds on
+    the room list, every 30 seconds elsewhere, and never while the app is hidden or offline. New messages go into
+    the Pinia chat store: they appear in an open room (following you down if you're at the bottom), and update
+    unread counts, previews and the badge. A room opened before reopens straight from the store.
   - Each tab remembers its scroll position.
 - **Cassy's avatar:** the app uses the site's long-time avatar, the young Roman woman
   (`src/assets/cassy-rome*.webp`, made from the originals in `werewolf/images/a-young-woman-from-ancient-rome*`).
@@ -174,7 +178,7 @@ app never shows anyone something the main site would hide from them. The secrecy
 
 ## Phase 2 notes
 
-- **No push, no websockets, no background polling,** to keep load on the server low. Data loads when a screen opens and on pull-to-refresh, and countdowns tick on the phone. Open question: polling every 5–10 s while a chat room is open (the current chat polls every second).
+- **No push and no websockets,** to keep load on the server low. Games and sign-ups load when a screen opens, on pull-to-refresh, on reconnect and on return; countdowns tick on the phone. Chat is the one thing checked on a timer (see "Live chat" above), and only while the app is on screen.
 - **Next dusk:** use `Games.automod_nextdeadline` when it's set. Otherwise, use `lynch_time` (BGG time) on the next day enabled in `Auto_dusk`.
 - **Unread:** count `Chat_messages.post_time > Chat_users.last_view`, the same rule as `chat_function.php`.
 - **Game-action posts** are stored as bold text (`<b>Kill Maple </b>`, `<b>Canceled Kill Maple</b>`) and arrive as ordinary messages. `ChatText.vue` shows any stored message safely: it rebuilds only bold, italics, underline, strike, line breaks and http(s) links, and never inserts raw HTML.

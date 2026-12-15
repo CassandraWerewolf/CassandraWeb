@@ -15,25 +15,8 @@ include_once __DIR__ . '/_chat.php';
 $me = api_start(['GET']);
 $uid = (int) $me['id'];
 
-$result = db_query(
-  "select r.id, r.game_id, r.name, g.title as game_title,
-          cu.user_id is not null as member, cu.alias, cu.last_view,
-          exists(select 1 from Chat_users a where a.room_id = r.id
-                  and coalesce(a.alias, '') not in ('', ?)) as masked
-     from Chat_rooms r
-     join Games g on g.id = r.game_id
-     left join Games parent on parent.id = g.parent_game_id
-     left join Chat_users cu on cu.room_id = r.id and cu.user_id = ?
-    where ( cu.user_id is not null
-            or exists(select 1 from Moderators m where m.game_id = r.game_id and m.user_id = ?) )
-      and ( g.status = 'In Progress'
-            or (g.status = 'Sub-Thread' and parent.status = 'In Progress') )
-    order by g.id, r.name",
-  [HIDDEN_ALIAS, $uid, $uid]
-);
-
 $rooms = [];
-while ( $r = mysqli_fetch_assoc($result) ) {
+foreach ( chat_listed_rooms($uid) as $r ) {
   $room_id = (int) $r['id'];
   $access = chat_room_access($uid, $room_id);
   if ( $access === null ) {

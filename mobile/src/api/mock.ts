@@ -13,6 +13,7 @@ import type {
   CannotPostReason,
   ChatMessage,
   ChatRoom,
+  ChatUpdates,
   Game,
   GameActions,
   LoginRequest,
@@ -46,9 +47,9 @@ function roomForMe(roomId: number): { room: ChatRoomRow; row: ChatUserRow } | nu
   return room && row ? { room, row } : null
 }
 
-/** Your read window (game_chat_functions.php): after `open`, before `close` (or now). */
+/** Your read window (chat_window_messages): from `open` to `close` (or now), both included. */
 function inWindow(row: ChatUserRow, m: MessageRow): boolean {
-  return m.post_time > row.open && m.post_time < (row.close ?? nowIso())
+  return m.post_time >= row.open && m.post_time <= (row.close ?? nowIso())
 }
 
 /** Messages you may see in this room, oldest first. */
@@ -76,7 +77,7 @@ function postPermission(room: ChatRoomRow): PostPermission {
 
 /** How a poster is shown: coalesce(alias, name), as on the main site. Never a user id. */
 function authorOf(room: ChatRoomRow, userId: number): Pick<ChatMessage, 'from' | 'author'> {
-  if (userId === mock.CASSY_USER_ID) return { from: 'cassy', author: { name: 'Cassy', color: null } }
+  if (userId === mock.CASSY_USER_ID) return { from: 'cassy', author: { name: 'Cassandra', color: null } }
   const row = room.members.find((m) => m.user_id === userId)
   const name = row?.alias === INVIS ? null : (row?.alias ?? mock.users[userId] ?? null)
   return {
@@ -230,6 +231,50 @@ export function getChatMessages(roomId: number, before?: number): Promise<ChatMe
   return respond(list.slice(-CHAT_PAGE_SIZE).map((m) => messageOut(room, m)))
 }
 
+/** Message ids count up across all rooms, as on the server. */
+const nextMessageId = () => mock.chatMessages.reduce((max, m) => Math.max(max, m.id), 0) + 1
+
+// Other players chatting, so live updates can be seen in npm run dev: every 20
+// seconds someone else posts in one of your rooms (taking turns), the next time
+// the app asks for updates.
+const CHATTER = ['Anyone awake?', 'I have a theory about yesterday…', 'Vote incoming.', 'Hmm.', 'Who has a claim?', 'Not me!']
+const CHATTER_EVERY_MS = 20 * 1000
+let chatterAt = Date.now()
+let chatterTurn = 0
+function mockChatter() {
+  if (Date.now() - chatterAt < CHATTER_EVERY_MS) return
+  chatterAt = Date.now()
+  // Rooms you can still read new posts in (open, and your window not closed).
+  const rooms = mock.chatRooms.filter((r) => r.lock === 'Off' && myRow(r) && !myRow(r)?.close)
+  const turn = chatterTurn++
+  const room = rooms[turn % rooms.length]
+  const other = room?.members.find((m) => m.user_id !== mock.me.id && m.alias !== INVIS && !m.close)
+  if (!room || !other) return
+  const message = CHATTER[turn % CHATTER.length] ?? 'Hmm.'
+  mock.chatMessages.push({ id: nextMessageId(), room_id: room.id, user_id: other.user_id, message, post_time: nowIso() })
+}
+
+/** New messages in your rooms since `after`, like api/chat_updates.php. */
+export function getChatUpdates(after: number): Promise<ChatUpdates> {
+  if (notLoggedIn()) return loggedOut()
+  mockChatter()
+  const askedAt = nowIso()
+  const mine = mock.chatRooms.flatMap((room) => {
+    const row = myRow(room)
+    return row ? [{ room, row }] : []
+  })
+  const all = mine.flatMap(({ room }) => mock.chatMessages.filter((m) => m.room_id === room.id))
+  const maxId = (list: { id: number }[], from: number) => list.reduce((max, m) => Math.max(max, m.id), from)
+  if (after === 0) return respond({ latest_id: maxId(all, 0), messages: [], more: false })
+  // Up to the moment of asking only, as the server does: a later message waits for the next ask.
+  const fresh = all.filter((m) => m.id > after && m.post_time <= askedAt)
+  if (fresh.length > 200) return respond({ latest_id: maxId(fresh, after), messages: [], more: true })
+  const messages = mine
+    .flatMap(({ room, row }) => visibleMessages(room, row).filter((m) => m.id > after).map((m) => messageOut(room, m)))
+    .sort((a, b) => a.id - b.id)
+  return respond({ latest_id: maxId(messages, maxId(fresh, after)), messages, more: false })
+}
+
 /** Sets your Chat_users.last_view to now. */
 export function markChatRead(roomId: number): Promise<{ ok: true }> {
   if (notLoggedIn()) return loggedOut()
@@ -248,7 +293,7 @@ export function sendChatMessage(roomId: number, text: string): Promise<SendResul
   if (!permission.can_post) return refuse("You can't post in this room.", permission.cannot_post_reason)
 
   // Like get_game_chat.php: the markers become HTML when the message is sent (chat_markup).
-  const stored: MessageRow = { id: Date.now(), room_id: roomId, user_id: mock.me.id, message: chatMarkup(text), post_time: nowIso() }
+  const stored: MessageRow = { id: nextMessageId(), room_id: roomId, user_id: mock.me.id, message: chatMarkup(text), post_time: nowIso() }
   mock.chatMessages.push(stored)
   row.last_view = stored.post_time
   // Same as get_game_chat.php: count down any limits that are set; at 0 the room or
@@ -400,7 +445,7 @@ export function submitGameAction(
   for (const room_id of room_ids) {
     const found = roomForMe(room_id)
     if (!found) continue
-    const stored: MessageRow = { id: Date.now() + room_id, room_id, user_id: mock.me.id, message, post_time: now }
+    const stored: MessageRow = { id: nextMessageId(), room_id, user_id: mock.me.id, message, post_time: now }
     mock.chatMessages.push(stored)
     posted.push(messageOut(found.room, stored))
   }
