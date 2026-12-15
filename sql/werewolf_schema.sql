@@ -296,7 +296,7 @@ CREATE TABLE `Games` (
   `start_date` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
   `end_date` datetime DEFAULT NULL,
   `title` varchar(200) NOT NULL DEFAULT '',
-  `status` enum('Finished','In Progress','Sign-up','Scheduled','Sub-Thread','Unknown') NOT NULL DEFAULT 'In Progress',
+  `status` enum('Finished','In Progress','Sign-up','Scheduled','Sub-Thread','Unknown','Canceled') NOT NULL DEFAULT 'In Progress',
   `winner` enum('','Evil','Good','Other') NOT NULL DEFAULT '',
   `thread_id` int(7) DEFAULT NULL,
   `parent_game_id` int(4) DEFAULT NULL,

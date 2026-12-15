@@ -203,7 +203,7 @@ class Games
         if ($user !== null) {
             $uid = (int) $user['id'];
             #Get list of games this user is in
-            $sql = sprintf("select game_id from Users_game_all join Games on Users_game_all.game_id = Games.id where user_id=%d and Games.status != 'Finished' union (select game_id from Users_game_all join Games on Users_game_all.game_id = Games.id where user_id=%d and Games.status = 'Finished' and number is not null order by Games.end_date desc limit 10)", $uid, $uid);
+            $sql = sprintf("select game_id from Users_game_all join Games on Users_game_all.game_id = Games.id where user_id=%d and Games.status not in ('Finished', 'Canceled') union (select game_id from Users_game_all join Games on Users_game_all.game_id = Games.id where user_id=%d and Games.status = 'Finished' and number is not null order by Games.end_date desc limit 10)", $uid, $uid);
             $result = mysql_query($sql);
             while ($game = mysql_fetch_array($result)) {
                 $this->games_notifications['signed_up'][] = $game['game_id'];
@@ -217,7 +217,7 @@ class Games
             }
 
             #Get list of games that need a replacement
-            $sql = "select distinct game_id from Games join Players on Players.game_id = Games.id where need_replace is not null and Games.status != 'Finished'";
+            $sql = "select distinct game_id from Games join Players on Players.game_id = Games.id where need_replace is not null and Games.status not in ('Finished', 'Canceled')";
             $result = mysql_query($sql);
             while ($game = mysql_fetch_array($result)) {
                 $this->games_notifications['needs_replacement'][] = $game['game_id'];

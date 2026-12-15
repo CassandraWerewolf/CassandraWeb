@@ -21,7 +21,7 @@ if ( $level != 1 ) {
 # If the game is being changed to Edit mode, make sure there are no currently running games using this template_id
 
 if ( $mode == "Edit" ) {
-  $sql = sprintf("select count(*) from Games where automod_id=%s and status != 'Finished'",quote_smart($template_id));
+  $sql = sprintf("select count(*) from Games where automod_id=%s and status not in ('Finished', 'Canceled')",quote_smart($template_id));
   $result = mysql_query($sql);
   if ( mysql_result($result,0,0) != 0 ) {
     error("You can not move this template into edit mode while there are unfinished games using this template.");
