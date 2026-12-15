@@ -31,7 +31,7 @@ It answers one question: **what needs me right now?**
   - **vite-plugin-pwa** (`vite.config.ts`) writes the manifest and a service worker. The worker keeps the app
     itself (code, styles, fonts, Cassy's pictures), so it opens instantly and still opens offline. It never keeps
     API data: games and chat always come live.
-  - **Offline:** a snackbar says so; games and chat update once the connection is back.
+  - **Offline:** a snackbar says so. When the connection comes back, games, sign-ups and the chat room list reload.
   - **After a deploy:** a "new version" snackbar offers Reload. It never reloads by itself, so a half-typed chat
     message isn't lost. Phones look for a new version when the app comes back to the front, and hourly.
     Apache never caches `sw.js` (`php/mobile.conf`).
@@ -111,7 +111,7 @@ src/
   components/         GameCard, GameActionSheet, AppNav (floating tab bar), CassyAvatar, ...
   lib/voteLead.ts     Vote-lead and tiebreak rules (mirrors the Tally_display_lhlv / _lhv views).
   lib/orderHistory.ts Order history for display: cancels folded into their orders, grouped by action.
-  composables/        Shared clock and time formatting.
+  composables/        Shared clock and time formatting; reload on reconnect or return (useAutoRefresh).
   styles/main.css     Theme backgrounds, typography helpers.
   plugins/vuetify.ts  Colours for light and dark themes.
 public/               Copied into the build as is: home-screen icons, manifest, link-preview picture, favicon.
@@ -136,6 +136,9 @@ Rules that keep it easy to connect to real data:
   - The tab bar is always visible (hiding it on scroll got in the way).
   - Tapping the current tab scrolls back to the top.
   - Pull down to refresh.
+  - Games, sign-ups and the chat room list also reload when the connection comes back, and when you return to the
+    app after more than a minute away (`composables/useAutoRefresh.ts`). There's no polling; an open chat room
+    doesn't fetch new messages by itself yet.
   - Each tab remembers its scroll position.
 - **Cassy's avatar:** the app uses the site's long-time avatar, the young Roman woman
   (`src/assets/cassy-rome*.webp`, made from the originals in `werewolf/images/a-young-woman-from-ancient-rome*`).
