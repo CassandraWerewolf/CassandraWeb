@@ -36,6 +36,10 @@ $edit = false;
 if ( $moderator || ($level <= 2 && $status == 'Finished') ) {
   $edit = true;
 }
+# A canceled game is closed for good: nobody edits it (issue #91).
+if ( $status == 'Canceled' ) {
+  $edit = false;
+}
 
 if ( $game['id'] == "" || $game['id'] == 0 )  {$game['title'] = "Invalid Game";}
 

@@ -72,6 +72,10 @@ $edit = false;
 if ( $moderator || (($level == 1 || $level == 2)  && $status == 'Finished') ) {
   $edit = true;
 }
+# A canceled game is closed for good: nobody edits it (issue #91).
+if ( $status == 'Canceled' ) {
+  $edit = false;
+}
 
 if ( $game['id'] == "" || $game['id'] == 0 )  {$game['title'] = "Invalid Game";}
 
@@ -292,6 +296,9 @@ Moderator Controls
 if ( $status != "Finished" ) { 
   print "<div><a href='javascript:rand_assign()'>Randomly Assign Roles</a></div>\n"; 
   print "<div><a href='javascript:delete_game()'>Remove this game from the Cassandra Database</a></div>\n";
+  if ( $game['status'] == "Sign-up" ) {
+    print "<div><a href='" . $here . "cancel_game.php?game_id=" . $game['id'] . "'>Cancel this game</a></div>\n";
+  }
   print "<div><a href='${here}configure_physics.php?game_id=".$game['id']."'>Activate/Configure Physics System</a></div>\n"; 
 }
 # Controls while the game is in Progress

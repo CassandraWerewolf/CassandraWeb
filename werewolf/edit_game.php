@@ -9,6 +9,7 @@ include_once "php/accesscontrol.php";
 include_once "edit_game_functions.php";
 include_once "php/bgg.php";
 include_once "php/common.php";
+include_once "php/permissions.php";
 
 $cache = init_cache();
 
@@ -20,12 +21,12 @@ exit;
 $game_id = (int) ($_REQUEST['game_id'] ?? 0);
 
 // Only the game's moderators may edit it. Users at level 1-2 may also edit
-// finished games, which matches who gets the edit links on game_page.php.
+// finished games, which matches who gets the edit links on the game page.
+// Nobody edits a canceled game (php/permissions.php).
 $sql = sprintf("select status from Games where id=%s", quote_smart($game_id));
 $result = mysql_query($sql);
 $game_status = ( $result && mysql_num_rows($result) == 1 ) ? mysql_result($result,0,0) : null;
-$can_edit = $game_status !== null && $level != 0
-  && ( is_moderator((int) $uid, $game_id) || ( $level <= 2 && $game_status == 'Finished' ) );
+$can_edit = $game_status !== null && can_edit_game($game_id);
 if ( ! $can_edit ) {
   http_response_code(403);
   print "You are not allowed to edit this game.";
