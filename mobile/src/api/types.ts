@@ -102,6 +102,17 @@ export interface Signup {
   swf: boolean
   complex: string
   i_am_in: boolean
+  /** Run by automod. Automod games never go stale (the front page keeps them). */
+  automod: boolean
+  /** Standard games have a daily dusk and dawn; Fast games have day and night lengths. */
+  deadline_speed: 'Standard' | 'Fast'
+  /** Standard: the first dusk and dawn (on the start date, or today when it starts when
+   *  full). The app shows them in BGG time; the date picks CST or CDT. Null if not set. */
+  dusk: IsoTime | null
+  dawn: IsoTime | null
+  /** Fast: how long a day and a night last, in minutes. Null if not set. */
+  day_minutes: number | null
+  night_minutes: number | null
 }
 
 // --- Chat ---------------------------------------------------------------

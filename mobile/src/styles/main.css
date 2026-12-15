@@ -10,6 +10,13 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Always reserve the scrollbar's space on desktop, so pages that scroll and
+   pages that don't (Chat) have the same width and the tab bar never shifts.
+   Phones use overlay scrollbars, so this changes nothing there. */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* Moon glow + faint stars behind everything (dark), soft dawn wash (light). */
 .v-application.v-theme--dark {
   background:
@@ -53,9 +60,21 @@ body {
 
 /* Cards that float on the night sky */
 .glass {
-  background: rgba(var(--v-theme-surface), 0.78) !important;
+  background: rgba(var(--v-theme-card), 0.78) !important;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
   backdrop-filter: blur(12px);
+}
+
+/* Bottom sheets: the card colour, so in the dark theme the sheet reads as its own
+   layer above the dimmed page (surface is nearly the page colour there), plus a
+   faint top edge. */
+.v-bottom-sheet .v-card.sheet {
+  background: rgb(var(--v-theme-card)) !important;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+}
+/* Lists inside a sheet take the sheet's colour instead of painting surface bands. */
+.v-bottom-sheet .v-card.sheet .v-list {
+  background: transparent;
 }
 
 /* Page container: room for the floating nav */

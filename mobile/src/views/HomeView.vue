@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import GameCard from '@/components/GameCard.vue'
 import SignupCard from '@/components/SignupCard.vue'
+import SignupFilterButton from '@/components/SignupFilterButton.vue'
 import GameActionSheet from '@/components/GameActionSheet.vue'
 import AccountSheet from '@/components/AccountSheet.vue'
 import { useGamesStore } from '@/stores/games'
@@ -55,7 +56,7 @@ const headline = computed(() => {
   if (!games.loaded) return 'Checking the village…'
   const all = games.sorted
   if (all.length === 0) {
-    const n = signups.list.length
+    const n = signups.shown.length
     return n ? `No games in play. ${n} open for sign-up` : 'No games in play'
   }
   const [onlyDanger] = danger.value
@@ -105,11 +106,13 @@ const headline = computed(() => {
       <section v-if="signups.list.length" class="signups">
         <div class="section-head">
           <span class="eyebrow">Open for sign-up</span>
-          <router-link to="/signups" class="see-all">See all</router-link>
+          <!-- Same filters and sort as the Sign-ups tab (sign-ups store). -->
+          <SignupFilterButton />
         </div>
         <!-- Swipe on a phone; with a mouse, drag it or use the arrows (all Vuetify). -->
-        <v-slide-group class="strip" show-arrows="always" draggable scroll-snap="start">
-          <SignupCard v-for="s in signups.list" :key="s.id" :signup="s" compact />
+        <p v-if="!signups.shown.length" class="none muted">No games match your filters.</p>
+        <v-slide-group v-else class="strip" show-arrows="always" draggable scroll-snap="start">
+          <SignupCard v-for="s in signups.shown" :key="s.id" :signup="s" compact />
           <template #prev>
             <v-btn class="arrow" icon="mdi-chevron-left" size="small" tabindex="-1" aria-label="Earlier sign-ups" />
           </template>
@@ -158,14 +161,12 @@ const headline = computed(() => {
 .section-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   margin: 0 4px 10px;
 }
-.see-all {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: rgb(var(--v-theme-primary));
-  text-decoration: none;
+.none {
+  margin: 4px 4px 0;
+  font-size: 0.9rem;
 }
 .strip {
   position: relative;
