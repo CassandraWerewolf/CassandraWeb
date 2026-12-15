@@ -130,8 +130,8 @@ function check_messages(string $who, int $uid, string $cookie, int $room_id, ?ar
 function check_updates(string $who, int $uid, string $cookie, array $rooms): void {
   $member = member_rooms($uid);
   $ids = array_map(fn($r) => (int) $r['id'], $rooms);
-  $in = $ids ? implode(',', $ids) : '0';
-  $top = (int) one("select coalesce(max(id), 0) as n from Chat_messages where room_id in ($in)")['n'];
+  // No rooms: nothing to start after (and no "in (0)", which old messages with room id 0 would match).
+  $top = $ids ? (int) one('select coalesce(max(id), 0) as n from Chat_messages where room_id in (' . implode(',', $ids) . ')')['n'] : 0;
 
   [$s, $u, $raw] = call('/api/chat_updates.php?after=0', $cookie);
   check("$who: updates after=0 give only where to start", $s === 200 && ($u['latest_id'] ?? null) === $top
@@ -139,6 +139,7 @@ function check_updates(string $who, int $uid, string $cookie, array $rooms): voi
   if ( ! $ids ) {
     return;
   }
+  $in = implode(',', $ids);
 
   // The messages they may read with an id above $after, oldest first.
   $readable = function (int $after) use ($ids, $member): array {

@@ -138,8 +138,11 @@ export const useChatStore = defineStore('chat', () => {
     polling ??= (async () => {
       try {
         if (!loaded.value) return
-        const u = await api.getChatUpdates(cursor)
+        const after = cursor
+        const u = await api.getChatUpdates(after)
         cursor = u.latest_id
+        // You had no rooms with messages, and now you do (after=0 sends no messages): load them.
+        if (after === 0 && u.latest_id > 0) return await load()
         if (u.more) {
           // A long time away: start fresh rather than replay hundreds of messages.
           const open = viewing.value
