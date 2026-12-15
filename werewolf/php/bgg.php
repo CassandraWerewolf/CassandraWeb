@@ -37,8 +37,13 @@ class BGG
 
     // Auth required functions
 
-    public function send_geekmail($to, $subject, $message) {
-        system(self::cmd("send_geekmail.pl", $this->username, $this->password, $to, $subject, $message) . " > /dev/null &", $retval);
+    // $save_copy: keep a copy in the sender's Sent folder on BGG.
+    public function send_geekmail($to, $subject, $message, $save_copy = false) {
+        $args = [$this->username, $this->password, $to, $subject, $message];
+        if ( $save_copy ) {
+            $args[] = 'savecopy';
+        }
+        system(self::cmd("send_geekmail.pl", ...$args) . " > /dev/null &", $retval);
     }
 
     public function reply_thread($thread_id, $body) {
