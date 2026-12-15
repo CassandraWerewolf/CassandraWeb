@@ -337,6 +337,7 @@ CREATE TABLE `Games` (
   `phys_item_limit` tinyint(3) unsigned DEFAULT NULL,
   `phys_reset_moves` enum('none','dawn','dusk') NOT NULL DEFAULT 'none',
   `series_id` int(5) DEFAULT NULL,
+  `stale_notice_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `thread_id` (`thread_id`),
   KEY `status_idx` (`status`),

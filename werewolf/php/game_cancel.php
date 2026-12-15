@@ -26,13 +26,18 @@ function game_cancel(int $game_id): bool {
     return false;
   }
 
-  // The front page's cached lists and this game's cached rows.
-  $cache = init_cache();
-  foreach ( array('game-counts', 'games-signup-list', 'games-signup-fast-list', 'games-signup-swf-list') as $list ) {
-    $cache->remove($list, 'front');
-  }
-  foreach ( array('front-signup-', 'front-signup-fast-', 'front-signup-swf-') as $prefix ) {
-    $cache->clean($prefix . quote_smart($game_id));
+  // The front page's cached lists and this game's cached rows. The cache lives
+  // in the web container's memory, so bin/stale_games.php (scripts container)
+  // can't reach it; it doesn't need to, as the front page already hides the
+  // stale games it cancels.
+  if ( PHP_SAPI !== 'cli' ) {
+    $cache = init_cache();
+    foreach ( array('game-counts', 'games-signup-list', 'games-signup-fast-list', 'games-signup-swf-list') as $list ) {
+      $cache->remove($list, 'front');
+    }
+    foreach ( array('front-signup-', 'front-signup-fast-', 'front-signup-swf-') as $prefix ) {
+      $cache->clean($prefix . quote_smart($game_id));
+    }
   }
 
   // Cassandra's sign-up post in the game thread (the one edit_playerlist_post()
