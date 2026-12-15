@@ -101,8 +101,11 @@ function warning_mail(array $games, string $deadline): array {
     . game_lines($games) . "\n"
     . ( $one ? "It no longer shows" : "They no longer show" ) . " on Cassandra's sign-up list, but players can still find "
     . ( $one ? "it" : "them" ) . " and join.\n\n"
-    . "If a game is still going ahead, set a new start date on its game page. "
-    . "If it isn't, you can cancel it there now: Moderator Controls, \"Cancel this game\".\n\n"
+    . ( $one ? "If the game is still going ahead, set a new start date on its game page. "
+                 . "If it isn't, you can cancel it there now"
+             : "If a game is still going ahead, set a new start date on its game page. "
+                 . "If it isn't, you can cancel it there now" )
+    . ": Moderator Controls, \"Cancel this game\".\n\n"
     . "Otherwise Cassandra will cancel " . ( $one ? "it" : "them" ) . " on $deadline.\n",
   ];
 }
@@ -114,7 +117,9 @@ function canceled_mail(array $games): array {
     "Cassandra has canceled " . ( $one ? "this game" : "these games" ) . " of yours:\n\n"
     . game_lines($games) . "\n"
     . "The start date had passed, and nothing changed in the " . GRACE_DAYS . " days after her notice. "
-    . "Her sign-up post in each game thread now says the game is canceled, and nobody can join.\n",
+    . ( $one ? "Her sign-up post in the game thread now says the game is canceled"
+             : "Her sign-up post in each game thread now says the game is canceled" )
+    . ", and nobody can join.\n",
   ];
 }
 
