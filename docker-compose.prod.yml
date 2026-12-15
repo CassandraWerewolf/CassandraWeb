@@ -56,6 +56,9 @@ services:
           /opt/werewolf/run_collect_posts.sh
         #  /usr/local/bin/php /var/www/html/process_physics.php > /dev/null 2>&1
         #  /opt/werewolf/run_automod.sh
+        # Stale sign-ups (bin/stale_games.php), once a day: find prints the stamp file
+        # only if it is under 23 hours old, so PHP starts only when a run is due.
+          [ -z "$$(find /tmp/stale_games.last -mmin -1380 2>/dev/null)" ] && php /opt/werewolf/stale_games.php --apply &
           sleep 1m
         done
     deploy:

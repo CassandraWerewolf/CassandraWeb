@@ -21,9 +21,9 @@
 // In the scripts container:
 //     php /opt/werewolf/stale_games.php            dry run: shows what it would do
 //     php /opt/werewolf/stale_games.php --apply    do it
-// With --apply it does nothing if it ran in the last hour, so the scripts loop
-// can call it every minute. Nothing calls it until its line is added to the
-// loop in the Portainer stack.
+// With --apply it does nothing if it ran in the last MIN_HOURS_BETWEEN_RUNS
+// hours. The scripts loop (docker-compose.prod.yml) checks LAST_RUN_FILE's age
+// itself and starts PHP only when a run is due, so this runs once a day.
 
 if ( PHP_SAPI !== 'cli' ) {
   exit("Run this from the command line.\n");
@@ -38,6 +38,7 @@ const MAIL_PAUSE_SECONDS = 20;
 const SITE = 'https://cassandrawerewolf.com';
 const LOCK_FILE = '/tmp/stale_games.lock';
 const LAST_RUN_FILE = '/tmp/stale_games.last';
+const MIN_HOURS_BETWEEN_RUNS = 23;
 
 date_default_timezone_set(getenv('TZ') ?: 'America/Chicago');
 $apply = in_array('--apply', $argv, true);
@@ -47,13 +48,13 @@ function say(string $line): void {
 }
 
 if ( $apply ) {
-  // One run at a time, at most once an hour.
+  // One run at a time, at most once every MIN_HOURS_BETWEEN_RUNS hours.
   $lock = fopen(LOCK_FILE, 'c');
   if ( $lock === false || ! flock($lock, LOCK_EX | LOCK_NB) ) {
     exit(0);
   }
   clearstatcache();
-  if ( file_exists(LAST_RUN_FILE) && filemtime(LAST_RUN_FILE) > time() - 3600 ) {
+  if ( file_exists(LAST_RUN_FILE) && filemtime(LAST_RUN_FILE) > time() - MIN_HOURS_BETWEEN_RUNS * 3600 ) {
     exit(0);
   }
   touch(LAST_RUN_FILE);
