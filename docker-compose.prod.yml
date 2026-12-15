@@ -94,7 +94,9 @@ services:
     volumes:
       - certs_data:/etc/letsencrypt
       - /root/.secrets/certbot/cloudflare.ini:/root/.secrets/cloudflare.ini:ro
-    # Same as before: certificates are renewed by hand with `docker exec … certbot renew`.
+    # The container only idles; root's crontab on the host renews the certificates.
+    # Daily at 00:30 it runs `certbot renew --quiet` in this container (found by name),
+    # and at 00:35 `apachectl graceful` in each web container to load a renewed cert.
     entrypoint: sh
     command: -c "sleep infinity"
     deploy:
