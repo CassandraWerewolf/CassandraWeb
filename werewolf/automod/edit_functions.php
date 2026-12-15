@@ -67,7 +67,7 @@ function mode_select($template_id) {
   $sql = sprintf("select mode from AM_template where id=%s",quote_smart($template_id));
   $result = mysql_query($sql);
   $current_mode = mysql_result($result,0,0);
-  $sql = sprintf("select count(*) from Games where automod_id=%s and status != 'Finished' ",quote_smart($template_id));
+  $sql = sprintf("select count(*) from Games where automod_id=%s and status not in ('Finished', 'Canceled') ",quote_smart($template_id));
   $result = mysql_query($sql);
   $active_games = mysql_result($result,0,0);
   if ( $current_mode == "Edit" && $active_games > 0 ) {

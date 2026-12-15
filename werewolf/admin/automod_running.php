@@ -8,7 +8,7 @@ dbConnect();
 
 include_once "../menu.php";
 
-$sql = "select id, thread_id, title, status, automod_running from Games where automod_id is not null and status != 'Finished' order by status";
+$sql = "select id, thread_id, title, status, automod_running from Games where automod_id is not null and status not in ('Finished', 'Canceled') order by status";
 $result = mysql_query($sql);
 ?>
 <html>

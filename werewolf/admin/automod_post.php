@@ -13,7 +13,7 @@ $bgg_password = bgg_password_from_post();
 dbConnect();
 
 if ( isset($_REQUEST['submit']) ) {
-  $sql = sprintf("select thread_id from Games where automod_id is not null and status != 'Finished'");
+  $sql = sprintf("select thread_id from Games where automod_id is not null and status not in ('Finished', 'Canceled')");
   $result = mysql_query($sql);
   while ( $thread_id = mysql_fetch_array($result) ) {
     $message = $_REQUEST['message'];
