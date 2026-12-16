@@ -18,8 +18,10 @@ html {
   /* Always the scroller, even before a page's content has loaded: Vuetify's
      v-pull-to-refresh looks for a scrolling ancestor only once, when the page
      appears, so on a page opened fresh (as from the Home Screen) it found none and
-     pulling did nothing until you switched tabs and back. */
-  overflow-y: scroll;
+     pulling did nothing until you switched tabs and back. !important because after
+     each pull Vuetify writes overflow: auto onto <html> itself, which would undo
+     this for the next page that opens before its data arrives (Chat, on a phone). */
+  overflow-y: scroll !important;
 }
 
 /* Moon glow + faint stars behind everything (dark), soft dawn wash (light). */
