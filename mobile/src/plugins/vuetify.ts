@@ -4,6 +4,7 @@ import '@fontsource-variable/inter'
 import 'vuetify/styles'
 import '@/styles/main.css'
 import { createVuetify, type ThemeDefinition } from 'vuetify'
+import { startTheme } from '@/lib/settings'
 
 // "Moonlit village". Rules: danger (red) means ONLY "you lead the vote";
 // warning (amber) means "dusk is close" or "one vote from trouble".
@@ -57,7 +58,8 @@ const light: ThemeDefinition = {
 
 export default createVuetify({
   theme: {
-    defaultTheme: 'system', // follows the phone's light/dark setting
+    // 'system' follows the phone's light/dark setting; Settings can pick one instead.
+    defaultTheme: startTheme,
     themes: { light, dark },
   },
   defaults: {

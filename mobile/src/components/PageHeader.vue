@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import CassyAvatar from './CassyAvatar.vue'
+import { settingsOpen } from '@/lib/settings'
 
 withDefaults(
   defineProps<{
@@ -27,6 +28,14 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
       Cassandra
     </div>
     <slot name="actions" />
+    <!-- Settings (theme, times, log out): the drawer in App.vue. -->
+    <v-btn
+      class="menu"
+      icon="mdi-menu"
+      variant="text"
+      aria-label="Settings"
+      @click="settingsOpen = true"
+    />
   </header>
   <div class="heading">
     <slot name="eyebrow">
@@ -68,6 +77,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   gap: 10px;
   font-size: 1.3rem;
   font-weight: 650;
+}
+.menu {
+  margin-right: -8px;
 }
 .heading {
   padding: 12px 2px 18px;

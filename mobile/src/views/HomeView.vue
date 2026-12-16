@@ -8,7 +8,6 @@ import GameCard from '@/components/GameCard.vue'
 import SignupCard from '@/components/SignupCard.vue'
 import SignupFilterButton from '@/components/SignupFilterButton.vue'
 import GameActionSheet from '@/components/GameActionSheet.vue'
-import AccountSheet from '@/components/AccountSheet.vue'
 import { useGamesStore } from '@/stores/games'
 import { useSignupsStore } from '@/stores/signups'
 import { useChatStore } from '@/stores/chat'
@@ -23,7 +22,6 @@ const session = useSessionStore()
 // One action sheet for the whole feed; a card's chip says which game.
 const sheetOpen = ref(false)
 const sheetGame = ref<number | null>(null)
-const accountOpen = ref(false)
 
 function openActions(gameId: number) {
   sheetGame.value = gameId
@@ -74,18 +72,7 @@ const headline = computed(() => {
     <div class="page">
       <PageHeader :title="headline" compact>
         <template #eyebrow>
-          <!-- Tap your name for the account sheet (log out, full site). -->
-          <v-btn
-            class="greeting eyebrow"
-            variant="text"
-            rounded="pill"
-            size="small"
-            append-icon="mdi-chevron-down"
-            aria-label="Account and log out"
-            @click="accountOpen = true"
-          >
-            {{ greeting }}
-          </v-btn>
+          <div class="eyebrow">{{ greeting }}</div>
         </template>
       </PageHeader>
 
@@ -127,23 +114,10 @@ const headline = computed(() => {
       </a>
     </div>
     <GameActionSheet v-model="sheetOpen" :game-id="sheetGame" />
-    <AccountSheet v-model="accountOpen" />
   </v-pull-to-refresh>
 </template>
 
 <style scoped>
-.greeting {
-  /* A Vuetify text button that still reads as the page's small caps eyebrow line */
-  height: auto;
-  margin: -6px -8px;
-  padding: 6px 8px;
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  color: inherit;
-}
-.greeting :deep(.v-btn__append) {
-  margin-inline-start: 2px;
-}
 .stack {
   display: grid;
   gap: 12px;

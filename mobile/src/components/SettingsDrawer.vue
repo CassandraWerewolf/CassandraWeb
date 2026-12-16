@@ -1,0 +1,262 @@
+<!-- Settings, from the ☰ in the page header: comes in from the right, full height.
+     Swipe it right, tap outside it or tap ✕ to close (useSheetSwipe). Theme, how times
+     are shown (BGG time or the phone's, 12- or 24-hour), the full site and Log out.
+     Choices take effect at once and are kept on this device (lib/settings.ts). -->
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useTheme } from 'vuetify'
+import { saveTheme, settingsOpen, type ThemeMode } from '@/lib/settings'
+import { displayZone, hourCycle } from '@/lib/time'
+import { BGG_TZ } from '@/lib/signups'
+import { useNow } from '@/composables/useNow'
+import { useSheetSwipe } from '@/composables/useSheetSwipe'
+import { useSessionStore } from '@/stores/session'
+
+const session = useSessionStore()
+const theme = useTheme()
+const now = useNow()
+// Swipe right anywhere on the drawer to close it (Vuetify's own swipe is turned off).
+const swipe = useSheetSwipe(() => (settingsOpen.value = false), {
+  direction: 'right',
+})
+
+const themeMode = computed<ThemeMode>({
+  get: () => (theme.isSystem.value ? 'system' : (theme.name.value as ThemeMode)),
+  set: (m) => {
+    theme.change(m)
+    saveTheme(m)
+  },
+})
+const THEMES = [
+  { value: 'light', title: 'Light', icon: 'mdi-white-balance-sunny' },
+  { value: 'system', title: 'Same as phone', icon: 'mdi-theme-light-dark' },
+  { value: 'dark', title: 'Dark', icon: 'mdi-weather-night' },
+] as const
+
+// Example times use the current minute, so each choice shows what you'd get.
+function clock(zone: string | undefined, cycle: 'h12' | 'h23' | undefined) {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: zone,
+    hourCycle: cycle,
+    timeZoneName: 'short',
+  }).format(now.value)
+}
+const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+const cycleNow = computed(() => (hourCycle.value === 'auto' ? undefined : hourCycle.value))
+
+const zoneMode = computed({
+  get: () => (displayZone.value === BGG_TZ ? 'bgg' : 'local'),
+  set: (v: string) => (displayZone.value = v === 'bgg' ? BGG_TZ : undefined),
+})
+const clockMode = computed({
+  get: () => (hourCycle.value === 'h23' ? 'h23' : 'h12'),
+  set: (v: 'h12' | 'h23') => (hourCycle.value = v),
+})
+
+const leaving = ref(false)
+async function logOut() {
+  leaving.value = true
+  await session.logout() // reloads the app on the login screen
+}
+</script>
+
+<template>
+  <v-navigation-drawer
+    v-model="settingsOpen"
+    location="end"
+    temporary
+    touchless
+    width="380"
+    :style="swipe.style.value"
+    class="settings"
+    aria-label="Settings"
+  >
+    <!-- v-touch can't go on the drawer itself: it renders two root elements (drawer
+        and scrim), and Vue applies directives only to single-root components. -->
+    <div v-touch="swipe.handlers" class="panel">
+      <header class="top">
+        <h2 class="display">Settings</h2>
+        <v-btn icon="mdi-close" variant="text" aria-label="Close settings" @click="settingsOpen = false" />
+      </header>
+
+      <div class="who">
+        <v-avatar size="44" color="primary" variant="tonal" class="initial" aria-hidden="true">
+          {{ session.me?.name.charAt(0).toUpperCase() }}
+        </v-avatar>
+        <div>
+          <div class="eyebrow">Logged in as</div>
+          <div class="name display">{{ session.me?.name }}</div>
+        </div>
+      </div>
+
+      <div class="eyebrow section">Theme</div>
+      <v-radio-group v-model="themeMode" hide-details class="group">
+        <v-list-item
+          v-for="t in THEMES"
+          :key="t.value"
+          :prepend-icon="t.icon"
+          :title="t.title"
+          class="row"
+          @click="themeMode = t.value"
+        >
+          <template #append><v-radio :value="t.value" :aria-label="t.title" /></template>
+        </v-list-item>
+      </v-radio-group>
+
+      <div class="eyebrow section">Show times in</div>
+      <v-radio-group v-model="zoneMode" hide-details class="group">
+        <v-list-item
+          prepend-icon="mdi-earth"
+          title="BGG time"
+          :subtitle="`Central · now ${clock(BGG_TZ, cycleNow)}`"
+          class="row"
+          @click="zoneMode = 'bgg'"
+        >
+          <template #append><v-radio value="bgg" aria-label="BGG time" /></template>
+        </v-list-item>
+        <v-list-item
+          prepend-icon="mdi-map-marker-outline"
+          title="My time"
+          :subtitle="`${localZone.replace(/_/g, ' ')} · now ${clock(undefined, cycleNow)}`"
+          class="row"
+          @click="zoneMode = 'local'"
+        >
+          <template #append><v-radio value="local" aria-label="My time" /></template>
+        </v-list-item>
+      </v-radio-group>
+
+      <div class="eyebrow section">Clock</div>
+      <v-radio-group v-model="clockMode" hide-details class="group">
+        <v-list-item
+          prepend-icon="mdi-clock-outline"
+          title="12-hour"
+          :subtitle="clock(displayZone, 'h12')"
+          class="row"
+          @click="clockMode = 'h12'"
+        >
+          <template #append><v-radio value="h12" aria-label="12-hour" /></template>
+        </v-list-item>
+        <v-list-item
+          prepend-icon="mdi-clock-digital"
+          title="24-hour"
+          :subtitle="clock(displayZone, 'h23')"
+          class="row"
+          @click="clockMode = 'h23'"
+        >
+          <template #append><v-radio value="h23" aria-label="24-hour" /></template>
+        </v-list-item>
+      </v-radio-group>
+
+      <v-list-item
+        class="row link"
+        href="https://cassandrawerewolf.com/"
+        prepend-icon="mdi-web"
+        title="Open the full site"
+      >
+        <template #append><v-icon icon="mdi-open-in-new" size="16" class="end" /></template>
+      </v-list-item>
+
+      <div class="out">
+        <v-btn
+          block
+          size="large"
+          rounded="pill"
+          variant="tonal"
+          color="danger"
+          prepend-icon="mdi-logout"
+          :loading="leaving"
+          @click="logOut"
+        >
+          Log out
+        </v-btn>
+      </div>
+    </div>
+  </v-navigation-drawer>
+</template>
+
+<style scoped>
+/* Above the bottom tab pill (AppNav, z-index 1010), scrim included, as Instagram's
+   settings cover its tab bar. Vuetify gives the scrim this component's scope too. */
+.settings {
+  z-index: 1102 !important;
+  max-width: 88vw;
+  background: rgb(var(--v-theme-background));
+  border: none;
+}
+.v-navigation-drawer__scrim {
+  z-index: 1101 !important;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: env(safe-area-inset-top) 16px 0;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  margin-right: -8px;
+}
+h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 2px 8px;
+}
+.initial {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.name {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.section {
+  margin: 22px 4px 8px;
+}
+/* Each group is one card of rows, like the app's other cards. */
+.group {
+  border-radius: 18px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  overflow: hidden;
+}
+.group :deep(.v-selection-control-group) {
+  gap: 0;
+}
+.row {
+  min-height: 56px;
+  padding: 6px 8px 6px 14px;
+}
+.row :deep(.v-list-item__spacer) {
+  width: 14px !important;
+}
+.row :deep(.v-list-item-subtitle) {
+  opacity: 0.65;
+  font-size: 0.8rem;
+}
+.group .row + .row {
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.07);
+}
+.link {
+  margin-top: 22px;
+  border-radius: 18px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+.link .end {
+  opacity: 0.5;
+  margin-right: 6px;
+}
+.out {
+  /* Log out sits at the bottom, below the rest however tall the screen. */
+  margin-top: auto;
+  padding: 28px 0 calc(16px + env(safe-area-inset-bottom));
+}
+</style>

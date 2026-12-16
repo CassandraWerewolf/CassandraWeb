@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { defineAsyncComponent, watch } from 'vue'
+import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppNav from '@/components/AppNav.vue'
 import AppStatus from '@/components/AppStatus.vue'
+import SettingsDrawer from '@/components/SettingsDrawer.vue'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { useChatPolling } from '@/composables/useChatPolling'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
-
-// npm run dev only: a theme switch (System / Light / Dark). The build drops it.
-const DevThemeToggle = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/DevThemeToggle.vue')) : null
 
 // Reload when the connection comes back, or after a minute away from the app.
 useAutoRefresh()
@@ -45,6 +43,6 @@ watch(
     </router-view>
     <AppNav />
     <AppStatus />
-    <component :is="DevThemeToggle" v-if="DevThemeToggle" />
+    <SettingsDrawer />
   </v-app>
 </template>
