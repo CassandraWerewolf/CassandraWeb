@@ -216,6 +216,7 @@ const signup = (s: Partial<Signup> & Pick<Signup, 'id' | 'title' | 'complex'>): 
   max_players: null,
   start_date: null,
   swf: false,
+  full_since: null,
   i_am_in: false,
   automod: false,
   deadline_speed: 'Standard',
@@ -267,6 +268,17 @@ export const signups: Signup[] = [
     id: 2117, title: 'Avalon Werewolf', complex: 'Medium', moderators: ['Sable', 'Wren'],
     signed: 7, max_players: 13, start_date: at(-10 * 24 * HOUR),
     dusk: bggAt(-10, '18:00'), dawn: bggAt(-9, '09:00'),
+  }),
+  // Stale starts-when-full games: full for 40 days, and open for 400 days.
+  signup({
+    id: 2119, title: 'Full House, No Host', complex: 'Low', moderators: ['Rook'],
+    signed: 12, max_players: 12, swf: true, start_date: at(-60 * 24 * HOUR), full_since: at(-40 * 24 * HOUR),
+    dusk: bggAt(0, '18:00'), dawn: bggAt(1, '09:00'),
+  }),
+  signup({
+    id: 2120, title: 'Waiting for Godot', complex: 'Medium', moderators: ['Pip'],
+    signed: 5, max_players: 15, swf: true, start_date: at(-400 * 24 * HOUR),
+    dusk: bggAt(0, '18:00'), dawn: bggAt(1, '09:00'),
   }),
   // Automod with a past date: never stale (the front page keeps automod games).
   signup({

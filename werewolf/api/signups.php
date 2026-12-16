@@ -16,7 +16,7 @@ $me = api_start(['GET']);
 $uid = (int) $me['id'];
 
 $result = db_query(
-  "select g.id, g.thread_id, g.title, g.max_players, g.start_date, g.swf, g.complex,
+  "select g.id, g.thread_id, g.title, g.max_players, g.start_date, g.full_since, g.swf, g.complex,
           g.automod_id, g.deadline_speed, g.lynch_time, g.na_deadline, g.day_length, g.night_length,
           (select count(*) from Players p where p.game_id = g.id) as signed,
           exists(select 1 from Players p where p.game_id = g.id and p.user_id = ?) as i_am_in,
@@ -73,6 +73,7 @@ while ( $g = mysqli_fetch_assoc($result) ) {
     'max_players' => $g['max_players'] === null ? null : (int) $g['max_players'],
     'start_date' => api_time(deadline_datetime($g['start_date'], $tz)),
     'swf' => $g['swf'] === 'Yes',
+    'full_since' => api_time(deadline_datetime($g['full_since'], $tz)),
     'complex' => $g['complex'],
     'i_am_in' => (bool) $g['i_am_in'],
     'automod' => $g['automod_id'] !== null,
