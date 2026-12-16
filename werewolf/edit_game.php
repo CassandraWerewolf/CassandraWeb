@@ -28,7 +28,11 @@ $sql = sprintf("select status from Games where id=%s", quote_smart($game_id));
 $result = mysql_query($sql);
 $game_status = ( $result && mysql_num_rows($result) == 1 ) ? mysql_result($result,0,0) : null;
 $can_edit = $game_status !== null && can_edit_game($game_id);
-if ( ! $can_edit ) {
+// A level 1 admin may close an abandoned game: the status form and its save
+// only, set to Finished with the phase and day left as they are.
+$close_only = ! $can_edit && $game_status !== null && can_close_game($game_id)
+  && in_array($_REQUEST['q'], ['e_status', 's_status'], true);
+if ( ! $can_edit && ! $close_only ) {
   http_response_code(403);
   print "You are not allowed to edit this game.";
   exit;
@@ -141,12 +145,22 @@ case 's_moderator':
 
 # Replace text with form to change Status.
   case 'e_status':
+    if ( $close_only ) {
+      close_game_form($game_id);
+      break;
+    }
     print "Change the status of the game.  In-Progress means that the players can only see their own roles, and that nobody can see any of the comments below.  Once you set the game to 'Finished' then everyone will be able to see everything.  When you set a game to 'Finished' please don't forget to set the winner.  If you are using the Automatied vote tally system there should be no need to manually change the period or number.<br /><br />";
     edit_status($game_id);
   break;
 
 # Edit database with new Status return text to original.
   case 's_status':
+    if ( $close_only ) {
+      $game = perm_game($game_id);
+      $_REQUEST['status'] = 'Finished';
+      $_REQUEST['phase'] = $game['phase'];
+      $_REQUEST['day'] = $game['day'];
+    }
     game_day_log_manual((int) $game_id, (string) $_REQUEST['phase'], (int) $_REQUEST['day']);
     $sql = sprintf("update Games set `status`=%s, phase=%s, day=%s where id=%s",quote_smart($_REQUEST['status']),quote_smart($_REQUEST['phase']),quote_smart($_REQUEST['day']),quote_smart($game_id));
 	$result = mysql_query($sql);
