@@ -1,4 +1,5 @@
 import { onScopeDispose, ref } from 'vue'
+import { daysBetween, formatClock, formatShortDay } from '@/lib/time'
 
 // One shared 1-second clock for every countdown on screen.
 const now = ref(Date.now())
@@ -37,16 +38,14 @@ export const isSoon = (ms: number): boolean => ms > 0 && ms < HOUR
 
 /** Short "time ago" for lists: "now", "4m", "2h", "Yesterday", "Mon", "Dec 3". */
 export function formatAgo(iso: string, nowMs = Date.now()): string {
-  const t = new Date(iso)
-  const mins = Math.floor((nowMs - t.getTime()) / 60000)
+  const mins = Math.floor((nowMs - Date.parse(iso)) / 60000)
   if (mins < 1) return 'now'
   if (mins < 60) return `${mins}m`
-  const startOfToday = new Date(nowMs).setHours(0, 0, 0, 0)
-  if (t.getTime() >= startOfToday) return `${Math.floor(mins / 60)}h`
-  if (t.getTime() >= startOfToday - 86400000) return 'Yesterday'
-  if (t.getTime() >= startOfToday - 6 * 86400000) return t.toLocaleDateString(undefined, { weekday: 'short' })
-  return t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const days = daysBetween(nowMs, iso)
+  if (days === 0) return `${Math.floor(mins / 60)}h`
+  if (days === 1) return 'Yesterday'
+  return formatShortDay(iso, nowMs)
 }
 
-/** Clock time for a message: "9:41 AM". */
-export const formatClock = (iso: string): string => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+/** Clock time for a message: "9:41 AM" (lib/time.ts, in the display zone). */
+export { formatClock }
