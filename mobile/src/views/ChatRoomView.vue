@@ -453,7 +453,7 @@ function onKeydown(e: KeyboardEvent) {
             class="cassy"
             :class="{ fresh: it.fresh, seen: seen.has(it.key) }"
           >
-            <CassyAvatar :size="22" />
+            <CassyAvatar :size="22" :viewable="false" />
             <span>{{ it.text }}</span>
           </div>
           <time class="stamp" :datetime="it.iso">{{ it.time }}</time>
