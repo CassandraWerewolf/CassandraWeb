@@ -117,6 +117,16 @@ export interface Signup {
 
 // --- Chat ---------------------------------------------------------------
 
+/**
+ * When one phase of a game began: Day 3 begins at the 3rd dawn, Night 3 at the dusk
+ * that ends Day 3. From the moderator's dawn or dusk post (Game_day_log).
+ */
+export interface ChatPhase {
+  phase: 'day' | 'night'
+  day: number
+  started_at: IsoTime
+}
+
 export interface ChatMessage {
   id: number
   room_id: number

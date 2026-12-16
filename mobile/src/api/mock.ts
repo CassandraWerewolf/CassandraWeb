@@ -12,6 +12,7 @@ import type {
   ActionStatus,
   CannotPostReason,
   ChatMessage,
+  ChatPhase,
   ChatRoom,
   ChatUpdates,
   Game,
@@ -219,6 +220,14 @@ export function getChatRooms(): Promise<ChatRoom[]> {
     if (row) rooms.push(roomSummary(room, row))
   }
   return respond(rooms)
+}
+
+/** When each phase of the room's game began, oldest first. */
+export function getChatPhases(roomId: number): Promise<ChatPhase[]> {
+  if (notLoggedIn()) return loggedOut()
+  const found = roomForMe(roomId)
+  if (!found) return refuse("You can't read that room.")
+  return respond(mock.gamePhases[found.room.game_id] ?? [])
 }
 
 /** The newest page of messages, or the page before message `before`; oldest first. */

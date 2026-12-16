@@ -438,6 +438,14 @@ export const chatMessages: MessageRow[] = [
   msg(506, 21, 60, 'SECRET-AFTER-CLOSE: posted after Todd left.'),
 ]
 
+// Game_day_log, as the API sends it: when each phase began (the moderator's dawn or
+// dusk post). Wolf Den talks through Night 2 into Day 3; Seer – Mod into Night 4.
+const phase = (p: 'day' | 'night', day: number, minutesAgo: number) => ({ phase: p, day, started_at: at(-minutesAgo * MIN) })
+export const gamePhases: Record<number, { phase: 'day' | 'night'; day: number; started_at: string }[]> = {
+  2101: [phase('day', 1, 3000), phase('night', 1, 2400), phase('day', 2, 1700), phase('night', 2, 240), phase('day', 3, 60)],
+  2095: [phase('day', 3, 1500), phase('night', 3, 900), phase('day', 4, 605), phase('night', 4, 130)],
+}
+
 // --- Game actions (Players.ga_desc / game_action / ga_text / ga_group / ga_lock, Game_orders) ---
 
 // Everyone in each game, for target lists. Moderators are not players.

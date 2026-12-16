@@ -10,6 +10,7 @@ import type {
   ActionResult,
   ApiErrorReason,
   ChatMessage,
+  ChatPhase,
   ChatRoom,
   ChatUpdates,
   Game,
@@ -109,6 +110,11 @@ export function getSignups(): Promise<Signup[]> {
 /** Your rooms in games In Progress (and, for a moderator, all the game's rooms). */
 export function getChatRooms(): Promise<ChatRoom[]> {
   return call('GET', 'chat_rooms.php')
+}
+
+/** When each phase of the room's game began, oldest first. */
+export function getChatPhases(roomId: number): Promise<ChatPhase[]> {
+  return call('GET', `chat_phases.php?${query({ room_id: roomId })}`)
 }
 
 /** The newest page of messages, or the page before message `before`; oldest first. */

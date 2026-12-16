@@ -18,11 +18,13 @@ import { useGamesStore } from '@/stores/games'
 import { dayKey, dayLabel, formatClock } from '@/lib/time'
 import { errorMessage } from '@/lib/errors'
 import { activeStyles, composerHtml, toggleFormat, type FormatStyle } from '@/lib/chatFormat'
-import type { CannotPostReason, ChatMessage } from '@/api/types'
+import type { CannotPostReason, ChatMessage, ChatPhase } from '@/api/types'
 
 /** One row in the message stream. */
 type StreamItem =
   | { type: 'day'; key: string; label: string }
+  /** The game's phase changed since the message before: "Day 3" (sun) or "Night 3" (moon). */
+  | { type: 'phase'; key: string; phase: 'day' | 'night'; label: string }
   | { type: 'new'; key: string }
   | { type: 'cassy'; key: number; text: string; iso: string; time: string; fresh: boolean }
   | {
@@ -61,6 +63,27 @@ const actionNeeded = computed(() => {
 const roomId = computed(() => Number(route.params.roomId))
 const room = computed(() => chat.roomById(roomId.value))
 const messages = computed(() => chat.messagesByRoom[roomId.value] ?? [])
+const phases = computed(() => chat.phasesByRoom[roomId.value] ?? [])
+
+// The phases load when the room opens, and again when new messages arrive (a dawn
+// may have come in), at most once a minute: one asked during that minute runs at
+// its end, so a new phase isn't missed.
+const PHASES_REFRESH_MS = 60_000
+let phasesLoadedAt = 0
+let phasesTimer: ReturnType<typeof setTimeout> | undefined
+function refreshPhases() {
+  const wait = phasesLoadedAt + PHASES_REFRESH_MS - Date.now()
+  if (wait > 0) {
+    phasesTimer ??= setTimeout(() => {
+      phasesTimer = undefined
+      refreshPhases()
+    }, wait)
+    return
+  }
+  phasesLoadedAt = Date.now()
+  chat.loadPhases(roomId.value)
+}
+onUnmounted(() => clearTimeout(phasesTimer))
 
 const readUpTo = ref<string | null>(null) // last_view at the moment the room opened: where "New messages" goes
 const ready = ref(false)
@@ -77,6 +100,7 @@ onMounted(async () => {
   if (!room.value) return router.replace('/chat')
   readUpTo.value = room.value.last_view
   chat.viewing = roomId.value
+  refreshPhases() // the Day/Night labels; not waited for
   try {
     // Loads back as far as your last-read point, so the room can open there. A room
     // opened before is already in the store, kept current by the live updates.
@@ -140,6 +164,7 @@ watch(
   () => messages.value.at(-1)?.id,
   async (last, before) => {
     if (!ready.value || last === undefined || before === undefined || last <= before) return
+    refreshPhases()
     const stick = nearBottom()
     await nextTick()
     if (stick) toBottom(true)
@@ -211,8 +236,20 @@ const sameRun = (a: ChatMessage | undefined, b: ChatMessage | undefined): boolea
   a.from === b.from && a.author.name === b.author.name && dayKey(a.post_time) === dayKey(b.post_time) &&
   Math.abs(Date.parse(b.post_time) - Date.parse(a.post_time)) < GROUP_GAP_MS
 
-// Flatten messages into display items: day separators, the "New messages"
-// line, Cassy notices, and player messages grouped into runs.
+/** The phase a moment falls in: the last one begun by then, or null before the first. */
+function phaseAt(iso: string): ChatPhase | null {
+  const t = Date.parse(iso)
+  let found: ChatPhase | null = null
+  for (const p of phases.value) {
+    if (Date.parse(p.started_at) <= t) found = p
+    else break
+  }
+  return found
+}
+
+// Flatten messages into display items: day separators, Day/Night labels, the
+// "New messages" line, Cassy notices, and player messages grouped into runs.
+// A phase gets a label before its first message; phases nobody wrote in are skipped.
 const items = computed<StreamItem[]>(() => {
   const list = messages.value
   const out: StreamItem[] = []
@@ -222,6 +259,11 @@ const items = computed<StreamItem[]>(() => {
     const next = list[i + 1]
     if (!prev || dayKey(prev.post_time) !== dayKey(m.post_time)) {
       out.push({ type: 'day', key: `day-${m.id}`, label: dayLabel(m.post_time) })
+    }
+    const phase = phaseAt(m.post_time)
+    if (phase && (!prev || phaseAt(prev.post_time) !== phase)) {
+      const label = `${phase.phase === 'day' ? 'Day' : 'Night'} ${phase.day}`
+      out.push({ type: 'phase', key: `phase-${m.id}`, phase: phase.phase, label })
     }
     const mine = m.from === 'me'
     const readTo = readUpTo.value
@@ -444,6 +486,11 @@ function onKeydown(e: KeyboardEvent) {
 
       <template v-for="it in items" :key="it.key">
         <div v-if="it.type === 'day'" class="day"><span>{{ it.label }}</span></div>
+
+        <div v-else-if="it.type === 'phase'" class="phase" :class="it.phase">
+          <v-icon :icon="it.phase === 'day' ? 'mdi-weather-sunny' : 'mdi-weather-night'" size="15" />
+          <span class="display">{{ it.label }}</span>
+        </div>
 
         <div v-else-if="it.type === 'new'" class="new-divider"><span>New messages</span></div>
 
@@ -721,6 +768,29 @@ function onKeydown(e: KeyboardEvent) {
 }
 .day.start {
   margin-top: 8px;
+}
+/* Day/Night labels: a sun or moon between hairlines, in the heading serif. Quieter
+   than "New messages" (no colour, no capitals), louder than the date pills. */
+.phase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 4px 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(var(--v-theme-on-surface), 0.72);
+}
+.phase::before,
+.phase::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(var(--v-theme-on-surface), 0.14);
+}
+/* No gold for the sun: amber means "dusk is close" in this app. The moon is moonlight. */
+.phase.night .v-icon {
+  color: rgb(var(--v-theme-primary));
 }
 .new-divider {
   display: flex;
