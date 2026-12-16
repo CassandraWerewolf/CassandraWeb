@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as api from '@/api'
-import type { ChatMessage, ChatRoom } from '@/api/types'
+import type { ChatMessage, ChatPhase, ChatRoom } from '@/api/types'
 import { errorMessage } from '@/lib/errors'
 import { CHAT_PAGE_SIZE } from '@/api/constants'
 
@@ -17,6 +17,8 @@ const OPEN_MAX_MESSAGES = 500
 export const useChatStore = defineStore('chat', () => {
   const rooms = ref<ChatRoom[]>([])
   const messagesByRoom = ref<Record<number, ChatMessage[]>>({})
+  /** When each phase of a room's game began, for the Day/Night labels between messages. */
+  const phasesByRoom = ref<Record<number, ChatPhase[]>>({})
   /** Whether a room has older messages than those loaded (scroll up for more). */
   const hasOlder = ref<Record<number, boolean>>({})
   const loading = ref(false)
@@ -40,6 +42,15 @@ export const useChatStore = defineStore('chat', () => {
   )
 
   const roomById = (id: number): ChatRoom | undefined => rooms.value.find((r) => r.id === id)
+
+  /** Load a room's phases. The labels are extra: on failure the room shows without them. */
+  async function loadPhases(roomId: number) {
+    try {
+      phasesByRoom.value[roomId] = await api.getChatPhases(roomId)
+    } catch {
+      // Keep whatever was loaded before.
+    }
+  }
 
   async function load() {
     loading.value = true
@@ -166,5 +177,5 @@ export const useChatStore = defineStore('chat', () => {
     return polling
   }
 
-  return { viewing, poll, receive, rooms, messagesByRoom, hasOlder, loadOlder, loading, loaded, error, unreadRoomCount, sortedRooms, roomById, load, loadMessages, markRead, send }
+  return { viewing, poll, receive, rooms, messagesByRoom, phasesByRoom, loadPhases, hasOlder, loadOlder, loading, loaded, error, unreadRoomCount, sortedRooms, roomById, load, loadMessages, markRead, send }
 })
