@@ -10,6 +10,12 @@ $dbh = DBI->connect("DBI:mysql:database=$ENV{'MYSQL_DATABASE'};host=$ENV{'MYSQL_
 $vote_sth = $dbh->prepare("insert into Votes(game_id, article_id, day, voter, votee, type, misc, valid, edited) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);");
 
 $game_set_sth = $dbh->prepare("update Games set phase = ?, day = ?, updated_tally = ? where id = ?;");
+# Game_day_log: when each phase began, at the time the moderator posted the dawn or
+# dusk (Posts.time_stamp, US Central). The first time logged for a phase is kept,
+# so a replayed thread adds nothing. See sql/migrations/2026-12-game-day-log.sql.
+$day_log_sth = $dbh->prepare("insert into Game_day_log (game_id, phase, day, change_time, article_id)
+  select ?, ?, ?, coalesce((select time_stamp from Posts where article_id = ?), now()), ?
+  on duplicate key update id = id;");
 $reset_moves_sth = $dbh->prepare("update Players set phys_moves=0 where game_id = ?;");
 
 $original_id_sth = $dbh->prepare("select original_id from Players_result where game_id= ? and user_id = ?;");
@@ -42,11 +48,13 @@ while ( $line = <> )
 		$day++;
 		$phase = "day";
 		$game_set_sth->execute($phase, $day, 0, $game_id);
+		$day_log_sth->execute($game_id, $phase, $day, $article_id, $article_id);
 	}
 	elsif($type eq "dusk")
 	{
 		$phase = "night";
 		$game_set_sth->execute($phase, $day, 1, $game_id);
+		$day_log_sth->execute($game_id, $phase, $day, $article_id, $article_id);
 	}
 	elsif($type eq "tally" and $phase eq "day")
 	{
@@ -93,6 +101,7 @@ while ( $line = <> )
 
 $vote_sth->finish;
 $game_set_sth->finish;
+$day_log_sth->finish;
 $game_get_sth->finish;
 
 exit;
