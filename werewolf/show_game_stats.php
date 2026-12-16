@@ -3,6 +3,7 @@
 include "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "php/common.php";
+include_once "php/permissions.php";
 include_once "timezone_functions.php";
 include_once "edit_game_functions.php";
 include_once "google_calendar_functions.php";
@@ -76,6 +77,9 @@ if ( $moderator || (($level == 1 || $level == 2)  && $status == 'Finished') ) {
 if ( $status == 'Canceled' ) {
   $edit = false;
 }
+# A level 1 admin who can't edit the game may still close an abandoned one:
+# only the Status link, and only to set it Finished (edit_game.php).
+$close_only = ! $edit && can_close_game((int) $game['id']);
 
 if ( $game['id'] == "" || $game['id'] == 0 )  {$game['title'] = "Invalid Game";}
 
@@ -132,6 +136,15 @@ function go_replace(user_id, action) {
 print time_dropdown_js();
 $open_comment = "><!--";
 $close_comment = "--";
+$status_open = $open_comment;
+$status_close = $close_comment;
+if ( $close_only ) {
+?>
+<script src='<?=$here;?>edit_game.js?v=csrf2'></script>
+<?php
+$status_open = "";
+$status_close = "";
+}
 if ( $edit )  {
 ?>
 <script src='/assets/js/color_picker.js'></script>
@@ -141,6 +154,8 @@ if ( $edit )  {
 <?php
 $open_comment = "";
 $close_comment = "";
+$status_open = "";
+$status_close = "";
 }
 ?>
 <script src='/assets/js/ajax.js'></script>
@@ -175,8 +190,8 @@ if ( !$subthread ) {
 <?php
 }
 ?>
-<tr><td><div <?=$open_comment;?>onMouseOver='show_hint("Click to Change Status")' onMouseOut='hide_hint()' onClick='edit_status()' <?=$close_comment;?>><b>Status: </b><div></td>
-<td><table width='100%' border='0'><tr><td><table width='100%'><tr><td id='status_td'><div <?=$open_comment;?>onMouseOver='show_hint("Click to Change Status")' onMouseOut='hide_hint()' onClick='edit_status()' <?=$close_comment;?>><?=$game['status'].' - '.$game['phase'].' '.$game['day'];?>
+<tr><td><div <?=$status_open;?>onMouseOver='show_hint("Click to Change Status")' onMouseOut='hide_hint()' onClick='edit_status()' <?=$status_close;?>><b>Status: </b><div></td>
+<td><table width='100%' border='0'><tr><td><table width='100%'><tr><td id='status_td'><div <?=$status_open;?>onMouseOver='show_hint("Click to Change Status")' onMouseOut='hide_hint()' onClick='edit_status()' <?=$status_close;?>><?=$game['status'].' - '.$game['phase'].' '.$game['day'];?>
 <?php
 if ( $subthread) {
 $result = db_query("Select title, thread_id from Games where id=?", [$game['parent_game_id']]);
@@ -278,7 +293,7 @@ print "</td></tr>\n";
 <!-- End of Main Game Table -->
 <td valign='top'>
 <?php
-if ( $edit ) {
+if ( $edit || $close_only ) {
   if ( $moderator && ($status != "Finished") ) {
 ?>
 <div id='control_table'>

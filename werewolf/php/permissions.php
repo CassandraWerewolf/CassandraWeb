@@ -71,9 +71,17 @@ function can_edit_game(int $game_id): bool {
 
 // A level 1 admin may close a game its moderators abandoned: set it to
 // Finished and change nothing else. The Games_bu trigger sets end_date.
+// Only a game that is itself In Progress: not a sign-up (the stale-game job
+// cancels those), not a canceled game, and not a sub-thread row, whose
+// status must stay Sub-Thread.
 function can_close_game(int $game_id): bool {
   global $level;
-  return perm_logged_in() && (int) $level === 1 && perm_game($game_id) !== null;
+  if ( ! perm_logged_in() || (int) $level !== 1 || $game_id <= 0 ) {
+    return false;
+  }
+  $result = db_query("select status from Games where id = ?", [$game_id]);
+  $row = $result ? mysql_fetch_row($result) : null;
+  return $row !== null && $row[0] === 'In Progress';
 }
 
 // The game a chat room or physics record belongs to, or 0 if there's none.

@@ -166,6 +166,24 @@ function edit_status($game_id) {
   print $output;
 }
 
+// For a level 1 admin closing an abandoned game (edit_game.php): Finished is
+// the only choice. Phase and day ride along unchanged, and the server sets
+// them from the game anyway.
+function close_game_form(int $game_id) {
+  $game = perm_game($game_id);
+  $phase = htmlspecialchars((string) $game['phase'], ENT_QUOTES);
+  $day = htmlspecialchars((string) $game['day'], ENT_QUOTES);
+  $output = "Close this abandoned game by setting it to Finished. Everyone will then be able to see everything. Nothing else changes: the winner, roles and phase stay as they are.<br /><br />\n";
+  $output .= "<form name='new_status'>\n";
+  $output .= "<select name='status'><option selected value='Finished'>Finished</option></select>\n";
+  $output .= "<input type='hidden' name='phase' value='$phase' />\n";
+  $output .= "<input type='hidden' name='day' value='$day' />\n";
+  $output .= "<input type='button' name='submit' value='Close game' onClick='if (confirm(\"Set this game to Finished? This can&apos;t be undone here.\")) submit_status()' />\n";
+  $output .= "</form>\n";
+
+  print $output;
+}
+
 function edit_speed($game_id) {
   $output = "<form name='new_speed'>\n";
   $output .= "<select name='speed'>\n";
