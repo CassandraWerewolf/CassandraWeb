@@ -12,6 +12,12 @@
 // { direction: 'vertical' } closes on a swipe up or down, as photo viewers do (the
 // Cassandra portrait). Vuetify's v-drag was checked and does not fit: it sets
 // touch-action: none on what it drags, which stops sheets from scrolling.
+//
+// { direction: 'right' } closes a drawer that came in from the right (Settings),
+// put on the v-navigation-drawer itself with its own swipe off (touchless): Vuetify's
+// only starts within 80px of the drawer's inner edge. A touch that moves up or down
+// first is left alone, so the drawer still scrolls. On close the offset is dropped,
+// and the drawer's own slide-out carries on from where the finger let go.
 import { computed, ref } from 'vue'
 
 /** Pulled this far (px), the sheet closes on release. */
@@ -21,7 +27,13 @@ const FLICK_PX_PER_MS = 0.5
 const FLICK_WINDOW_MS = 100
 const SPRING_MS = 200
 
-type TouchWrap = { originalEvent: TouchEvent; touchstartY: number; touchmoveY: number }
+type TouchWrap = {
+  originalEvent: TouchEvent
+  touchstartX: number
+  touchstartY: number
+  touchmoveX: number
+  touchmoveY: number
+}
 
 /** True when the touch began inside something (between target and sheet) scrolled down. */
 function inScrolledArea(target: EventTarget | null, sheet: EventTarget | null): boolean {
@@ -33,12 +45,15 @@ function inScrolledArea(target: EventTarget | null, sheet: EventTarget | null): 
 
 export function useSheetSwipe(
   close: () => void,
-  { direction = 'down' }: { direction?: 'down' | 'vertical' } = {},
+  { direction = 'down' }: { direction?: 'down' | 'vertical' | 'right' } = {},
 ) {
+  const horizontal = direction === 'right'
   const drag = ref(0)
   const dragging = ref(false)
   const springing = ref(false)
   let tracking = false
+  /** Sideways swipes only: whether this touch has shown which way it's going yet. */
+  let decided = false
   let springTimer: ReturnType<typeof setTimeout> | undefined
   // Recent positions: a flick is judged by the last moment of movement, not the
   // average over the whole touch.
@@ -46,14 +61,25 @@ export function useSheetSwipe(
 
   const handlers = {
     start(e: TouchWrap) {
-      tracking = !inScrolledArea(e.originalEvent.target, e.originalEvent.currentTarget)
+      tracking = horizontal || !inScrolledArea(e.originalEvent.target, e.originalEvent.currentTarget)
+      decided = !horizontal
       samples = [{ t: e.originalEvent.timeStamp, y: 0 }]
     },
     move(e: TouchWrap) {
       if (!tracking) return
-      dragging.value = true
+      const dx = e.touchmoveX - e.touchstartX
       const dy = e.touchmoveY - e.touchstartY
-      drag.value = direction === 'down' ? Math.max(0, dy) : dy
+      if (!decided) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return
+        decided = true
+        // Mostly up or down: a scroll, not a swipe.
+        if (Math.abs(dy) > Math.abs(dx)) {
+          tracking = false
+          return
+        }
+      }
+      dragging.value = true
+      drag.value = direction === 'down' ? Math.max(0, dy) : horizontal ? Math.max(0, dx) : dy
       const t = e.originalEvent.timeStamp
       samples = [...samples.filter((s) => t - s.t <= FLICK_WINDOW_MS), { t, y: drag.value }]
     },
@@ -68,7 +94,10 @@ export function useSheetSwipe(
       const pulled = Math.abs(drag.value)
       const away = Math.sign(drag.value) * speed
       if (pulled > CLOSE_PX || (pulled > 24 && away > FLICK_PX_PER_MS)) {
-        close() // keep the offset, so the sheet slides away from where the finger left it
+        // A sheet keeps the offset, so it slides away from where the finger left it.
+        // A drawer drops it: its own slide-out then starts from there.
+        if (horizontal) drag.value = 0
+        close()
       } else if (drag.value !== 0) {
         drag.value = 0
         springing.value = true
@@ -80,8 +109,9 @@ export function useSheetSwipe(
 
   /** For the sheet's card: its offset while pulled, and the spring back. */
   const style = computed(() => {
-    if (dragging.value) return { transform: `translateY(${drag.value}px)`, transition: 'none' }
-    if (drag.value) return { transform: `translateY(${drag.value}px)` } // closing
+    const transform = horizontal ? `translateX(${drag.value}px)` : `translateY(${drag.value}px)`
+    if (dragging.value) return { transform, transition: 'none' }
+    if (drag.value) return { transform } // closing
     if (springing.value) return { transition: `transform ${SPRING_MS}ms ease` }
     return undefined
   })

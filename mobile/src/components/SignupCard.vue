@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import type { Signup } from '@/api/types'
 import { BGG_TZ, COMPLEXITY } from '@/lib/signups'
+import { formatClockZone } from '@/lib/time'
 
 const props = withDefaults(defineProps<{ signup: Signup; compact?: boolean }>(), { compact: false })
 
@@ -39,12 +40,11 @@ const seats = computed(() => {
 
 const complexity = computed(() => COMPLEXITY[props.signup.complex] ?? null)
 
-// Dates, dusk and dawn in BGG time (what players see on the site), with the zone named
-// ("6:00 PM CST"); Fast games show how long a day and night last.
-const clock = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleTimeString('en-US', { timeZone: BGG_TZ, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
-    : null
+// Dusk and dawn in the time zone and clock chosen in Settings, with the zone named
+// ("6:00 PM CST"); Fast games show how long a day and night last. The start date above
+// stays a BGG calendar day: it is a day the moderator picked, stored as midnight Central,
+// and in a zone west of Central it would show as the day before.
+const clock = (iso: string | null) => (iso ? formatClockZone(iso) : null)
 const length = (minutes: number | null) => {
   if (minutes === null) return null
   const h = Math.floor(minutes / 60)
