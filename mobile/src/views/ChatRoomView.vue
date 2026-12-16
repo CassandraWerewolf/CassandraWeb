@@ -15,7 +15,7 @@ import GameActionSheet from '@/components/GameActionSheet.vue'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
 import { useGamesStore } from '@/stores/games'
-import { formatClock } from '@/composables/useNow'
+import { dayKey, dayLabel, formatClock } from '@/lib/time'
 import { errorMessage } from '@/lib/errors'
 import { activeStyles, composerHtml, toggleFormat, type FormatStyle } from '@/lib/chatFormat'
 import type { CannotPostReason, ChatMessage } from '@/api/types'
@@ -24,11 +24,13 @@ import type { CannotPostReason, ChatMessage } from '@/api/types'
 type StreamItem =
   | { type: 'day'; key: string; label: string }
   | { type: 'new'; key: string }
-  | { type: 'cassy'; key: number; text: string; fresh: boolean }
+  | { type: 'cassy'; key: number; text: string; iso: string; time: string; fresh: boolean }
   | {
       type: 'msg'
       key: number
       text: string
+      /** When it was posted: the exact moment, and as shown ("9:41 AM"). */
+      iso: string
       time: string
       mine: boolean
       /** First / last bubble in a run from the same person. */
@@ -157,21 +159,57 @@ const nameOf = (m: ChatMessage) => (m.from === 'me' ? 'You' : (m.author.name ?? 
 
 // --- Message stream -----------------------------------------------------
 const GROUP_GAP_MS = 5 * 60 * 1000
-const dayKey = (iso: string) => new Date(iso).toDateString()
+/** Width (px) of the column of times shown by swiping left; the swipe stops there. */
+const STAMP_COLUMN = 64
+/** Past the column, a pull stretches at most this much further (as v-swipe does). */
+const OVERPULL_MAX = 16
+const OVERPULL_RESISTANCE = 50
+
+// Swipe left for the times. v-drag reports how far the finger has moved; every
+// message row follows it (CSS --slide), up to the column and a little past.
+const slide = ref(0)
+const sliding = ref(false)
+let dragOrigin = { x: 0, y: 0 }
+let notSideways = false
+function resist(pull: number): number {
+  const over = pull - STAMP_COLUMN
+  return over <= 0 ? pull : STAMP_COLUMN + (OVERPULL_MAX * over) / (over + OVERPULL_RESISTANCE)
+}
+type DragState = { x: number; pointer: { x: number; y: number } }
+const timeDrag = {
+  axis: 'x' as const,
+  translate: false,
+  threshold: 8,
+  onStart(state: DragState) {
+    dragOrigin = state.pointer
+    notSideways = false
+    sliding.value = true
+  },
+  onMove(state: DragState) {
+    if (notSideways) return
+    // More up-and-down than sideways: a scroll, not a swipe. Let it go.
+    if (Math.abs(state.pointer.y - dragOrigin.y) > Math.abs(state.pointer.x - dragOrigin.x)) {
+      notSideways = true
+      slide.value = 0
+      return
+    }
+    slide.value = -resist(Math.max(0, -state.x))
+  },
+  onEnd() {
+    sliding.value = false
+    slide.value = 0
+  },
+}
+const slideStyle = computed(() => ({
+  '--slide': `${slide.value}px`,
+  '--reveal': Math.min(1, -slide.value / STAMP_COLUMN),
+}))
 // Cassy's notices break a run of bubbles. Game orders arrive as ordinary posts in bold.
 const isStatus = (m: ChatMessage) => m.from === 'cassy'
 const sameRun = (a: ChatMessage | undefined, b: ChatMessage | undefined): boolean =>
   !!a && !!b && !isStatus(a) && !isStatus(b) &&
   a.from === b.from && a.author.name === b.author.name && dayKey(a.post_time) === dayKey(b.post_time) &&
   Math.abs(Date.parse(b.post_time) - Date.parse(a.post_time)) < GROUP_GAP_MS
-
-function dayLabel(iso: string) {
-  const d = new Date(iso)
-  const diff = Math.round((new Date(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000)
-  if (diff === 0) return 'Today'
-  if (diff === -1) return 'Yesterday'
-  return d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
-}
 
 // Flatten messages into display items: day separators, the "New messages"
 // line, Cassy notices, and player messages grouped into runs.
@@ -193,7 +231,7 @@ const items = computed<StreamItem[]>(() => {
     }
     const fresh = !!readTo && !mine && m.post_time > readTo
     if (m.from === 'cassy') {
-      out.push({ type: 'cassy', key: m.id, text: m.message, fresh })
+      out.push({ type: 'cassy', key: m.id, text: m.message, iso: m.post_time, time: formatClock(m.post_time), fresh })
       return
     }
     const name = nameOf(m)
@@ -202,6 +240,7 @@ const items = computed<StreamItem[]>(() => {
       type: 'msg',
       key: m.id,
       text: m.message,
+      iso: m.post_time,
       time: formatClock(m.post_time),
       mine,
       first: !sameRun(prev, m),
@@ -396,21 +435,28 @@ function onKeydown(e: KeyboardEvent) {
     <template #empty><div class="day start"><span>Start of chat</span></div></template>
     <template #error><div class="day start"><span>Couldn't load older messages</span></div></template>
     <template #loading><v-progress-circular indeterminate size="20" color="primary" class="my-2" /></template>
-    <main class="stream">
+    <!-- Swipe left to see when each message was posted, as in Instagram: every
+         message slides over (others' briefly off the left edge) and a column of times
+         comes in from the right, stops there, and springs back on release. Date labels
+         and "New messages" stay put. Vuetify's v-drag reports the pull (timeDrag);
+         the browser keeps vertical swipes for scrolling. -->
+    <main v-drag="timeDrag" class="stream" :class="{ sliding }" :style="slideStyle">
 
       <template v-for="it in items" :key="it.key">
         <div v-if="it.type === 'day'" class="day"><span>{{ it.label }}</span></div>
 
         <div v-else-if="it.type === 'new'" class="new-divider"><span>New messages</span></div>
 
-        <div
-          v-else-if="it.type === 'cassy'"
-          v-intersect="it.fresh ? { handler: (on: boolean) => markSeen(it.key, on), options: SEEN_OPTIONS } : undefined"
-          class="cassy"
-          :class="{ fresh: it.fresh, seen: seen.has(it.key) }"
-        >
-          <CassyAvatar :size="22" />
-          <span>{{ it.text }}</span>
+        <div v-else-if="it.type === 'cassy'" class="cassy-row">
+          <div
+            v-intersect="it.fresh ? { handler: (on: boolean) => markSeen(it.key, on), options: SEEN_OPTIONS } : undefined"
+            class="cassy"
+            :class="{ fresh: it.fresh, seen: seen.has(it.key) }"
+          >
+            <CassyAvatar :size="22" :viewable="false" />
+            <span>{{ it.text }}</span>
+          </div>
+          <time class="stamp" :datetime="it.iso">{{ it.time }}</time>
         </div>
 
         <div
@@ -426,8 +472,8 @@ function onKeydown(e: KeyboardEvent) {
           <div class="col">
             <div v-if="it.first && !it.mine" class="author">{{ it.name }}</div>
             <div class="bubble"><ChatText :html="it.text" /></div>
-            <div v-if="it.last" class="time">{{ it.time }}</div>
           </div>
+          <time class="stamp" :datetime="it.iso">{{ it.time }}</time>
         </div>
       </template>
     </main>
@@ -538,6 +584,7 @@ function onKeydown(e: KeyboardEvent) {
 .scroller {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden; /* the column of times waits off the right edge */
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -568,6 +615,53 @@ function onKeydown(e: KeyboardEvent) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Swipe left for the times (timeDrag). The browser keeps vertical swipes for
+   scrolling (Vuetify's v-drag would block them), and nothing is lifted or given a
+   grab cursor: the conversation stays part of the page. */
+.stream[data-v-drag-handle] {
+  touch-action: pan-y;
+  cursor: auto;
+}
+.stream[data-v-dragging] {
+  box-shadow: none;
+}
+/* Every message row (avatar, name, bubble and its time) follows the pull; date
+   labels and "New messages" stay put. Each time waits just past its row's right
+   edge, faded until it comes in. */
+.msg,
+.cassy-row {
+  position: relative;
+  translate: var(--slide) 0;
+  transition: translate 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.stamp {
+  transition: opacity 0.2s ease;
+}
+.sliding .msg,
+.sliding .cassy-row,
+.sliding .stamp {
+  transition: none;
+}
+.stamp {
+  position: absolute;
+  left: 100%;
+  bottom: 10px;
+  width: v-bind('STAMP_COLUMN + "px"');
+  padding-left: 10px;
+  box-sizing: border-box;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+  opacity: var(--reveal);
+  pointer-events: none;
+}
+.cassy-row .stamp {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
 }
 
 /* Stream */
@@ -646,8 +740,11 @@ function onKeydown(e: KeyboardEvent) {
   height: 1px;
   background: rgba(var(--v-theme-primary), 0.45);
 }
+.cassy-row {
+  display: flex;
+  justify-content: center;
+}
 .cassy {
-  align-self: center;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -678,9 +775,6 @@ function onKeydown(e: KeyboardEvent) {
 .av {
   width: 30px;
   flex: none;
-}
-.msg.last .av {
-  margin-bottom: 18px; /* sit beside the bubble, not the timestamp */
 }
 .initial {
   width: 30px;
@@ -731,11 +825,6 @@ function onKeydown(e: KeyboardEvent) {
 }
 .mine:not(.first) .bubble {
   border-top-right-radius: 6px;
-}
-.time {
-  margin: 3px 8px 0;
-  font-size: 0.68rem;
-  color: rgba(var(--v-theme-on-surface), 0.5);
 }
 
 /* Composer */

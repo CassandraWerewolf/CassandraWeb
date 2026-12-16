@@ -1,39 +1,49 @@
-<!-- Cassy's round avatar. Tap it to see her full portrait; tap anywhere, the ✕,
-     Esc or the back gesture to close. The full image loads only when opened. -->
+<!-- Cassy's round avatar. Tap it to see her full portrait, which grows out of the
+     avatar (Vuetify's default dialog transition, run from the activator). Swipe it
+     up or down, tap anywhere, the ✕, Esc or the back gesture to close. The full
+     image loads only when opened. With :viewable="false" it is just the picture,
+     not a button (chat, where a tap while scrolling would open it by accident). -->
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useSheetSwipe } from '@/composables/useSheetSwipe'
 // The players' long-time avatar. To switch to the High Priestess portrait,
 // import cassy-priestess.webp and cassy-priestess-full.webp instead (and
 // swap the alt text below). Only the imported pair goes into the build.
 import avatar from '@/assets/cassy-rome.webp'
 import portrait from '@/assets/cassy-rome-full.webp'
 
-withDefaults(defineProps<{ size?: number }>(), { size: 32 })
+withDefaults(defineProps<{ size?: number; viewable?: boolean }>(), { size: 32, viewable: true })
 
 const open = ref(false)
+const swipe = useSheetSwipe(() => (open.value = false), { direction: 'vertical' })
 </script>
 
 <template>
-  <v-btn
-    class="cassy-avatar"
-    icon
-    variant="text"
-    :width="size"
-    :height="size"
-    aria-label="View Cassandra's portrait"
-    @click="open = true"
-  >
-    <v-avatar :image="avatar" :size="size" class="ring" />
-  </v-btn>
+  <v-avatar v-if="!viewable" :image="avatar" :size="size" class="ring" />
 
   <v-dialog
+    v-else
     v-model="open"
     max-width="520"
     content-class="cassy-portrait"
     scrim="#050812"
-    transition="dialog-bottom-transition"
+    @after-leave="swipe.reset"
   >
-    <figure @click="open = false">
+    <template #activator="{ props: activator }">
+      <v-btn
+        v-bind="activator"
+        class="cassy-avatar"
+        icon
+        variant="text"
+        :width="size"
+        :height="size"
+        aria-label="View Cassandra's portrait"
+      >
+        <v-avatar :image="avatar" :size="size" class="ring" />
+      </v-btn>
+    </template>
+
+    <figure v-touch="swipe.handlers" :style="swipe.style.value" @click="open = false">
       <img
         :src="portrait"
         alt="Cassandra: a young Roman woman in a sheer golden veil, holding red flowers, seated between two stone pillars before a dark arch carved with cherubs."
