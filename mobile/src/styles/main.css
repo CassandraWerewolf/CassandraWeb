@@ -65,18 +65,6 @@ html {
   backdrop-filter: blur(12px);
 }
 
-/* Bottom sheets: the card colour, so in the dark theme the sheet reads as its own
-   layer above the dimmed page (surface is nearly the page colour there), plus a
-   faint top edge. */
-.v-bottom-sheet .v-card.sheet {
-  background: rgb(var(--v-theme-card)) !important;
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-}
-/* Lists inside a sheet take the sheet's colour instead of painting surface bands. */
-.v-bottom-sheet .v-card.sheet .v-list {
-  background: transparent;
-}
-
 /* Page container: room for the floating nav */
 .page {
   max-width: 640px;
