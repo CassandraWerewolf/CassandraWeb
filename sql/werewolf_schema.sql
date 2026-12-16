@@ -235,6 +235,7 @@ CREATE TABLE `Exits` (
 
 --
 -- Table structure for table `Game_day_log`
+-- (when each phase began; see sql/migrations/2026-12-game-day-log.sql)
 --
 
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -245,7 +246,9 @@ CREATE TABLE `Game_day_log` (
   `phase` enum('day','night') NOT NULL DEFAULT 'night',
   `day` int(11) NOT NULL DEFAULT '0',
   `change_time` datetime NOT NULL,
-  PRIMARY KEY (`id`)
+  `article_id` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `game_phase_day` (`game_id`,`phase`,`day`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 

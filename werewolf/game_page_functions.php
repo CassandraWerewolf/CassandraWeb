@@ -8,6 +8,7 @@ header("Pragma: no-cache" );
 include_once "php/accesscontrol.php";
 include_once "php/db.php";
 include_once "php/common.php";
+include_once "php/game_day_log.php";
 include_once "php/bgg.php";
 include_once "HTML/Table.php";
 include_once "google_calendar_functions.php";
@@ -624,6 +625,7 @@ function status_form($game_id) {
 
 function status_submit($game_id,$status,$phase,$day) {
   $cache = init_cache();
+  game_day_log_manual((int) $game_id, (string) $phase, (int) $day);
   $sql = sprintf("update Games set `status`=%s, phase=%s, day=%s where id=%s",quote_smart($status),quote_smart($phase),quote_smart($day),quote_smart($game_id));
   $result = mysql_query($sql);
   if($status == 'In Progress') {

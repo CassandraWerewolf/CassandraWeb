@@ -9,6 +9,7 @@ include_once "php/accesscontrol.php";
 include_once "edit_game_functions.php";
 include_once "php/bgg.php";
 include_once "php/common.php";
+include_once "php/game_day_log.php";
 include_once "php/permissions.php";
 
 $cache = init_cache();
@@ -146,6 +147,7 @@ case 's_moderator':
 
 # Edit database with new Status return text to original.
   case 's_status':
+    game_day_log_manual((int) $game_id, (string) $_REQUEST['phase'], (int) $_REQUEST['day']);
     $sql = sprintf("update Games set `status`=%s, phase=%s, day=%s where id=%s",quote_smart($_REQUEST['status']),quote_smart($_REQUEST['phase']),quote_smart($_REQUEST['day']),quote_smart($game_id));
 	$result = mysql_query($sql);
 	if($_REQUEST['status'] == 'In Progress') {
