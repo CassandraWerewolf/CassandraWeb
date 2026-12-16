@@ -100,6 +100,8 @@ export interface Signup {
   start_date: IsoTime | null
   /** Starts when full. */
   swf: boolean
+  /** When the game last filled up (the stale rule uses it). Null when it isn't full. */
+  full_since: IsoTime | null
   complex: string
   i_am_in: boolean
   /** Run by automod. Automod games never go stale (the front page keeps them). */

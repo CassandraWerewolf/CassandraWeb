@@ -1,6 +1,8 @@
 <?php 
 // This class is used to communicate with BGG
-class BGG 
+require_once __DIR__ . '/stale.php';
+
+class BGG
 {
     const SCRIPT_PATH = "/opt/werewolf/bgg/";
 
@@ -79,6 +81,14 @@ class BGG
         return $thread['source']['id'] ?? null;
     }
 
+    // When the article was last edited (its post date if never), as BGG gives it:
+    // ISO 8601 in UTC, e.g. 2023-01-02T19:10:31+00:00. Null if BGG doesn't say.
+    public static function get_article_edit_date($article_id) {
+        exec(self::cmd("retrieve_thread.pl", $article_id), $response);
+        $article = json_decode(implode("\n", $response), true);
+        return $article['editdate'] ?? null;
+    }
+
     public function get_article_id_by_thread_id($thread_id) {
         exec(self::cmd("retrieve_articles.pl", $thread_id), $response);
         $thread = json_decode($response[0] ?? '', true);
@@ -97,6 +107,12 @@ function edit_playerlist_post($game_id) {
   $thread_id = mysql_result($result,0,1);
   $player_list_id = mysql_result($result,0,2);
   if ( $status == "Sign-up" ) {
+    // When the game last filled up, for the stale rule (php/stale.php): this
+    // edit's time while it's full, nothing when it isn't. Every join, leave and
+    // moderator change to the players comes through here.
+    db_query("update Games g set g.full_since = if(" . stale_full_sql('g') . ", now(), null) where g.id = ?",
+      [(int) $game_id]);
+
     $sql = sprintf("select name from Users, Players where Users.id=Players.user_id and game_id=%s order by name",quote_smart($game_id));
     $result = mysql_query($sql);
 	$count = dbGetResultRowCount($result);

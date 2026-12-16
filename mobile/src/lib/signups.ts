@@ -5,6 +5,10 @@ import type { Signup } from '@/api/types'
 export const BGG_TZ = 'America/Chicago'
 /** A game is stale this many calendar days (BGG time) after its start date. */
 const STALE_AFTER_DAYS = 3
+/** A starts-when-full game is stale this many days after it filled up, if not started. */
+const FULL_STALE_DAYS = 30
+/** A starts-when-full game is stale this many days after it was created, if not full. */
+const OPEN_STALE_DAYS = 365
 
 const bggDay = new Intl.DateTimeFormat('en-CA', { timeZone: BGG_TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
 
@@ -14,15 +18,24 @@ function bggDayDiff(later: Date, earlier: Date): number {
   return Math.round((day(later) - day(earlier)) / (24 * 3600 * 1000))
 }
 
+/** More than `days` BGG calendar days since `when`; false when there is no date. */
+function olderThan(when: string | null, days: number, now: Date): boolean {
+  return when !== null && bggDayDiff(now, new Date(when)) > days
+}
+
 /**
- * Stale: a dated game whose start date passed more than STALE_AFTER_DAYS days ago.
- * Starts-when-full and automod games never are. The same rule as the site's front
- * page (werewolf/src/Games/Games.php) and the stale-game job (bin/stale_games.php):
- * keep all three the same.
+ * Stale: a dated game whose start date passed more than STALE_AFTER_DAYS days ago;
+ * or a starts-when-full game that has been full for more than FULL_STALE_DAYS days,
+ * or not full more than OPEN_STALE_DAYS days after it was created (its start date
+ * is its creation day). Automod games never are. The same rule as the site's
+ * werewolf/php/stale.php, which the front page and the stale-game job use: keep
+ * the two the same.
  */
 export function isStale(s: Signup, now = new Date()): boolean {
-  if (s.swf || s.automod || !s.start_date) return false
-  return bggDayDiff(now, new Date(s.start_date)) > STALE_AFTER_DAYS
+  if (s.automod) return false
+  if (!s.swf) return olderThan(s.start_date, STALE_AFTER_DAYS, now)
+  const full = s.max_players !== null && s.signed >= s.max_players
+  return full ? olderThan(s.full_since, FULL_STALE_DAYS, now) : olderThan(s.start_date, OPEN_STALE_DAYS, now)
 }
 
 export type SignupSort = 'start' | 'seats'
