@@ -1,6 +1,7 @@
 <!-- Opened by tapping the greeting on the games page: who you're logged in as,
      a way to the full site, and Log out. -->
 <script setup lang="ts">
+import AppSheet from '@/components/AppSheet.vue'
 import { ref } from 'vue'
 import { useSessionStore } from '@/stores/session'
 
@@ -15,8 +16,8 @@ async function logOut() {
 </script>
 
 <template>
-  <v-bottom-sheet v-model="open" inset max-width="520">
-    <v-card class="sheet">
+  <AppSheet v-model="open" max-width="520">
+    <div class="sheet">
       <div class="who">
         <v-avatar size="48" color="primary" variant="tonal" class="initial" aria-hidden="true">
           {{ session.me?.name.charAt(0).toUpperCase() }}
@@ -50,8 +51,8 @@ async function logOut() {
       >
         Log out
       </v-btn>
-    </v-card>
-  </v-bottom-sheet>
+    </div>
+  </AppSheet>
 </template>
 
 <style scoped>

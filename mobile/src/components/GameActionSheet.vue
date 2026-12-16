@@ -4,6 +4,7 @@
      names the action, and the server cancels its order that counts today,
      posting "Canceled Kill Maple" with that order's details. -->
 <script setup lang="ts">
+import AppSheet from '@/components/AppSheet.vue'
 import { computed, ref, watch } from 'vue'
 import { useActionsStore } from '@/stores/actions'
 import { useSessionStore } from '@/stores/session'
@@ -129,8 +130,7 @@ function setLock(locked: boolean) {
 </script>
 
 <template>
-  <v-bottom-sheet v-model="open" inset max-width="640" scrollable>
-    <v-card class="sheet">
+  <AppSheet v-model="open" scrollable>
       <header class="head">
         <div class="min-w-0">
           <div class="eyebrow">{{ phaseLabel }}<template v-if="data"> · {{ data.game_title }}</template></div>
@@ -337,16 +337,10 @@ function setLock(locked: boolean) {
           </v-expansion-panels>
         </template>
       </div>
-    </v-card>
-  </v-bottom-sheet>
+  </AppSheet>
 </template>
 
 <style scoped>
-.sheet {
-  border-radius: 28px 28px 0 0 !important;
-  max-height: 88vh;
-  background: rgb(var(--v-theme-surface)) !important;
-}
 .head {
   display: flex;
   align-items: center;

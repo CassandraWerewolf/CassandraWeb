@@ -3,6 +3,7 @@
      from the defaults. The settings live in the sign-ups store, so the Sign-ups tab
      and the home screen's strip always agree. -->
 <script setup lang="ts">
+import AppSheet from '@/components/AppSheet.vue'
 import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 import { COMPLEXITY, SORTS, type SignupSort } from '@/lib/signups'
@@ -20,6 +21,7 @@ function pickSort(value: SignupSort) {
 }
 
 const label = computed(() => (signups.changedCount ? 'Filters, some changed' : 'Filters'))
+
 </script>
 
 <template>
@@ -29,15 +31,14 @@ const label = computed(() => (signups.changedCount ? 'Filters, some changed' : '
     <v-badge :model-value="signups.changedCount > 0" color="primary" dot inline class="count" />
   </v-chip>
 
-  <v-bottom-sheet v-model="open" inset max-width="640" scrollable>
-    <v-card class="sheet">
+  <AppSheet v-model="open" scrollable>
       <div class="sheet-head">
         <v-btn rounded="pill" variant="outlined" @click="signups.resetFilters()">Reset</v-btn>
         <span class="sheet-title display">Filters</span>
         <v-btn icon="mdi-close" variant="text" aria-label="Close" @click="open = false" />
       </div>
       <v-divider />
-      <v-card-text class="pa-0">
+      <v-card-text class="pa-0 options">
         <div class="section display">Complexity</div>
         <div class="level-pills">
           <v-chip
@@ -79,8 +80,7 @@ const label = computed(() => (signups.changedCount ? 'Filters, some changed' : '
           </v-list>
         </v-radio-group>
       </v-card-text>
-    </v-card>
-  </v-bottom-sheet>
+  </AppSheet>
 </template>
 
 <style scoped>
@@ -101,9 +101,6 @@ const label = computed(() => (signups.changedCount ? 'Filters, some changed' : '
 }
 .count {
   margin-left: 2px;
-}
-.sheet {
-  border-radius: 24px 24px 0 0 !important;
 }
 .sheet-head {
   display: grid;
@@ -126,7 +123,7 @@ const label = computed(() => (signups.changedCount ? 'Filters, some changed' : '
   font-size: 1.05rem;
   font-weight: 600;
 }
-.sheet :deep(.v-card-text) {
+.options {
   padding-bottom: env(safe-area-inset-bottom) !important;
 }
 .level-pills {
