@@ -75,6 +75,14 @@ function go(tab: Tab) {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(20px) saturate(160%);
 }
+/* Dark: a dark shadow vanishes against the night sky, so the bar wears a steady
+   moon-silver halo instead: the ring and glow of a new chat bubble, at the size of
+   the light theme's shadow, all the way round. */
+.v-theme--dark .pill {
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0.45),
+    0 0 30px 2px rgba(var(--v-theme-on-surface), 0.28);
+}
 .tab {
   /* Vuetify buttons, shaped as the pill's 60 x 48 tabs */
   min-width: 60px;
