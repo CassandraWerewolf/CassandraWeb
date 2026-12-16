@@ -20,7 +20,9 @@ html {
      appears, so on a page opened fresh (as from the Home Screen) it found none and
      pulling did nothing until you switched tabs and back. !important because after
      each pull Vuetify writes overflow: auto onto <html> itself, which would undo
-     this for the next page that opens before its data arrives (Chat, on a phone). */
+     this for the next page that opens before its data arrives (Chat, on a phone).
+     Reported upstream: https://github.com/vuetifyjs/vuetify/issues/23503 (remove
+     this once fixed there). */
   overflow-y: scroll !important;
 }
 
