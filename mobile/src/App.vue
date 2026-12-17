@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppNav from '@/components/AppNav.vue'
 import AppStatus from '@/components/AppStatus.vue'
@@ -9,6 +9,9 @@ import { useChatPolling } from '@/composables/useChatPolling'
 import { usePageSwipe } from '@/composables/usePageSwipe'
 import { useChatStore } from '@/stores/chat'
 import { useSessionStore } from '@/stores/session'
+import HomeView from '@/views/HomeView.vue'
+import ChatListView from '@/views/ChatListView.vue'
+import SignupsView from '@/views/SignupsView.vue'
 
 // Reload when the connection comes back, or after a minute away from the app.
 useAutoRefresh()
@@ -23,6 +26,25 @@ const router = useRouter()
 // Swipe sideways between tabs, and right in a chat room back to the rooms.
 const swipeArea = ref<HTMLElement>()
 const swipe = usePageSwipe(swipeArea)
+
+// The tabs, in TAB_PATHS order, kept mounted: the one on screen is the page; while
+// you drag, the ones either side show beside it, scrolled to where you left them.
+const TAB_VIEWS = [HomeView, ChatListView, SignupsView]
+const tabEls: HTMLElement[] = []
+const setTabEl = (i: number) => (el: Element | ComponentPublicInstance | null) => {
+  if (el instanceof HTMLElement) tabEls[i] = el
+}
+const isBeside = (i: number) => swipe.sidesTop.value !== null && Math.abs(i - swipe.tab.value) === 1
+const shown = (i: number) => swipe.onTab.value && (i === swipe.tab.value || isBeside(i))
+const besideStyle = (i: number) => (isBeside(i) ? { top: `${swipe.sidesTop.value}px` } : undefined)
+watch(swipe.sidesTop, async (top) => {
+  if (top === null) return
+  await nextTick() // now shown: scroll each to where it was left (its sticky header shows)
+  for (const i of [swipe.tab.value - 1, swipe.tab.value + 1]) {
+    const el = tabEls[i]
+    if (el) el.scrollTop = swipe.scrollOf(i)
+  }
+})
 
 watch(
   () => session.status,
@@ -41,11 +63,32 @@ watch(
 <template>
   <v-app>
     <!-- v-drag moves the pages with a sideways swipe (composables/usePageSwipe.ts). -->
-    <div v-drag="swipe.drag.value" class="pages" :class="{ snap: swipe.snap.value }">
-      <router-view v-slot="{ Component, route }">
-        <transition v-bind="swipe.transition.value" mode="out-in" @after-leave="swipe.afterLeave" @after-enter="swipe.afterEnter">
+    <div
+      v-drag="swipe.drag.value"
+      class="pages"
+      :class="{ snap: swipe.snap.value }"
+      @transitionend="swipe.settled"
+      @transitioncancel="swipe.settled"
+    >
+      <template v-if="session.status === 'in'">
+        <section
+          v-for="(view, i) in TAB_VIEWS"
+          v-show="shown(i)"
+          :key="i"
+          :ref="setTabEl(i)"
+          class="tab"
+          :class="{ before: isBeside(i) && i < swipe.tab.value, after: isBeside(i) && i > swipe.tab.value }"
+          :style="besideStyle(i)"
+          :aria-hidden="i !== swipe.tab.value || undefined"
+        >
+          <component :is="view" />
+        </section>
+      </template>
+      <!-- Other screens: a chat room, the login screen. -->
+      <router-view v-slot="{ Component, route: page }">
+        <transition v-bind="swipe.transition.value" mode="out-in" @after-leave="swipe.afterLeave">
           <!-- Keyed by path so moving straight from one chat room to another reloads it. -->
-          <component :is="Component" :key="route.path" />
+          <component :is="Component" v-if="!page.meta.tab" :key="page.path" />
         </transition>
       </router-view>
     </div>
@@ -64,9 +107,32 @@ watch(
   touch-action: pan-y;
   cursor: auto;
 }
-/* v-drag puts the pages back by setting `translate`: this makes it a spring. */
+/* v-drag puts the pages back by setting `translate`: this makes it a spring, and
+   the slide the rest of the way after a swipe. */
 .pages {
+  position: relative;
   transition: translate 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* The tabs either side, while dragging: a screen's worth, just off each edge. */
+.tab.before,
+.tab.after {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tab.before {
+  translate: -100% 0;
+}
+.tab.after {
+  translate: 100% 0;
+}
+/* Those tabs reach past the screen's edges: no sideways scrolling because of them.
+   clip, not hidden, so the page still scrolls and sticky headers still stick. */
+.v-application {
+  overflow-x: clip;
 }
 .pages[data-v-dragging],
 .pages.snap {

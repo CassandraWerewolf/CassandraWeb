@@ -26,8 +26,11 @@ const tabs = computed<Tab[]>(() => [
 
 const isActive = (tab: Tab) => (tab.to === '/' ? route.path === '/' : route.path.startsWith(tab.to))
 
+// Changing tab replaces the history entry, as swiping does (usePageSwipe), so Back
+// leaves the tabs instead of retracing them. From a chat room it's a new step.
 function go(tab: Tab) {
   if (route.path === tab.to) window.scrollTo({ top: 0, behavior: 'smooth' })
+  else if (route.meta.tab) router.replace(tab.to)
   else router.push(tab.to)
 }
 </script>
