@@ -2,6 +2,7 @@
 // Times are relative to page load so countdowns and "unread" always look realistic.
 
 import type { Game, IsoTime, Me, Signup, TallyRow, TargetType } from '@/api/types'
+import { avatars } from '@/mock/avatars'
 
 // --- Row types: the database as the fake server sees it -------------------
 
@@ -80,7 +81,7 @@ const MIN = 60 * 1000
 const HOUR = 60 * MIN
 const at = (offsetMs: number): IsoTime => new Date(now + offsetMs).toISOString()
 
-export const me: Me = { id: 7, name: 'Todd' }
+export const me: Me = { id: 7, name: 'Todd', avatar: avatars[7] ?? null }
 
 /**
  * Users rows the fake login checks (name, password, level). Level '0' = blocked.

@@ -66,8 +66,10 @@ export default defineConfig(({ mode }) => ({
     mode === 'vm'
       ? {
           proxy: {
-            // The VM's certificate is self-signed, hence secure: false.
-            '/api': { target: process.env.CASSY_VM ?? 'https://172.16.69.133:8443', changeOrigin: true, secure: false },
+            // The VM's certificate is self-signed, hence secure: false. /avatars: the
+            // players' BGG avatars, which the API's avatar URLs point at.
+            '/api': { target: process.env.CASSY_VM ?? 'https://172.16.69.50:8443', changeOrigin: true, secure: false },
+            '/avatars': { target: process.env.CASSY_VM ?? 'https://172.16.69.50:8443', changeOrigin: true, secure: false },
           },
         }
       : undefined,

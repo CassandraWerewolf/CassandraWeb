@@ -10,6 +10,8 @@ export type IsoTime = string
 export interface Me {
   id: number
   name: string
+  /** Your BGG avatar, as a URL on our own site (/avatars/...), or null when you have none. */
+  avatar: string | null
 }
 
 // --- Login ----------------------------------------------------------------
@@ -141,6 +143,12 @@ export interface ChatMessage {
     /** Alias when the poster has one, else their name. null for a hidden member. */
     name: string | null
     color: string | null
+    /**
+     * Their BGG avatar (/avatars/...). Only for posters shown by their own name:
+     * null under an alias or for a hidden member, so a picture never gives away who
+     * is behind an alias. Also null when they have no BGG avatar.
+     */
+    avatar: string | null
   }
 }
 

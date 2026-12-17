@@ -127,6 +127,7 @@ echo "-- login without Keep me logged in"
 fresh
 api POST /api/login.php "$(login_json "$API_USER" "$API_PASS" false)"
 expect 'login: 200 with the user' 200 "\"name\":$(json_str "$API_USER")"
+grep -q '"avatar":' <<<"$BODY" && ok 'login: has the avatar field' || bad 'login: has the avatar field' "${BODY:0:200}"
 LINE=$(auth_cookie_line)
 [ -n "$LINE" ] && ok 'sets __Host-cassy_auth' || bad 'sets __Host-cassy_auth' "$HEADERS"
 grep -q 'expires=' <<<"$LINE" && bad 'browser-session cookie (no expiry)' "$LINE" || ok 'browser-session cookie (no expiry)'
@@ -134,6 +135,8 @@ for attr in secure httponly 'samesite=lax' 'path=/'; do
   grep -q "$attr" <<<"$LINE" && ok "cookie has $attr" || bad "cookie has $attr" "$LINE"
 done
 api GET /api/me.php;                 expect 'me: 200 with the user' 200 '"id":'
+# The user's BGG avatar URL, or null (php/avatar.php); login.php sends the same.
+api GET /api/me.php;                 expect 'me: has the avatar field' 200 '"avatar":'
 req GET /mystuff.php
 [[ "$BODY" != *'Login Required'* ]] && ok 'the site is logged in too' || bad 'the site is logged in too'
 api POST /api/logout.php;            expect 'logout: 200' 200 '"ok":true'

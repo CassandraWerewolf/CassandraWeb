@@ -86,12 +86,17 @@ function chat_read_window(int $user_id, int $room_id): ?array {
  * $after_id: only messages with a higher id. $before_id with $limit: the newest
  * $limit messages with a lower id (for scrolling back through the history).
  *
- * @return list<array{id: int, user_id: int, name: string, color: string, message: string, post_time: string}>
+ * own_name is 1 when the poster has no alias in the room (name is their own), and
+ * avatar is their Bio.avatar: the app's API shows an avatar only then (api/_chat.php).
+ *
+ * @return list<array{id: int, user_id: int, name: string, color: string, message: string, post_time: string, own_name: string, avatar: ?string}>
  */
 function chat_window_messages(int $room_id, array $window, int $after_id = 0, ?int $before_id = null, ?int $limit = null): array {
-  $sql = "select Chat_messages.id, Chat_messages.user_id, coalesce(alias,name) as name, IFNULL(color,'#000000') as color, message, post_time
+  $sql = "select Chat_messages.id, Chat_messages.user_id, coalesce(alias,name) as name, IFNULL(color,'#000000') as color, message, post_time,
+           Chat_users.alias is null as own_name, Bio.avatar
     from Chat_messages inner join Users on Chat_messages.user_id=Users.id
       left join Chat_users on Chat_users.user_id=Users.id and Chat_messages.room_id = Chat_users.room_id
+      left join Bio on Bio.user_id = Users.id
     where Chat_messages.room_id=? and Chat_messages.id > ? and (post_time >= ? and post_time <= ?)";
   $params = [$room_id, $after_id, $window['open'], $window['close']];
   if ( $before_id !== null ) {

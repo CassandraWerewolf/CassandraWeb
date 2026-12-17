@@ -41,6 +41,8 @@ type StreamItem =
       name: string
       initial: string
       color: string
+      /** Their BGG avatar, or null: then the initial shows on their colour. */
+      avatar: string | null
       /** Posted by someone else since your last visit: it glows until seen. */
       fresh: boolean
     }
@@ -290,6 +292,7 @@ const items = computed<StreamItem[]>(() => {
       name,
       initial: name.charAt(0).toUpperCase(),
       color,
+      avatar: m.author.avatar,
       fresh,
     })
   })
@@ -514,7 +517,14 @@ function onKeydown(e: KeyboardEvent) {
           :style="{ '--c': it.color }"
         >
           <div v-if="!it.mine" class="av" aria-hidden="true">
-            <span v-if="it.last" class="initial">{{ it.initial }}</span>
+            <v-avatar
+              v-if="it.last"
+              :size="30"
+              :image="it.avatar ?? undefined"
+              :text="it.avatar ? undefined : it.initial"
+              :color="it.avatar ? undefined : it.color"
+              class="initial"
+            />
           </div>
           <div class="col">
             <div v-if="it.first && !it.mine" class="author">{{ it.name }}</div>
@@ -847,15 +857,9 @@ function onKeydown(e: KeyboardEvent) {
   flex: none;
 }
 .initial {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
   font-size: 0.8rem;
   font-weight: 700;
   color: #fff;
-  background: var(--c);
 }
 .col {
   max-width: 78%;
