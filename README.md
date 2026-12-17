@@ -7,22 +7,28 @@ in forum threads on [BoardGameGeek](https://boardgamegeek.com) (BGG).
 Players and moderators use it to:
 
 - find games, sign up, and schedule new ones
-- see vote tallies, which are built automatically by reading posts from the BGG game threads
+- see vote tallies, which are built automatically by reading posts from the BGG game threads,
+  and replay a game's votes in the VoteViewer (`/voteviewer/`)
 - run game chat, moderator tools, and automated moderation ("automod")
-- browse player stats, rankings, and awards
+- browse player stats, rankings, awards, and profiles (with each player's BGG avatar)
+
+There is also a mobile app at `/m/` (see [mobile/README.md](mobile/README.md)). It covers your
+games, chat, game actions and sign-ups. It isn't linked from the site yet.
 
 ## What's in this repo
 
 | Path | What it is |
 | --- | --- |
-| `werewolf/` | The PHP web app (served by Apache). `index.php` is the home page. |
-| `bin/` | Background scripts (mostly Perl and shell) that collect BGG posts, count votes, run automod, and update rankings. |
-| `sql/` | Database schema (`werewolf_schema.sql`), stored routines and triggers (`werewolf_routines.sql` plus the individual files), and the place to put the data dump. |
-| `php/` | The Docker image (`Dockerfile`) and Apache site configs for development and production. |
-| `scripts/` | The cron schedule for the background jobs. |
+| `werewolf/` | The PHP web app (served by Apache). `index.php` is the home page. `werewolf/api/` is the JSON API the mobile app uses. |
+| `mobile/` | The mobile app (Vue 3 + Vuetify), built into the site image and served at `/m/`. See [mobile/README.md](mobile/README.md). |
+| `bin/` | Background scripts (Perl, shell and PHP) that collect BGG posts, count votes, run automod, update rankings, and run the daily jobs. Also the test scripts (`test_*`). |
+| `sql/` | Database schema (`werewolf_schema.sql`), stored routines and triggers (`werewolf_routines.sql` plus the individual files), migrations (`migrations/`), and the place to put the data dump. |
+| `php/` | The Docker image (`Dockerfile`) and Apache configs for development and production (`/m/` in `mobile.conf`, `/avatars/` in `avatars.conf`). |
 | `deploy/` | The production deploy script and how deploys work. |
+| `docs/` | Plans and security notes: the mobile API plan, CI security setup, quarterly review. |
+| `scripts/` | The old production setup's cron schedule, kept for reference. Production now runs its jobs in the `scripts` service (see "Background jobs"). |
 | `docker-compose.yml` | Local development setup. |
-| `docker-compose.prod.yml` | Production stack. |
+| `docker-compose.prod.yml` | Production stack. Portainer holds the copy production actually runs (see [deploy/README.md](deploy/README.md)). |
 
 The stack is PHP 8.5 on Apache with MariaDB 12.3. The code was written for MySQL 5.6, so the
 database runs in non-strict SQL mode to keep that older behavior.
@@ -51,17 +57,73 @@ a different local port, change the `ports` lines in `docker-compose.yml`.
 Your edits to `werewolf/` and `bin/` take effect right away without a rebuild, because those
 folders are mounted into the container.
 
+Optional settings go in a `.env` file next to `docker-compose.yml`. It's git-ignored: never commit it.
+
+| Setting | What it's for |
+| --- | --- |
+| `CASSY_COOKIE_KEY` | Encrypts the "Remember BGG password" cookie. Without it, that option is off. |
+| `BGG_API_TOKEN` | BGG's XML API answers 401 without it. Needed for the profile's "Refresh from BGG" avatar button and the daily avatar job. |
+
 ### Common tasks
 
 | Task | Command |
 | --- | --- |
 | Stop (keeps the database) | `docker compose down` |
-| Reload the database from the dump (**deletes all local DB changes**) | `docker compose down -v && docker compose up -d` |
+| Reload the database from the dump (**deletes all local DB changes and saved avatars**) | `docker compose down -v && docker compose up -d` |
 | Rebuild after changing `php/Dockerfile` | `docker compose up -d --build` |
 | Start the BGG post collector | `docker compose --profile scripts up -d` |
 
 The post collector does not start by default because it contacts BoardGameGeek. Start it only
 when you need it.
+
+## Background jobs
+
+In production the `scripts` service runs a loop (`docker-compose.prod.yml`):
+
+| Job | How often | What it does |
+| --- | --- | --- |
+| `bin/run_collect_posts.sh` | Every minute | Reads new posts from the BGG game threads, counts votes, and logs when each day and night begins (`Game_day_log`). |
+| `bin/stale_games.php` | Once a day | Warns moderators of stale sign-ups by geekmail, then cancels them 14 days later. Stale means the start date passed, or a starts-when-full game has been full for 30 days or open for a year. |
+| `bin/avatars.php` | Once a day | Refreshes the BGG avatars of active players and deletes avatar files nothing uses. |
+
+The daily jobs are dry runs unless given `--apply`: run one by hand without it to see what it would
+do. With `--apply` each runs at most once in 23 hours. The loop also starts them when the
+container starts, so they run once after every deploy. Physics and automod are switched off in
+production.
+
+## BGG avatars
+
+Players' avatars come from BGG but are never hotlinked. Each one is fetched once and saved as a
+small WebP file in the `avatars` volume, served at `/avatars/`; `Bio.avatar` holds only the file
+name (`<user id>-<BGG avatar id>.webp`). The profile's **Refresh from BGG** button and the daily
+job keep them current (`werewolf/php/avatar.php`). The mobile app never shows an avatar beside an
+alias, because the picture would show who it is.
+
+## Database changes
+
+Change the schema with a migration in `sql/migrations/` (with a rollback file), and update
+`werewolf_schema.sql` to match so a fresh database gets it too. Existing databases (the dev VM,
+production) don't pick up migrations by themselves: run each one by hand. Write migrations so they
+are safe to run **before** the code that uses them is deployed, and run them on production before
+merging.
+
+## Tests
+
+Test scripts live in `bin/` and run against the dev database, inside the web container:
+
+```bash
+docker compose exec -T web php /opt/werewolf/test_safe_html.php
+```
+
+| Script | Checks |
+| --- | --- |
+| `test_api.sh` | The mobile API's login, logout and blocked-user handling (needs a test account; see the script's header) |
+| `test_api_chat.php`, `test_api_chat_write.php`, `test_api_chat_phases.php`, `test_api_game_actions.php` | The chat and game-action API: who may see what, and that no alias or hidden member leaks |
+| `test_safe_html.php`, `test_chat_markup.php` | HTML cleaning and the chat's Discord-style formatting |
+| `test_game_deadlines.php`, `test_game_day_log.php`, `test_close_game.php` | Deadlines, the day/night log, and closing an abandoned game |
+| `test_avatar.php` | Avatar file names, allowed download links, and WebP conversion |
+
+Each prints `ok` or `FAIL` per check and a total at the end.
 
 ## Contributing and deploying
 
@@ -73,6 +135,9 @@ when you need it.
 3. **Merging to `main` deploys to production automatically.** GitHub Actions builds the image,
    checks the syntax of every PHP file, publishes it to Docker Hub, and rolls it out to the server.
    Other branches are never deployed.
+4. **A deploy only updates the `web` and `scripts` services.** Database and certbot versions,
+   volumes, settings and the jobs loop change only when the stack is updated in Portainer. That
+   includes Dependabot's image bumps. Migrations are run by hand (see "Database changes").
 
 For how the deploy works, plus manual deploys and rollbacks, see
 [deploy/README.md](deploy/README.md).
