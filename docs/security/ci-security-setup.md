@@ -117,6 +117,15 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app \
 
 The check passes when the output says `No errors found!`. Any error it prints is a **new** issue, one that isn't in `psalm-baseline.xml`. Psalm prints the path the input takes, from `$_GET`, `$_POST`, `$_COOKIE`, `$_REQUEST` or `$_SERVER` to where it's used.
 
+**Raw SQL is checked separately.** The baseline accepts every old SQL flow into `mysql_query()` (in `werewolf/php/mysql_compat.php`), and it can't tell an escaped flow from a raw one. On its own, the check above would let a new query that pastes `$_GET` straight into SQL pass. So the job runs Psalm a second time without the baseline, and `psalm/check_sql_taint.php` fails if any SQL path from user input skips `quote_smart()`. Together the two steps mean: a new raw query fails, a new `quote_smart()` query fails (first step), and only `db_query()` with `?` placeholders passes. To run it locally:
+
+```sh
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app "$PHP_IMAGE" \
+  sh -c 'php vendor/bin/psalm --taint-analysis --no-progress --no-cache --ignore-baseline --output-format=json > /tmp/psalm-report.json; php psalm/check_sql_taint.php /tmp/psalm-report.json'
+```
+
+It passes when the last line says `0 line(s) not escaped`. A failure lists the file and line where the input enters the SQL.
+
 **`$_SERVER` counts as user input.** Psalm on its own doesn't treat `$_SERVER` as user input, but several of its values come from the visitor: `PHP_SELF` and `PATH_INFO` (any extra path after the script name), `REQUEST_URI`, `QUERY_STRING`, and every `HTTP_*` request header. The small plugin `psalm/ServerTaints.php`, registered in `psalm.xml`, marks all of `$_SERVER` as user input. It was added after unescaped `PHP_SELF` caused XSS bugs that Psalm missed (#60–#62). It covers all keys, including safe ones like `SCRIPT_NAME`, because Psalm 6's plugin hook can't tell which key is read; in practice that flagged very little. For a page's own URL in a form or link, use `self_url()` from `werewolf/php/common.php`. The plugin is for Psalm only; it isn't copied into the Docker image.
 
 **What Psalm can't see.** Functions that the JavaScript calls by name through Ajax Agent (`agent.call('', 'function_name', …)`, dispatched in `werewolf/php/agent.php`) aren't traced to where their output is printed. Escape output in those functions anyway, and use the helpers in `common.php`.

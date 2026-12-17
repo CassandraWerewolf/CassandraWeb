@@ -4,7 +4,8 @@
 # required status check on main:
 #   deps      - composer audit: known advisories in composer.lock (dev tools only today)
 #   php-taint - Psalm taint analysis: user input reaching SQL, HTML, shell, files, ...
-#               Fails only on issues that are NOT in psalm-baseline.xml.
+#               Fails only on issues that are NOT in psalm-baseline.xml, and on any SQL
+#               path from user input that skips quote_smart() (psalm/check_sql_taint.php).
 #   trivy     - Trivy: vulnerable packages and misconfigurations in the repo files and in
 #               the web image (built here, never pushed). HIGH/CRITICAL with a fix only.
 #               Reviewed exceptions: .trivyignore.yaml
@@ -78,6 +79,15 @@ jobs:
         run: |
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app "$PHP_IMAGE" \
             php vendor/bin/psalm --taint-analysis --no-progress --no-cache --output-format=github
+
+      # The baseline accepts all SQL flows into mysql_query(), escaped or not, so this
+      # step re-runs Psalm without it and fails on any SQL path that skips quote_smart().
+      # Psalm exits non-zero when it finds issues; the check script decides the result
+      # and fails on a missing or broken report.
+      - name: SQL from user input must use quote_smart() or db_query() placeholders
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app "$PHP_IMAGE" \
+            sh -c 'php vendor/bin/psalm --taint-analysis --no-progress --no-cache --ignore-baseline --output-format=json > /tmp/psalm-report.json; php psalm/check_sql_taint.php /tmp/psalm-report.json'
 
   trivy:
     name: trivy
