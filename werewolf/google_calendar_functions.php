@@ -20,9 +20,10 @@ function add_game_link($game_id) {
   $sprops_qs = urlencode("website:http://cassandrawerewolf.com");
   $trp_qs = urlencode("true");
   $query_string = "action=TEMPLATE&text=$text_qs&dates=$dates_qs&details=$details_qs&sprop=$sprops_qs&trp=$trp_qs";
-  $href = "http://www.google.com/calendar/event?".htmlentities($query_string);
-  
-  $output = "<a href='$href'><img src='http://www.google.com/calendar/images/ext/gc_button1.gif' border='0'></a>";
+  $href = "https://www.google.com/calendar/event?".htmlentities($query_string);
+
+  // Local copy of Google's button: Google's own URL for it no longer serves the image.
+  $output = "<a href='$href'><img src='/images/gc_button1.gif' border='0' alt='Add to Google Calendar'></a>";
 
   return $output;
 }

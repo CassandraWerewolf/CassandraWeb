@@ -24,7 +24,7 @@ FROM php:8.5.13-apache-trixie
 #  - openssl, to create the self-signed dev certificate below
 # Build-only packages, removed again at the end of this RUN:
 #  - libfreetype-dev, libpng-dev, libjpeg62-turbo-dev, libwebp-dev: headers to compile the
-#    GD extension (tools/games2png, and php/avatar.php, which saves avatars as WebP);
+#    GD extension (php/avatar.php saves avatars as WebP);
 #    their runtime libraries are kept
 #  - cpanminus, make: to install the String::Trigram Perl module (pure Perl)
 #  - the base image's compilers ($PHPIZE_DEPS: gcc, g++, autoconf, make, ...)
