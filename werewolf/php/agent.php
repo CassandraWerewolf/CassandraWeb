@@ -1,5 +1,4 @@
 <?php
-include_once "htaccess.php";
 /*
 --------------------------------------------------------------------
 Ajax Agent for PHP v.0.3. Copyright (c) 2006 ajaxagent.org. 
@@ -1093,10 +1092,12 @@ if (isset($_POST['aa_cfunc'])) $aa_cfunc = $_POST['aa_cfunc']; else $aa_cfunc=""
 if (isset($_POST['aa_sfunc_args'])) $aa_sfunc_args = $_POST['aa_sfunc_args']; 
 else $aa_sfunc_args="";
 
-if($_SERVER['REQUEST_URI']==null||$_SERVER['REQUEST_URI']=="") {
-  $aa_url = $_SERVER['PHP_SELF'];
-} else {
-  $aa_url = rewrite_to_actual($_SERVER['REQUEST_URI']);
+// The address Ajax calls post to: the real script and query string. On a
+// pretty URL (/player/<name>) Apache has already rewritten both, and a call
+// posted to the pretty URL would lose its own ?ajaxagent=... parameters.
+$aa_url = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+if ( ($_SERVER['QUERY_STRING'] ?? '') !== '' ) {
+  $aa_url .= '?' . $_SERVER['QUERY_STRING'];
 }
 
 if($aa_afunc=="call") {
