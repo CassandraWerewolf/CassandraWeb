@@ -1311,7 +1311,7 @@ print "VOTE: $show_alias <br />";
       for ( $c=1; $c<6; $c++ ) {
         $ro = $r - 1;
         $co = $c - 1;
-        $table->setCellAttributes($r,$c,"id='r${ro}_c$co'");
+        $table->setCellAttributes($r,$c,"id='r{$ro}_c$co'");
       }
     }
   }
@@ -1351,10 +1351,10 @@ function display_player($name,$user_id,$game_id) {
   $missing = mysql_result($result2,0,1);
   $this_player = "";
   if ( $missing == "Yes" && !$dead) {
-     $this_player .=  "<span onMouseOver='javascript:{document.getElementById(\"${user_id}_lp\").style.visibility=\"visible\";}' ";
-     $this_player .=  "onMouseOut='javascript:{document.getElementById(\"${user_id}_lp\").style.visibility=\"hidden\";}' >";
+     $this_player .=  "<span onMouseOver='javascript:{document.getElementById(\"{$user_id}_lp\").style.visibility=\"visible\";}' ";
+     $this_player .=  "onMouseOut='javascript:{document.getElementById(\"{$user_id}_lp\").style.visibility=\"hidden\";}' >";
      $this_player .= "<img src='/images/warning.png' border='0' /> </span>";
-     $this_player .= "<span id='${user_id}_lp' style='position:absolute;border:solid black 1px; background-color:white; visibility:hidden;'>Last Post: $last_post</span> ";
+     $this_player .= "<span id='{$user_id}_lp' style='position:absolute;border:solid black 1px; background-color:white; visibility:hidden;'>Last Post: $last_post</span> ";
   }
   $this_player .= get_player_page($name);
   $this_player .= " <a href='$posts$name'>($num_post posts)</a>".$replace;

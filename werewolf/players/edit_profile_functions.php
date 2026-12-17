@@ -7,8 +7,8 @@ include_once ROOT_PATH . "/php/avatar.php";
 dbConnect();
 
 $here = "/";
-$player = "${here}player/";
-$game_page = "${here}game/";
+$player = "{$here}player/";
+$game_page = "{$here}game/";
 $posts = "";
 
 function setPostsPath($game_id) {
@@ -16,7 +16,7 @@ global $here, $posts;
 $sql = sprintf("select thread_id from Games where id=%s",quote_smart($game_id));
 $result = mysql_query($sql);
 $thread_id = mysql_result($result,0,0);
-$posts = "${here}game/$thread_id/";
+$posts = "{$here}game/$thread_id/";
 }
 
 function clear_editSpace($player) {

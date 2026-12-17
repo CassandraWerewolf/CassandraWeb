@@ -148,7 +148,7 @@ function edit_dialog($user_id,$game_id) {
   $sql = sprintf("select comment from Moderators where user_id=%s and game_id=%s",quote_smart($user_id),quote_smart($game_id));
   $result = mysql_query($sql);
   $comment = mysql_result($result,0,0);
-  $output .= "<textarea id='new_comment_${game_id}' name='new_comment_${game_id}' style='width:100%; height:80px;'>$comment</textarea><br />";
+  $output .= "<textarea id='new_comment_{$game_id}' name='new_comment_{$game_id}' style='width:100%; height:80px;'>$comment</textarea><br />";
   $output .= "<input type='button' name='submit' value='submit' onclick='submit_comment(\"$game_id\")' /> ";
   $output .= "<input type='button' name='cancel' value='cancel' onclick='clear_edit(\"$game_id\")' />";
   $output .= "</form>\n";

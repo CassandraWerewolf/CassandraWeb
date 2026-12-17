@@ -247,12 +247,12 @@
 	print "\n<br></br>\n";
 	#if ( isset($username) ) {
 	#	if ( $username == $player ) {
-	#		print "<a href='${here}mystuff.php'>My Stuff</a><br />";
+	#		print "<a href='{$here}mystuff.php'>My Stuff</a><br />";
 	#	}
 	#}	
-	print "<a href='${here}profile/$player'>Cassandra Profile</a><br />";
+	print "<a href='{$here}profile/$player'>Cassandra Profile</a><br />";
 	print "<a href='https://boardgamegeek.com/user/".$player."'>BGG Profile</a><br />";
-    print "<a href='${here}social/user/$player'>Social Sites</a></br />";
+    print "<a href='{$here}social/user/$player'>Social Sites</a></br />";
 	$wotw_sql = sprintf("select thread_id from Wotw where user_id=%s",quote_smart($user_id));
 	$wotw_result = mysql_query($wotw_sql);
 	$wotw_c = 0;
@@ -261,7 +261,7 @@
       print "<a href='https://boardgamegeek.com/thread/".$wotw_thread."'>Wolf of the Week Thread</a><br />";
 	  $wotw_c++;
 	}
-	print "<a href='${here}send_geekmail.php?to=$player'>Send GeekMail</a>";
+	print "<a href='{$here}send_geekmail.php?to=$player'>Send GeekMail</a>";
 
 	$attrs_main = array(
 		'border' => '0',
@@ -317,10 +317,10 @@
     $misc = mysql_fetch_array($result);
 	print $misc['google_calendar'];
 	if ( $user_id == $uid ) {
-	print "<br /><a href='${here}gCal_guide.php'>Edit Calendar</a>";
+	print "<br /><a href='{$here}gCal_guide.php'>Edit Calendar</a>";
 	}
   } elseif ( $user_id == $uid ) {
-    print "<p><a href='${here}gCal_guide.php' >Add My Google Werewolf Calendar</a></p>";
+    print "<p><a href='{$here}gCal_guide.php' >Add My Google Werewolf Calendar</a></p>";
   }
 ?>
 </body>

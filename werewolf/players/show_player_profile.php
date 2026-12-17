@@ -138,7 +138,7 @@ while ( $col = mysql_fetch_array($result_col)) {
 	break;
   }
   if ( $edit || $bio[$field] != "" ) {
-    print "<tr><th align='left'><div onMouseOver='show_hint(\"Click to Edit $hint_comment\")' onMouseOut='hide_hint()' onClick='edit_field(\"$field\")'>$comment</div></th><td id='${field}_td'>";
+    print "<tr><th align='left'><div onMouseOver='show_hint(\"Click to Edit $hint_comment\")' onMouseOut='hide_hint()' onClick='edit_field(\"$field\")'>$comment</div></th><td id='{$field}_td'>";
     print show_field($id,$field,$bio[$field]);
     print "</td></tr>\n"; 
   }

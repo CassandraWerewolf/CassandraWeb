@@ -19,9 +19,9 @@ if ( ! ctype_digit($game_thread_id) ) {
   $game_thread_id = "";
 }
 $pagename = "cc_show_game_stats.php";
-$posts = "${here}game/$game_thread_id/";
-$player = "${here}player/";
-$game_page = "${here}game/";
+$posts = "{$here}game/$game_thread_id/";
+$player = "{$here}player/";
+$game_page = "{$here}game/";
 
 
 if ( $game_thread_id == "" ) {
@@ -204,10 +204,10 @@ if ( $game['status'] == "Sign-up" ) {
   $result1 = mysql_query($sql1);
   $count = mysql_result($result1,0,0);
   if ( $count < $game['max_players'] && !$isplayer ) {
-    print "<a href='${here}sign_me_up.php?action=add&game_id=".$game['id']."&".csrf_query()."'>Sign Me UP!!!</a>";
+    print "<a href='{$here}sign_me_up.php?action=add&game_id=".$game['id']."&".csrf_query()."'>Sign Me UP!!!</a>";
   }
   if ( $isplayer ) {
-    print "<a href='${here}sign_me_up.php?action=remove&game_id=".$game['id']."&".csrf_query()."'>Remove me</a>";
+    print "<a href='{$here}sign_me_up.php?action=remove&game_id=".$game['id']."&".csrf_query()."'>Remove me</a>";
   }
 }
 print "</td></tr></table>";
@@ -342,7 +342,7 @@ if ( $game['auto_vt'] != "No" ) {
 }
 #print "Number of Chat rooms: $chats<br />";
 if ( $chats > 0 ) {
-  print "<a href='${posts}chat'>Cassandra Communication System</a><br />";
+  print "<a href='{$posts}chat'>Cassandra Communication System</a><br />";
 }
 ?>
 <a href='javascript:pm_players()'>GeekMail Players</a><br />

@@ -48,7 +48,7 @@ if ( $template_num_players > $roles_num_players ) {
   error("You need to have at least the number of roles that you have players."); 
 }
 
-$file = "rulesets/${template_id}_ruleset.txt";
+$file = "rulesets/{$template_id}_ruleset.txt";
 if ( ! file_exists($file) && $mode != "Edit" ) {
   error("You need to have a ruleset created before you can move this game out of Edit mode.");
 }

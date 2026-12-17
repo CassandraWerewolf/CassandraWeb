@@ -334,7 +334,7 @@ function create_role_table($template_id,$edit=false,$add=0) {
 	  foreach ( $roles as $id => $name ) {
         $role_list[$id] = $name;
 	  }
-      $output .= create_dropdown("n0_knows_${count}[]",$known_roles,$role_list,"size='4'",true);
+      $output .= create_dropdown("n0_knows_{$count}[]",$known_roles,$role_list,"size='4'",true);
 	} else {
       $output .= expand_n0_knows($role['n0_knows']);
     }
@@ -356,7 +356,7 @@ function create_role_table($template_id,$edit=false,$add=0) {
 		$selected_roles = "";
 	  }
 	  $output .= "<div id='rand_choice_$count' style='$style'>";
-	  $output .= create_dropdown("n0_view_random_${count}[]",$selected_roles,$roles,"size='4'",true);
+	  $output .= create_dropdown("n0_view_random_{$count}[]",$selected_roles,$roles,"size='4'",true);
 	  $output .= "</div>";
 	} else {
 	  $output .= expand_n0_view($role['n0_view']);
@@ -381,7 +381,7 @@ function create_role_table($template_id,$edit=false,$add=0) {
 	  foreach ( $roles as $key => $value ) {
         $vr_look_options[$key] = $value;
 	  }
-	  $output .= create_dropdown("vr_look_${count}[]",$look_choices,$vr_look_options,"size='4'",true);
+	  $output .= create_dropdown("vr_look_{$count}[]",$look_choices,$vr_look_options,"size='4'",true);
 	  $output .= "<br />View as:<br />";
 	  $vr_see_options['free'] = "Let me Choose";
 	  $vr_see_options['role'] = "Player's Role";
@@ -418,7 +418,7 @@ function create_role_table($template_id,$edit=false,$add=0) {
 	  $list['role'] = expand_reveal_as('role');
 	  $list['side'] = expand_reveal_as('side');
 	  $list['both'] = expand_reveal_as('both');
-	  $output .= create_dropdown("reveal_as_${count}",$role['reveal_as'],$list,"onChange='show_free_box(\"ra\",\"reveal_as\",\"$count\")'");
+	  $output .= create_dropdown("reveal_as_{$count}",$role['reveal_as'],$list,"onChange='show_free_box(\"ra\",\"reveal_as\",\"$count\")'");
 	  $is_free = true;
 	  $reveal_as = $role['reveal_as'];
 	  foreach ( $list as $key => $value ) {
@@ -476,10 +476,10 @@ function create_role_table($template_id,$edit=false,$add=0) {
 	  foreach ( $roles as $id => $name ) {
         $role_list[$id] = $name;
 	  }
-      $output .= create_dropdown("promotion_${count}[]",$promotion_roles,$role_list,"size='4'",true);
+      $output .= create_dropdown("promotion_{$count}[]",$promotion_roles,$role_list,"size='4'",true);
       $checked = "";
       if ( $role['promotion_parity'] == "yes" ) { $checked = "checked='checked'"; }
-      $output .= "<input type=checkbox name='promotion_parity_${count}[]' $checked />keep current parity status after promotion";
+      $output .= "<input type=checkbox name='promotion_parity_{$count}[]' $checked />keep current parity status after promotion";
     } else {
       $output .= expand_promotion($role['promotion']);
       if ( $role['promotion_parity'] == "yes" ) { $output .= "(Parity status kept as is upon promotion)"; }
@@ -542,7 +542,7 @@ function create_role_table($template_id,$edit=false,$add=0) {
 		foreach ( $roles as $id => $name ) {
 		  $role_list[$id] = $name;
 		}
-		$output .= create_dropdown("n0_knows_${count}[]",'none',$role_list,"size='4'",true);
+		$output .= create_dropdown("n0_knows_{$count}[]",'none',$role_list,"size='4'",true);
 	    $output .= "</td>";
         $output .= "<td valign='top' $td_style>";
 		$n0_options["random"] = expand_n0_view('random');
@@ -551,7 +551,7 @@ function create_role_table($template_id,$edit=false,$add=0) {
 		$output .= create_dropdown("n0_view_$count","none",$n0_options,"onChange='show_rand_box(\"$count\")'");
 		$style = "visibility:hidden; position:absolute;";
 	    $output .= "<div id='rand_choice_$count' style='$style'>";
-	    $output .= create_dropdown("n0_view_random_${count}[]","",$roles,"size='4'",true);
+	    $output .= create_dropdown("n0_view_random_{$count}[]","",$roles,"size='4'",true);
 	    $output .= "</div>";
         $output .= "</td>";
 		$output .= "<td valign='top' $td_style>";
@@ -564,7 +564,7 @@ function create_role_table($template_id,$edit=false,$add=0) {
 	    foreach ( $roles as $key => $value ) {
 	      $vr_look_options[$key] = $value;
 	    }
-	    $output .= create_dropdown("vr_look_${count}[]","",$vr_look_options,"size='4'",true);
+	    $output .= create_dropdown("vr_look_{$count}[]","",$vr_look_options,"size='4'",true);
 	    $output .= "<br />View as:<br />";
 	    $vr_see_options['free'] = "Let me Choose";
         $vr_see_options['role'] = "Player's Role";
@@ -596,7 +596,7 @@ function create_role_table($template_id,$edit=false,$add=0) {
 		$list['role'] = expand_reveal_as('role');
 		$list['side'] = expand_reveal_as('side');
 		$list['both'] = expand_reveal_as('both');
-		$output .= create_dropdown("reveal_as_${count}",'role',$list,"onChange='show_free_box(\"ra\",\"reveal_as\",\"$count\")'");
+		$output .= create_dropdown("reveal_as_{$count}",'role',$list,"onChange='show_free_box(\"ra\",\"reveal_as\",\"$count\")'");
 		$style = "visibility:hidden; position:absolute;";
 		$output .= "<div id='ra_free_text_$count' style='$style'>";
 		$output .= "<input type='text' name='ra_text_$count' value='$reveal_as' />";
@@ -618,8 +618,8 @@ function create_role_table($template_id,$edit=false,$add=0) {
 		foreach ( $roles as $id => $name ) {
 		  $role_list[$id] = $name;
 		}
-		$output .= create_dropdown("promotion_${count}[]",'none',$role_list,"size='4'",true);
-        $output .= "<input type=checkbox name='promotion_parity_${count}[]' />keep current parity status after promotion"; 
+		$output .= create_dropdown("promotion_{$count}[]",'none',$role_list,"size='4'",true);
+        $output .= "<input type=checkbox name='promotion_parity_{$count}[]' />keep current parity status after promotion"; 
 	    $output .= "</td>";
 		$output .= "<td valign='top' $td_style>";
         for ( $i=1;$i<=$required_groups;$i++) {

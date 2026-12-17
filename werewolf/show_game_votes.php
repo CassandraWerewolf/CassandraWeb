@@ -9,7 +9,7 @@ dbConnect();
 
 $thread_id = $_GET['thread_id'];
 $here = "/";
-$game_page = "${here}game/";
+$game_page = "{$here}game/";
 if ( $thread_id == "" ) {
 ?>
 <html>

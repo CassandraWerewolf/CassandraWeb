@@ -146,11 +146,11 @@ function get_game($game_id,$parameters="title"){
 		#if ( $count > 0 ) {
 		if ( mysql_num_rows($result) == 1 ) {
           $output .= "<a href='/game/".$game['thread_id']."/chat' ";
-		  #$output .= "onMouseOver='javascript:{document.getElementById(\"${game_id}_nm\").style.visibility=\"visible\";}' ";
-		  #$output .= "onMouseOut='javascript:{document.getElementById(\"${game_id}_nm\").style.visibility=\"hidden\"}'";
+		  #$output .= "onMouseOver='javascript:{document.getElementById(\"{$game_id}_nm\").style.visibility=\"visible\";}' ";
+		  #$output .= "onMouseOut='javascript:{document.getElementById(\"{$game_id}_nm\").style.visibility=\"hidden\"}'";
 		  $output .= ">";
 		  $output .= "<img src='/images/new_message.png' border='0'/></a>";
-		  #$output .= "<div id='${game_id}_nm' style='position:absolute;border:solid black 1px; background-color:white; visibility:hidden;'>$count new messages</div> ";
+		  #$output .= "<div id='{$game_id}_nm' style='position:absolute;border:solid black 1px; background-color:white; visibility:hidden;'>$count new messages</div> ";
 		}
 	  }
 	break;

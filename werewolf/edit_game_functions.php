@@ -7,9 +7,9 @@ include_once "php/common.php";
 dbConnect();
 
 $here = "/";
-$player = "${here}player/";
-$game_page = "${here}game/";
-#$game_page = "${here}dev_game/";
+$player = "{$here}player/";
+$game_page = "{$here}game/";
+#$game_page = "{$here}dev_game/";
 $posts = "";
 
 function setPostsPath($game_id) {
@@ -17,7 +17,7 @@ global $here, $posts;
 $sql = sprintf("select thread_id from Games where id=%s",quote_smart($game_id));
 $result = mysql_query($sql);
 $thread_id = mysql_result($result,0,0);
-$posts = "${here}game/$thread_id/";
+$posts = "{$here}game/$thread_id/";
 }
 
 function show_moderator($game_id) {
@@ -426,13 +426,13 @@ function createPlayer_table($edit,$game_id) {
 	  $table->setHeaderContents(0,0+$i,"Repl");
       $i = 2;
 	}
-    $table->setHeaderContents(0,0+$i,"<div $open_comment onMouseOver='show_hint(\"Click to Add a player\")' onMouseOut='hide_hint()' onClick='add_player()' $close_comment><img src='/images/add.png' border='0' width='15px' height='15px' /></div> Players ($players_total) <a href='${posts}all'>($num_post posts)</a>");
+    $table->setHeaderContents(0,0+$i,"<div $open_comment onMouseOver='show_hint(\"Click to Add a player\")' onMouseOut='hide_hint()' onClick='add_player()' $close_comment><img src='/images/add.png' border='0' width='15px' height='15px' /></div> Players ($players_total) <a href='{$posts}all'>($num_post posts)</a>");
   } else {
 	if ( $status == "In Progress" ) {
 	  $table->setHeaderContents(0,0+$i,"Repl");
       $i = 1;
 	}
-    $table->setHeaderContents(0,0+$i,"<div $open_comment onMouseOver='show_hint(\"Click to Add a player\")' onMouseOut='hide_hint()' onClick='add_player()' $close_comment>Players ($players_total) <a href='${posts}users'>($num_post posts)</a></div>");
+    $table->setHeaderContents(0,0+$i,"<div $open_comment onMouseOver='show_hint(\"Click to Add a player\")' onMouseOut='hide_hint()' onClick='add_player()' $close_comment>Players ($players_total) <a href='{$posts}users'>($num_post posts)</a></div>");
   }
   if ( $show_alias ) {
     $i++;
@@ -454,7 +454,7 @@ function createPlayer_table($edit,$game_id) {
       for ( $c=1; $c<6; $c++ ) {
 	    $ro = $r - 1;
 	    $co = $c - 1;
-	    $table->setCellAttributes($r,$c,"id='r${ro}_c$co'");
+	    $table->setCellAttributes($r,$c,"id='r{$ro}_c$co'");
 	  }
 	}
   }
@@ -495,10 +495,10 @@ function display_player($name,$user_id,$game_id) {
   $missing = mysql_result($result2,0,1);
   $this_player = "";
   if ( $missing == "Yes" && !$dead) {
-     $this_player .=  "<span onMouseOver='javascript:{document.getElementById(\"${user_id}_lp\").style.visibility=\"visible\";}' ";
-     $this_player .=  "onMouseOut='javascript:{document.getElementById(\"${user_id}_lp\").style.visibility=\"hidden\";}' >";
+     $this_player .=  "<span onMouseOver='javascript:{document.getElementById(\"{$user_id}_lp\").style.visibility=\"visible\";}' ";
+     $this_player .=  "onMouseOut='javascript:{document.getElementById(\"{$user_id}_lp\").style.visibility=\"hidden\";}' >";
 	 $this_player .= "<img src='/images/warning.png' border='0' /> </span>";
-	 $this_player .= "<span id='${user_id}_lp' style='position:absolute;border:solid black 1px; background-color:white; visibility:hidden;'>Last Post: $last_post</span> ";
+	 $this_player .= "<span id='{$user_id}_lp' style='position:absolute;border:solid black 1px; background-color:white; visibility:hidden;'>Last Post: $last_post</span> ";
   }
   $this_player .= get_player_page($name);
   $this_player .= " <a href='$posts$name'>($num_post posts)</a>".$replace;
@@ -737,7 +737,7 @@ function edit_comment($game_id) {
 
 function clear_editSpace() {
   global $here;
-  print "You have edit permissions for this game.  Please click on something you wish to edit.  The edit dialogue will appear here.<br /><a href='${here}editgame_userguide.html'>Users Guide</a>";
+  print "You have edit permissions for this game.  Please click on something you wish to edit.  The edit dialogue will appear here.<br /><a href='{$here}editgame_userguide.html'>Users Guide</a>";
 }
 
 function edit_maxplayers($game_id) {
@@ -862,6 +862,6 @@ function show_complex($complex) {
   if ( $complex == "" ) {
     return "";
   } else {
-    return "<img src='/images/${complex}_large.png' />";
+    return "<img src='/images/{$complex}_large.png' />";
   }
 }

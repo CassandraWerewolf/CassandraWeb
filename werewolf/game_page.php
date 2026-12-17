@@ -107,7 +107,7 @@ if ( $game['auto_vt'] != "No" ) {
   print "<a href='$domain/game/$thread_id/tally'>Vote Tally</a> : <a href='$domain/game/$thread_id/tally_inverted'>Inverted Tally</a> : <a href='$domain/game/$thread_id/votes'>Vote Log</a><br />\n";
 }
 if ( $chats > 0 ) {
-  print "<a href='${posts}chat'>Cassandra Communication System</a><br />";
+  print "<a href='{$posts}chat'>Cassandra Communication System</a><br />";
 }
 ?>
 <a href='javascript:pm_players()'>GeekMail Players</a><br />
