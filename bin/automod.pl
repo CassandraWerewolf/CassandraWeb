@@ -67,7 +67,7 @@ while ( my $game = $sth_game->fetchrow_hashref() ) {
 	  }
 	  $message .= "Vote Log Page: http://cassandrawerewolf.com/game/".$thread_id."/votes\n";
 	  $message .= "Vote Tally Page: http://cassandrawerewolf.com/game/".$thread_id."/tally\n";
-	  system("$post_script \"$cassy_cookie\" reply $thread_id \"$message\"");
+	  system($post_script, $cassy_cookie, "reply", $thread_id, $message);
 	  # Activate Game Communications System
 	  print "Activate Communication System\n";
       my @player_list = get_player_list($game->{'id'},"ga_desc is not null and ga_desc != ''");
@@ -176,14 +176,14 @@ while ( my $game = $sth_game->fetchrow_hashref() ) {
 	  print "Start Game\n";
 	  if ( $template->{'random_n0'} eq "yes" ) {
 	    $message = get_phase_change_message($game->{'id'},'day',1);
-	    system("$post_script \"$cassy_cookie\" reply $thread_id \"$message\"");
+	    system($post_script, $cassy_cookie, "reply", $thread_id, $message);
 		update_phase_change($game->{'id'});
 		update_state($game->{'id'},'Day');
 		update_timestamp($game->{'id'});
 	  } else {
 	    my $nighttime = next_deadline($game->{'id'},'night',1);
         $message = "It is Night 0.  If you have N0 orders please do that now.  Dawn will be posted $nighttime";
-	    system("$post_script \"$cassy_cookie\" reply $thread_id \"$message\"");
+	    system($post_script, $cassy_cookie, "reply", $thread_id, $message);
 		update_state($game->{'id'},'Night');
 	  }
 	}
@@ -332,7 +332,7 @@ while ( my $game = $sth_game->fetchrow_hashref() ) {
 		   }
 		}
 	  }
-	  system("$post_script \"$cassy_cookie\" reply $thread_id \"$message\"");
+	  system($post_script, $cassy_cookie, "reply", $thread_id, $message);
 	  my $sth_collect = $dbh->prepare("update Post_collect_slots set last_dumped=Null where game_id=?");
 	  $sth_collect->execute($game->{'id'});
 	}
@@ -341,7 +341,7 @@ while ( my $game = $sth_game->fetchrow_hashref() ) {
       print "Post Dusk\n";
 	  my $message = get_phase_change_message($game->{'id'},'night',1);
 	  update_phase_change($game->{'id'});
-	  system("$post_script \"$cassy_cookie\" reply $thread_id \"$message\"");
+	  system($post_script, $cassy_cookie, "reply", $thread_id, $message);
 	  $mech->get('http://52.55.166.81/vote_tally.php?action=retrieve&game_id='.$game->{'id'});
 	  update_state($game->{'id'},'lynch');
 	}
@@ -411,7 +411,7 @@ while ( my $game = $sth_game->fetchrow_hashref() ) {
 		  }
 		}
 	  }
-	  system("$post_script \"$cassy_cookie\" reply $thread_id \"$message\"");
+	  system($post_script, $cassy_cookie, "reply", $thread_id, $message);
 	  update_state($game->{'id'},'Night');
 	  my $sth_collect = $dbh->prepare("update Post_collect_slots set last_dumped=Null where game_id=?");
 	  $sth_collect->execute($game->{'id'});
@@ -424,18 +424,18 @@ while ( my $game = $sth_game->fetchrow_hashref() ) {
 	if ( $num_wolves == 0 ) {
       # Good wins.  They have killed all the wolves.
 	  my $message = "Game Over.\nVillage has killed all the wolves.";
-	  system("$post_script \"$cassy_cookie\" reply $thread_id \"$message\"");
+	  system($post_script, $cassy_cookie, "reply", $thread_id, $message);
 	  set_game_status($game->{'id'},'Finished','Good');
 	} elsif ( $num_nonw == $num_wolves ) {
       # Wolves have reached Parity.  Is the Hunter blocking their victory?
 	  if ( $num_wolves == $num_hunters ) {
 	    my $message ="Game Over.\nHunter kills the final wolf.";
-	    system("$post_script \"$cassy_cookie\" reply $thread_id \"$message\"");
+	    system($post_script, $cassy_cookie, "reply", $thread_id, $message);
 	    set_game_status($game->{'id'},'Finished','Good');
 	  } else {
         # Hunter is not alive, so Wolves win.
 	    my $message = "Game Over.\nWolves have reached parity.";
-	    system("$post_script \"$cassy_cookie\" reply $thread_id \"$message\"");
+	    system($post_script, $cassy_cookie, "reply", $thread_id, $message);
 	    set_game_status($game->{'id'},'Finished','Evil');
 	  }
 	}

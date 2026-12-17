@@ -20,10 +20,10 @@ sub set_game_status($) {
   
   if ( $status eq "In Progress" ) {
     update_phase_change($game_id);
-    system("/var/www/html/freshen_cache.php \"start\" $game_id");
+    system("php", "/var/www/html/freshen_cache.php", "start", $game_id);
   }
   if ( $status eq "Finished" ) {
-    system("/var/www/html/freshen_cache.php \"end\" $game_id");
+    system("php", "/var/www/html/freshen_cache.php", "end", $game_id);
   }
   return;
 }
