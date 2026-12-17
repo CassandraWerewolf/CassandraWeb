@@ -10,6 +10,13 @@
 #   CASSY_COOKIE_KEY (32 random bytes, base64; encrypts the "Remember BGG password" cookie)
 #
 # Swarm ignores `restart:` and `depends_on`; restarts are set with deploy.restart_policy.
+#
+# Logs: every service logs to the host's systemd journal (driver journald), so they
+# outlive containers replaced by deploys and restarts. The host keeps 90 days, at most
+# 5G (/etc/systemd/journald.conf.d/cassy-retention.conf). Read them with, for example,
+#   journalctl -t cassy-web --since today        (Apache access and error log)
+#   journalctl -t cassy-scripts -t cassy-db -f   (follow the scripts and MariaDB)
+#
 # "version" is obsolete for Compose but kept for older `docker stack deploy` tooling.
 version: '3.9'
 
@@ -25,9 +32,18 @@ x-app-env: &app-env
 services:
   web:
     image: ${CASSY_IMAGE:?set CASSY_IMAGE to the locally built image tag}
+    # Host mode, not Swarm's routing mesh: with the mesh, Apache sees every visitor as
+    # an internal 10.0.x.x address. Fine on this single-node swarm; a deploy stops the
+    # old web container before starting the new one (the default stop-first order).
     ports:
-      - "80:80"
-      - "443:443"
+      - target: 80
+        published: 80
+        protocol: tcp
+        mode: host
+      - target: 443
+        published: 443
+        protocol: tcp
+        mode: host
     environment:
       <<: *app-env
       CASSY_COOKIE_KEY: ${CASSY_COOKIE_KEY}
@@ -40,6 +56,10 @@ services:
       # Automod rulesets are edited through the site; keep them across redeploys.
       # On first use the volume is filled with the rulesets from the image.
       - automod_rulesets:/var/www/html/automod/rulesets
+    logging:
+      driver: journald
+      options:
+        tag: cassy-web
     deploy:
       restart_policy:
         condition: any
@@ -52,6 +72,10 @@ services:
       BGG_API_TOKEN: ${BGG_API_TOKEN}
     volumes:
       - avatars:/var/lib/cassy-avatars
+    logging:
+      driver: journald
+      options:
+        tag: cassy-scripts
     # Same loop as the previous prod stack: physics and automod were commented out there.
     command:
       - /bin/bash
@@ -89,6 +113,10 @@ services:
       TZ: 'America/Chicago'
     volumes:
       - mariadb_data:/var/lib/mysql
+    logging:
+      driver: journald
+      options:
+        tag: cassy-db
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -105,6 +133,10 @@ services:
     volumes:
       - certs_data:/etc/letsencrypt
       - /root/.secrets/certbot/cloudflare.ini:/root/.secrets/cloudflare.ini:ro
+    logging:
+      driver: journald
+      options:
+        tag: cassy-certbot
     # The container only idles; root's crontab on the host renews the certificates.
     # Daily at 00:30 it runs `certbot renew --quiet` in this container (found by name),
     # and at 00:35 `apachectl graceful` in each web container to load a renewed cert.
