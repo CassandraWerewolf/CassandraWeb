@@ -17,7 +17,11 @@ if ( isset($_POST['submit_assign_roles']) ) {
   assign_roles_submit($_POST);
 }
 
-$thread_id = $_REQUEST['thread_id'];
+$thread_id = (string) ($_REQUEST['thread_id'] ?? '');
+// BGG thread ids are digits; anything else is treated as missing.
+if ( ! ctype_digit($thread_id) ) {
+  $thread_id = "";
+}
 if ($thread_id == "" ) { error("No Thread id Given."); }
 
 # Get Game info

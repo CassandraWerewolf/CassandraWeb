@@ -28,7 +28,7 @@ function error($msg) {
 <head>
 <script language='Javascript'>
 <!--
-alert ("<?=$msg?>");
+alert (<?=js_value((string) $msg)?>);
 history.back();
 //-->
 </script>

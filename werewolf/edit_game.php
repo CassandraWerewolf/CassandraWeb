@@ -184,7 +184,7 @@ case 's_moderator':
         mysql_query($sql);
 	}
 
-	print "<div onMouseOver='show_hint(\"Click to Change Status\")' onMouseOut='hide_hint()' onClick='edit_status()'>".$_REQUEST['status']." - ".$_REQUEST['phase']." ".$_REQUEST['day']."</div>";
+	print "<div onMouseOver='show_hint(\"Click to Change Status\")' onMouseOut='hide_hint()' onClick='edit_status()'>".htmlspecialchars((string) $_REQUEST['status'], ENT_QUOTES)." - ".htmlspecialchars((string) $_REQUEST['phase'], ENT_QUOTES)." ".htmlspecialchars((string) $_REQUEST['day'], ENT_QUOTES)."</div>";
   break;
 
 # Replace text with form to change speed.
@@ -197,7 +197,7 @@ case 's_moderator':
   case 's_speed':
     $sql = sprintf("update Games set deadline_speed=%s where id=%s",quote_smart($_REQUEST['speed']),quote_smart($game_id));
     $result = mysql_query($sql);
-    print "<div onMouseOver='show_hint(\"Click to Change Speed\")' onMouseOut='hide_hint()' onClick='edit_speed()'>".$_REQUEST['speed']."</div>";
+    print "<div onMouseOver='show_hint(\"Click to Change Speed\")' onMouseOut='hide_hint()' onClick='edit_speed()'>".htmlspecialchars((string) $_REQUEST['speed'], ENT_QUOTES)."</div>";
 	$cache->remove('games-in-progress-fast-list', 'front');
 	$cache->remove('games-in-progress-list', 'front');
 	$cache->remove('games-signup-fast-list', 'front');
@@ -264,8 +264,8 @@ case 's_moderator':
          print "Dusk: ".time_24($lynch,$lmin)." BGG<br />";
          print "Dawn: ".time_24($night,$nmin)." BGG";
       } else {
-         print "Day Length: ".$_REQUEST['day_length']."<br />\n";
-         print "Night Length: ".$_REQUEST['night_length']."<br />\n";
+         print "Day Length: ".htmlspecialchars((string) $_REQUEST['day_length'], ENT_QUOTES)."<br />\n";
+         print "Night Length: ".htmlspecialchars((string) $_REQUEST['night_length'], ENT_QUOTES)."<br />\n";
       }
     }
 	print "</div>\n";
@@ -293,7 +293,7 @@ case 's_moderator':
 	$cache->remove('good-games', 'front');
 	$cache->remove('other-games', 'front');
 
-	print "<div onMouseOver='show_hint(\"Click to Change Winner\")' onMouseOut='hide_hint()' onClick='edit_winner()'>".$_REQUEST['winner']."</div>";
+	print "<div onMouseOver='show_hint(\"Click to Change Winner\")' onMouseOut='hide_hint()' onClick='edit_winner()'>".htmlspecialchars((string) $_REQUEST['winner'], ENT_QUOTES)."</div>";
   break;
 
 # Replace text with form to add or delete sub-threads.
@@ -358,7 +358,7 @@ case 's_moderator':
 	$game = mysql_fetch_array($result);
 	$output = "";
 	if ( $game['number'] != "" ) { $output .= $game['number'].") "; }
-	$output .= $_REQUEST['title'];
+	$output .= htmlspecialchars((string) $_REQUEST['title'], ENT_QUOTES);
 
 	print $output;
   break;
@@ -377,7 +377,7 @@ case 's_moderator':
 	$cache->clean('front-signup-swf-' . $game_id);
 	$cache->clean('front-signup-fast-' . $game_id);
 	$cache->remove('game-' . $game_id, 'front');
-	$output = "<div onMouseOver='show_hint(\"Click to change BGG Thread id\")' onMouseOut='hide_hint()' onClick='edit_thread()'>".$_REQUEST['thread_id']."</div>";
+	$output = "<div onMouseOver='show_hint(\"Click to change BGG Thread id\")' onMouseOut='hide_hint()' onClick='edit_thread()'>".htmlspecialchars((string) $_REQUEST['thread_id'], ENT_QUOTES)."</div>";
 
 	print $output;
   break;
@@ -394,7 +394,7 @@ case 's_moderator':
 	$sql = sprintf("select name from Users where id=%s",quote_smart($_REQUEST['user_id']));
 	$result=mysql_query($sql);
 	$name = mysql_result($result,0,0);
-	print display_player($name,$_REQUEST['user_id'],$game_id);
+	print display_player($name,(int) $_REQUEST['user_id'],$game_id);
   break;
 
 # Change Players details.

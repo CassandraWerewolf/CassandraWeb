@@ -9,7 +9,7 @@ $cache = init_cache();
 
 dbConnect();
 
-$game_id = $_REQUEST['game_id'];
+$game_id = (int) ($_REQUEST['game_id'] ?? 0);
 
 # Make sure player accessing this page for this game is the moderator
 
@@ -18,6 +18,8 @@ if ( ! is_moderator($uid,$game_id) ) {
 }
 
 if ( isset($_POST['submit']) ) {
+  // BGG thread ids are digits: check before Cassandra posts anything to BGG.
+  if ( ! ctype_digit((string) ($_POST['thread_id'] ?? '')) ) { error("Please check your thread_id"); }
   # Post a Cassandra Player List to Thread.
   $body = "This post is where the player list will be updated as players sign up using Cassandra.  /game/".$_POST['thread_id'];
   $player_list_id = BGG::authAsCassy()->reply_thread($_POST['thread_id'],$body);
@@ -36,12 +38,12 @@ if ( isset($_POST['submit']) ) {
 <head>
 <script language='javascript'>
 <!--
-window.location.href='/game/<?=$_POST['thread_id'];?>'
+window.location.href='/game/<?=htmlspecialchars((string) $_POST['thread_id'], ENT_QUOTES);?>'
 //-->
 </script>
 </head>
 <body>
-If page does not re-direct <a href='/game/<?=$_POST['thread_id'];?>'>click here</a>.
+If page does not re-direct <a href='/game/<?=htmlspecialchars((string) $_POST['thread_id'], ENT_QUOTES);?>'>click here</a>.
 </body>
 </html>
 <?php

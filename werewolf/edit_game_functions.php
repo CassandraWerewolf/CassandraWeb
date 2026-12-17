@@ -862,6 +862,6 @@ function show_complex($complex) {
   if ( $complex == "" ) {
     return "";
   } else {
-    return "<img src='/images/{$complex}_large.png' />";
+    return "<img src='/images/".htmlspecialchars(rawurlencode((string) $complex), ENT_QUOTES)."_large.png' />";
   }
 }

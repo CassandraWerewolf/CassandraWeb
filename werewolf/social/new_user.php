@@ -86,7 +86,7 @@ if ( $_REQUEST['mode'] == "edit" ) {
 ?>
 <tr><td><b>User Information</b></td><td><input type='text' name='user_info' value='<?=$userinfo?>' /></td></tr>
 <input type='hidden' name='site_name' value='<?=$site['site_name']?>' />
-<input type='hidden' name='mode' value='<?=$_REQUEST['mode']?>' />
+<input type='hidden' name='mode' value='<?=htmlspecialchars((string) ($_REQUEST['mode'] ?? ''), ENT_QUOTES)?>' />
 <tr><td colspan='2'><input type='submit' name='submit' value='Submit'></td></tr>
 </table>
 </form>

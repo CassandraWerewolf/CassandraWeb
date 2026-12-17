@@ -39,7 +39,7 @@ if ( ! preg_match('#^/(?![/\\\\])#', $from) ) {
 <script language='javascript'>
 <!--
 alert("The warnings will only be as accurate as the last time Cassandra pulled the thread.")
-location.href=<?=json_encode($from, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);?>
+location.href=<?=js_value($from);?>
 
 //-->
 </script>

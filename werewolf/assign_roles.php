@@ -6,7 +6,7 @@ include_once "php/permissions.php";
 
 dbConnect();
 
-$game_id = $_REQUEST['game_id'];
+$game_id = (int) ($_REQUEST['game_id'] ?? 0);
 require_game_editor($game_id);
 
 if ( isset($_POST['submit']) ) {

@@ -7,7 +7,7 @@ include_once ROOT_PATH . "/php/bgg.php";
 
 dbConnect();
 
-$game_id= $_REQUEST['game_id'];
+$game_id = (int) ($_REQUEST['game_id'] ?? 0);
 
 if ( isset($_POST['submit']) ) {
   $sql = sprintf("select team, if(now()>=date_add(claim_time, interval 4 day),true,false) as extend_time from CC_info, CC_players where CC_info.user_id=CC_players.user_id and game_id=%s",quote_smart($game_id));

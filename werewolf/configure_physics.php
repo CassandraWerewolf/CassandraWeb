@@ -10,7 +10,7 @@ include_once "menu.php";
 dbConnect();
 #upgrading();
 
-$game_id = $_REQUEST['game_id'];
+$game_id = (int) ($_REQUEST['game_id'] ?? 0);
 require_game_editor($game_id);
 
 // Records the form edits or deletes must be this game's.

@@ -7,7 +7,7 @@ $cache = init_cache();
 
 dbConnect();
 
-$game_id = $_REQUEST['game_id'];
+$game_id = (int) ($_REQUEST['game_id'] ?? 0);
 
 // Make sure the player trying to delete is either the moderator or has level 1 clearance.
 

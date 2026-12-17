@@ -5,7 +5,7 @@ include_once "php/db.php";
 include_once "php/bgg.php";
 dbConnect();
 
-$game_id = $_REQUEST['game_id'];
+$game_id = (int) ($_REQUEST['game_id'] ?? 0);
 
 $sql = sprintf("select id, name from Users_game_all, Users where Users_game_all.user_id = Users.id and game_id=%s order by name",quote_smart($game_id));
 $result = mysql_query($sql);

@@ -173,7 +173,7 @@ var JSON = {
 
 
 // client-side agent implementation 
-this_url = <?php echo json_encode((string) ($_GET['this_url'] ?? ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+this_url = <?php echo js_value((string) ($_GET['this_url'] ?? '')); ?>;
 function Agent() {
   this.debug = false; // default
   this.call = function () {

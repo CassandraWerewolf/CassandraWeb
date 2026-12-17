@@ -5,7 +5,7 @@ include_once "php/db.php";
 
 dbConnect();
 
-$game_id = $_REQUEST['game_id'];
+$game_id = (int) ($_REQUEST['game_id'] ?? 0);
 
 # Verify user accessing this page is the Moderator.
 if ( ! is_moderator($uid,$game_id) ) {
