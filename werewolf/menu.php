@@ -66,6 +66,21 @@ function show_menu_search_form() {
     <?php } ?>
   </ul>
 </nav>
+<?php if ( empty($_COOKIE['cassy_hide_mobile_banner']) ) { ?>
+<div class="announcement" id="mobile_announcement">
+  <span class="announcement__moon" aria-hidden="true">&#9790;</span>
+  Cassandra has a new mobile experience!
+  <a href="/m/">Try it on your phone &rarr;</a>
+  <button type="button" class="announcement__close" aria-label="Close this message" onclick="hide_mobile_announcement()">&times;</button>
+</div>
+<script>
+function hide_mobile_announcement() {
+  // Remember for a year, for the whole site, then remove the bar
+  document.cookie = "cassy_hide_mobile_banner=1; max-age=31536000; path=/; SameSite=Lax; Secure";
+  document.getElementById("mobile_announcement").remove();
+}
+</script>
+<?php } ?>
 <?php
 }
 ?>
