@@ -5,6 +5,7 @@ include_once "../setup.php";
 
 include ROOT_PATH . "/php/accesscontrol.php";
 include_once "edit_profile_functions.php";
+include_once ROOT_PATH . "/php/common.php";
 include_once ROOT_PATH . "/menu.php";
 
 
@@ -15,29 +16,15 @@ $player_html = htmlspecialchars($player, ENT_QUOTES);
 $player_url = htmlspecialchars(rawurlencode($player), ENT_QUOTES);
 $sql = sprintf("select id from Users where name=%s",quote_smart($player));
 $result = mysql_query($sql);
-$id = mysql_result($result,0,0);
+if ( $player == "" || mysql_num_rows($result) == 0 ) {
+  player_not_found_page($player);
+}
+$id = (int) mysql_result($result,0,0);
 $edit = false;
 if ( $uid == $id ) { $edit = true; }
 $sql_bio = sprintf ("select * from Bio where user_id=%s",$id);
 $result_bio = mysql_query($sql_bio);
 
-if ( $player == "" ) {
-?>
-<html>
-<head>
-<script language='javascript'>
-<!--
-window.history.back();
-//-->
-</script>
-</head>
-<body>
-Please hit your browsers back button.
-</body>
-</html>
-<?php
-exit;
-}
 
 #If the player has edit abilities, check to see if a profile has already been created.  If not send the user to the add_profile.php page.
 if ( $edit && mysql_num_rows($result_bio) == 0 ) {

@@ -585,6 +585,29 @@ function game_not_found_page($thread_id) {
   exit;
 }
 
+// The page for a player link whose name has no Cassandra account (or no
+// name at all). Sends HTTP 404 and ends the request.
+// (Carrying on with user id 0 drew an empty stats page for any made-up name.)
+function player_not_found_page($name) {
+  http_response_code(404);
+  $name = trim((string) $name);
+  print "<html><head>\n";
+  print "<title>Player not found</title>\n";
+  print "<link rel='stylesheet' type='text/css' href='/assets/css/application.css'>\n";
+  print "</head>\n<body>\n";
+  display_menu();
+  print "<div style='padding:10px;'>\n";
+  print "<h1>Player not found</h1>\n";
+  if ( $name === "" ) {
+    print "<p>No player name was given. The link may be wrong.</p>\n";
+  } else {
+    print "<p>There's no player named &quot;".htmlspecialchars($name, ENT_QUOTES)."&quot; on Cassandra. Check the spelling, or the link may be wrong.</p>\n";
+  }
+  print "<p><a href='/'>Go to the home page</a></p>\n";
+  print "</div>\n</body></html>\n";
+  exit;
+}
+
 function page_footer($extra="") {
   $output = "</div>\n";
   $output .= $extra;

@@ -16,29 +16,23 @@ $player = (string) ($_REQUEST['player'] ?? '');
 // Safe copies of the name: for page text, and for links (URL-encoded, then HTML-escaped).
 $player_html = htmlspecialchars($player, ENT_QUOTES);
 $player_url = htmlspecialchars(rawurlencode($player), ENT_QUOTES);
-if ( $player == "" ) {
-?>
-<html>
-<head>
-<script language='javascript'>
-<!--
-window.history.back();
-//-->
-</script>
-</head>
-<body>
-Please hit your browsers back button.
-</body>
-</html>
-<?php
-}
 
 $sql = sprintf("select id from Users where name=%s",quote_smart($player));
 $result = mysql_query($sql);
-if ( mysql_num_rows($result) != 0 ) {
-   $user_id = mysql_result($result,0,0);
-} else {
-   $user_id = 0;
+if ( $player == "" || mysql_num_rows($result) == 0 ) {
+  player_not_found_page($player);
+}
+$user_id = (int) mysql_result($result,0,0);
+
+// The second name, if any, must be a player too.
+$player2 = (string) ($_REQUEST['player2'] ?? '');
+if ( $player2 != "" ) {
+  $sql = sprintf("select id from Users where name=%s",quote_smart($player2));
+  $result = mysql_query($sql);
+  if ( mysql_num_rows($result) == 0 ) {
+    player_not_found_page($player2);
+  }
+  $user_id2 = (int) mysql_result($result,0,0);
 }
 
 ?>
@@ -52,15 +46,7 @@ if ( mysql_num_rows($result) != 0 ) {
 <div style='padding:10px'>
 <h1><?=$player_html;?> has played with...</h1>
 <?php
-$player2 = (string) ($_REQUEST['player2'] ?? '');
 if ( $player2 != "" ) {
-  $sql = sprintf("select id from Users where name=%s",quote_smart($player2));
-  $result = mysql_query($sql);
-  if ( mysql_num_rows($result) != 0 ) {
-     $user_id2 = mysql_result($result,0,0);
-  } else {
-     $user_id2 = 0;
-  }
   print "<h2>".htmlspecialchars($player2, ENT_QUOTES)." in</h2>\n";
   print "<table class='forum_table'>\n";
   print "<tr><th>Game</th><Number of games Played Together</th></tr>\n";

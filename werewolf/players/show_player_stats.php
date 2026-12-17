@@ -15,33 +15,16 @@
 	// Safe copies of the name: for page text, and for links (URL-encoded, then HTML-escaped).
 	$player_html = htmlspecialchars($player, ENT_QUOTES);
 	$player_url = htmlspecialchars(rawurlencode($player), ENT_QUOTES);
-	if ( $player == "" ) {
-?>
-<html>
-	<head>
-		<script language='javascript'>
-		<!--
-		window.history.back();
-		//-->
-		</script>
-	</head>
-<body>
-	Please hit your browsers back button.
-</body>
-</html>
-<?php
-	}
 
 	$player_link = "/player/$player_url/games_played";
 	$mod_link = "/player/$player_url/games_modded";
 	$with_link = "/player/$player_url/with";
 	$sql = sprintf("select id from Users where name=%s",quote_smart($player));
 	$result = mysql_query($sql);
-	if ( mysql_num_rows($result) != 0 ) {
-		$user_id = (int) mysql_result($result,0,0);
-	} else {
-		$user_id = 0;
+	if ( $player == "" || mysql_num_rows($result) == 0 ) {
+		player_not_found_page($player);
 	}
+	$user_id = (int) mysql_result($result,0,0);
 ?>
 <html>
 <head>

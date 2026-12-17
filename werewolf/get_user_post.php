@@ -2,6 +2,7 @@
 
 include_once "php/accesscontrol.php";
 include_once "php/db.php";
+include_once "php/common.php";
 include_once "menu.php";
 
 dbConnect();
@@ -53,7 +54,10 @@ else
 
 if ( $player != 'all' && $player != 'users' ) {
 $result = db_query("Select id from Users where name=?", [(string) $player]);
-$user_id = (int) (mysql_num_rows($result) > 0 ? mysql_result($result,0,0) : 0);
+if ( mysql_num_rows($result) == 0 ) {
+  player_not_found_page($player);
+}
+$user_id = (int) mysql_result($result,0,0);
 
 }
 // Find game start post
