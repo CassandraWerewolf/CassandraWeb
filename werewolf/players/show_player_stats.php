@@ -65,7 +65,8 @@
 	# get games played stats
 	#
 	$res_games_played_stats = db_query($sql_games_played_stats, [(string) $player]);
-	$row = mysql_fetch_row($res_games_played_stats);
+	// A player with no finished games has no rank row yet.
+	$row = mysql_fetch_row($res_games_played_stats) ?: [0, "-"];
 	$games_played = $row[0];
 	$games_played_rank = $row[1];
 	mysql_free_result($res_games_played_stats);
@@ -74,7 +75,7 @@
 	# get games modded stats
 	#
 	$res_games_modded_stats = db_query($sql_games_modded_stats, [(string) $player]);
-	$row = mysql_fetch_row($res_games_modded_stats);
+	$row = mysql_fetch_row($res_games_modded_stats) ?: [0, "-"];
 	$games_modded = $row[0];
 	$games_modded_rank = $row[1];
 	mysql_free_result($res_games_modded_stats);

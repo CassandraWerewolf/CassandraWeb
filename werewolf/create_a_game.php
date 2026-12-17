@@ -68,7 +68,7 @@ exit;
 <html>
 <head>
 <title>Add a New Game - Sign-up Mode</title>
-<link rel='stylesheet' type='text/css' href='<?=$here;?>assets/css/application.css'>
+<link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
 <script src='/assets/js/validation.js'></script>
 <script language='javascript'>
 <!--
