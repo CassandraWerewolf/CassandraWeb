@@ -18,11 +18,3 @@ misconfigurations:
       TLS keys, then runs every worker that handles requests as www-data.
       Reviewed 2026-11-22.
     expired_at: 2027-02-20
-
-  - id: DS-0002
-    paths:
-      - scripts/Dockerfile
-    statement: >-
-      Unused one-line stub (FROM debian:buster-slim); nothing builds it.
-      Planned: delete the file in its own PR. Reviewed 2026-11-22.
-    expired_at: 2027-02-20
