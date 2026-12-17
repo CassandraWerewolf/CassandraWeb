@@ -470,7 +470,7 @@
       if (strGame) {
         gameId = strGame;
         var game = new Game(gameId);
-        loadXMLDoc();
+        loadVoteLog();
       } else {
         gameId = prompt(
           "Please enter a game ID. This is the same as its thread ID on BGG, or the last digits on its Cassandra page (e.g. " +
@@ -480,7 +480,7 @@
         if (gameId != null) gameId = gameId.trim();
         if (gameId != null && /^\d+$/.test(gameId)) {
           var game = new Game(gameId);
-          loadXMLDoc();
+          loadVoteLog();
         }
       }
     </script>
