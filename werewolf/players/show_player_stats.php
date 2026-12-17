@@ -11,49 +11,35 @@
 	$pagename = "show_player_stats.php";
 	$game = "/game/";
 
-	$player = $_REQUEST['player']; 
-	if ( $player == "" ) {
-?>
-<html>
-	<head>
-		<script language='javascript'>
-		<!--
-		window.history.back();
-		//-->
-		</script>
-	</head>
-<body>
-	Please hit your browsers back button.
-</body>
-</html>
-<?php
-	}
+	$player = (string) ($_REQUEST['player'] ?? '');
+	// Safe copies of the name: for page text, and for links (URL-encoded, then HTML-escaped).
+	$player_html = htmlspecialchars($player, ENT_QUOTES);
+	$player_url = htmlspecialchars(rawurlencode($player), ENT_QUOTES);
 
-	$player_link = "/player/$player/games_played";
-	$mod_link = "/player/$player/games_modded";
-	$with_link = "/player/$player/with";
+	$player_link = "/player/$player_url/games_played";
+	$mod_link = "/player/$player_url/games_modded";
+	$with_link = "/player/$player_url/with";
 	$sql = sprintf("select id from Users where name=%s",quote_smart($player));
 	$result = mysql_query($sql);
-	if ( mysql_num_rows($result) != 0 ) {
-		$user_id = mysql_result($result,0,0);
-	} else {
-		$user_id = 0;
+	if ( $player == "" || mysql_num_rows($result) == 0 ) {
+		player_not_found_page($player);
 	}
+	$user_id = (int) mysql_result($result,0,0);
 ?>
 <html>
 <head>
-<title>Player Stats for <?=$player;?></title>
+<title>Player Stats for <?=$player_html;?></title>
 <link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
 </head>
 <body>
 <?php display_menu(); ?>
-<h1>Player Stats for <?=$x.$player;?></h1>
+<h1>Player Stats for <?=$player_html;?></h1>
 <?php
 	dbConnect();
 
-	$sql_games_played_stats = "SELECT games_played, rank FROM Users_game_ranks WHERE name = '$player';";
+	$sql_games_played_stats = "SELECT games_played, rank FROM Users_game_ranks WHERE name = ?;";
 
-	$sql_games_modded_stats = "SELECT games_moderated, rank FROM Users_modded_ranks WHERE name = '$player';";
+	$sql_games_modded_stats = "SELECT games_moderated, rank FROM Users_modded_ranks WHERE name = ?;";
 	
 	$sql_played_with = sprintf("select u.id, u.name, count(*) as num from Players_all p, Users u where p.user_id=u.id and p.game_id in (select g.id from Players p, Games g where p.game_id=g.id and g.status='Finished' and p.user_id=%s union select g.id from Replacements r, Games g where r.game_id=g.id and g.status='Finished' and r.replace_id=%s) group by u.id order by num desc",quote_smart($user_id),quote_smart($user_id));
 
@@ -71,15 +57,16 @@
 
 	$sql_future_games_modded = "SELECT Games.id, if(swf='Yes','When Full',DATE_FORMAT(start_date, '%b-%d-%y')) as start FROM Games, Moderators WHERE Moderators.user_id = $user_id AND Moderators.game_id = Games.id AND Games.status = 'Sign-up' ORDER BY swf, start_date asc;";
 
-	$sql_last_games_modded = "SELECT Games.id, Games.thread_id FROM Games, Moderators, Users WHERE Users.name = '$player' AND Users.id = Moderators.user_id AND Moderators.game_id = Games.id AND Games.status = 'Finished' ORDER BY number DESC LIMIT 0, 5;";
+	$sql_last_games_modded = "SELECT Games.id, Games.thread_id FROM Games, Moderators, Users WHERE Users.name = ? AND Users.id = Moderators.user_id AND Moderators.game_id = Games.id AND Games.status = 'Finished' ORDER BY number DESC LIMIT 0, 5;";
 	 
 
 
 	#
 	# get games played stats
 	#
-	$res_games_played_stats = dbGetResult($sql_games_played_stats);
-	$row = mysql_fetch_row($res_games_played_stats);
+	$res_games_played_stats = db_query($sql_games_played_stats, [(string) $player]);
+	// A player with no finished games has no rank row yet.
+	$row = mysql_fetch_row($res_games_played_stats) ?: [0, "-"];
 	$games_played = $row[0];
 	$games_played_rank = $row[1];
 	mysql_free_result($res_games_played_stats);
@@ -87,8 +74,8 @@
 	#
 	# get games modded stats
 	#
-	$res_games_modded_stats = dbGetResult($sql_games_modded_stats);
-	$row = mysql_fetch_row($res_games_modded_stats);
+	$res_games_modded_stats = db_query($sql_games_modded_stats, [(string) $player]);
+	$row = mysql_fetch_row($res_games_modded_stats) ?: [0, "-"];
 	$games_modded = $row[0];
 	$games_modded_rank = $row[1];
 	mysql_free_result($res_games_modded_stats);
@@ -121,15 +108,15 @@
 	$count = dbGetResultRowCount($res);
 	$current_games_played[] = "Currently Playing ($count)";
 	while($row = mysql_fetch_array($res)){
-	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id='".$row['id']."' and name='$player'";
-		$posts = mysql_query($sql);
+	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
+		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
-		#$current_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		#$current_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		if ( $uid == $user_id ) {
-		  $current_games_played[] = get_game($row['id'],'num, chat, title, mod')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		  $current_games_played[] = get_game($row['id'],'num, chat, title, mod')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		} else {
-		  $current_games_played[] = get_game($row['id'],'num, title, mod')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		  $current_games_played[] = get_game($row['id'],'num, title, mod')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		}
 	}
 	mysql_free_result($res);
@@ -140,12 +127,12 @@
 	$res = dbGetResult($sql_last_games_played);
 	$last_games_played[] = "Last 5 Games Played";
 	while($row = mysql_fetch_array($res)){
-	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id='".$row['id']."' and name='$player'";
-		$posts = mysql_query($sql);
+	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
+		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
-		#$last_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
-		$last_games_played[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		#$last_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
+		$last_games_played[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 	}
 	mysql_free_result($res);
 
@@ -156,15 +143,15 @@
 	$count = dbGetResultRowCount($res);
 	$current_games_modded[] = "Currently Moderating ($count)";
 	while($row = mysql_fetch_array($res)){
-	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id='".$row['id']."' and name='$player'";
-		$posts = mysql_query($sql);
+	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
+		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
-		#$current_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		#$current_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		if ( $uid == $user_id ) {
-		  $current_games_modded[] = get_game($row['id'],'num, chat, title')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		  $current_games_modded[] = get_game($row['id'],'num, chat, title')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		} else {
-		  $current_games_modded[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		  $current_games_modded[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		}
 	}
 	mysql_free_result($res);
@@ -186,15 +173,15 @@
 	#
 	# get last games modded
 	#
-	$res = dbGetResult($sql_last_games_modded);
+	$res = db_query($sql_last_games_modded, [(string) $player]);
 	$last_games_modded[] = "Last 5 Games Modded";
 	while($row = mysql_fetch_array($res)){
-	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id='".$row['id']."' and name='$player'";
-		$posts = mysql_query($sql);
+	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
+		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
-		#$last_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
-		$last_games_modded[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		#$last_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
+		$last_games_modded[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 	}
 	mysql_free_result($res);
 
@@ -247,12 +234,12 @@
 	print "\n<br></br>\n";
 	#if ( isset($username) ) {
 	#	if ( $username == $player ) {
-	#		print "<a href='${here}mystuff.php'>My Stuff</a><br />";
+	#		print "<a href='{$here}mystuff.php'>My Stuff</a><br />";
 	#	}
 	#}	
-	print "<a href='${here}profile/$player'>Cassandra Profile</a><br />";
-	print "<a href='https://boardgamegeek.com/user/".$player."'>BGG Profile</a><br />";
-    print "<a href='${here}social/user/$player'>Social Sites</a></br />";
+	print "<a href='{$here}profile/$player_url'>Cassandra Profile</a><br />";
+	print "<a href='https://boardgamegeek.com/user/".$player_url."'>BGG Profile</a><br />";
+    print "<a href='{$here}social/user/$player_url'>Social Sites</a></br />";
 	$wotw_sql = sprintf("select thread_id from Wotw where user_id=%s",quote_smart($user_id));
 	$wotw_result = mysql_query($wotw_sql);
 	$wotw_c = 0;
@@ -261,7 +248,7 @@
       print "<a href='https://boardgamegeek.com/thread/".$wotw_thread."'>Wolf of the Week Thread</a><br />";
 	  $wotw_c++;
 	}
-	print "<a href='${here}send_geekmail.php?to=$player'>Send GeekMail</a>";
+	print "<a href='{$here}send_geekmail.php?to=$player_url'>Send GeekMail</a>";
 
 	$attrs_main = array(
 		'border' => '0',
@@ -317,10 +304,10 @@
     $misc = mysql_fetch_array($result);
 	print $misc['google_calendar'];
 	if ( $user_id == $uid ) {
-	print "<br /><a href='${here}gCal_guide.php'>Edit Calendar</a>";
+	print "<br /><a href='{$here}gCal_guide.php'>Edit Calendar</a>";
 	}
   } elseif ( $user_id == $uid ) {
-    print "<p><a href='${here}gCal_guide.php' >Add My Google Werewolf Calendar</a></p>";
+    print "<p><a href='{$here}gCal_guide.php' >Add My Google Werewolf Calendar</a></p>";
   }
 ?>
 </body>

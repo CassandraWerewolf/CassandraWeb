@@ -296,7 +296,7 @@ function get_profile_color($user_id, $color, $defcol) {
 function submit_new_chat($game_id) {
   global $_POST;
   if ( $_POST['chat_name'] == "" ) { $_POST['chat_name'] = "Unnamed Chat Room"; }
-  print $_POST['room_max']."<br />";
+  print htmlspecialchars((string) $_POST['room_max'], ENT_QUOTES)."<br />";
   $room_id = insert_chat_room($game_id,$_POST['chat_name'],$_POST['room_max']);
   $sql_user = sprintf("select user_id from Users_game_all where game_id=%s",quote_smart($game_id));
   $result_user = mysql_query($sql_user);

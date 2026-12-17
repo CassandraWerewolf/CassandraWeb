@@ -13,6 +13,8 @@ $today = date('Y-m-d');
 $deadline_speed = array('Standard'=>'Standard', 'Fast'=>'Fast');
 
 if ( isset($_POST['submit']) ) {
+  // BGG thread ids are digits: check before Cassandra posts anything to BGG.
+  if ( ! ctype_digit((string) ($_POST['thread_id'] ?? '')) ) { error("Please check your thread_id"); }
   # Post a Cassandra Player List to Thread.
   $body = "This post is where the player list will be updated as players sign up using Cassandra.  http://cassandrawerewolf.com/game/".$_POST['thread_id'];
   $player_list_id = BGG::authAsCassy()->reply_thread($_POST['thread_id'],$body);
@@ -51,12 +53,12 @@ if ( isset($_POST['submit']) ) {
 <head>
 <script language='javascript'>
 <!--
-window.location.href='/game/<?=$_POST['thread_id'];?>'
+window.location.href='/game/<?=htmlspecialchars((string) $_POST['thread_id'], ENT_QUOTES);?>'
 //-->
 </script>
 </head>
 <body>
-If page does not re-direct <a href='/game/<?=$_POST['thread_id'];?>'>click here</a>.
+If page does not re-direct <a href='/game/<?=htmlspecialchars((string) $_POST['thread_id'], ENT_QUOTES);?>'>click here</a>.
 </body>
 </html>
 <?php
@@ -66,7 +68,7 @@ exit;
 <html>
 <head>
 <title>Add a New Game - Sign-up Mode</title>
-<link rel='stylesheet' type='text/css' href='<?=$here;?>assets/css/application.css'>
+<link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
 <script src='/assets/js/validation.js'></script>
 <script language='javascript'>
 <!--

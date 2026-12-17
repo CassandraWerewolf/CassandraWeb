@@ -166,7 +166,7 @@ function insert_exit_loc_map($exit_id, $loc_from, $loc_to) {
 }
 
 function delete_exit_loc_map($exit_id, $loc_from) {
-  $sql = sprintf("delete from Loc_exits where exit_id=%s and loc_from_id=%s", $exit_id, $loc_from);
+  $sql = sprintf("delete from Loc_exits where exit_id=%d and loc_from_id=%d", (int) $exit_id, (int) $loc_from);
   $result = mysql_query($sql);
 }
 

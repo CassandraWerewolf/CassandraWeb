@@ -36,8 +36,8 @@ function avatar_url(?string $file): ?string {
   return ( $file !== null && preg_match(AVATAR_NAME_PATTERN, $file) ) ? AVATAR_URL . $file : null;
 }
 
-/** GET a URL from BGG. Returns the body, or null on any failure. */
-function avatar_http_get(string $url, array $headers = []): ?string {
+/** GET a URL from BGG. Returns the body, or null on any failure; $status gets the HTTP status (0 if none). */
+function avatar_http_get(string $url, array $headers = [], ?int &$status = null): ?string {
   $ch = curl_init($url);
   $body = '';
   curl_setopt_array($ch, [
@@ -54,7 +54,7 @@ function avatar_http_get(string $url, array $headers = []): ?string {
     },
   ]);
   $ok = curl_exec($ch);
-  $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+  $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
   return ( $ok && $status === 200 ) ? $body : null;
 }
 
@@ -73,7 +73,7 @@ function avatar_bgg_link(string $bgg_name): ?string {
     return null;
   }
   $user = @simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET);
-  // An unknown name still answers 200, with an empty id.
+  // An unknown name answers 404 (null above); older API versions sent 200 with an empty id.
   if ( $user === false || (string) $user['id'] === '' ) {
     return null;
   }

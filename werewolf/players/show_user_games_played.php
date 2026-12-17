@@ -10,38 +10,24 @@ include_once "HTML/Table.php";
 
 dbConnect();
 
-$player = $_REQUEST['player'];
+$player = (string) ($_REQUEST['player'] ?? '');
+// Safe copies of the name: for page text, and for links (URL-encoded, then HTML-escaped).
+$player_html = htmlspecialchars($player, ENT_QUOTES);
+$player_url = htmlspecialchars(rawurlencode($player), ENT_QUOTES);
 
 $game_page = "/game";
-if ( $player == "" ) {
-?>
-<html>
-<head>
-<script language='javascript'>
-<!--
-window.history.back();
-//-->
-</script>
-</head>
-<body>
-Please hit your browsers back button.
-</body>
-</html>
-<?php
-exit;
-}
 
 $sql = sprintf("select id from Users where name=%s",quote_smart($player));
 $result = mysql_query($sql);
-$user_id = 0;
-if ( mysql_num_rows($result) == 1 ) { 
-  $user_id = mysql_result($result,0,0);
+if ( $player == "" || mysql_num_rows($result) == 0 ) {
+  player_not_found_page($player);
 }
+$user_id = (int) mysql_result($result,0,0);
 
 ?>
 <html>
 <head>
-<title>Games Played Stats for <?=$player;?></title>
+<title>Games Played Stats for <?=$player_html;?></title>
 <link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
 <?php
 if ( $user_id == $uid ) {
@@ -102,7 +88,7 @@ function clear_edit(game_id,original_id) {
 <!--Empty Div used for hint popup-->
 </div>
 <div style='padding:10px;'>
-<h1>Games Played Stats for <?=$player;?></h1>
+<h1>Games Played Stats for <?=$player_html;?></h1>
 <?php
 $results[] = "";
 $all[] = "All";
@@ -231,7 +217,7 @@ while ( $data = mysql_fetch_array($result_data) ) {
   $sql2 = sprintf("select count(*) from Posts where user_id=%s and game_id=%s",quote_smart($user_id),quote_smart($data['game_id']));
   $result2 = mysql_query($sql2);
   $post = mysql_result($result2,0,0);
-  print "<a href='$game_page/".$data['thread_id']."/$player'> ($post posts) </a>";
+  print "<a href='$game_page/".$data['thread_id']."/$player_url'> ($post posts) </a>";
   if ( $data['original_id'] != $user_id ) {
     print "<br />";
     print "Replaced ";

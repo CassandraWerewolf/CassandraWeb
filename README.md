@@ -22,11 +22,10 @@ games, chat, game actions and sign-ups. It isn't linked from the site yet.
 | `werewolf/` | The PHP web app (served by Apache). `index.php` is the home page. `werewolf/api/` is the JSON API the mobile app uses. |
 | `mobile/` | The mobile app (Vue 3 + Vuetify), built into the site image and served at `/m/`. See [mobile/README.md](mobile/README.md). |
 | `bin/` | Background scripts (Perl, shell and PHP) that collect BGG posts, count votes, run automod, update rankings, and run the daily jobs. Also the test scripts (`test_*`). |
-| `sql/` | Database schema (`werewolf_schema.sql`), stored routines and triggers (`werewolf_routines.sql` plus the individual files), migrations (`migrations/`), and the place to put the data dump. |
+| `sql/` | Database schema (`werewolf_schema.sql`), stored routines and triggers (`werewolf_routines.sql`), migrations (`migrations/`), and the place to put the data dump. |
 | `php/` | The Docker image (`Dockerfile`) and Apache configs for development and production (`/m/` in `mobile.conf`, `/avatars/` in `avatars.conf`). |
 | `deploy/` | The production deploy script and how deploys work. |
 | `docs/` | Plans and security notes: the mobile API plan, CI security setup, quarterly review. |
-| `scripts/` | The old production setup's cron schedule, kept for reference. Production now runs its jobs in the `scripts` service (see "Background jobs"). |
 | `docker-compose.yml` | Local development setup. |
 | `docker-compose.prod.yml` | Production stack. Portainer holds the copy production actually runs (see [deploy/README.md](deploy/README.md)). |
 

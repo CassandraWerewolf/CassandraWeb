@@ -28,7 +28,7 @@ function error($msg) {
 <head>
 <script language='Javascript'>
 <!--
-alert ("<?=$msg?>");
+alert (<?=js_value((string) $msg)?>);
 history.back();
 //-->
 </script>
@@ -303,18 +303,21 @@ function time_dropdown($name,$select="0:00",$mil_time=false,$need_js=true) {
 }
 
 function time_24($hour,$min="00") {
+  // Numbers only: the hour and minute can come straight from a form.
+  $hour = (int) $hour;
+  $min = sprintf('%02d', (int) $min);
   if ( $hour == 0 ) {
-    return "12:${min}am";
+    return "12:{$min}am";
   }
   if ( $hour < 12 ) {
-    return "$hour:${min}am";
+    return "$hour:{$min}am";
   }
   if ( $hour == 12 ) {
-    return "$hour:${min}pm";
+    return "$hour:{$min}pm";
   }
   if ( $hour > 12 ) {
     $hour-=12;
-    return "$hour:${min}pm";
+    return "$hour:{$min}pm";
   }
 }
 
@@ -577,6 +580,29 @@ function game_not_found_page($thread_id) {
   print "<div style='padding:10px;'>\n";
   print "<h1>Game not found</h1>\n";
   print "<p>There is no game$thread. It may have been deleted, or the link may be wrong.</p>\n";
+  print "<p><a href='/'>Go to the home page</a></p>\n";
+  print "</div>\n</body></html>\n";
+  exit;
+}
+
+// The page for a player link whose name has no Cassandra account (or no
+// name at all). Sends HTTP 404 and ends the request.
+// (Carrying on with user id 0 drew an empty stats page for any made-up name.)
+function player_not_found_page($name) {
+  http_response_code(404);
+  $name = trim((string) $name);
+  print "<html><head>\n";
+  print "<title>Player not found</title>\n";
+  print "<link rel='stylesheet' type='text/css' href='/assets/css/application.css'>\n";
+  print "</head>\n<body>\n";
+  display_menu();
+  print "<div style='padding:10px;'>\n";
+  print "<h1>Player not found</h1>\n";
+  if ( $name === "" ) {
+    print "<p>No player name was given. The link may be wrong.</p>\n";
+  } else {
+    print "<p>There's no player named &quot;".htmlspecialchars($name, ENT_QUOTES)."&quot; on Cassandra. Check the spelling, or the link may be wrong.</p>\n";
+  }
   print "<p><a href='/'>Go to the home page</a></p>\n";
   print "</div>\n</body></html>\n";
   exit;

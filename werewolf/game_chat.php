@@ -38,7 +38,9 @@ if ( isset($_POST['eye_submit']) ) {
 }
 
 
-$thread_id = $_GET['thread_id'];
+$thread_id = (string) ($_GET['thread_id'] ?? '');
+// BGG thread ids are digits; anything else is treated as missing.
+$thread_id = ctype_digit($thread_id) ? (string) (int) $thread_id : "";
 if ( $thread_id == "" ) {
   ?>
   <html>
@@ -74,10 +76,10 @@ $p_game_id = $game['parent_game_id'];
 $mod = is_moderator($uid,$game_id);
 
 // Set correct default tab
-$tab = isset($_GET['tab']) ? $_GET['tab'] : "";
+$tab = (int) ($_GET['tab'] ?? 0);
 $max_tab = count($tab_list);
 if ( ! $mod ) { $max_tab--; }
-if ( $tab == "" || $tab > $max_tab ) { $tab = 1; }
+if ( $tab < 1 || $tab > $max_tab ) { $tab = 1; }
 
 // Get Main Game Status if it is a Sub-Thread
 $gid = $game_id;

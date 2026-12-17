@@ -1,6 +1,37 @@
 <?php 
 // This class is used to communicate with BGG
 require_once __DIR__ . '/stale.php';
+require_once __DIR__ . '/avatar.php';   // avatar_http_get(): BGG requests with the right User-Agent
+
+/**
+ * Look a name up with BGG's XML API.
+ * Returns BGG's own spelling of the name when the user exists, false when BGG
+ * says there's no such user, or null when BGG couldn't be asked (down, rate
+ * limit, no BGG_API_TOKEN).
+ */
+function bgg_user_name(string $name): string|false|null {
+  $token = getenv('BGG_API_TOKEN');
+  if ( ! $token || $name === '' ) {
+    return $name === '' ? false : null;
+  }
+  $status = 0;
+  $xml = avatar_http_get('https://boardgamegeek.com/xmlapi2/user?name=' . rawurlencode($name),
+                         ['Authorization: Bearer ' . $token], $status);
+  if ( $xml === null ) {
+    // BGG answers an unknown name with 404 (checked 2026-12-17); anything else is a failure.
+    return $status === 404 ? false : null;
+  }
+  $user = @simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET);
+  if ( $user === false ) {
+    return null;
+  }
+  // Older API behavior: an unknown name answered 200 with an empty id.
+  if ( (string) $user['id'] === '' ) {
+    return false;
+  }
+  $bgg_name = trim((string) $user['name']);
+  return $bgg_name !== '' ? $bgg_name : false;
+}
 
 class BGG
 {

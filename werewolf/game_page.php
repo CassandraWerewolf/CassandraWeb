@@ -17,7 +17,9 @@ if ( isset($_POST['submit_assign_roles']) ) {
   assign_roles_submit($_POST);
 }
 
-$thread_id = $_REQUEST['thread_id'];
+$thread_id = (string) ($_REQUEST['thread_id'] ?? '');
+// BGG thread ids are digits; anything else is treated as missing.
+$thread_id = ctype_digit($thread_id) ? (string) (int) $thread_id : "";
 if ($thread_id == "" ) { error("No Thread id Given."); }
 
 # Get Game info
@@ -107,7 +109,7 @@ if ( $game['auto_vt'] != "No" ) {
   print "<a href='$domain/game/$thread_id/tally'>Vote Tally</a> : <a href='$domain/game/$thread_id/tally_inverted'>Inverted Tally</a> : <a href='$domain/game/$thread_id/votes'>Vote Log</a><br />\n";
 }
 if ( $chats > 0 ) {
-  print "<a href='${posts}chat'>Cassandra Communication System</a><br />";
+  print "<a href='{$posts}chat'>Cassandra Communication System</a><br />";
 }
 ?>
 <a href='javascript:pm_players()'>GeekMail Players</a><br />

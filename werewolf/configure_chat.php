@@ -10,7 +10,7 @@ include_once "menu.php";
 dbConnect();
 #upgrading();
 
-$game_id = $_REQUEST['game_id'];
+$game_id = (int) ($_REQUEST['game_id'] ?? 0);
 require_game_editor($game_id);
 // Rooms named by the form must be this game's.
 if ( isset($_POST['submit_editchat']) || isset($_POST['delete_chat']) || isset($_POST['eye_submit']) ) {

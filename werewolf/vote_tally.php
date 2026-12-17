@@ -60,7 +60,7 @@ if ( ! preg_match('#^/(?![/\\\\])#', $from) ) {
 <head>
 <script language='javascript'>
 <!--
-//location.href=<?=json_encode($from, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);?>
+//location.href=<?=js_value($from);?>
 
 //-->
 </script>

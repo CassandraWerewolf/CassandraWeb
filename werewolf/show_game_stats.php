@@ -15,14 +15,12 @@ include_once "autocomplete.php";
 // BGG thread ids are numbers. Anything else is treated as missing, because
 // the id is printed into the page's links and JavaScript below.
 $game_thread_id = (string) ($_REQUEST['thread_id'] ?? '');
-if ( ! ctype_digit($game_thread_id) ) {
-  $game_thread_id = "";
-}
+$game_thread_id = ctype_digit($game_thread_id) ? (string) (int) $game_thread_id : "";
 $here = "/";
 $pagename = "show_game_stats.php";
-$posts = "${here}game/$game_thread_id/";
-$player = "${here}player/";
-$game_page = "${here}game/";
+$posts = "{$here}game/$game_thread_id/";
+$player = "{$here}player/";
+$game_page = "{$here}game/";
 
 
 if ( $game_thread_id == "" ) {
@@ -212,13 +210,13 @@ if ( $game['status'] == "Sign-up" ) {
   $result1 = db_query("select count(*) from Players where game_id=?", [$game['id']]);
   $count = mysql_result($result1,0,0);
   if ( $count < $game['max_players'] && !$isplayer ) {
-    print "<a href='${here}sign_me_up.php?action=add&game_id=".$game['id']."&".csrf_query()."'>Sign Me UP!!!</a>";
+    print "<a href='{$here}sign_me_up.php?action=add&game_id=".$game['id']."&".csrf_query()."'>Sign Me UP!!!</a>";
   }
   if ( $isplayer ) {
     if ( $player_info['need_to_confirm'] == 1 ) {
-      print "<a href='${here}sign_me_up.php?action=confirm&game_id=".$game['id']."&".csrf_query()."'>Confirm</a><br />";
+      print "<a href='{$here}sign_me_up.php?action=confirm&game_id=".$game['id']."&".csrf_query()."'>Confirm</a><br />";
 	}
-    print "<a href='${here}sign_me_up.php?action=remove&game_id=".$game['id']."&".csrf_query()."'>Remove me</a>";
+    print "<a href='{$here}sign_me_up.php?action=remove&game_id=".$game['id']."&".csrf_query()."'>Remove me</a>";
   }
 }
 print "</td></tr></table>";
@@ -314,7 +312,7 @@ if ( $status != "Finished" ) {
   if ( $game['status'] == "Sign-up" ) {
     print "<div><a href='" . $here . "cancel_game.php?game_id=" . $game['id'] . "'>Cancel this game</a></div>\n";
   }
-  print "<div><a href='${here}configure_physics.php?game_id=".$game['id']."'>Activate/Configure Physics System</a></div>\n"; 
+  print "<div><a href='{$here}configure_physics.php?game_id=".$game['id']."'>Activate/Configure Physics System</a></div>\n"; 
 }
 # Controls while the game is in Progress
 if ( $status == "In Progress" ) {
@@ -327,7 +325,7 @@ if ( $status == "In Progress" ) {
       #print "<div><a href='javascript:activate_aliases()'>Require Voting by Aliases</a></div>\n";
     }
   }
-  print "<div><a href='${here}configure_chat.php?game_id=".$game['id']."'>Activate/Configure Game Communications System</a></div>\n"; 
+  print "<div><a href='{$here}configure_chat.php?game_id=".$game['id']."'>Activate/Configure Game Communications System</a></div>\n"; 
   if ( $chats > 0 ) {
     print "<div><a href='javascript:activate_goa()'>Activate/Modify Game Order Assistant</a></div>\n";
   }
@@ -544,7 +542,7 @@ if ( $game['auto_vt'] != "No" ) {
 }
 #print "Number of Chat rooms: $chats<br />";
 if ( $chats > 0 ) {
-  print "<a href='${posts}chat'>Cassandra Communication System</a><br />";
+  print "<a href='{$posts}chat'>Cassandra Communication System</a><br />";
 }
 ?>
 <a href='javascript:pm_players()'>GeekMail Players</a><br />

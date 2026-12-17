@@ -44,7 +44,7 @@ if ( isset($_REQUEST['game_id']) ) {
   require_game_editor($_REQUEST['game_id']);
   $pgTitle = "Edit Scheduled Game";
   $hidden = "<input type='hidden' name='action' value='old' />\n";
-  $hidden .= "<input type='hidden' name='game_id' value='".$_REQUEST['game_id']."' />\n";
+  $hidden .= "<input type='hidden' name='game_id' value='".(int) $_REQUEST['game_id']."' />\n";
   $format = "%Y-%m-%d";
   $sql = sprintf("select title, date_format(start_date,'%s') as start_date, aprox_length, description from Games where id=%s",$format,quote_smart($_REQUEST['game_id']));
   #print "$sql <br />";
