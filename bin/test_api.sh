@@ -170,7 +170,7 @@ api POST /api/login.php "$(login_json "$API_USER" "$API_PASS" false)"
 api GET /api/games.php;              expect 'games: 200' 200
 shape games 'id number title parent_title thread_id moderators phase day next_deadline auto_vt tally action_status'
 api GET /api/signups.php;            expect 'signups: 200' 200
-shape signups 'id thread_id title moderators signed max_players start_date swf complex i_am_in'
+shape signups 'id thread_id title moderators signed max_players start_date swf full_since complex i_am_in automod deadline_speed dusk dawn day_minutes night_minutes'
 api POST /api/logout.php
 
 if [ -n "$DB_CMD" ]; then
