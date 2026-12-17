@@ -152,7 +152,7 @@ const WHERE = {
 
 /**
  * @class
- * @classdesc VoteParams structures how information should be passed into VoteViewer. Its properties are largely determined by the XML that is
+ * @classdesc VoteParams structures how information should be passed into VoteViewer. Its properties are largely determined by the vote log that is
  *	provided by Cassie, but they could be supplied by another process. Note that VoteParams <b>does not</b> contain a property for "voter." The
  *	intention is for VoteParams to be passed as a parameter of {@link Player#castVote} because players cast votes in Werewolf.
  */
@@ -165,13 +165,10 @@ class VoteParams {
 	 * @property {boolean} isValid Indicates whether enough information has been provided to an instance of VoteParmas to proceed. The minimum requirements
 	 *	are a day, a timestamp, and a type.
 	 * @property {string} [misc] Any miscellaneous information provided about the vote.
-	 * @property {Date} timestamp The time this vote was cast. The XML from Cassie provides the time in not-quite ISO 8601 syntax: "2017-12-18 14:26:12"
-	 *	(ISO 8601 without a time zone indicator would be "2017-12-18T14:26:12"). Furthermore, Cassie simply captures the date and time as returned by the
-	 *	BGG API, which does not include time zone information. This means Cassie's times are either in Central Standard Time (GMT-06:00) or Central Daylight Time
-	 *	(GMT-05:00), depending on the date the vote was cast. VoteParams expects a JavaScript date object, with all of the time zone manipulations already
-	 *	having been applied.
+	 * @property {Date} timestamp The time this vote was cast. Cassie stores BGG time (US Central, with daylight saving) and her vote log converts it
+	 *	to ISO 8601 in UTC, e.g. "2017-12-18T20:26:12Z", so the Date needs no time zone adjustments.
 	 * @property {string} type Accepted values are "vote" and "unvote."
-	 * @property {boolean} [valid] Cassie provides her own definition of "valid." Currently being checked by {@link parseXML}, so isn't really required.
+	 * @property {boolean} [valid] Cassie provides her own definition of "valid." Currently being checked by {@link parseVoteLog}, so isn't really required.
 	 * @property {Player} [votee] Instances of {@link StandardVote} will have a votee.
 	 */
 	get isValid() {
@@ -190,14 +187,14 @@ class Vote {
 	/**
 	 * Create a vote.
 	 * @param {Player} voter The player who cast the vote.
-	 * @param {VoteParams} objVoteParams The parameters for this vote that were compiled by the {@link loadXML} function.
+	 * @param {VoteParams} objVoteParams The parameters for this vote that were compiled by the {@link parseVoteLog} function.
 	 * @property {number} articleId The article ID of the BGG post which created this vote.
 	 * @property {number} day The ID of the day on which this vote was cast.
-	 * @property {?boolean} edited If this vote was edited. Not currently used, but the information is available in the XML.
+	 * @property {?boolean} edited If this vote was edited. Not currently used, but the information is available in the vote log.
 	 * @property {number} id The internally-assigned ID for a vote. Resets to 0 on each new day.
 	 * @property {boolean} isActive Indicates if this vote should be considered an active vote for tallies.
 	 * @property {boolean} isValid Indicates if this vote is valid, as determined by VoteViewer. If not, a message will be logged to the console.
-	 * @property {?string} misc Any miscellaneous information provided in the XML. May not be present for all votes.
+	 * @property {?string} misc Any miscellaneous information provided in the vote log. May not be present for all votes.
 	 * @property {Date} timestamp The time the vote was cast.
 	 * @property {Player} voter The player who cast the vote.
 	 * @property {boolean|Vote} previousVote The previous vote cast by the player. Default is false for the first vote.
@@ -222,7 +219,7 @@ class Vote {
 	}
 
 	/**
-	 * Return the number of vote objects that have been created in a single Day. Due to the order in which objects get created by {@link loadXML}, this
+	 * Return the number of vote objects that have been created in a single Day. Due to the order in which objects get created by {@link parseVoteLog}, this
 	 * number gets reset each time a new Day object is created.
 	 * @returns {number} The number of vote objects created so far.
 	 * @static
@@ -256,7 +253,7 @@ class StandardVote extends Vote {
 	/**
 	 * Create a standard vote.
 	 * @param {Player} voter The player who cast the standard vote
-	 * @param {VoteParams} objVoteParams The parameters for this vote that were compiled by the {@link loadXML} function.
+	 * @param {VoteParams} objVoteParams The parameters for this vote that were compiled by the {@link parseVoteLog} function.
 	 * @property {boolean} isNightfalled Indicates whether nightfall has been cast on this StandardVote.
 	 * @property {Player} votee The player for whom the vote was cast.
 	 * @property {number} voteNum The vote number of this vote to display in tallies.
@@ -267,7 +264,7 @@ class StandardVote extends Vote {
 		this.voteNum = objVoteParams.voteNum;
 		this.isNightfalled = false;
 
-		// Game 1853139, article 34870910: Cassie includes votes after nightfall in the XML as valid, even
+		// Game 1853139, article 34870910: Cassie includes votes after nightfall in the vote log as valid, even
 		// though they're not included in the tally. UPDATE: I only need to worry about the last vote being
 		// a Nightfall vote; any vote cast after it will have been declared invalid already.
 		if (this.previousVote instanceof Nightfall) this.isValid = false;
@@ -298,7 +295,7 @@ class Nightfall extends Vote {
 	/**
 	 * Create a nightfall vote, which cements a previous vote. Will be invalid if a previous vote is not found.
 	 * @param {Player} voter The player who cast the nightfall vote.
-	 * @param {VoteParams} objVoteParams The parameters for this vote that were compiled by the {@link loadXML} function.
+	 * @param {VoteParams} objVoteParams The parameters for this vote that were compiled by the {@link parseVoteLog} function.
 	 */
 	constructor(voter, objVoteParams) {
 		super(voter, objVoteParams);
@@ -328,7 +325,7 @@ class Unvote extends Vote {
 	/**
 	 * Create an unvote, which unvotes a previous vote. Will be invalid if a previous vote is not found.
 	 * @param {Player} voter The player who unvoted.
-	 * @param {VoteParams} objVoteParams The parameters for this unvote that were compiled by the {@link loadXML} function.
+	 * @param {VoteParams} objVoteParams The parameters for this unvote that were compiled by the {@link parseVoteLog} function.
 	 */
 	constructor(voter, objVoteParams) {
 		super(voter, objVoteParams);
@@ -360,7 +357,7 @@ class NoDayKill extends StandardVote {
 	 * a player of type DayPlayer that does not get added to the game.players collection. This instance of DayPlayer is then added to
 	 * objVoteParams as a votee, and finally the constructor for a StandardVote is called.
 	 * @param {Player} voter The player who voted for No Day Kill.
-	 * @param {VoteParams} objVoteParams The parameters for this vote that were compiled by the {@link loadXML} function.
+	 * @param {VoteParams} objVoteParams The parameters for this vote that were compiled by the {@link parseVoteLog} function.
 	 */
 	constructor(voter, objVoteParams) {
 		let objDay = game.days[objVoteParams.day];
@@ -451,7 +448,7 @@ class Player {
 	 *	with an entry for each day the player was in the game -- even if that collection is empty.
 	 * @property {Votes[]} votesReceived An array that stores every vote received by the player during the game. Each element in this array will b a {@link Votes} collection,
 	 *	with an entry for each day the player was in the game -- even if that collection is empty.
-	 * @property {number} id A zero-based ID number assigned to the player by VoteViewer. Corresponds to the order in which players were created by {@link loadXML}.
+	 * @property {number} id A zero-based ID number assigned to the player by VoteViewer. Corresponds to the order in which players were created by {@link parseVoteLog}.
 	 */
 	constructor(strName) {
 		this.name = strName;
@@ -764,7 +761,7 @@ class Players extends Array {
 
 	/**
 	 * Generate an alignment string. An alignment string is one digit per player, in the order players were
-	 *  discovered when parsing the game XML. The digit is the index of the player's alignment within the
+	 *  discovered when parsing the vote log. The digit is the index of the player's alignment within the
 	 *  constant ALIGNMENT. This value has already been stored within each of the Player objects.
 	 * @returns {string} A string representing the alignments of all the players, ready to be encoded.
 	 */
@@ -850,7 +847,7 @@ class Day {
 
 	/**
 	 * Move backwards in the votes by one vote. This is not the same thing as unvoting, because all that happens when
-	 * {@link loadXML} is called. This deactivates the currently-selected vote, and re-activates the previous vote cast
+	 * {@link parseVoteLog} is called. This deactivates the currently-selected vote, and re-activates the previous vote cast
 	 *  by that player.
 	 * @returns {Vote|boolean} The newly-selected Vote object, or false if at the beginning.
 	 */
@@ -892,7 +889,7 @@ class Day {
 
 	/**
 	 * Move forward by one vote for the currently selected day. This is not the same thing as casting a vote, because all
-	 *  that happens when {@link loadXML} is called. This activates a specifc vote, and deactivates the previous vote the
+	 *  that happens when {@link parseVoteLog} is called. This activates a specifc vote, and deactivates the previous vote the
 	 *  player may have cast.
 	 * @returns {Vote} The newly-activated Vote object.
 	 */
@@ -1129,8 +1126,8 @@ class Game {
 	 * Create a new Game object.
 	 * @param {number} intGameNum The number of the game.
 	 * @property {number} id The number of the game.
-	 * @property {string} xmlVoteLog The location of the XML file being loaded (Cassie's vote log, on this same site).
-	 * @property {string} name The name of the game, from the title attribute of Cassie's vote log.
+	 * @property {string} voteLogUrl The location of the vote log being loaded (Cassie's vote log, on this same site).
+	 * @property {string} name The name of the game, from the title in Cassie's vote log.
 	 * @property {string} tiebreak The method being used to determine voting tiebreaks. Currently the only option supported
 	 *	is Longest Held Last Vote, or "LHLV."
 	 * @property {Players} players A collection of Player objects representing everyone in the game.
@@ -1139,7 +1136,7 @@ class Game {
 	 */
 	constructor(intGameNum) {
 		this.id = intGameNum;
-		this.xmlVoteLog = "/game/" + intGameNum + "/votes/xml";
+		this.voteLogUrl = "/game/" + intGameNum + "/votes/json";
 		this.name = "";
 		this.tiebreak = "LHLV";
 		this.players = new Players;
@@ -1251,13 +1248,13 @@ class Game {
 	}
 
 	/**
-	 * Initialize the game. This method is called at the end of {@link parseXML}. Now that everything is loaded, it is time for some housekeeping.
+	 * Initialize the game. This method is called at the end of {@link parseVoteLog}. Now that everything is loaded, it is time for some housekeeping.
 	 * The only items that weren't created were votesCast and votesReceived players who were still alive on a given day, but failed to participate
 	 * (vote or be voted). If those arrays don't get created, then the tally() and invTally() functions will fail.<br /><br />
 	 *
 	 * There's also the need to now initialize the user-facing elements, wherever those may be. I've added a call to an external function init()
 	 * to do just that, but I don't like the structure of the game object calling an external function.
-	 * @todo Figure out a way to proxy the call to init() somewhere else. Maybe as a callback function from {@link parseXML}.
+	 * @todo Figure out a way to proxy the call to init() somewhere else. Maybe as a callback function from {@link parseVoteLog}.
 	 */
 	init() {
 		this.days.forEach(function (objDay, i) {
@@ -1278,130 +1275,90 @@ class Game {
  * that Game can call on a load object. That way in the future someone can pull data from somewhere else and pass it into Game, should the
  * data come from something other than Cassie.<br /><br />
  *
- * loadXMLDoc creates an XMLHttpRequest to Cassie to retrieve the vote log XML, which also carries the game's name. VoteViewer is served
- * from Cassie itself, so the browser sends the login cookie with this same-origin request.
+ * loadVoteLog fetches Cassie's vote log as JSON (see show_game_votes_json.php), which also carries the game's name. VoteViewer is served
+ * from Cassie itself, so the browser sends the login cookie with this same-origin request. Without a valid session Cassie answers with her
+ * login page, which isn't JSON, so the response can't be parsed.
  * @async
  */
-function loadXMLDoc() {
-	let xhr = new XMLHttpRequest();
-	xhr.addEventListener("load", parseXML);
-	xhr.open("GET", game.xmlVoteLog, true);
-	xhr.overrideMimeType("text/xml");
-	xhr.send();
+function loadVoteLog() {
+	fetch(game.voteLogUrl, { credentials: "same-origin" })
+		.then(function (response) {
+			return response.json();
+		})
+		.then(parseVoteLog, function () {
+			let goCassie = confirm("You must first log into Cassie and store a cookie in order for VoteViewer to retrieve the vote log. Press OK to be redirected to Cassie, and then come back here when you're done.");
+			if (goCassie) {
+				if (!strGame) {  // strGame is null, which means there wasn't a gameId passed in by URL. Going back will redisplay the prompt for a game ID unless I push a new entry.
+					history.pushState("first load", null, "?g=" + game.id);
+				}
+				document.location.href = "/index.php?login=true";
+			}
+		});
 };
 
 /**
- * Parse the vote log XML obtained from Cassie. This is an event handler that was attached to an XMLHttpRequest event listener by {@link loadXML}.
- * <b>IMPORTANT:</b> This is the only function in the library that assumes it is being displayed on a web page, due to the confirmation dialog
- * that gets displayed if there is not a valid Cassie session within the browser.
- * @param {Object} xml The XMLHttpRequest response from Cassie.
+ * Parse the vote log obtained from Cassie. Called by {@link loadVoteLog} with the parsed JSON:
+ * <pre>
+ * { game_id, title,
+ *   days: [ { day, votes: [ { type, valid, edited, voter, votee, time, article_id, misc } ], not_voting: [ name, ... ] } ] }
+ * </pre>
+ * votee and misc are null when Cassie has none; time is ISO 8601 in UTC.<br /><br />
+ * <b>IMPORTANT:</b> {@link loadVoteLog} is the only function in the library that assumes it is being displayed on a web page, due to the
+ * confirmation dialog that gets displayed if there is not a valid Cassie session within the browser.
+ * @param {Object} voteLog The vote log, as parsed from Cassie's JSON.
  */
-function parseXML(xml) {
-	let xmlDoc = xml.target.responseXML;
+function parseVoteLog(voteLog) {
+	game.name = voteLog.title || "";
+	showGameInfo();
+	voteLog.days.forEach(function (jsonDay) {
+		let objDay = game.days.addDay();
+		jsonDay.votes.forEach(function (jsonVote) {
+			let objVoteParams = new VoteParams;
+			objVoteParams.day = objDay.id;
+			objVoteParams.type = jsonVote.type;
+			objVoteParams.valid = jsonVote.valid;
+			objVoteParams.edited = jsonVote.edited;
 
-	if (!xmlDoc) {
-		let goCassie = confirm("You must first log into Cassie and store a cookie in order for VoteViewer to retrieve the vote log. Press OK to be redirected to Cassie, and then come back here when you're done.");
-		if (goCassie) {
-			if (!strGame) {  // strGame is null, which means there wasn't a gameId passed in by URL. Going back will redisplay the prompt for a game ID unless I push a new entry.
-				history.pushState("first load", null, "?g=" + game.id);
+			// I want to create a player in game.players if that person doesn't already exist
+			let objPlayer = game.players.getAdd(jsonVote.voter);
+
+			// But now I don't need Day to create new players. I only need Day to have a reference
+			// to a Player in the game.Players() collection.
+			objDay.players.referencePlayer(objPlayer);
+
+			if (jsonVote.votee !== null) {
+				objVoteParams.votee = game.players.getAdd(jsonVote.votee);
+				objDay.players.referencePlayer(objVoteParams.votee);
+				objVoteParams.voteNum = objDay.votes.numStandardVotes + 1;
 			}
-			document.location.href = "/index.php?login=true";
-		}
-	} else {
-		let xmlVotelog = xmlDoc.getElementsByTagName("votelog")[0];
-		game.name = xmlVotelog.getAttribute("title") || "";
-		showGameInfo();
-		xmlVotelog.childNodes.forEach(function (xmlDay) {	// NodeLists behave as arrays. NamedNodeMaps do not.
-			if (xmlDay.nodeType == 1) {	// element type
-				let objDay = game.days.addDay();
-				xmlDay.childNodes.forEach(function (xmlVote) {	// NodeList
-					if (xmlVote.nodeType == 1) {	// element type
-						switch (xmlVote.nodeName) {	// voting || not voting
-							case "vote":
-								let objVoteParams = new VoteParams;
-								objVoteParams.day = objDay.id;
-								for (let i = 0; i < xmlVote.attributes.length; i++) {	// xmlVote.attributes is a NamedNodeMap, so no forEach(). type, valid, edited.
-									let xmlAttr = xmlVote.attributes[i];
-									switch (xmlAttr.nodeName) {
-										case "valid":
-										case "edited":
-											xmlAttr.nodeValue === "Yes" ? objVoteParams[xmlAttr.nodeName] = true : objVoteParams[xmlAttr.nodeName] = false;
-											break;
-										default:
-											objVoteParams[xmlAttr.nodeName] = xmlAttr.nodeValue;
-									}
-								}
-								let objPlayer;	// Need this here or else objPlayer will not be visible by objPlayer.castVote due to its function scope.
-								xmlVote.childNodes.forEach(function (xmlVoteDetail) {	// voter, [votee || misc], timestamp, article_id
-									if (xmlVoteDetail.nodeType == 1) {	// element type
-										let xmlElement = xmlVoteDetail.firstChild.nodeValue;
-										switch (xmlVoteDetail.nodeName) {
-											case "voter":
-												// I want to create a player in game.players if that person doesn't already exist
-												objPlayer = game.players.getAdd(xmlElement);
+			objVoteParams.timestamp = new Date(jsonVote.time);	// UTC, e.g. "2017-12-18T20:26:12Z"
+			objVoteParams.articleId = jsonVote.article_id;
+			if (jsonVote.misc !== null) objVoteParams.misc = jsonVote.misc;
 
-												// But now I don't need Day to create new players. I only need Day to have a reference
-												// to a Player in the game.Players() collection.
-												objDay.players.referencePlayer(objPlayer);
-												break;
-											case "votee":
-												objVoteParams.votee = game.players.getAdd(xmlElement);
-												objDay.players.referencePlayer(objVoteParams.votee);
-												objVoteParams.voteNum = objDay.votes.numStandardVotes + 1;
-												break;
-											case "article_id":	// Need to get rid of the underscore.
-												objVoteParams.articleId = parseInt(xmlElement, 10);
-												break;
-											case "timestamp":
-												let voteTime = new Date(xmlElement.replace(/ /, "T") + "-06:00"); // "2017-12-18T14:26:12-06:00" where -06:00 is the offset for CST
+			// Only valid votes for now. This is "Cassie valid." The vote can still be invalidated by VoteViewer
+			// e.g. nightfall or unvote without a previous vote that same day.
+			if (objVoteParams.valid && objVoteParams.isValid) {
+				let objVote = objPlayer.castVote(objVoteParams);
+				if (objVote.isValid) objDay.addVote(objVote);	// adding conditional in case of nightfall or unvote that wasn't valid.
+			} else {
+				let articleId = objVoteParams.articleId;
+				if (objVoteParams.edited) objVoteParams.misc = "Vote was edited";
+				console.log("Vote discarded: https://boardgamegeek.com/article/" + articleId + "#" + articleId + ". Reason: " + objVoteParams.misc);
+			}	// "Cassie valid" check.
+		});	// votes loop
 
-												// Adjust for Daylight Savings Time which is determined by the date in timestamp (unexpected).
-												let dstCheck = voteTime.toLocaleTimeString("en-us", { timeZone: "America/Chicago", timeZoneName: "short" });
-												if (dstCheck.charAt(dstCheck.length - 2) == "D") {
-													voteTime.setHours(voteTime.getHours() - 1);
-												}
-												objVoteParams.timestamp = voteTime;
-												break;
-											default:	// misc
-												objVoteParams[xmlVoteDetail.nodeName] = xmlElement;
-										}	// property check
-									}	// element check for vote details
-								});	// vote details loop
+		jsonDay.not_voting.forEach(function (name) {	// players who didn't vote
+			let objPlayer = game.players.getAdd(name);
+			objDay.players.referencePlayer(objPlayer);
+		});	// notvoters loop
+	});	// days loop
 
-								// Only valid votes for now. This is "Cassie valid." The vote can still be invalidated by VoteViewer
-								// e.g. nightfall or unvote without a previous vote that same day.
-								if (objVoteParams.valid && objVoteParams.isValid) {
-									let objVote = objPlayer.castVote(objVoteParams);
-									if (objVote.isValid) objDay.addVote(objVote);	// adding conditional in case of nightfall or unvote that wasn't valid.
-								} else {
-									let articleId = objVoteParams.articleId;
-									if (objVoteParams.edited) objVoteParams.misc = "Vote was edited";
-									console.log("Vote discarded: https://boardgamegeek.com/article/" + articleId + "#" + articleId + ". Reason: " + objVoteParams.misc);
-								}	// "Cassie valid" check.
-								break;
-							case "notvoting":
-								xmlVote.childNodes.forEach(function (xmlPlayer) {	// NodeList of players who didn't vote
-									if (xmlPlayer.nodeType == 1) {	// element type
-										let objPlayer = game.players.getAdd(xmlPlayer.firstChild.nodeValue);
-										objDay.players.referencePlayer(objPlayer);
-									}	// element check for vote details
-								});	// notvoters loop
-								break;
-							default:
-								throw "Error: parseXML expects node names of \"vote\" or \"notvoting\". Received: " + xmlVote.nodeName;
-						}	// vote || notvoting
-					}	// element check for votes/notvoting
-				});	// votes loop
-			}	// element check for days
-		});	// days loop
-
-		// With all of our XML parsed and loaded into objects, we can initialize the game!
-		game.init();
-	}	// parseXML()
-}
+	// With all of our data parsed and loaded into objects, we can initialize the game!
+	game.init();
+}	// parseVoteLog()
 
 /**
- * Show the game's name and its links to BGG and Cassie. Called by {@link parseXML} once game.name is known.
+ * Show the game's name and its links to BGG and Cassie. Called by {@link parseVoteLog} once game.name is known.
  * The name is typed by the game's moderator, so it is added as text, never as HTML.
  */
 function showGameInfo() {

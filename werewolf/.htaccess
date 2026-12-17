@@ -15,6 +15,7 @@ RewriteRule ^profile/(.*)$ /players/show_player_profile.php?player=$1 [B]
 
 RewriteRule ^game/(.*)/votes$ /show_game_votes.php?thread_id=$1 [B]
 RewriteRule ^game/(.*)/votes/xml$ /show_game_votes_xml.php?thread_id=$1 [B]
+RewriteRule ^game/(.*)/votes/json$ /show_game_votes_json.php?thread_id=$1 [B]
 RewriteRule ^game/(.*)/tally_inverted$ /show_game_tally_inverted.php?thread_id=$1 [B]
 RewriteRule ^game/(.*)/tally$ /show_game_tally.php?thread_id=$1 [B]
 RewriteRule ^game/(.*)/chat$ /game_chat.php?thread_id=$1 [B]
