@@ -2,7 +2,6 @@
 
 include_once "autocomplete_functions.php";
 include_once "php/agent.php";
-include_once "php/htaccess.php";
 $agent->init();
 
 function player_autocomplete_form($id) {
