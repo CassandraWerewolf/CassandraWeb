@@ -6,6 +6,7 @@
 
 /* Layout sections */
 @import 'layout/menu.css';
+@import 'layout/announcement.css';
 @import 'layout/footer.css';
 
 /* Our components */

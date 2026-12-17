@@ -1,0 +1,38 @@
+/* Announcement bar under the menu (drawn by display_menu() in menu.php) */
+.announcement {
+  position: relative;
+  background: #1f2547;
+  color: #f2f0ff;
+  text-align: center;
+  padding: 8px 40px;
+  font-size: 15px;
+  line-height: 1.4;
+  border-bottom: 2px solid #c9b8ff;
+}
+.announcement a {
+  color: #ffd77a;
+  font-weight: bold;
+  white-space: nowrap;
+  margin-left: 6px;
+}
+.announcement__moon {
+  color: #ffd77a;
+  margin-right: 4px;
+}
+.announcement__close {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  background: none;
+  border: 0;
+  padding: 0 6px;
+  color: #f2f0ff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.announcement__close:hover,
+.announcement__close:focus {
+  color: #ffd77a;
+}
