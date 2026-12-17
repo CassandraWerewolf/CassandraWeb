@@ -63,10 +63,16 @@ if ( $apply ) {
   if ( file_exists(LAST_RUN_FILE) && filemtime(LAST_RUN_FILE) > time() - MIN_HOURS_BETWEEN_RUNS * 3600 ) {
     exit(0);
   }
-  touch(LAST_RUN_FILE);
 }
 
 dbConnect();
+
+// Mark the run only now that the database answered: dbConnect() stops the script when
+// it can't connect (say, just after a restart, before the name "db" resolves), and the
+// scripts loop then tries again a minute later instead of skipping a whole day.
+if ( $apply ) {
+  touch(LAST_RUN_FILE);
+}
 
 $stale = stale_sql('g');
 $reason = stale_reason_sql('g');
