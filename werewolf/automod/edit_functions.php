@@ -825,7 +825,7 @@ function get_ruleset($template_id,$edit=false) {
     $output .= "<input type='submit' name='submit' value='Submit'>";
     $output .= "<input type='button' value='Cancel' onClick='cancel(\"get_ruleset\",\"ruleset\",\"$template_id\")' />\n";
   } else {
-    $output .= $rules;
+    $output = $rules;
   }
 
   return $output;
