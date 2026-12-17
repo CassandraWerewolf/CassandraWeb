@@ -49,8 +49,7 @@ if ( $_REQUEST['q'] == "avatar_refresh" ) {
 
 $field = $_REQUEST['field'];
 // $field is used as a column name in SQL, so only allow known Bio columns.
-// The avatar is not typed in: it comes only from BGG, through q=avatar_refresh below.
-$allowed_fields = array('max_messages', 'rl_name', 'location', 'Nemesis',
+$allowed_fields = array('avatar', 'max_messages', 'rl_name', 'location', 'Nemesis',
   'mbti', 'email_addr', 'chat_color', 'name_origin', 'free_hours', 'job', 'family',
   'religion', 'comments', 'b_date', 'gender', 'time_zone', 'twitter_name');
 if ( ! in_array($field, $allowed_fields, true) ) {
@@ -127,6 +126,12 @@ if ( $_REQUEST['q'] == "edit" ) {
   print "</form>\n";
 } else if ( $_REQUEST['q'] == "submit" ) {
   csrf_require(); // changes data on GET: only from Cassy's own links or scripts (php/csrf.php)
+  // The avatar is never typed in: it comes only from BGG (q=avatar_refresh above).
+  // Its value names a file, so a typed one could inject script into the profile page.
+  if ( $field == "avatar" ) {
+    http_response_code(400);
+    exit("The avatar comes from BGG: use Refresh from BGG.");
+  }
   $_REQUEST['value'] = safe_html($_REQUEST['value'],"<img><object><param><embed><a>");
   $sql = sprintf("update Bio set %s = %s where user_id=%s",$field,quote_smart($_REQUEST['value']),quote_smart($id));
   $result = mysql_query($sql);
