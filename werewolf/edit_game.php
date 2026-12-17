@@ -584,7 +584,7 @@ case 's_moderator':
 	$cache->clean('front-signup-' . $game_id);
 	$cache->clean('front-signup-swf-' . $game_id);
 	$cache->clean('front-signup-fast-' . $game_id);
-	print "<div onMouseOver='show_hint(\"Click to Change Max Players\")' onMouseOut='hide_hint()' onClick='edit_maxplayers()'>".$_REQUEST['max_players']."</div>";
+	print "<div onMouseOver='show_hint(\"Click to Change Max Players\")' onMouseOut='hide_hint()' onClick='edit_maxplayers()'>".htmlspecialchars((string) $_REQUEST['max_players'], ENT_QUOTES)."</div>";
   break;
 
   case 'e_deaths':

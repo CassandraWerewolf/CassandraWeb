@@ -127,9 +127,7 @@ Return to <a href='/game/<?=$thread_id;?>'>Game Page</a>
 if ( isset($_REQUEST['submit']) ) {
 $thread_id = (string) ($_REQUEST['thread_id'] ?? '');
 // BGG thread ids are digits; anything else is treated as missing.
-if ( ! ctype_digit($thread_id) ) {
-  $thread_id = "";
-}
+$thread_id = ctype_digit($thread_id) ? (string) (int) $thread_id : "";
 $message = $_REQUEST['message'];
 print "<!--";
 $bgg_user = BGG::auth($username, $bgg_password);

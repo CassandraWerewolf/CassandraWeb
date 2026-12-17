@@ -303,6 +303,9 @@ function time_dropdown($name,$select="0:00",$mil_time=false,$need_js=true) {
 }
 
 function time_24($hour,$min="00") {
+  // Numbers only: the hour and minute can come straight from a form.
+  $hour = (int) $hour;
+  $min = sprintf('%02d', (int) $min);
   if ( $hour == 0 ) {
     return "12:{$min}am";
   }

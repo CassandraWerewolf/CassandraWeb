@@ -15,9 +15,7 @@ checkLevel($level,2);
 // BGG thread ids are numbers. Anything else is treated as missing, because
 // the id goes into SQL and into the page's links.
 $game_thread_id = (string) ($_REQUEST['thread_id'] ?? '');
-if ( ! ctype_digit($game_thread_id) ) {
-  $game_thread_id = "";
-}
+$game_thread_id = ctype_digit($game_thread_id) ? (string) (int) $game_thread_id : "";
 $pagename = "cc_show_game_stats.php";
 $posts = "{$here}game/$game_thread_id/";
 $player = "{$here}player/";
