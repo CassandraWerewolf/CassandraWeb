@@ -11,7 +11,10 @@
 	$pagename = "show_player_stats.php";
 	$game = "/game/";
 
-	$player = $_REQUEST['player']; 
+	$player = (string) ($_REQUEST['player'] ?? '');
+	// Safe copies of the name: for page text, and for links (URL-encoded, then HTML-escaped).
+	$player_html = htmlspecialchars($player, ENT_QUOTES);
+	$player_url = htmlspecialchars(rawurlencode($player), ENT_QUOTES);
 	if ( $player == "" ) {
 ?>
 <html>
@@ -29,9 +32,9 @@
 <?php
 	}
 
-	$player_link = "/player/$player/games_played";
-	$mod_link = "/player/$player/games_modded";
-	$with_link = "/player/$player/with";
+	$player_link = "/player/$player_url/games_played";
+	$mod_link = "/player/$player_url/games_modded";
+	$with_link = "/player/$player_url/with";
 	$sql = sprintf("select id from Users where name=%s",quote_smart($player));
 	$result = mysql_query($sql);
 	if ( mysql_num_rows($result) != 0 ) {
@@ -42,12 +45,12 @@
 ?>
 <html>
 <head>
-<title>Player Stats for <?=$player;?></title>
+<title>Player Stats for <?=$player_html;?></title>
 <link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
 </head>
 <body>
 <?php display_menu(); ?>
-<h1>Player Stats for <?=$x.$player;?></h1>
+<h1>Player Stats for <?=$player_html;?></h1>
 <?php
 	dbConnect();
 
@@ -125,11 +128,11 @@
 		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
-		#$current_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		#$current_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		if ( $uid == $user_id ) {
-		  $current_games_played[] = get_game($row['id'],'num, chat, title, mod')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		  $current_games_played[] = get_game($row['id'],'num, chat, title, mod')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		} else {
-		  $current_games_played[] = get_game($row['id'],'num, title, mod')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		  $current_games_played[] = get_game($row['id'],'num, title, mod')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		}
 	}
 	mysql_free_result($res);
@@ -144,8 +147,8 @@
 		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
-		#$last_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
-		$last_games_played[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		#$last_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
+		$last_games_played[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 	}
 	mysql_free_result($res);
 
@@ -160,11 +163,11 @@
 		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
-		#$current_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		#$current_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		if ( $uid == $user_id ) {
-		  $current_games_modded[] = get_game($row['id'],'num, chat, title')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		  $current_games_modded[] = get_game($row['id'],'num, chat, title')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		} else {
-		  $current_games_modded[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		  $current_games_modded[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		}
 	}
 	mysql_free_result($res);
@@ -193,8 +196,8 @@
 		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
-		#$last_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
-		$last_games_modded[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		#$last_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
+		$last_games_modded[] = get_game($row['id'],'num, title')."<a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 	}
 	mysql_free_result($res);
 
@@ -250,9 +253,9 @@
 	#		print "<a href='{$here}mystuff.php'>My Stuff</a><br />";
 	#	}
 	#}	
-	print "<a href='{$here}profile/$player'>Cassandra Profile</a><br />";
-	print "<a href='https://boardgamegeek.com/user/".$player."'>BGG Profile</a><br />";
-    print "<a href='{$here}social/user/$player'>Social Sites</a></br />";
+	print "<a href='{$here}profile/$player_url'>Cassandra Profile</a><br />";
+	print "<a href='https://boardgamegeek.com/user/".$player_url."'>BGG Profile</a><br />";
+    print "<a href='{$here}social/user/$player_url'>Social Sites</a></br />";
 	$wotw_sql = sprintf("select thread_id from Wotw where user_id=%s",quote_smart($user_id));
 	$wotw_result = mysql_query($wotw_sql);
 	$wotw_c = 0;
@@ -261,7 +264,7 @@
       print "<a href='https://boardgamegeek.com/thread/".$wotw_thread."'>Wolf of the Week Thread</a><br />";
 	  $wotw_c++;
 	}
-	print "<a href='{$here}send_geekmail.php?to=$player'>Send GeekMail</a>";
+	print "<a href='{$here}send_geekmail.php?to=$player_url'>Send GeekMail</a>";
 
 	$attrs_main = array(
 		'border' => '0',

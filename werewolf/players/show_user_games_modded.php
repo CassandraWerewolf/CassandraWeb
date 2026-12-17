@@ -8,7 +8,10 @@
 
 	$game = "/game/";
 
-	$player = $_REQUEST['player']; 
+	$player = (string) ($_REQUEST['player'] ?? '');
+	// Safe copies of the name: for page text, and for links (URL-encoded, then HTML-escaped).
+	$player_html = htmlspecialchars($player, ENT_QUOTES);
+	$player_url = htmlspecialchars(rawurlencode($player), ENT_QUOTES);
 	if ( $player == "" ) {
 ?>
 <html>
@@ -28,7 +31,7 @@ Please hit your browsers back button.
 ?>
 <html>
 <head>
-<title>Moderator Stats for <?=$player;?></title>
+<title>Moderator Stats for <?=$player_html;?></title>
 <link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
 <?php
 
@@ -98,7 +101,7 @@ function clear_edit(game_id) {
 <!--Empty Div used for hint popup-->
 </div>
 <div style='padding:10px;'>
-<h1>Moderator Stats for <?=$player;?></h1>
+<h1>Moderator Stats for <?=$player_html;?></h1>
 <?php
 	dbConnect();
 
@@ -115,7 +118,7 @@ function clear_edit(game_id) {
 	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
 		$result = db_query($sql, [$row['game_id'], (string) $player]);
 		$num_post = mysql_result($result,0,0);
-		$games_modded_names[] = "<a href='$game".$row['thread_id']."'>".$row['game']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
+		$games_modded_names[] = "<a href='$game".$row['thread_id']."'>".$row['game']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
 		$games_modded_comment[] = "<div id='comment_".$row['game_id']."' onMouseOver='show_hint(\"Click to Edit your comment\")' onMouseOut='hide_hint()' onClick='edit_comment(\"".$row['game_id']."\")' style='visibility:visible; position:static;' >".$row['comment']."&nbsp;</div>\n<div id='form_".$row['game_id']."' style='visibility:hidden; position:absolute;'></div>";
 	}
 

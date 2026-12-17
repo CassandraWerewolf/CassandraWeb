@@ -6,8 +6,11 @@ include_once "menu.php";
 
 dbConnect();
 
-$thread_id = $_REQUEST['thread_id'];
-$player = $_REQUEST['player'];
+$thread_id = (string) ($_REQUEST['thread_id'] ?? '');
+$player = (string) ($_REQUEST['player'] ?? '');
+// Safe copies for the page: text, and the thread id inside links.
+$player_html = htmlspecialchars($player, ENT_QUOTES);
+$thread_url = htmlspecialchars(rawurlencode($thread_id), ENT_QUOTES);
 
 if ( $thread_id == "" || $player == "" ) {
 ?>
@@ -59,25 +62,25 @@ $first_game_post_article_id = mysql_result($result,0,0);
 ?>
 <html>
 <head>
-<title>Cassandra Files for <?=$player;?> in "<?=$game_name;?>" <?=$last_dumped;?></title>
+<title>Cassandra Files for <?=$player_html;?> in "<?=htmlspecialchars($game_name, ENT_QUOTES);?>" <?=$last_dumped;?></title>
 <link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
 </head>
 <body>
 <?php display_menu(); ?>
 <div class="content-wrap"><div class="content content--wide_screen">
-<h2>Cassandra Files for <?=$player;?> in "<?=$game_name;?>" <?=$last_dumped;?></h2>
-<p>Return to <a href="/game/<?=$thread_id;?>">Game Page</a></p>
+<h2>Cassandra Files for <?=$player_html;?> in "<?=htmlspecialchars($game_name, ENT_QUOTES);?>" <?=$last_dumped;?></h2>
+<p>Return to <a href="/game/<?=$thread_url;?>">Game Page</a></p>
 <?php
 $where_user = "";
-if ( $player == 'all' ) { echo "<p><a href=\"/game/$thread_id/users\">Remove System posts</a></p>"; }
-if ( $player == 'users' ) { echo "<p><a href=\"/game/$thread_id/all\">Add System posts</a></p>"; }
+if ( $player == 'all' ) { echo "<p><a href=\"/game/$thread_url/users\">Remove System posts</a></p>"; }
+if ( $player == 'users' ) { echo "<p><a href=\"/game/$thread_url/all\">Add System posts</a></p>"; }
 $where_params = [];
 if ( $player == 'users' ) { $where_user = " and Posts.user_id not in (306,749) "; }
 elseif ( $player != 'all' ) { $where_user = " and Posts.user_id=? "; $where_params = [$user_id]; }
 $result = db_query("Select Users.name, article_id, text, date_format(time_stamp, '%a %b %e,%Y %l:%i %p') as post_date from Users, Posts where Users.id=Posts.user_id and Posts.game_id=? $where_user order by article_id", array_merge([$game_id], $where_params));
 $rownum = mysql_num_rows($result);
 if ( $rownum < 1 ) {
-  print "<p>$player did not post in this game.</p>\n";
+  print "<p>$player_html did not post in this game.</p>\n";
 } else {
 ?>
 <?php
