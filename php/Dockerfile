@@ -84,6 +84,11 @@ COPY ./php/logging.conf /etc/apache2/conf-available/cassy-logging.conf
 RUN a2disconf other-vhosts-access-log \
     && a2enconf cassy-logging
 
+# Visitor addresses through Cloudflare's proxy (php/remoteip.conf).
+COPY ./php/remoteip.conf /etc/apache2/conf-available/cassy-remoteip.conf
+RUN a2enmod remoteip \
+    && a2enconf cassy-remoteip
+
 # PHP settings: production defaults plus a few overrides.
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && printf '%s\n' \
