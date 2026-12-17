@@ -23,10 +23,14 @@ services:
       # Encrypts the "Remember BGG password" cookie. Set it in .env (never committed);
       # without it, that option is simply off. See php/bgg_cookie.php.
       CASSY_COOKIE_KEY: ${CASSY_COOKIE_KEY:-}
+      # For the profile's "Refresh from BGG" button (php/avatar.php). Set it in .env;
+      # without it the button says BGG couldn't be reached.
+      BGG_API_TOKEN: ${BGG_API_TOKEN:-}
     volumes:
       - ./werewolf:/var/www/html
       - ./bin:/opt/werewolf
       - ./php/dev-sites:/etc/apache2/sites-enabled:ro
+      - avatars:/var/lib/cassy-avatars
     depends_on:
       db:
         condition: service_healthy
@@ -44,9 +48,11 @@ services:
       MYSQL_PASSWORD: userpassword
       BGG_USERNAME: 'Cassandra Project'
       BGG_PASSWORD: nopassword
+      BGG_API_TOKEN: ${BGG_API_TOKEN:-}
     volumes:
       - ./werewolf:/var/www/html
       - ./bin:/opt/werewolf
+      - avatars:/var/lib/cassy-avatars
     command:
       - /bin/bash
       - -c
@@ -88,3 +94,4 @@ services:
 
 volumes:
   db-data:
+  avatars:

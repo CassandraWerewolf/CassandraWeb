@@ -4,6 +4,7 @@ include_once "../setup.php";
 include_once ROOT_PATH . "/php/accesscontrol.php";
 include_once "edit_profile_functions.php";
 include_once ROOT_PATH . "/php/bgg.php";
+include_once ROOT_PATH . "/php/avatar.php";
 
 if ( ! isset($_REQUEST['q']) ) {
 clear_editSpace($username);
@@ -12,9 +13,44 @@ exit;
 
 // Players edit only their own profile, whatever user_id the browser sends.
 $id = $uid;
+
+// "Refresh from BGG" (edit_profile.js). A POST, so accesscontrol.php has already
+// checked it came from a Cassy page. One refresh a minute per player, so the button
+// can't be used to flood BGG. Answers JSON: the message for the edit box and the
+// new avatar row.
+if ( $_REQUEST['q'] == "avatar_refresh" ) {
+  if ( $_SERVER['REQUEST_METHOD'] !== 'POST' ) {
+    http_response_code(405);
+    exit;
+  }
+  header('Content-Type: application/json');
+  $stamp = sys_get_temp_dir() . '/avatar-refresh-' . (int) $id;
+  if ( is_file($stamp) && filemtime($stamp) > time() - 60 ) {
+    $status = 'wait';
+  } else {
+    touch($stamp);
+    $result = db_query('select name from Users where id = ?', [$id]);
+    $name = $result ? mysqli_fetch_row($result)[0] : '';
+    $status = avatar_refresh((int) $id, $name);
+  }
+  $messages = array(
+    'updated' => "Your avatar was updated from BGG.",
+    'unchanged' => "Your avatar already matches BGG.",
+    'none' => "You don't have an avatar on BGG, so none is shown here.",
+    'error' => "BGG couldn't be reached just now. Please try again later.",
+    'wait' => "Please wait a minute before refreshing again.",
+  );
+  print json_encode(array(
+    'message' => htmlspecialchars($messages[$status]) . "<br />" . avatar_edit_box($id),
+    'row' => show_field($id, 'avatar'),
+  ));
+  exit;
+}
+
 $field = $_REQUEST['field'];
 // $field is used as a column name in SQL, so only allow known Bio columns.
-$allowed_fields = array('avatar', 'max_messages', 'rl_name', 'location', 'Nemesis',
+// The avatar is not typed in: it comes only from BGG, through q=avatar_refresh below.
+$allowed_fields = array('max_messages', 'rl_name', 'location', 'Nemesis',
   'mbti', 'email_addr', 'chat_color', 'name_origin', 'free_hours', 'job', 'family',
   'religion', 'comments', 'b_date', 'gender', 'time_zone', 'twitter_name');
 if ( ! in_array($field, $allowed_fields, true) ) {
@@ -30,8 +66,8 @@ while ( $bio = mysql_fetch_array($result) ) {
 
 if ( $_REQUEST['q'] == "edit" ) {
   if ( $field == "avatar" ) {
-    print "In Production.  In the future there will be a button here for you to push to update your avatar from BGG.<br />";
-	exit;
+    print avatar_edit_box($id);
+    exit;
   }
   print "Please enter your ".$comment[$field].".<br />\n";
   print "<form name='edit_form'>\n";
