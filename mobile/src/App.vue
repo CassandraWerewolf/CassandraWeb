@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppBar from '@/components/AppBar.vue'
 import AppNav from '@/components/AppNav.vue'
 import AppStatus from '@/components/AppStatus.vue'
 import SettingsDrawer from '@/components/SettingsDrawer.vue'
@@ -39,7 +40,7 @@ const shown = (i: number) => swipe.onTab.value && (i === swipe.tab.value || isBe
 const besideStyle = (i: number) => (isBeside(i) ? { top: `${swipe.sidesTop.value}px` } : undefined)
 watch(swipe.sidesTop, async (top) => {
   if (top === null) return
-  await nextTick() // now shown: scroll each to where it was left (its sticky header shows)
+  await nextTick() // now shown: scroll each to where it was left
   for (const i of [swipe.tab.value - 1, swipe.tab.value + 1]) {
     const el = tabEls[i]
     if (el) el.scrollTop = swipe.scrollOf(i)
@@ -62,6 +63,8 @@ watch(
 
 <template>
   <v-app>
+    <!-- One Cassandra bar for the tabs: it stays put while they swipe under it. -->
+    <AppBar v-if="session.status === 'in' && swipe.onTab.value" />
     <!-- v-drag moves the pages with a sideways swipe (composables/usePageSwipe.ts). -->
     <div
       v-drag="swipe.drag.value"
@@ -113,6 +116,10 @@ watch(
   position: relative;
   transition: translate 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
+/* Room for the Cassandra bar (AppBar.vue, 52 high) above each tab. */
+.tab {
+  padding-top: calc(52px + env(safe-area-inset-top));
+}
 /* The tabs either side, while dragging: a screen's worth, just off each edge. */
 .tab.before,
 .tab.after {
@@ -130,7 +137,7 @@ watch(
   translate: 100% 0;
 }
 /* Those tabs reach past the screen's edges: no sideways scrolling because of them.
-   clip, not hidden, so the page still scrolls and sticky headers still stick. */
+   clip, not hidden, so the page still scrolls. */
 .v-application {
   overflow-x: clip;
 }

@@ -42,14 +42,17 @@ const danger = computed(() => games.sorted.filter((g) => g.inDanger))
 const hero = computed(() => danger.value[0] ?? null)
 const rest = computed(() => games.sorted.filter((g) => g.id !== hero.value?.id))
 
+// Ticks every second: the greeting and the countdowns follow the clock while the
+// tab stays open (it stays mounted beside the others).
+const now = useNow()
+
 const greeting = computed(() => {
-  const h = new Date().getHours()
+  const h = new Date(now.value).getHours()
   const part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
   return session.me ? `${part}, ${session.me.name}` : part
 })
 
 // The headline is the single most useful sentence for right now, most urgent first.
-const now = useNow()
 const headline = computed(() => {
   if (!games.loaded) return 'Checking the village…'
   const all = games.sorted

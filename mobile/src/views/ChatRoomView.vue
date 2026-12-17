@@ -729,6 +729,9 @@ function onKeydown(e: KeyboardEvent) {
   box-sizing: border-box;
   max-width: 640px;
   margin: 0 auto;
+  /* At least the rest of the screen, so a short chat can be swiped for its times
+     anywhere, the empty space below the last message included. */
+  flex: 1 0 auto;
   padding: 8px 12px 16px;
   display: flex;
   flex-direction: column;
