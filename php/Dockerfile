@@ -23,8 +23,9 @@ FROM php:8.5.13-apache-trixie
 #  - Python 3 libraries for bin/get_thread.py
 #  - openssl, to create the self-signed dev certificate below
 # Build-only packages, removed again at the end of this RUN:
-#  - libfreetype-dev, libpng-dev, libjpeg62-turbo-dev: headers to compile the GD extension
-#    (only tools/games2png uses GD); their runtime libraries are kept
+#  - libfreetype-dev, libpng-dev, libjpeg62-turbo-dev, libwebp-dev: headers to compile the
+#    GD extension (tools/games2png, and php/avatar.php, which saves avatars as WebP);
+#    their runtime libraries are kept
 #  - cpanminus, make: to install the String::Trigram Perl module (pure Perl)
 #  - the base image's compilers ($PHPIZE_DEPS: gcc, g++, autoconf, make, ...)
 # The running site never compiles anything. To add a PHP extension or a CPAN module later,
@@ -46,8 +47,8 @@ RUN apt-get update \
     && savedAptMark="$(apt-mark showmanual)" \
     && apt-get install -y --no-install-recommends \
         cpanminus make \
-        libfreetype-dev libpng-dev libjpeg62-turbo-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+        libfreetype-dev libpng-dev libjpeg62-turbo-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" mysqli gd \
     && cpanm --notest String::Trigram \
     && apt-mark auto '.*' > /dev/null \
@@ -115,6 +116,14 @@ COPY ./werewolf /var/www/html
 COPY --from=mobile /build/dist /opt/cassy-mobile
 COPY ./php/mobile.conf /etc/apache2/conf-available/cassy-mobile.conf
 RUN a2enconf cassy-mobile
+
+# Players' BGG avatars (php/avatar.php), served at /avatars/ (php/avatars.conf). The web
+# service writes them as Apache's user. A new, empty volume mounted here takes this
+# owner, so the folder stays writable.
+COPY ./php/avatars.conf /etc/apache2/conf-available/cassy-avatars.conf
+RUN mkdir -p /var/lib/cassy-avatars \
+    && chown www-data:www-data /var/lib/cassy-avatars \
+    && a2enconf cassy-avatars
 
 # Automod saves rulesets inside the web root, so Apache's user must be able to write there.
 RUN chown -R www-data:www-data /var/www/html/automod/rulesets

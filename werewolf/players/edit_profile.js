@@ -32,6 +32,20 @@ xmlHttp.send(null)
 hide_busy()
 } 
 
+// "Refresh from BGG": the server fetches the avatar and answers with the edit box's
+// message and the new avatar row (edit_profile.php, q=avatar_refresh).
+function refresh_avatar() {
+show_busy()
+fetch(dir+"edit_profile.php?q=avatar_refresh", { method: "POST", headers: { "X-Cassy-Request": "1" } })
+  .then(function (r) { if ( ! r.ok ) { throw new Error(r.status) } return r.json() })
+  .then(function (d) {
+    document.getElementById("edit_space").innerHTML = d.message
+    document.getElementById("avatar_td").innerHTML = d.row
+  })
+  .catch(function () { document.getElementById("edit_space").innerHTML = "Something went wrong. Please reload the page and try again." })
+  .finally(hide_busy)
+}
+
 function submit_field() {
 show_busy()
 field = document.edit_form.field.value

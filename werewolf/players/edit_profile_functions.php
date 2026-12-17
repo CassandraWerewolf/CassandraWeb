@@ -2,6 +2,7 @@
 
 include_once "../setup.php";
 include_once ROOT_PATH . "/php/db.php";
+include_once ROOT_PATH . "/php/avatar.php";
 
 dbConnect();
 
@@ -23,6 +24,16 @@ function clear_editSpace($player) {
   print "Welcome $player, please click on something you wish to edit.  Everything is optional and only those that you have filled in will be shown to other werewolf players.  The edit dialoge will appear here.";
 }
 
+// The edit box for the avatar row: what it is and the refresh button.
+function avatar_edit_box($id) {
+  $has = avatar_url(avatar_current((int) $id)) !== null;
+  $output = "Your avatar is your BoardGameGeek avatar. " . ( $has
+    ? "If you've changed it on BGG, refresh it here. It also updates by itself once a day while you're active on the site."
+    : "If you have one on BGG, get it here." );
+  $output .= "<br /><input type='button' value='Refresh from BGG' onClick='refresh_avatar()' />\n";
+  return $output;
+}
+
 function show_field($id,$field,$text="none") {
   $sql = sprintf("show full columns from Bio where Field=%s",quote_smart($field));
   $result = mysql_query($sql);
@@ -41,10 +52,10 @@ function show_field($id,$field,$text="none") {
 	  $text = mysql_result($result,0,0);
 	}
   }
-  if ( $field == 'avatar' ) { 
-    if ( $text != "" ) {
-      $text = "<img height='64px' width='64px' src='/avatars/$text' />";
-	}
+  if ( $field == 'avatar' ) {
+    // Only our own file names become a picture (see php/avatar.php); old values show nothing.
+    $url = avatar_url($text === null ? null : (string) $text);
+    $text = $url === null ? "" : "<img height='64' width='64' alt='' src='" . htmlspecialchars($url, ENT_QUOTES) . "' />";
   }
   $output = "<div onMouseOver='show_hint(\"Click to Edit $hint_comment\")' onMouseOut='hide_hint()' onClick='edit_field(\"$field\")'>";
   $output .= $text;

@@ -31,8 +31,12 @@ services:
     environment:
       <<: *app-env
       CASSY_COOKIE_KEY: ${CASSY_COOKIE_KEY}
+      # The profile's "Refresh from BGG" button reads BGG's XML API (php/avatar.php).
+      BGG_API_TOKEN: ${BGG_API_TOKEN}
     volumes:
       - certs_data:/etc/letsencrypt:ro
+      # Players' BGG avatars, shared with the scripts service's daily refresh.
+      - avatars:/var/lib/cassy-avatars
       # Automod rulesets are edited through the site; keep them across redeploys.
       # On first use the volume is filled with the rulesets from the image.
       - automod_rulesets:/var/www/html/automod/rulesets
@@ -46,6 +50,8 @@ services:
     environment:
       <<: *app-env
       BGG_API_TOKEN: ${BGG_API_TOKEN}
+    volumes:
+      - avatars:/var/lib/cassy-avatars
     # Same loop as the previous prod stack: physics and automod were commented out there.
     command:
       - /bin/bash
@@ -59,6 +65,8 @@ services:
         # Stale sign-ups (bin/stale_games.php), once a day: find prints the stamp file
         # only if it is under 23 hours old, so PHP starts only when a run is due.
           [ -z "$$(find /tmp/stale_games.last -mmin -1380 2>/dev/null)" ] && php /opt/werewolf/stale_games.php --apply &
+        # BGG avatars (bin/avatars.php), once a day the same way.
+          [ -z "$$(find /tmp/avatars.last -mmin -1380 2>/dev/null)" ] && php /opt/werewolf/avatars.php --apply &
           sleep 1m
         done
     deploy:
@@ -111,3 +119,4 @@ volumes:
   certs_data:
   mariadb_data:
   automod_rulesets:
+  avatars:
