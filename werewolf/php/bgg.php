@@ -14,16 +14,18 @@ function bgg_user_name(string $name): string|false|null {
   if ( ! $token || $name === '' ) {
     return $name === '' ? false : null;
   }
+  $status = 0;
   $xml = avatar_http_get('https://boardgamegeek.com/xmlapi2/user?name=' . rawurlencode($name),
-                         ['Authorization: Bearer ' . $token]);
+                         ['Authorization: Bearer ' . $token], $status);
   if ( $xml === null ) {
-    return null;
+    // BGG answers an unknown name with 404 (checked 2026-12-17); anything else is a failure.
+    return $status === 404 ? false : null;
   }
   $user = @simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET);
   if ( $user === false ) {
     return null;
   }
-  // An unknown name still answers 200, with an empty id.
+  // Older API behavior: an unknown name answered 200 with an empty id.
   if ( (string) $user['id'] === '' ) {
     return false;
   }
