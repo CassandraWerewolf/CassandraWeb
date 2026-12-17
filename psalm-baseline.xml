@@ -213,32 +213,6 @@
       <code><![CDATA[$game_id]]></code>
     </TaintedTextWithQuotes>
   </file>
-  <file src="werewolf/new_game.php">
-    <TaintedHtml>
-      <code><![CDATA[" <input type='hidden' name='moderator[$count]' value='$id' />\n"]]></code>
-      <code><![CDATA[" <input type='hidden' name='old_players[$count]' value='$id' />\n"]]></code>
-      <code><![CDATA[$_POST['new_players']]]></code>
-      <code><![CDATA[$_POST['new_players']]]></code>
-      <code><![CDATA[$_POST['start_date']]]></code>
-      <code><![CDATA[$_POST['start_date']]]></code>
-      <code><![CDATA[$_POST['thread_id']]]></code>
-      <code><![CDATA[$_POST['thread_id']]]></code>
-      <code><![CDATA[$_POST['title']]]></code>
-      <code><![CDATA[$_POST['title']]]></code>
-    </TaintedHtml>
-    <TaintedTextWithQuotes>
-      <code><![CDATA[" <input type='hidden' name='moderator[$count]' value='$id' />\n"]]></code>
-      <code><![CDATA[" <input type='hidden' name='old_players[$count]' value='$id' />\n"]]></code>
-      <code><![CDATA[$_POST['new_players']]]></code>
-      <code><![CDATA[$_POST['new_players']]]></code>
-      <code><![CDATA[$_POST['start_date']]]></code>
-      <code><![CDATA[$_POST['start_date']]]></code>
-      <code><![CDATA[$_POST['thread_id']]]></code>
-      <code><![CDATA[$_POST['thread_id']]]></code>
-      <code><![CDATA[$_POST['title']]]></code>
-      <code><![CDATA[$_POST['title']]]></code>
-    </TaintedTextWithQuotes>
-  </file>
   <file src="werewolf/php/accesscontrol.php">
     <TaintedCookie>
       <code><![CDATA[$pwd]]></code>

@@ -35,7 +35,7 @@
 	$sql = sprintf("select id from Users where name=%s",quote_smart($player));
 	$result = mysql_query($sql);
 	if ( mysql_num_rows($result) != 0 ) {
-		$user_id = mysql_result($result,0,0);
+		$user_id = (int) mysql_result($result,0,0);
 	} else {
 		$user_id = 0;
 	}
@@ -51,9 +51,9 @@
 <?php
 	dbConnect();
 
-	$sql_games_played_stats = "SELECT games_played, rank FROM Users_game_ranks WHERE name = '$player';";
+	$sql_games_played_stats = "SELECT games_played, rank FROM Users_game_ranks WHERE name = ?;";
 
-	$sql_games_modded_stats = "SELECT games_moderated, rank FROM Users_modded_ranks WHERE name = '$player';";
+	$sql_games_modded_stats = "SELECT games_moderated, rank FROM Users_modded_ranks WHERE name = ?;";
 	
 	$sql_played_with = sprintf("select u.id, u.name, count(*) as num from Players_all p, Users u where p.user_id=u.id and p.game_id in (select g.id from Players p, Games g where p.game_id=g.id and g.status='Finished' and p.user_id=%s union select g.id from Replacements r, Games g where r.game_id=g.id and g.status='Finished' and r.replace_id=%s) group by u.id order by num desc",quote_smart($user_id),quote_smart($user_id));
 
@@ -71,14 +71,14 @@
 
 	$sql_future_games_modded = "SELECT Games.id, if(swf='Yes','When Full',DATE_FORMAT(start_date, '%b-%d-%y')) as start FROM Games, Moderators WHERE Moderators.user_id = $user_id AND Moderators.game_id = Games.id AND Games.status = 'Sign-up' ORDER BY swf, start_date asc;";
 
-	$sql_last_games_modded = "SELECT Games.id, Games.thread_id FROM Games, Moderators, Users WHERE Users.name = '$player' AND Users.id = Moderators.user_id AND Moderators.game_id = Games.id AND Games.status = 'Finished' ORDER BY number DESC LIMIT 0, 5;";
+	$sql_last_games_modded = "SELECT Games.id, Games.thread_id FROM Games, Moderators, Users WHERE Users.name = ? AND Users.id = Moderators.user_id AND Moderators.game_id = Games.id AND Games.status = 'Finished' ORDER BY number DESC LIMIT 0, 5;";
 	 
 
 
 	#
 	# get games played stats
 	#
-	$res_games_played_stats = dbGetResult($sql_games_played_stats);
+	$res_games_played_stats = db_query($sql_games_played_stats, [(string) $player]);
 	$row = mysql_fetch_row($res_games_played_stats);
 	$games_played = $row[0];
 	$games_played_rank = $row[1];
@@ -87,7 +87,7 @@
 	#
 	# get games modded stats
 	#
-	$res_games_modded_stats = dbGetResult($sql_games_modded_stats);
+	$res_games_modded_stats = db_query($sql_games_modded_stats, [(string) $player]);
 	$row = mysql_fetch_row($res_games_modded_stats);
 	$games_modded = $row[0];
 	$games_modded_rank = $row[1];
@@ -121,8 +121,8 @@
 	$count = dbGetResultRowCount($res);
 	$current_games_played[] = "Currently Playing ($count)";
 	while($row = mysql_fetch_array($res)){
-	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id='".$row['id']."' and name='$player'";
-		$posts = mysql_query($sql);
+	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
+		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
 		#$current_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
@@ -140,8 +140,8 @@
 	$res = dbGetResult($sql_last_games_played);
 	$last_games_played[] = "Last 5 Games Played";
 	while($row = mysql_fetch_array($res)){
-	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id='".$row['id']."' and name='$player'";
-		$posts = mysql_query($sql);
+	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
+		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
 		#$last_games_played[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
@@ -156,8 +156,8 @@
 	$count = dbGetResultRowCount($res);
 	$current_games_modded[] = "Currently Moderating ($count)";
 	while($row = mysql_fetch_array($res)){
-	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id='".$row['id']."' and name='$player'";
-		$posts = mysql_query($sql);
+	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
+		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
 		#$current_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
@@ -186,11 +186,11 @@
 	#
 	# get last games modded
 	#
-	$res = dbGetResult($sql_last_games_modded);
+	$res = db_query($sql_last_games_modded, [(string) $player]);
 	$last_games_modded[] = "Last 5 Games Modded";
 	while($row = mysql_fetch_array($res)){
-	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id='".$row['id']."' and name='$player'";
-		$posts = mysql_query($sql);
+	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
+		$posts = db_query($sql, [$row['id'], (string) $player]);
 		$num_post = mysql_result($posts,0,0);
 		mysql_free_result($posts);
 		#$last_games_modded[] = "<a href='$game".$row['thread_id']."'>".$row['number'].") ".$row['title']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";

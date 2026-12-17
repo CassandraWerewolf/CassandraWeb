@@ -102,18 +102,18 @@ function clear_edit(game_id) {
 <?php
 	dbConnect();
 
-	$sql_games_modded = "SELECT CONCAT(Games.number, ') ', Games.title) AS game, thread_id, Games.id as game_id, Moderators.comment FROM Games,Moderators,Users WHERE Users.name = '$player' AND Users.id=Moderators.user_id AND Games.id=Moderators.game_id and Games.status != 'Sub-Thread' and Games.status != 'Sign-up' and Games.number != 0 order by Games.number ";
+	$sql_games_modded = "SELECT CONCAT(Games.number, ') ', Games.title) AS game, thread_id, Games.id as game_id, Moderators.comment FROM Games,Moderators,Users WHERE Users.name = ? AND Users.id=Moderators.user_id AND Games.id=Moderators.game_id and Games.status != 'Sub-Thread' and Games.status != 'Sign-up' and Games.number != 0 order by Games.number ";
 
 	#
 	# get games modded data
 	#
-	$res_games_modded = dbGetResult($sql_games_modded);
+	$res_games_modded = db_query($sql_games_modded, [(string) $player]);
 	$games_modded_total = dbGetResultRowCount($res_games_modded);
 	$games_modded_names[] = "header placeholder";
     $games_modded_comment[] = "Comment";
 	while($row = mysql_fetch_array($res_games_modded)){
-	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id='".$row['game_id']."' and name='$player'";
-		$result = mysql_query($sql);
+	    $sql = "select count(*) from Posts, Users where Posts.user_id=Users.id and game_id=? and name=?";
+		$result = db_query($sql, [$row['game_id'], (string) $player]);
 		$num_post = mysql_result($result,0,0);
 		$games_modded_names[] = "<a href='$game".$row['thread_id']."'>".$row['game']."</a> <a href='$game".$row['thread_id']."/$player'>($num_post posts)</a>";
 		$games_modded_comment[] = "<div id='comment_".$row['game_id']."' onMouseOver='show_hint(\"Click to Edit your comment\")' onMouseOut='hide_hint()' onClick='edit_comment(\"".$row['game_id']."\")' style='visibility:visible; position:static;' >".$row['comment']."&nbsp;</div>\n<div id='form_".$row['game_id']."' style='visibility:hidden; position:absolute;'></div>";
