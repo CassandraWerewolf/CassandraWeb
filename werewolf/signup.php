@@ -11,16 +11,24 @@ include_once "php/auth.php";
 if ( isset($_POST['request']) ) {
 dbConnect();
 
-$bggid = (string) ($_POST['bggid'] ?? '');
+$bggid = trim((string) ($_POST['bggid'] ?? ''));
 
-// Removing requierement that user must already be in DB.  The will get a passwords as long as they have a BGG id.
+// Anyone with a BGG account can get a password, even before their first game.
 $result = db_query("Select count(*) from Users where name=?", [$bggid]);
 if ( !$result) {
   error("Database error # 100 occurred in proccessing your submission.\nIf this error persists, please e-mail cassandra.project@gmail.com");
 }
 if ( @mysql_result($result,0,0)==0) {
-//  error('According to our database you have not played in an BGG werewolf games.  Please go join a game and then come back to gain access to all the cool stuff available here.');
-$result = db_query("insert into Users set name=?, password='none'", [$bggid]);
+  // A new user: only a name that exists on BGG, stored the way BGG spells it.
+  $bgg_name = bgg_user_name($bggid);
+  if ( $bgg_name === null ) {
+    error("We couldn't reach BoardGameGeek to check that name. Please try again in a few minutes.");
+  }
+  if ( $bgg_name === false ) {
+    error("There's no BoardGameGeek user with that name. Please check the spelling of your BGG username.");
+  }
+  $bggid = $bgg_name;
+  $result = db_query("insert into Users set name=?, password='none'", [$bggid]);
 }
 // Random, so nobody can work out the new password from the time of the request.
 $newpass = bin2hex(random_bytes(6));
