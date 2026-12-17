@@ -78,6 +78,12 @@ RUN a2enmod rewrite ssl headers \
        > /etc/apache2/conf-available/zz-hardening.conf \
     && a2enconf zz-hardening
 
+# Access log with response times, host name and user id (php/logging.conf). Debian's
+# other-vhosts-access-log is turned off, or every request would be logged twice.
+COPY ./php/logging.conf /etc/apache2/conf-available/cassy-logging.conf
+RUN a2disconf other-vhosts-access-log \
+    && a2enconf cassy-logging
+
 # PHP settings: production defaults plus a few overrides.
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && printf '%s\n' \
