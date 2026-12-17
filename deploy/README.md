@@ -17,6 +17,42 @@ built or deployed, so test changes in a dev VM (`docker compose up -d --build`) 
 
 Deploy history is kept in `/home/deploy/deploys.log` on the server.
 
+The new `scripts` container starts with an empty `/tmp`, so its daily jobs (stale games, avatars)
+run once right after each deploy. That's harmless: they only act on what has changed.
+
+## What a deploy doesn't change
+
+A deploy only swaps the image of `web` and `scripts`. Everything else in the stack changes only
+when the stack is updated in Portainer (**Stacks → cassandraweb → Editor**). The stack file saved
+there is what production runs; `docker-compose.prod.yml` is kept in step with it by hand.
+
+That covers:
+
+- the `db` (MariaDB) and `certbot` images, **including Dependabot's bumps**. Merging one of those
+  PRs changes only this repo, so make the same edit in Portainer afterwards (back up the database
+  first for a `db` change);
+- volumes, environment variables, ports and the `scripts` loop's jobs;
+- database migrations, which are run by hand (see the main README's "Database changes").
+
+When you click **Update the stack**:
+
+- **Re-pull image and redeploy: on.** After deploys, `web` and `scripts` run commit tags, while the
+  stack file says `cassandraproject/web:main`. The server's cached `:main` can be older than what's
+  running; without a re-pull the services would go back to it.
+- **Prune services: off,** unless you removed a service on purpose.
+- A change that adds a volume for a folder the image creates (such as `avatars`) goes in **after**
+  the code that creates the folder is deployed. A volume first mounted from an image without the
+  folder is owned by root, and the site can't write to it.
+- Every service whose settings changed restarts, so the site may be unreachable for a few seconds.
+
+Afterwards, check what you changed, for example the certbot version and a test renewal:
+
+```bash
+C=$(docker ps -q -f name=cassandraweb_certbot | head -1)
+docker exec $C certbot --version
+docker exec $C certbot renew --dry-run
+```
+
 ## Manual deploy or rollback
 
 On the server as root, deploy any published commit, for example the previous one:
