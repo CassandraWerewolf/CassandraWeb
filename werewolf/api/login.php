@@ -5,6 +5,7 @@
 // uses): the same answer for an unknown user and a wrong password, and "remember"
 // is the site's Permanent Login (a one-year cookie). Answers the user, like me.php.
 include_once __DIR__ . '/_bootstrap.php';
+include_once __DIR__ . '/../php/avatar.php';
 
 api_start(['POST'], login: false);
 
@@ -25,4 +26,4 @@ if ( $login['status'] === 'blocked' ) {
 }
 
 $me = auth_user();
-api_send(['id' => (int) $me['id'], 'name' => $me['name']]);
+api_send(['id' => (int) $me['id'], 'name' => $me['name'], 'avatar' => avatar_url(avatar_current((int) $me['id']))]);

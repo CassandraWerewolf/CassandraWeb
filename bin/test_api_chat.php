@@ -33,10 +33,46 @@ function member_rooms(int $uid): array {
   return $out;
 }
 
-/** The leak check on one answer: no user ids, no hidden marker, no real name behind an alias. */
+/** How many avatars the answers showed, and how many messages under an alias came without one. */
+$avatar_seen = 0;
+$avatar_withheld = 0;
+
+/**
+ * Avatars: one may appear only beside its owner's own name. Under an alias or for a
+ * hidden member, a picture would show who it is. Avatar files are named
+ * "<user id>-<BGG id>.webp", which gives the owner to compare with.
+ */
+function avatar_check(string $who, array $data): void {
+  global $avatar_seen, $avatar_withheld;
+  $bad = [];
+  $walk = function ($node) use (&$walk, &$bad, &$avatar_seen, &$avatar_withheld) {
+    if ( ! is_array($node) ) {
+      return;
+    }
+    if ( isset($node['author']) && is_array($node['author']) && array_key_exists('avatar', $node['author']) ) {
+      $a = $node['author'];
+      if ( $a['avatar'] !== null ) {
+        $avatar_seen++;
+        $owner = preg_match('#^/avatars/([0-9]+)-[0-9]+\.webp$#', $a['avatar'], $m)
+          ? one('select name from Users where id = ?', [(int) $m[1]])['name'] ?? null : null;
+        if ( $owner === null || $owner !== $a['name'] ) {
+          $bad[] = ($a['name'] ?? 'hidden') . ' with ' . $a['avatar'];
+        }
+      } elseif ( $a['name'] !== null && one('select 1 as x from Users where name = ?', [$a['name']]) === null ) {
+        $avatar_withheld++; // an alias (not a user name): its owner's avatar, if any, stays hidden
+      }
+    }
+    array_walk($node, fn($child) => $walk($child));
+  };
+  $walk($data);
+  check("$who: avatars only beside their owner's own name", $bad === [], implode('; ', array_slice($bad, 0, 5)));
+}
+
+/** The leak check on one answer: no user ids, no hidden marker, no real name behind an alias, no avatar with one. */
 function leak_check(string $who, string $raw, array $room_ids): void {
   $data = json_decode($raw, true);
   no_ids_check($who, $raw);
+  avatar_check($who, is_array($data) ? $data : []);
   if ( $room_ids === [] ) {
     return;
   }
@@ -333,5 +369,8 @@ if ( $finished_room && $outsider ) {
 } else {
   echo "  (no finished room found)\n";
 }
+
+// Not pass/fail: shows the avatar check had something to look at.
+echo "\nAvatars: $avatar_seen shown beside their owners' own names; $avatar_withheld messages under an alias, without one\n";
 
 finish();

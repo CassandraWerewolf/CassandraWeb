@@ -82,9 +82,15 @@ async function logOut() {
       </header>
 
       <div class="who">
-        <v-avatar size="44" color="primary" variant="tonal" class="initial" aria-hidden="true">
-          {{ session.me?.name.charAt(0).toUpperCase() }}
-        </v-avatar>
+        <v-avatar
+          size="44"
+          :image="session.me?.avatar ?? undefined"
+          :text="session.me?.avatar ? undefined : session.me?.name.charAt(0).toUpperCase()"
+          :color="session.me?.avatar ? undefined : 'primary'"
+          :variant="session.me?.avatar ? 'flat' : 'tonal'"
+          class="initial"
+          aria-hidden="true"
+        />
         <div>
           <div class="eyebrow">Logged in as</div>
           <div class="name display">{{ session.me?.name }}</div>

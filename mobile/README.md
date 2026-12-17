@@ -54,10 +54,10 @@ npm run dev      # fake data: http://localhost:5173/m/
 npm run dev:vm   # real data from the dev VM (its /api), at the same address
 ```
 
-`npm run dev:vm` sends `/api` to the dev VM (`https://172.16.69.133:8443`; set `CASSY_VM` to use another
+`npm run dev:vm` sends `/api` and `/avatars` to the dev VM (`https://172.16.69.50:8443`; set `CASSY_VM` to use another
 address). Log in with a real account from the VM's data. The login cookie needs a secure page:
 browsers count `http://localhost` as one, but not your Mac's network address, so on a phone test the
-build the VM serves at `https://172.16.69.133:8443/m/` (after `pr-test`, or any image build there).
+build the VM serves at `https://172.16.69.50:8443/m/` (after `pr-test`, or any image build there).
 
 ## How it's built and served
 

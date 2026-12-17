@@ -15,6 +15,7 @@
 include_once __DIR__ . '/../php/permissions.php';
 include_once __DIR__ . '/../php/chat_rules.php';
 include_once __DIR__ . '/../php/game_deadlines.php';
+include_once __DIR__ . '/../php/avatar.php';
 
 /** Cassy, the site's own account ("Cassandra Project"), which posts game notices. */
 const CASSY_USER_ID = 306;
@@ -85,6 +86,10 @@ function chat_listed_rooms(int $uid): array {
 /**
  * A row from chat_window_messages() as the app's ChatMessage (mobile/src/api/types.ts).
  * Game actions are sent as stored, with action null, until step 6.
+ *
+ * The author's BGG avatar is sent only when they post under their own name: never
+ * under an alias or as a hidden member, where a picture would show who it is. (Its
+ * file name starts with the user id; that tells nothing the real name doesn't.)
  */
 function chat_api_message(array $row, int $room_id, int $uid): array {
   $user_id = (int) $row['user_id'];
@@ -98,6 +103,7 @@ function chat_api_message(array $row, int $room_id, int $uid): array {
     'author' => [
       'name' => $row['name'] === HIDDEN_ALIAS ? null : $row['name'],
       'color' => $row['color'],
+      'avatar' => ( $row['own_name'] && $user_id !== CASSY_USER_ID ) ? avatar_url($row['avatar']) : null,
     ],
   ];
 }

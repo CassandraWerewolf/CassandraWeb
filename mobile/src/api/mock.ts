@@ -3,6 +3,7 @@
 // answers (werewolf/api/), so screens behave the same on either. Never in a build.
 
 import * as mock from '@/mock/data'
+import { avatars } from '@/mock/avatars'
 import { ApiError } from './errors'
 import { chatMarkup } from '@/lib/chatFormat'
 import { CHAT_PAGE_SIZE } from './constants'
@@ -78,12 +79,13 @@ function postPermission(room: ChatRoomRow): PostPermission {
 
 /** How a poster is shown: coalesce(alias, name), as on the main site. Never a user id. */
 function authorOf(room: ChatRoomRow, userId: number): Pick<ChatMessage, 'from' | 'author'> {
-  if (userId === mock.CASSY_USER_ID) return { from: 'cassy', author: { name: 'Cassandra', color: null } }
+  if (userId === mock.CASSY_USER_ID) return { from: 'cassy', author: { name: 'Cassandra', color: null, avatar: null } }
   const row = room.members.find((m) => m.user_id === userId)
   const name = row?.alias === INVIS ? null : (row?.alias ?? mock.users[userId] ?? null)
   return {
     from: userId === mock.me.id ? 'me' : 'player',
-    author: { name, color: row?.color ?? null },
+    // The avatar only with the poster's own name: never under an alias or hidden.
+    author: { name, color: row?.color ?? null, avatar: row && !row.alias ? (avatars[userId] ?? null) : null },
   }
 }
 
@@ -184,7 +186,7 @@ export function login({ name, password, remember }: LoginRequest): Promise<Me> {
     return Promise.reject(new ApiError(403, 'blocked', 'This user has been blocked from the Cassandra site.'))
   }
   ;(remember ? localStorage : sessionStorage).setItem(SESSION_KEY, String(user.id))
-  return respond({ id: user.id, name: user.name })
+  return respond({ id: user.id, name: user.name, avatar: avatars[user.id] ?? null })
 }
 
 /** Same as the site's /logout.php: ends the session and clears the login cookies. */
