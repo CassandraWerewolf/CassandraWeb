@@ -102,9 +102,14 @@ services:
     image: mariadb:12.3.4-noble
     # Match the old MySQL 5.6 behavior the code expects: non-strict SQL mode
     # and long GROUP_CONCAT results.
+    # Slow-query log: queries taking 1 second or more go to the mysql.slow_log table
+    # (kept in mariadb_data, so it survives restarts), for traffic analysis.
     command:
       - --sql-mode=NO_ENGINE_SUBSTITUTION
       - --group-concat-max-len=65535
+      - --slow-query-log=ON
+      - --long-query-time=1
+      - --log-output=TABLE
     environment:
       MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MARIADB_DATABASE: werewolf
