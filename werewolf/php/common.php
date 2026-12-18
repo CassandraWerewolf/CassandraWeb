@@ -138,7 +138,7 @@ function get_game($game_id,$parameters="title"){
 	break;
 	case "mod":
 	case "mod_np":
-	  $sql = sprintf("select name from Users, Moderators where Users.id=Moderators.user_id and game_id=%s",quote_smart($game_id));
+	  $sql = sprintf("select name from Users, Moderators where Users.id=Moderators.user_id and game_id=%s order by name",quote_smart($game_id));
 	  $result = mysql_query($sql);
 	  $mod_num = mysql_num_rows($result);
 	  $count = 0;
