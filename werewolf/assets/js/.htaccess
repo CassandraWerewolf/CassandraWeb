@@ -1,0 +1,5 @@
+# agent.js is linked as /assets/js/agent.js?v=<file time> (php/agent.php, Agent::init()),
+# so a changed file always gets a new address: browsers may keep a copy for a year.
+<Files "agent.js">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+</Files>
