@@ -99,3 +99,65 @@ Then delete the private key from the server: `rm /root/github_deploy_key`.
 
 In Portainer, set the stack variable `CASSY_IMAGE` to `cassandraproject/web:main`, so
 "Update the stack" uses the newest `main` build.
+
+## Audit reports (read-only access for Claude)
+
+`cassy-audit` (this folder) prints read-only performance reports: memory, disk, containers,
+host services, Apache/PHP settings, MariaDB settings and counters, slow queries, traffic
+totals, error messages and the scripts loop. Run it with no arguments for the list. It is
+the forced command of the **`audit`** user's single SSH key, which Claude (Claude Code on
+Todd's Mac) uses for performance work. That key can run these reports and nothing else: no
+shell, no file copying, no port forwarding, and it expires by itself.
+
+The reports' output leaves the server, so the script never prints passwords, tokens,
+environment variables, visitors' IP addresses, login cookie ids, player names or game data
+(see the comments at the top of `cassy-audit`). Review any change to it with that in mind.
+
+Use from the Mac:
+
+```bash
+ssh -i ~/.ssh/cassy_audit_ed25519 -o IdentitiesOnly=yes audit@<server IP> system
+ssh -i ~/.ssh/cassy_audit_ed25519 -o IdentitiesOnly=yes audit@<server IP> traffic 7
+```
+
+### Setup
+
+On the Mac, a key just for this (no passphrase, so Claude can use it unattended; it can do
+nothing but run the reports):
+
+```bash
+ssh-keygen -t ed25519 -N "" -C cassy-audit -f ~/.ssh/cassy_audit_ed25519
+```
+
+On the server, as root:
+
+```bash
+# 1. The script, copied from the Mac with scp, then installed root-owned.
+install -o root -g root -m 755 /root/cassy-audit /usr/local/bin/cassy-audit && rm /root/cassy-audit
+
+# 2. A user with no password and no groups (no docker group: it gets root only through
+#    the sudo rule below, and only for cassy-audit).
+adduser --disabled-password --gecos "" audit
+
+# 3. Its one sudo rule.
+echo 'audit ALL=(root) NOPASSWD: /usr/local/bin/cassy-audit' > /etc/sudoers.d/cassy-audit
+chmod 440 /etc/sudoers.d/cassy-audit && visudo -cf /etc/sudoers.d/cassy-audit
+
+# 4. The key, allowed to run only cassy-audit, and only until the expiry date.
+#    Paste the one line of ~/.ssh/cassy_audit_ed25519.pub from the Mac in place of <key>.
+install -o audit -g audit -m 700 -d /home/audit/.ssh
+printf 'restrict,command="/usr/local/bin/cassy-audit",expiry-time="20270301" %s\n' '<key>' \
+  > /home/audit/.ssh/authorized_keys
+chown audit:audit /home/audit/.ssh/authorized_keys
+chmod 600 /home/audit/.ssh/authorized_keys
+```
+
+To update the script later, repeat step 1. To extend access, change `expiry-time` in
+`/home/audit/.ssh/authorized_keys`.
+
+### Removing it
+
+```bash
+rm /home/audit/.ssh/authorized_keys /etc/sudoers.d/cassy-audit /usr/local/bin/cassy-audit
+deluser --remove-home audit
+```
