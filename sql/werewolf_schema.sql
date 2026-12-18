@@ -475,7 +475,8 @@ CREATE TABLE `Moderators` (
   `user_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
   `game_id` int(4) unsigned zerofill NOT NULL DEFAULT '0000',
   `comment` text,
-  PRIMARY KEY (`user_id`,`game_id`)
+  PRIMARY KEY (`user_id`,`game_id`),
+  KEY `game_id_idx` (`game_id`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
