@@ -8,6 +8,8 @@
 # Secrets come from the stack's environment variables in Portainer (never commit them):
 #   MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, BGG_USERNAME, BGG_PASSWORD, BGG_API_TOKEN,
 #   CASSY_COOKIE_KEY (32 random bytes, base64; encrypts the "Remember BGG password" cookie)
+#   CASSY_HEARTBEAT_URL (optional: the Better Stack heartbeat "cassy-scripts" ping URL;
+#     the scripts loop pings it after every round, and Better Stack alerts if the pings stop)
 #
 # Swarm ignores `restart:` and `depends_on`; restarts are set with deploy.restart_policy.
 #
@@ -70,6 +72,7 @@ services:
     environment:
       <<: *app-env
       BGG_API_TOKEN: ${BGG_API_TOKEN}
+      CASSY_HEARTBEAT_URL: ${CASSY_HEARTBEAT_URL:-}
     volumes:
       - avatars:/var/lib/cassy-avatars
     logging:
@@ -84,6 +87,9 @@ services:
         while :
         do
           /opt/werewolf/run_collect_posts.sh
+        # Heartbeat: tell Better Stack this round finished (skipped if the URL is unset;
+        # a slow or failed ping never holds up the loop).
+          [ -n "$$CASSY_HEARTBEAT_URL" ] && curl -fsS -m 10 -o /dev/null "$$CASSY_HEARTBEAT_URL" || true
         #  /usr/local/bin/php /var/www/html/process_physics.php > /dev/null 2>&1
         #  /opt/werewolf/run_automod.sh
         # Stale sign-ups (bin/stale_games.php), once a day: find prints the stamp file
