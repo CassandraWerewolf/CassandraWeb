@@ -1,0 +1,454 @@
+#!/bin/bash
+# cassy-audit: read-only performance reports about the production server, for Claude.
+#
+# Installed on the server as /usr/local/bin/cassy-audit and used as the FORCED COMMAND
+# for the "audit" user's single SSH key (see deploy/README.md, "Audit reports"). The key
+# can run this script and nothing else: no shell, no file copying, no port forwarding.
+# Whatever the client asks to run arrives in $SSH_ORIGINAL_COMMAND and must be one of
+# the report names below, optionally followed by a number of days.
+#
+#   ssh audit@<server> system         memory, CPU, load, top processes
+#   ssh audit@<server> disk           disk use, Docker images and volumes, backups
+#   ssh audit@<server> containers     per-container CPU and memory, Swarm services
+#   ssh audit@<server> services       host services, timers, cron, ports, journal volume
+#   ssh audit@<server> apache         Apache and PHP settings, Apache process memory
+#   ssh audit@<server> db             MariaDB settings, counters and table sizes
+#   ssh audit@<server> slow-log [d]   slowest queries of the last d days (default 7)
+#   ssh audit@<server> traffic [d]    request counts and response times (default 7)
+#   ssh audit@<server> errors [d]     Apache/PHP and MariaDB error messages (default 7)
+#   ssh audit@<server> scripts [d]    the scripts loop: round times, messages (default 1)
+#
+# Everything this prints leaves the server, so by design it never prints:
+#  - passwords, tokens or environment variables: no `docker inspect`, no `php -i`,
+#    process listings show program names only (the post collector passes the database
+#    password on the mysql command line), and URLs in the crontab are masked;
+#  - visitors' IP addresses or login cookie ids: the traffic report prints counts only;
+#  - game or player data: database reports show settings, counters and table sizes, and
+#    slow queries have every quoted value and number replaced by "?".
+#
+# It runs as root (Docker and the journal need it): the audit user's sudo rule allows
+# exactly this file, and the script checks its arguments again after sudo.
+set -eu
+set -f            # no wildcard expansion of the client's words
+export LC_ALL=C
+
+SELF=/usr/local/bin/cassy-audit
+REPORTS="system disk containers services apache db slow-log traffic errors scripts"
+
+usage() {
+  echo "usage: cassy-audit <report> [days]"
+  echo "reports: $REPORTS"
+  echo "days (slow-log, traffic, errors, scripts only): 1 to 31"
+}
+
+# The request: from the SSH forced command, or from the arguments (after sudo, or when
+# root runs it by hand).
+if [ -n "${SSH_ORIGINAL_COMMAND:-}" ]; then
+  # shellcheck disable=SC2086  # split into words on purpose; set -f stops wildcards
+  set -- $SSH_ORIGINAL_COMMAND
+fi
+[ "$#" -ge 1 ] && [ "$#" -le 2 ] || { usage; exit 2; }
+report="$1"
+days="${2:-}"
+case " $REPORTS " in
+  *" $report "*) ;;
+  *) usage; exit 2 ;;
+esac
+if [ -n "$days" ]; then
+  case "$report" in slow-log|traffic|errors|scripts) ;; *) usage; exit 2 ;; esac
+  case "$days" in ""|*[!0-9]*) usage; exit 2 ;; esac
+  [ "${#days}" -le 2 ] && [ "$days" -ge 1 ] && [ "$days" -le 31 ] || { usage; exit 2; }
+fi
+
+# The audit user is not root: run again through its one sudo rule.
+if [ "$(id -u)" -ne 0 ] && [ "$(id -un)" = audit ]; then
+  exec sudo -n "$SELF" "$report" ${days:+"$days"}
+fi
+
+section() { printf '\n== %s\n' "$*"; }
+
+# The running container of a stack service. Matches Swarm names (cassandraweb_db.1.xyz)
+# and the dev VM's Compose names (cassandraweb-db-1).
+container() {
+  docker ps --format '{{.Names}}' | grep -E "^cassandraweb[_-]$1[.-]" | head -1
+}
+
+# Runs SQL from stdin as MariaDB's root user inside the db container. The password is
+# read from the container's own environment and never printed.
+db_sql() {
+  local c
+  c=$(container db)
+  [ -n "$c" ] || { echo "(no running db container)"; return 0; }
+  docker exec -i "$c" sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot --table' || true
+}
+
+# Lines a service logged to the host journal in the last $2 days (journald driver tags).
+journal() {
+  journalctl -t "$1" --since "$2 days ago" -o "${3:-cat}" --no-pager -q 2>/dev/null || true
+}
+
+report_system() {
+  section "Host"
+  # shellcheck disable=SC1091
+  . /etc/os-release
+  echo "$PRETTY_NAME, kernel $(uname -r), $(nproc) CPUs"
+  uptime
+  section "Memory (MiB)"
+  free -m
+  section "Swap devices"
+  cat /proc/swaps
+  section "vmstat, 5 samples 1 second apart (first line = averages since boot)"
+  vmstat -w 1 5
+  section "Pressure stall information (share of time tasks waited)"
+  for r in cpu memory io; do
+    [ -r "/proc/pressure/$r" ] && sed "s/^/$r /" "/proc/pressure/$r"
+  done
+  section "Top 25 processes by memory (program names only)"
+  ps -eo pid,user:12,comm,%cpu,%mem,rss,etime --sort=-rss | head -26
+  section "Top 15 processes by CPU since they started"
+  ps -eo pid,user:12,comm,%cpu,time,etime --sort=-%cpu | head -16
+  section "Memory by program (count, total RSS MiB)"
+  ps -eo comm,rss --no-headers \
+    | awk '{n[$1]++; m[$1]+=$2} END {for (p in n) printf "%-20s %5d %8.1f\n", p, n[p], m[p]/1024}' \
+    | sort -k3 -rn | head -20
+  section "Kernel memory settings"
+  for k in vm/swappiness vm/overcommit_memory vm/vfs_cache_pressure vm/dirty_ratio \
+           vm/dirty_background_ratio net/core/somaxconn; do
+    printf '%-28s %s\n' "$k" "$(cat "/proc/sys/$k" 2>/dev/null)"
+  done
+}
+
+report_disk() {
+  section "File systems"
+  df -hT -x tmpfs -x devtmpfs -x overlay -x squashfs
+  section "Docker disk use"
+  docker system df
+  section "Docker volumes (size of each)"
+  for v in $(docker volume ls -q); do
+    d=$(docker volume inspect --format '{{.Mountpoint}}' "$v")
+    printf '%8s  %s\n' "$(du -sh "$d" 2>/dev/null | cut -f1)" "$v"
+  done | sort -rh
+  section "Docker images"
+  docker image ls --format 'table {{.Repository}}\t{{.Tag}}\t{{.Size}}\t{{.CreatedSince}}'
+  echo "Dangling images: $(docker image ls -qf dangling=true | wc -l)"
+  echo "Stopped containers: $(docker ps -aq -f status=exited -f status=created | wc -l)"
+  section "Other places that grow"
+  du -sh /var/lib/docker/containers /var/lib/docker/overlay2 /var/log /var/log/journal \
+    /var/cache/apt /tmp /root /home 2>/dev/null || true
+  journalctl --disk-usage
+  section "Backups and large files in /root (names and sizes only)"
+  find /root -xdev -type f -size +10M -printf '%TY-%Tm-%Td  %s bytes  %p\n' 2>/dev/null \
+    | sort | awk '{ printf "%s  %8.1f MiB  %s\n", $1, $2/1048576, $4 }'
+}
+
+report_containers() {
+  section "Containers right now (one sample)"
+  docker stats --no-stream --format \
+    'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}\t{{.NetIO}}\t{{.BlockIO}}\t{{.PIDs}}'
+  section "Swarm services"
+  docker service ls 2>/dev/null || echo "(not a swarm)"
+  section "Swarm tasks, newest first (restarts and failures show here)"
+  for s in $(docker service ls -q 2>/dev/null); do
+    docker service ps "$s" --format '{{.Name}}\t{{.Image}}\t{{.CurrentState}}\t{{.Error}}' | head -6
+  done
+  section "Resource limits and reservations per service (only these settings)"
+  for s in $(docker service ls -q 2>/dev/null); do
+    docker service inspect --format \
+      '{{.Spec.Name}}  {{json .Spec.TaskTemplate.Resources}}' "$s"
+  done
+  section "All containers"
+  docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'
+}
+
+report_services() {
+  section "Running host services"
+  systemctl list-units --type=service --state=running --no-pager --no-legend | awk '{print $1}'
+  section "Failed units"
+  systemctl --failed --no-pager --no-legend || true
+  section "Timers"
+  systemctl list-timers --all --no-pager
+  section "Root crontab (URLs masked)"
+  crontab -l 2>/dev/null | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' \
+    | sed -E 's#https?://[^ "'"'"')]+#<url>#g' || echo "(none)"
+  section "Other cron files"
+  ls -l /etc/cron.d /etc/cron.daily /etc/cron.hourly 2>/dev/null || true
+  section "Listening ports (program names)"
+  ss -tulpnH | awk '{ split($7, p, "\""); printf "%-5s %-28s %s\n", $1, $5, p[2] }' | sort -u
+  section "Journal settings"
+  cat /etc/systemd/journald.conf.d/*.conf 2>/dev/null || echo "(defaults)"
+  section "Journal lines in the last 24 hours, by sender"
+  journalctl --since "1 day ago" -o short --no-pager -q \
+    | awk '{ t = $5; sub(/\[.*$/, "", t); sub(/:$/, "", t); n[t]++ } END { for (t in n) print n[t], t }' \
+    | sort -rn | head -20
+  section "Docker daemon settings"
+  cat /etc/docker/daemon.json 2>/dev/null || echo "(no daemon.json: defaults)"
+  docker info --format 'Docker {{.ServerVersion}}, storage {{.Driver}}, logging {{.LoggingDriver}}, cgroup {{.CgroupVersion}}'
+}
+
+report_apache() {
+  local w
+  w=$(container web)
+  [ -n "$w" ] || { echo "(no running web container)"; return 0; }
+  section "Apache build and MPM"
+  docker exec "$w" apache2ctl -V 2>/dev/null | grep -E 'version|MPM|threaded|forked' || true
+  section "Apache modules"
+  docker exec "$w" apache2ctl -M 2>/dev/null | sed 1d | awk '{print $1}' | paste -sd' ' -
+  section "MPM settings"
+  docker exec "$w" sh -c 'cat /etc/apache2/mods-enabled/mpm_*.conf' \
+    | grep -vE '^[[:space:]]*(#|$)'
+  section "Connection settings"
+  docker exec "$w" sh -c 'grep -hiE "^[[:space:]]*(Timeout|KeepAlive|MaxKeepAliveRequests|KeepAliveTimeout|HostnameLookups|EnableSendfile|Protocols)\b" /etc/apache2/apache2.conf /etc/apache2/conf-enabled/*.conf /etc/apache2/mods-enabled/*.conf 2>/dev/null' || true
+  section "Apache processes on the host (count, total and average RSS)"
+  ps -eo comm,rss --no-headers | awk '$1 == "apache2" { n++; m += $2 }
+    END { if (n) printf "%d processes, %.1f MiB in total, %.1f MiB each\n", n, m/1024, m/1024/n }'
+  # Read by the command-line PHP, which uses the same ini files as Apache except for
+  # output_buffering and max_execution_time.
+  section "PHP version and settings (ini values only)"
+  docker exec "$w" php -r '
+    echo PHP_VERSION, "\n";
+    $keys = ["memory_limit", "max_execution_time", "realpath_cache_size", "realpath_cache_ttl",
+             "output_buffering", "zlib.output_compression", "session.save_handler",
+             "session.gc_probability", "session.gc_divisor", "session.gc_maxlifetime",
+             "upload_max_filesize", "post_max_size"];
+    foreach ($keys as $k) printf("%-32s %s\n", $k, var_export(ini_get($k), true));
+    foreach (ini_get_all(null, false) as $k => $v)
+      if (str_starts_with($k, "opcache.")) printf("%-32s %s\n", $k, var_export($v, true));
+    echo "extensions: ", implode(" ", get_loaded_extensions()), "\n";'
+  section "Session files"
+  docker exec "$w" sh -c 'd=$(php -r "echo session_save_path() ?: sys_get_temp_dir();"); echo "$d: $(ls "$d" 2>/dev/null | wc -l) files, $(du -sh "$d" 2>/dev/null | cut -f1)"'
+}
+
+report_db() {
+  section "MariaDB settings"
+  db_sql <<'SQL'
+SELECT @@version AS version;
+SELECT variable_name, variable_value FROM information_schema.GLOBAL_VARIABLES
+WHERE variable_name IN ('INNODB_BUFFER_POOL_SIZE', 'INNODB_LOG_FILE_SIZE', 'INNODB_FLUSH_LOG_AT_TRX_COMMIT',
+  'INNODB_FLUSH_METHOD', 'INNODB_IO_CAPACITY', 'MAX_CONNECTIONS', 'TABLE_OPEN_CACHE', 'TABLE_DEFINITION_CACHE',
+  'TMP_TABLE_SIZE', 'MAX_HEAP_TABLE_SIZE', 'SORT_BUFFER_SIZE', 'JOIN_BUFFER_SIZE', 'KEY_BUFFER_SIZE',
+  'QUERY_CACHE_TYPE', 'QUERY_CACHE_SIZE', 'THREAD_CACHE_SIZE', 'THREAD_HANDLING', 'PERFORMANCE_SCHEMA',
+  'SKIP_NAME_RESOLVE', 'LONG_QUERY_TIME', 'SLOW_QUERY_LOG', 'LOG_OUTPUT', 'SQL_MODE', 'WAIT_TIMEOUT',
+  'ARIA_PAGECACHE_BUFFER_SIZE', 'INNODB_BUFFER_POOL_INSTANCES')
+ORDER BY variable_name;
+SQL
+  section "MariaDB counters since start"
+  db_sql <<'SQL'
+SELECT variable_name, variable_value FROM information_schema.GLOBAL_STATUS
+WHERE variable_name IN ('UPTIME', 'QUESTIONS', 'CONNECTIONS', 'ABORTED_CONNECTS', 'ABORTED_CLIENTS',
+  'THREADS_CONNECTED', 'THREADS_CREATED', 'MAX_USED_CONNECTIONS', 'SLOW_QUERIES',
+  'COM_SELECT', 'COM_INSERT', 'COM_UPDATE', 'COM_DELETE', 'COM_REPLACE',
+  'CREATED_TMP_TABLES', 'CREATED_TMP_DISK_TABLES', 'SELECT_FULL_JOIN', 'SELECT_SCAN',
+  'SELECT_RANGE', 'SORT_MERGE_PASSES', 'SORT_ROWS', 'HANDLER_READ_RND_NEXT', 'HANDLER_READ_KEY',
+  'OPENED_TABLES', 'OPEN_TABLES', 'TABLE_OPEN_CACHE_MISSES', 'TABLE_OPEN_CACHE_HITS',
+  'INNODB_BUFFER_POOL_READ_REQUESTS', 'INNODB_BUFFER_POOL_READS', 'INNODB_BUFFER_POOL_PAGES_TOTAL',
+  'INNODB_BUFFER_POOL_PAGES_FREE', 'INNODB_BUFFER_POOL_PAGES_DATA', 'INNODB_BUFFER_POOL_WAIT_FREE',
+  'INNODB_ROW_LOCK_WAITS', 'INNODB_ROW_LOCK_TIME', 'INNODB_DATA_READ', 'INNODB_DATA_WRITTEN',
+  'QCACHE_HITS', 'QCACHE_INSERTS', 'MEMORY_USED')
+ORDER BY variable_name;
+SELECT ROUND(100 * (1 - r.v / NULLIF(q.v, 0)), 3) AS buffer_pool_hit_pct,
+       ROUND(100 * d.v / NULLIF(t.v, 0), 1) AS tmp_tables_on_disk_pct
+FROM (SELECT variable_value v FROM information_schema.GLOBAL_STATUS WHERE variable_name = 'INNODB_BUFFER_POOL_READS') r,
+     (SELECT variable_value v FROM information_schema.GLOBAL_STATUS WHERE variable_name = 'INNODB_BUFFER_POOL_READ_REQUESTS') q,
+     (SELECT variable_value v FROM information_schema.GLOBAL_STATUS WHERE variable_name = 'CREATED_TMP_DISK_TABLES') d,
+     (SELECT variable_value v FROM information_schema.GLOBAL_STATUS WHERE variable_name = 'CREATED_TMP_TABLES') t;
+SQL
+  section "Largest tables (estimated rows; MiB)"
+  db_sql <<'SQL'
+SELECT table_schema AS db, table_name, engine, table_rows AS est_rows,
+       ROUND(data_length / 1048576, 1) AS data_mib, ROUND(index_length / 1048576, 1) AS index_mib,
+       ROUND(data_free / 1048576, 1) AS free_mib
+FROM information_schema.TABLES
+WHERE table_schema NOT IN ('information_schema', 'performance_schema', 'sys')
+ORDER BY data_length + index_length DESC LIMIT 40;
+SELECT ROUND(SUM(data_length + index_length) / 1048576) AS total_mib,
+       ROUND(SUM(CASE WHEN engine = 'InnoDB' THEN data_length + index_length END) / 1048576) AS innodb_mib
+FROM information_schema.TABLES WHERE table_schema NOT IN ('information_schema', 'performance_schema', 'sys');
+SQL
+  section "Tables without a primary key"
+  db_sql <<'SQL'
+SELECT t.table_name FROM information_schema.TABLES t
+LEFT JOIN information_schema.TABLE_CONSTRAINTS c
+  ON c.table_schema = t.table_schema AND c.table_name = t.table_name AND c.constraint_type = 'PRIMARY KEY'
+WHERE t.table_schema = 'werewolf' AND t.table_type = 'BASE TABLE' AND c.constraint_name IS NULL
+ORDER BY t.table_name;
+SQL
+}
+
+report_slow_log() {
+  section "Slow queries (1 s or more) per day, last ${days:-7} days"
+  { printf 'SET @days := %d;\n' "${days:-7}"; cat <<'SQL'; } | db_sql
+SELECT DATE(start_time) AS day, COUNT(*) AS queries, ROUND(SUM(TIME_TO_SEC(query_time)), 1) AS total_s
+FROM mysql.slow_log
+WHERE start_time >= NOW() - INTERVAL @days DAY AND sql_text NOT LIKE 'SELECT SLEEP(%'
+GROUP BY day ORDER BY day;
+SQL
+  section "Slowest query shapes (values replaced by ?), by total time"
+  { printf 'SET @days := %d;\n' "${days:-7}"; cat <<'SQL'; } | db_sql
+SELECT COUNT(*) AS n, ROUND(SUM(TIME_TO_SEC(query_time)), 1) AS total_s,
+       ROUND(AVG(TIME_TO_SEC(query_time)), 2) AS avg_s, ROUND(MAX(TIME_TO_SEC(query_time)), 2) AS max_s,
+       ROUND(AVG(rows_examined)) AS avg_examined, ROUND(AVG(rows_sent)) AS avg_sent, db,
+       LEFT(shape, 600) AS query_shape
+FROM (
+  SELECT query_time, rows_examined, rows_sent, db,
+    REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(
+      CONVERT(sql_text USING utf8mb4),
+      "'(?:[^'\\\\]|\\\\.)*'", '?'),
+      '"(?:[^"\\\\]|\\\\.)*"', '?'),
+      '\\b\\d+(?:\\.\\d+)?\\b', '?'),
+      '\\(\\s*\\?(?:\\s*,\\s*\\?)+\\s*\\)', '(?+)'),
+      '\\s+', ' ') AS shape
+  FROM mysql.slow_log
+  WHERE start_time >= NOW() - INTERVAL @days DAY AND sql_text NOT LIKE 'SELECT SLEEP(%'
+) s
+GROUP BY shape, db ORDER BY SUM(TIME_TO_SEC(query_time)) DESC LIMIT 30;
+SQL
+}
+
+# Reads Apache access lines in the "cassy" format (php/logging.conf) on stdin and prints
+# totals. Splitting on " puts the request in $2, status and size in $3, the user agent in
+# $6, %D and %I in $7, the Host header in $8 and the cookie id in $10. Lines in the older,
+# shorter format and Apache's error lines don't have 11 fields and are skipped. Client
+# addresses and cookie ids are never printed (only whether a login cookie was sent), and
+# player names in page addresses are replaced by <name>.
+traffic_summary() {
+  local tmp
+  tmp=$(mktemp -d)
+  awk -F'"' -v dir="$tmp" '
+    NF < 11 || $1 !~ /^[^ ]+:[0-9]+ / { next }
+    {
+      split($2, r, " "); method = r[1]; path = r[2]
+      sub(/[?#].*$/, "", path)
+      # Player names in /player/... and /profile/... URLs (werewolf/.htaccess) become <name>.
+      if (path ~ /^\/(player|profile)\/./) {
+        np = split(path, seg, "/"); seg[3] = "<name>"
+        if (seg[4] == "with" && np >= 5) seg[5] = "<name>"
+        path = ""; for (i = 2; i <= np; i++) path = path "/" seg[i]
+      }
+      gsub(/\/[0-9]+(\/|$)/, "/N/", path); sub(/\/N\/$/, "/N", path)
+      if (length(path) > 80) path = substr(path, 1, 80) "..."
+      split($3, s, " "); status = s[1]; bytes = s[2] + 0
+      split($7, t, " "); us = t[1] + 0
+      ua = $6; host = $8; loggedin = ($10 == "-") ? "no" : "yes"
+      split($1, h, "["); hour = substr(h[2], 13, 2)
+      day = substr(h[2], 8, 4) "-" sprintf("%02d", (index("JanFebMarAprMayJunJulAugSepOctNovDec", substr(h[2], 4, 3)) + 2) / 3) "-" substr(h[2], 1, 2)
+
+      n++; total_us += us; total_bytes += bytes
+      bystatus[status]++
+      byday[day]++; byhour[hour]++
+      byhost[host]++; bylogin[loggedin]++
+      key = method " " path
+      pc[key]++; pt[key] += us; if (us > pm[key]) pm[key] = us; pb[key] += bytes
+      ext = path; if (ext ~ /\.[A-Za-z0-9]+$/) { sub(/^.*\./, "", ext) } else { ext = "(none)" }
+      ec[ext]++; eb[ext] += bytes; et[ext] += us
+
+      lua = tolower(ua)
+      if (lua ~ /bot|crawl|spider|slurp|facebookexternalhit|bingpreview|semrush|ahrefs|petalbot|bytespider|gptbot|claude|perplexity|amazonbot/) kind = "crawler"
+      else if (lua ~ /curl|wget|python|go-http|java\/|okhttp|libwww|scrapy|httpclient|node-fetch|axios|uptime|betteruptime|monitor/) kind = "script/monitor"
+      else if (ua == "-" || ua == "") kind = "no user agent"
+      else kind = "browser"
+      kc[kind]++; kt[kind] += us
+      if (kind != "browser") { u = substr(ua, 1, 100); uac[u]++ }
+
+      print us > (dir "/times")
+    }
+    END {
+      if (!n) { print "No access lines in the new log format for this period."; exit }
+      printf "Requests: %d   data sent: %.1f MiB   time serving: %.1f s   average: %.1f ms\n",
+        n, total_bytes/1048576, total_us/1e6, total_us/n/1000
+      print "\n-- Per day"; for (d in byday) printf "%s  %d\n", d, byday[d] | "sort"; close("sort")
+      print "\n-- Per hour of day (server time, all days added up)"; for (x in byhour) printf "%s  %d\n", x, byhour[x] | "sort"; close("sort")
+      print "\n-- Status codes"; for (x in bystatus) printf "%7d  %s\n", bystatus[x], x | "sort -rn"; close("sort -rn")
+      print "\n-- Host header"; for (x in byhost) printf "%7d  %s\n", byhost[x], x | "sort -rn"; close("sort -rn")
+      print "\n-- Login cookie sent"; for (x in bylogin) printf "%7d  %s\n", bylogin[x], x | "sort -rn"; close("sort -rn")
+      print "\n-- Visitor kind (requests, total seconds)"; for (x in kc) printf "%7d  %8.1f s  %s\n", kc[x], kt[x]/1e6, x | "sort -rn"; close("sort -rn")
+      print "\n-- Top non-browser user agents"; for (x in uac) printf "%7d  %s\n", uac[x], x | "sort -rn | head -20"; close("sort -rn | head -20")
+      print "\n-- By file type (requests, MiB sent, total s)"; for (x in ec) printf "%7d  %8.1f MiB  %8.1f s  %s\n", ec[x], eb[x]/1048576, et[x]/1e6, x | "sort -rn | head -20"; close("sort -rn | head -20")
+      print "\n-- Top 40 paths by total time (count, total s, avg ms, max ms, MiB; numbers in paths shown as N)"
+      for (k in pc) printf "%7d  %8.1f  %8.1f  %8.1f  %7.1f  %s\n", pc[k], pt[k]/1e6, pt[k]/pc[k]/1000, pm[k]/1000, pb[k]/1048576, k | "sort -k2 -rn | head -40"
+      close("sort -k2 -rn | head -40")
+      print "\n-- Top 25 paths by count (count, avg ms, MiB)"
+      for (k in pc) printf "%7d  %8.1f  %7.1f  %s\n", pc[k], pt[k]/pc[k]/1000, pb[k]/1048576, k | "sort -rn | head -25"
+      close("sort -rn | head -25")
+    }'
+  if [ -s "$tmp/times" ]; then
+    echo
+    echo "-- Response time percentiles (ms)"
+    sort -n "$tmp/times" | awk '{ v[NR] = $1 } END {
+      split("50 75 90 95 99 99.9", p, " ")
+      for (i = 1; i in p; i++) { k = int(NR * p[i] / 100); if (k < 1) k = 1; printf "p%-5s %10.1f\n", p[i], v[k]/1000 }
+      printf "max    %10.1f\n", v[NR]/1000 }'
+  fi
+  rm -rf "$tmp"
+}
+
+report_traffic() {
+  section "Web traffic, last ${days:-7} days (journal tag cassy-web)"
+  journal cassy-web "${days:-7}" | traffic_summary
+}
+
+# Groups error messages: drops the timestamp, pid, client address and referer, and
+# replaces numbers and quoted text with placeholders, so lines that differ only in those
+# count as one message.
+error_summary() {
+  sed -E \
+    -e 's/^\[[A-Z][a-z]{2} [A-Z][a-z]{2} [^]]*\] //' \
+    -e 's/\[pid [0-9]+(:tid [0-9]+)?\] //' \
+    -e 's/\[client [^]]*\] //' \
+    -e 's/, referer: .*$//' \
+    -e 's/([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?/<ip>/g' \
+    -e "s/'[^']*'/'?'/g" \
+    -e 's/"[^"]*"/"?"/g' \
+    -e 's/[0-9]+/N/g' \
+  | cut -c1-220 | sort | uniq -c | sort -rn | head -"${1:-40}"
+}
+
+report_errors() {
+  section "Apache and PHP errors, last ${days:-7} days (cassy-web lines that are not requests)"
+  journal cassy-web "${days:-7}" | awk -F'"' 'NF < 11 || $1 !~ /^[^ ]+:[0-9]+ / { print }' \
+    | error_summary 40
+  section "Error lines by level"
+  journal cassy-web "${days:-7}" | grep -oE '^\[[^]]*\] \[[a-z_]+:[a-z0-9]+\]' \
+    | sed -E 's/^\[[^]]*\] //' | sort | uniq -c | sort -rn
+  section "MariaDB messages, last ${days:-7} days (journal tag cassy-db)"
+  journal cassy-db "${days:-7}" | sed -E 's/^[0-9-]+ +[0-9:]+ //' | error_summary 25
+}
+
+report_scripts() {
+  local tmp
+  tmp=$(mktemp)
+  section "Post collector rounds, last ${days:-1} days (journal tag cassy-scripts)"
+  journal cassy-scripts "${days:-1}" short-unix | awk -v times="$tmp" '
+    { ts = $1 + 0; msg = $0; sub(/^[^ ]+ [^ ]+ [^:]+: /, "", msg) }
+    msg ~ /^\[run_collect_posts\] Starting/ { start = ts; if (lastend) { gap += ts - lastend; gaps++ }; next }
+    msg ~ /^\[run_collect_posts\] Finished/ && start {
+      d = ts - start; rounds++; sum += d; if (d > max) max = d
+      print d > times; lastend = ts; start = 0; next }
+    msg ~ /^\[collect_posts\] Games to process:/ {
+      g = split(msg, a, " ") - 4; if (g < 0) g = 0; games += g; gr++; if (g > gmax) gmax = g; next }
+    msg ~ /already running/ { busy++ }
+    END {
+      printf "Rounds finished: %d   average %.1f s   longest %.1f s\n", rounds, rounds ? sum/rounds : 0, max
+      printf "Average pause between rounds: %.1f s\n", gaps ? gap/gaps : 0
+      printf "Games per round: average %.2f, most %d\n", gr ? games/gr : 0, gmax
+      printf "Rounds skipped because one was still running: %d\n", busy
+    }'
+  sort -n "$tmp" | awk '{ v[NR] = $1 } END { if (NR) printf "Round time p50 %.1f s, p90 %.1f s, p99 %.1f s\n", v[int(NR*.5)+1], v[int(NR*.9)+1], v[int(NR*.99)+1] }'
+  rm -f "$tmp"
+  section "Most frequent messages (numbers shown as N)"
+  journal cassy-scripts "${days:-1}" | error_summary 30
+  section "Messages per day"
+  journal cassy-scripts "${days:-1}" short-iso | cut -c1-10 | sort | uniq -c
+}
+
+case "$report" in
+  system) report_system ;;
+  disk) report_disk ;;
+  containers) report_containers ;;
+  services) report_services ;;
+  apache) report_apache ;;
+  db) report_db ;;
+  slow-log) report_slow_log ;;
+  traffic) report_traffic ;;
+  errors) report_errors ;;
+  scripts) report_scripts ;;
+esac
