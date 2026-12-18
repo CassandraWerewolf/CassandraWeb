@@ -6,13 +6,24 @@ $dbhost = getenv('MYSQL_HOST');
 $dbuser = getenv('MYSQL_USER');
 $dbpass = getenv('MYSQL_PASSWORD');
 
+// Ends the request when the database can't be reached. HTTP 503 (with Retry-After)
+// tells uptime monitors and search engines the site is down for now; with 200 the
+// message looked like a normal page. Command-line scripts just get the message.
+function db_unavailable(string $message): never {
+  if ( ! headers_sent() ) {
+    http_response_code(503);
+    header('Retry-After: 120');
+  }
+  die($message);
+}
+
 function dbConnect($db="werewolf") {
   global $dbhost, $dbuser, $dbpass;
 
   $dbcnx = mysql_connect($dbhost, $dbuser, $dbpass)
-	  or die("The site database appears to be down.");
+	  or db_unavailable("The site database appears to be down.");
 
-  if (!@mysql_select_db($db)) die ("The site database is unavailable.");
+  if (!@mysql_select_db($db)) db_unavailable("The site database is unavailable.");
 
   mysql_set_charset("utf8");
 
