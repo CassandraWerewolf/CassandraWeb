@@ -7,14 +7,15 @@ include_once 'menu.php';
 require_once('src/Games/Games.php');
 $games = new Games();
 
-$type = 'all'; // default
-if ($_REQUEST['type'] == 'missing_info') {
-    $type = 'missing_info';
+// ?type= picks the list; without one (or with an unknown one) it shows all games.
+$type = $_REQUEST['type'] ?? 'all';
+if ($type == 'missing_info') {
     $games_list = $games->filter_games_by_missing_info();
-}
-if (in_array($_REQUEST['type'], Games::STATUSES)) {
-    $type = $_REQUEST['type'];
-    $games_list = $games->filter_games_by_type($_REQUEST['type']);
+} else {
+    if (!in_array($type, Games::STATUSES, true)) {
+        $type = 'all';
+    }
+    $games_list = $games->filter_games_by_type($type);
 }
 
 // Render View

@@ -70,34 +70,42 @@ class Games
         return $this->process_game_data($result);
     }
 
-    // TODO: Eliminate N+1 sql query inside this function
-    // See the get_game function called from common
+    // One query for the whole list: each game with its moderators (alphabetical,
+    // like get_game()). The "all" list has thousands of games, so calling get_game()
+    // for each one, as this used to, meant two queries per game.
     public function filter_games_by_type($type) {
-        $sql = "SELECT Games.id, winner FROM Games WHERE status='Finished' ";
+        $where = "g.status = 'Finished'";
 
         if($type == 'all') {
-            $sql .= " OR status='In Progress'"; 
+            $where = "(g.status = 'Finished' OR g.status = 'In Progress')";
             $title = "All Games";
         } else if($type == 'evil') {
-            $sql .= " AND winner = 'evil'"; 
+            $where .= " AND g.winner = 'evil'";
             $title = "All Games Won by Evil";
         } else if($type == 'good') {
-            $sql .= " AND winner = 'good'"; 
+            $where .= " AND g.winner = 'good'";
             $title = "All Games Won by Good";
         } else if($type == 'other') {
-            $sql .= " AND winner = 'other'"; 
+            $where .= " AND g.winner = 'other'";
             $title = "All Other Type Games";
         } else if ($type == 'in_progress') {
-            $sql = "SELECT Games.id, phase, day FROM Games WHERE status='In Progress'";
+            $where = "g.status = 'In Progress'";
             $title = "Games In Progress";
         }
-        $sql .= " ORDER BY Games.number";
+
+        $sql = "SELECT g.id, g.number, g.complex, g.title, g.thread_id, g.phase, g.day, g.winner,
+                       (SELECT GROUP_CONCAT(u.name ORDER BY u.name SEPARATOR '\\n')
+                          FROM Moderators m JOIN Users u ON u.id = m.user_id
+                         WHERE m.game_id = g.id) AS mods
+                  FROM Games g
+                 WHERE $where
+                 ORDER BY g.number, g.id";
 
         $result = mysql_query($sql);
         $games = [];
         while ( $game_data = mysql_fetch_array($result) ) {
             $games[] = [
-                'info' => get_game($game_data['id'],"num, complex, title, mod"),
+                'info' => $this->game_summary($game_data),
                 'phase' => $game_data['phase'],
                 'day' => $game_data['day'],
                 'winner' => $game_data['winner']
@@ -108,6 +116,33 @@ class Games
             'title' => $title,
             'games' => $games
         ];
+    }
+
+    // The same HTML as get_game($id, "num, complex, title, mod"), from a row that
+    // already holds the game and its moderators (one name per line in 'mods').
+    private function game_summary($game) {
+        $output = (is_numeric($game['number']) ? $game['number'] : "*") . ") ";
+
+        if ( $game['complex'] != "" ) {
+            $output .= "<img src='/images/".$game['complex']."_small.png' /> ";
+        }
+
+        if ($game['thread_id'] == null) {
+            $output .= $game['title'];
+        } else {
+            $output .= "<a href='/game/".$game['thread_id']."'>".$game['title']."</a> ";
+        }
+
+        $modlist = "";
+        if ( $game['mods'] !== null ) {
+            $links = [];
+            foreach ( explode("\n", $game['mods']) as $name ) {
+                $links[] = get_player_page($name, false);
+            }
+            $modlist = "(" . implode(", ", $links) . ")";
+        }
+
+        return $output . $modlist . " ";
     }
 
     public function filter_games_by_missing_info() {
