@@ -41,7 +41,7 @@ while ( $year = mysql_fetch_array($result) ) {
   $result_games = mysql_query($sql_games);
   while ( $games = mysql_fetch_array($result_games) ) {
     $game_awards[] = "<a href='https://www.boardgamegeek.com/article/".$games['award_post']."#".$games['award_post']."'>".$games['award']."</a>\n";
-	$sql_m = sprintf("select name from Users, Moderators where Users.id=Moderators.user_id and game_id=%s",$games['id']);
+	$sql_m = sprintf("select name from Users, Moderators where Users.id=Moderators.user_id and game_id=%s order by name",$games['id']);
 	$result_m = mysql_query($sql_m);
 	$mod_num = mysql_num_rows($result_m);
 	$count = 0;
