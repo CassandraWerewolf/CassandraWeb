@@ -84,6 +84,10 @@ COPY ./php/logging.conf /etc/apache2/conf-available/cassy-logging.conf
 RUN a2disconf other-vhosts-access-log \
     && a2enconf cassy-logging
 
+# Apache sizing: process counts and Timeout (php/performance.conf).
+COPY ./php/performance.conf /etc/apache2/conf-available/cassy-performance.conf
+RUN a2enconf cassy-performance
+
 # Visitor addresses through Cloudflare's proxy (php/remoteip.conf).
 COPY ./php/remoteip.conf /etc/apache2/conf-available/cassy-remoteip.conf
 RUN a2enmod remoteip \
