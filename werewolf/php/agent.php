@@ -951,30 +951,7 @@ class Agent {
       && str_ends_with((string) (new ReflectionFunction($name))->getFileName(), '/players/show_user_games_modded.php');
 
     $rules = array(
-      // Game settings (game_page_functions.php)
-      'name_submit'       => $editor(0),
-      'mod_submit'        => $editor(0),
-      'dates_submit'      => $editor(0),
-      'status_submit'     => function (array &$a) use ($id) : bool {
-        $game_id = $id($a, 0);
-        if (can_edit_game($game_id)) return true;
-        // A level 1 admin closing an abandoned game: status Finished only,
-        // with the game's phase and day left as they are.
-        if (($a[1] ?? null) !== 'Finished' || !can_close_game($game_id)) return false;
-        $game = perm_game($game_id);
-        $a = array($a[0], 'Finished', $game['phase'], $game['day']);
-        return true;
-      },
-      'deadline_submit'   => $editor(0),
-      'maxplayers_submit' => $editor(0),
-      'complexity_submit' => $editor(0),
-      'winner_submit'     => $editor(0),
-      'thread_submit'     => $editor(0),
-      'subt_submit'       => $editor(0),
-      'desc_submit'       => $editor(0),
-      'vote_tally_submit' => $editor(0),
-      'mpw_submit'        => $editor(0),
-      'pm_players_form'   => $editor(0),
+      // Game editing (edit_game_functions.php, players/edit_profile_functions.php)
       'clear_editSpace'   => $public,
 
       // Chat (game_chat_functions.php, configure_chat_functions.php)
