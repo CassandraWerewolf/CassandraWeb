@@ -136,5 +136,10 @@ RUN mkdir -p /var/lib/cassy-avatars \
     && chown www-data:www-data /var/lib/cassy-avatars \
     && a2enconf cassy-avatars
 
+# The scripts service's state (the daily jobs' last-run stamps in bin/avatars.php and
+# bin/stale_games.php). Prod mounts the scripts-state volume here so it survives
+# deploys; elsewhere the folder in the image is enough.
+RUN mkdir -p /var/lib/cassy-scripts
+
 # Automod saves rulesets inside the web root, so Apache's user must be able to write there.
 RUN chown -R www-data:www-data /var/www/html/automod/rulesets

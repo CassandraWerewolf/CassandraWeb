@@ -113,36 +113,42 @@ def main(argv=None):
     # Expose the engine at module scope so helper functions can use it
     global db
     db = create_engine(connstr)
-    meta_data = MetaData()
+    # Close the pooled connection when the script ends, even after an error: an engine
+    # left open is dropped at exit without a goodbye, and MariaDB logs every one of
+    # those as an "Aborted connection".
+    try:
+        meta_data = MetaData()
 
-    # define the table objects using the metadata (autoload with engine)
-    Users = Table('Users', meta_data, autoload_with=db)
-    Games = Table('Games', meta_data, autoload_with=db)
-    Posts = Table('Posts', meta_data, autoload_with=db)
+        # define the table objects using the metadata (autoload with engine)
+        Users = Table('Users', meta_data, autoload_with=db)
+        Games = Table('Games', meta_data, autoload_with=db)
+        Posts = Table('Posts', meta_data, autoload_with=db)
 
-    # request the xml from bgg
-    # HTTPS, so the BGG API token in the Authorization header is never sent unencrypted.
-    url = 'https://boardgamegeek.com/xmlapi2/thread?id=' + threadid + '&minarticleid=' + articleid
+        # request the xml from bgg
+        # HTTPS, so the BGG API token in the Authorization header is never sent unencrypted.
+        url = 'https://boardgamegeek.com/xmlapi2/thread?id=' + threadid + '&minarticleid=' + articleid
 
-    # BGG's Cloudflare rule only allows this exact User-Agent, so always send it.
-    headers = {'User-Agent': 'CassandraWerewolf/1.0 https://cassandrawerewolf.com'}
+        # BGG's Cloudflare rule only allows this exact User-Agent, so always send it.
+        headers = {'User-Agent': 'CassandraWerewolf/1.0 https://cassandrawerewolf.com'}
 
-    # If a BGG API token is provided, include it as a Bearer token in the
-    # Authorization header. This prevents 401 Unauthorized responses from
-    # endpoints that require application auth.
-    bgg_token = os.getenv('BGG_API_TOKEN')
-    if bgg_token:
-        headers['Authorization'] = f'Bearer {bgg_token}'
-    response = urlopen(Request(url, headers=headers))
+        # If a BGG API token is provided, include it as a Bearer token in the
+        # Authorization header. This prevents 401 Unauthorized responses from
+        # endpoints that require application auth.
+        bgg_token = os.getenv('BGG_API_TOKEN')
+        if bgg_token:
+            headers['Authorization'] = f'Bearer {bgg_token}'
+        response = urlopen(Request(url, headers=headers))
 
-    # create the xml iterator around the article element and insert each
-    # article into the database
-    tree = ET.parse(response)
-    root = tree.getroot()
-    xml_iter = root.iter('article')
-    articles = get_articles(xml_iter, articleid, threadid)
-    for article in articles:
-        insert_article(Posts, Users, Games, article)
+        # create the xml iterator around the article element and insert each
+        # article into the database
+        tree = ET.parse(response)
+        root = tree.getroot()
+        xml_iter = root.iter('article')
+        articles = get_articles(xml_iter, articleid, threadid)
+        for article in articles:
+            insert_article(Posts, Users, Games, article)
+    finally:
+        db.dispose()
 
 
 if __name__ == '__main__':

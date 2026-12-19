@@ -26,7 +26,8 @@ require_once '/var/www/html/php/avatar.php';
 const ACTIVE_DAYS = 90;
 const BGG_READ_PAUSE_SECONDS = 2;
 const LOCK_FILE = '/tmp/avatars.lock';
-const LAST_RUN_FILE = '/tmp/avatars.last';
+// In the scripts-state volume (docker-compose.prod.yml), so a deploy doesn't reset it.
+const LAST_RUN_FILE = '/var/lib/cassy-scripts/avatars.last';
 const MIN_HOURS_BETWEEN_RUNS = 23;
 
 date_default_timezone_set(getenv('TZ') ?: 'America/Chicago');

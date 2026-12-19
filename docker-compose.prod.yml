@@ -75,16 +75,25 @@ services:
       CASSY_HEARTBEAT_URL: ${CASSY_HEARTBEAT_URL:-}
     volumes:
       - avatars:/var/lib/cassy-avatars
+      # The daily jobs' last-run stamps: kept across deploys, so each job runs once a day.
+      - scripts-state:/var/lib/cassy-scripts
     logging:
       driver: journald
       options:
         tag: cassy-scripts
     # Same loop as the previous prod stack: physics and automod were commented out there.
+    # Stopping (on a deploy): the image inherits STOPSIGNAL SIGWINCH from the PHP Apache
+    # base image (Apache's graceful stop), which bash ignores, so every deploy used to wait
+    # and then kill the loop (exit 137), maybe mid-round. Here the loop is sent TERM
+    # instead (stop_signal below) and traps it: it finishes the round in progress, skips
+    # the pause and exits.
     command:
       - /bin/bash
       - -c
       - |
-        while :
+        stopping=
+        trap 'stopping=1' TERM INT
+        while [ -z "$$stopping" ]
         do
           /opt/werewolf/run_collect_posts.sh
         # Heartbeat: tell Better Stack this round finished (skipped if the URL is unset;
@@ -92,13 +101,21 @@ services:
           [ -n "$$CASSY_HEARTBEAT_URL" ] && curl -fsS -m 10 -o /dev/null "$$CASSY_HEARTBEAT_URL" || true
         #  /usr/local/bin/php /var/www/html/process_physics.php > /dev/null 2>&1
         #  /opt/werewolf/run_automod.sh
+          [ -n "$$stopping" ] && break
         # Stale sign-ups (bin/stale_games.php), once a day: find prints the stamp file
         # only if it is under 23 hours old, so PHP starts only when a run is due.
-          [ -z "$$(find /tmp/stale_games.last -mmin -1380 2>/dev/null)" ] && php /opt/werewolf/stale_games.php --apply &
+          [ -z "$$(find /var/lib/cassy-scripts/stale_games.last -mmin -1380 2>/dev/null)" ] && php /opt/werewolf/stale_games.php --apply &
         # BGG avatars (bin/avatars.php), once a day the same way.
-          [ -z "$$(find /tmp/avatars.last -mmin -1380 2>/dev/null)" ] && php /opt/werewolf/avatars.php --apply &
-          sleep 1m
+          [ -z "$$(find /var/lib/cassy-scripts/avatars.last -mmin -1380 2>/dev/null)" ] && php /opt/werewolf/avatars.php --apply &
+        # Pause in the background so TERM can end the wait at once.
+          sleep 60 &
+          wait $$!
+          kill $$! 2>/dev/null || true
         done
+        echo "[scripts] Stopped cleanly at $$(date -Is)"
+    stop_signal: SIGTERM
+    # The longest collection round seen was 43 s; give it time to finish on a deploy.
+    stop_grace_period: 60s
     deploy:
       restart_policy:
         condition: any
@@ -163,3 +180,4 @@ volumes:
   mariadb_data:
   automod_rulesets:
   avatars:
+  scripts-state:
