@@ -57,7 +57,7 @@ function perm_is_moderator(int $user_id, int $game_id): bool {
 
 // A moderator of the game, or a level 1-2 admin once the game is Finished.
 // Nobody edits a Canceled game: canceling is final. The same rule as
-// show_game_stats.php, game_page.php and edit_game.php.
+// show_game_stats.php and edit_game.php.
 function can_edit_game(int $game_id): bool {
   global $uid, $level;
   if ( ! perm_logged_in() || $game_id <= 0 || game_effective_status($game_id) === 'Canceled' ) {

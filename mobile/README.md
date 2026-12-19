@@ -52,7 +52,7 @@ It answers one question: **what needs me right now?**
     Apache never caches `sw.js` (`php/mobile.conf`).
   - **Not in `npm run dev`:** there's no service worker there.
   - **Icons** (`public/icon-*.png`, `public/apple-touch-icon.png`) are head-and-shoulders crops of
-    `werewolf/images/a-young-woman-from-ancient-rome-upscaled.png`: `cwebp -crop 175 85 380 380` (maskable:
+    `art/rome/a-young-woman-from-ancient-rome-upscaled.png`: `cwebp -crop 175 85 380 380` (maskable:
     `-crop 128 38 475 475`, looser because Android trims it to its central 80%). The link-preview picture and the
     in-app avatar use the avatar crop, `-crop 83 95 560 560`.
 
@@ -138,8 +138,10 @@ src/
   styles/main.css     Theme backgrounds, typography helpers.
   plugins/vuetify.ts  Colours for light and dark themes.
 public/               Copied into the build as is: home-screen icons, manifest, link-preview picture, favicon.
-art/priestess/        The High Priestess home-screen icon and link-preview picture, kept for switching back.
-                      Not built or served.
+art/                  Cassandra's artwork: the originals that icons, avatars and other pictures are cut
+                      from (see art/README.md). Not built or served.
+  rome/               The young Roman woman, Cassandra's long-time avatar (the current icons and avatar).
+  priestess/          The High Priestess home-screen icon and link-preview picture, kept for switching back.
 ```
 
 Rules that keep it easy to connect to real data:
@@ -170,7 +172,7 @@ Rules that keep it easy to connect to real data:
     unread counts, previews and the badge. A room opened before reopens straight from the store.
   - Each tab remembers its scroll position.
 - **Cassy's avatar:** the app uses the site's long-time avatar, the young Roman woman
-  (`src/assets/cassy-rome*.webp`, made from the originals in `werewolf/images/a-young-woman-from-ancient-rome*`).
+  (`src/assets/cassy-rome*.webp`, made from the originals in `art/rome/`).
   The High Priestess portrait (`src/assets/cassy-priestess*.webp`, the project owner's own generated
   artwork) is kept for later. To switch, change the two imports in `CassyAvatar.vue`.
 
