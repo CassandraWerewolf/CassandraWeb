@@ -1,0 +1,6 @@
+# How long browsers may keep these pictures before asking again: a week. They're
+# linked without a version stamp, so a changed picture reaches visitors within a week
+# (or at once under a new file name).
+<FilesMatch "\.(png|gif|jpe?g|webp|svg|ico)$">
+    Header set Cache-Control "public, max-age=604800"
+</FilesMatch>
