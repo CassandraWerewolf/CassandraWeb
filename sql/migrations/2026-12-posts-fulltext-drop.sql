@@ -1,0 +1,25 @@
+-- Performance audit 2026-12, item 4: drop the unused FULLTEXT index on Posts.text.
+--
+-- Nothing searches post text with MATCH ... AGAINST (the only MATCH in the code
+-- is commented out, in werewolf/autocomplete_functions.php, and is for another
+-- table). The index still costs about 2 GB of disk in its own fts_* files, and
+-- every post the collector inserts has to be added to it. Dropping it makes
+-- the database about a third smaller, which also shrinks backups and the
+-- coming server move.
+--
+-- Only removes an index: no data or code changes, so it is safe to run before
+-- or after any deploy. It does not copy the table, and the site keeps reading
+-- and writing meanwhile (LOCK=NONE: if MariaDB couldn't do that, the statement
+-- would fail and change nothing). The space comes back as soon as it finishes.
+--
+-- Posts keeps a hidden FTS_DOC_ID column and five 64 KB fts_* helper files
+-- until the table is next rebuilt (for example by a later compression
+-- migration). They are harmless.
+--
+-- Tested 2026-12-20 on the VM's copy of the production data (3.72M posts):
+-- under a second; the werewolf database folder went from 5.8 GB to 4.3 GB.
+--
+-- Safe to run twice (IF EXISTS).
+-- To undo: 2026-12-posts-fulltext-drop-rollback.sql (slow; see there)
+
+ALTER TABLE Posts DROP INDEX IF EXISTS `text`, ALGORITHM=INPLACE, LOCK=NONE;

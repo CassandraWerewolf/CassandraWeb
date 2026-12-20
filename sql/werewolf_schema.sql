@@ -669,8 +669,7 @@ CREATE TABLE `Posts` (
   `num_edits` int(3) NOT NULL DEFAULT '0',
   PRIMARY KEY (`article_id`),
   KEY `group_user_idx` (`game_id`,`user_id`),
-  KEY `page_idx` (`page`),
-  FULLTEXT KEY `text` (`text`)
+  KEY `page_idx` (`page`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
