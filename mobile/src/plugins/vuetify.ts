@@ -1,9 +1,12 @@
-import '@mdi/font/css/materialdesignicons.css'
 import '@fontsource-variable/fraunces/full.css'
 import '@fontsource-variable/inter'
 import 'vuetify/styles'
 import '@/styles/main.css'
 import { createVuetify, type ThemeDefinition } from 'vuetify'
+// Icons are SVG paths from @mdi/js (e.g. :icon="mdiClose"), so the app ships only the
+// icons it imports, not the whole 400 KB icon font. The aliases are Vuetify's own icons
+// (checkboxes, close, dropdown arrows), also SVG.
+import { aliases, mdi } from 'vuetify/iconsets/mdi-svg'
 import { startTheme } from '@/lib/settings'
 
 // "Moonlit village". Rules: danger (red) means ONLY "you lead the vote";
@@ -57,6 +60,11 @@ const light: ThemeDefinition = {
 }
 
 export default createVuetify({
+  icons: {
+    defaultSet: 'mdi',
+    aliases,
+    sets: { mdi },
+  },
   theme: {
     // 'system' follows the phone's light/dark setting; Settings can pick one instead.
     defaultTheme: startTheme,

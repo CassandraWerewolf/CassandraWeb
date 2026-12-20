@@ -1,6 +1,7 @@
 <!-- Floating pill tab bar (Instagram-style). Always visible (Todd: hiding it on
      scroll got in the way); tapping the current tab scrolls back to the top. -->
 <script setup lang="ts">
+import { mdiAccountPlus, mdiAccountPlusOutline, mdiCardsPlaying, mdiCardsPlayingOutline, mdiChat, mdiChatOutline, mdiWeb } from '@mdi/js'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useChatStore } from '@/stores/chat'
@@ -19,9 +20,9 @@ interface Tab {
 }
 
 const tabs = computed<Tab[]>(() => [
-  { label: 'Games', to: '/', icon: 'mdi-cards-playing-outline', active: 'mdi-cards-playing' },
-  { label: 'Chat', to: '/chat', icon: 'mdi-chat-outline', active: 'mdi-chat', badge: chat.unreadRoomCount },
-  { label: 'Sign-ups', to: '/signups', icon: 'mdi-account-plus-outline', active: 'mdi-account-plus' },
+  { label: 'Games', to: '/', icon: mdiCardsPlayingOutline, active: mdiCardsPlaying },
+  { label: 'Chat', to: '/chat', icon: mdiChatOutline, active: mdiChat, badge: chat.unreadRoomCount },
+  { label: 'Sign-ups', to: '/signups', icon: mdiAccountPlusOutline, active: mdiAccountPlus },
 ])
 
 const isActive = (tab: Tab) => (tab.to === '/' ? route.path === '/' : route.path.startsWith(tab.to))
@@ -59,7 +60,7 @@ function go(tab: Tab) {
       </v-badge>
     </v-btn>
     <v-btn class="tab" variant="text" rounded="pill" href="https://cassandrawerewolf.com/" aria-label="Go to the full site">
-      <v-icon icon="mdi-web" size="26" />
+      <v-icon :icon="mdiWeb" size="26" />
     </v-btn>
   </nav>
 </template>

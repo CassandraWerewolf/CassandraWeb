@@ -1,6 +1,7 @@
 <!-- Games feed: the one most urgent game as a hero, then every game by soonest dusk,
      then a sideways strip of games open for sign-up. Pull down to refresh. -->
 <script setup lang="ts">
+import { mdiChevronLeft, mdiChevronRight, mdiWeb } from '@mdi/js'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
 import { computed, onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -104,16 +105,16 @@ const headline = computed(() => {
         <v-slide-group v-else class="strip" show-arrows="always" draggable scroll-snap="start">
           <SignupCard v-for="s in signups.shown" :key="s.id" :signup="s" compact />
           <template #prev>
-            <v-btn class="arrow" icon="mdi-chevron-left" size="small" tabindex="-1" aria-label="Earlier sign-ups" />
+            <v-btn class="arrow" :icon="mdiChevronLeft" size="small" tabindex="-1" aria-label="Earlier sign-ups" />
           </template>
           <template #next>
-            <v-btn class="arrow" icon="mdi-chevron-right" size="small" tabindex="-1" aria-label="More sign-ups" />
+            <v-btn class="arrow" :icon="mdiChevronRight" size="small" tabindex="-1" aria-label="More sign-ups" />
           </template>
         </v-slide-group>
       </section>
 
       <a class="classic muted" href="https://cassandrawerewolf.com/">
-        <v-icon icon="mdi-web" size="16" /> Go to the full Cassandra site
+        <v-icon :icon="mdiWeb" size="16" /> Go to the full Cassandra site
       </a>
     </div>
     <GameActionSheet v-model="sheetOpen" :game-id="sheetGame" />

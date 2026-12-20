@@ -1,6 +1,7 @@
 <!-- Chat rooms grouped by game. Games with unread rooms come first, and unread
      rooms lead within each game. Pull down to refresh. -->
 <script setup lang="ts">
+import { mdiChatSleepOutline, mdiLockOutline, mdiMessageBadgeOutline } from '@mdi/js'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
 import type { ChatRoom } from '@/api/types'
 import { computed, onMounted } from 'vue'
@@ -51,13 +52,13 @@ function preview(room: ChatRoom) {
 
 function badges(room: ChatRoom) {
   const out: { text: string; icon: string; warn?: boolean }[] = []
-  if (!room.can_post) out.push({ text: 'Read-only', icon: 'mdi-lock-outline' })
+  if (!room.can_post) out.push({ text: 'Read-only', icon: mdiLockOutline })
   // Shown only when a post limit is actually set (rare).
   const limit = room.post_limit
   if (limit) {
     const n = limit.remaining
     const text = n === 0 ? 'Post limit reached' : n === 1 ? '1 post left' : `${n} posts left`
-    out.push({ text, icon: 'mdi-message-badge-outline', warn: n <= 3 })
+    out.push({ text, icon: mdiMessageBadgeOutline, warn: n <= 3 })
   }
   return out
 }
@@ -73,7 +74,7 @@ function badges(room: ChatRoom) {
       </div>
 
       <div v-else-if="groups.length === 0" class="empty glass">
-        <v-icon icon="mdi-chat-sleep-outline" size="40" color="primary" />
+        <v-icon :icon="mdiChatSleepOutline" size="40" color="primary" />
         <div class="display">No chat rooms yet</div>
         <div class="muted">Rooms appear here when a moderator adds you to one.</div>
       </div>

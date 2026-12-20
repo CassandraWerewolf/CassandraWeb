@@ -1,5 +1,6 @@
 <!-- Ring that fills as dusk approaches (over the last 24h), with a sun or moon in the middle. -->
 <script setup lang="ts">
+import { mdiWeatherNight, mdiWeatherSunny } from '@mdi/js'
 import { computed } from 'vue'
 
 const props = withDefaults(
@@ -31,7 +32,7 @@ const color = computed(() => TONE_COLORS[props.tone])
       <circle cx="25" cy="25" :r="R" class="fill" :stroke="color" :stroke-dasharray="dash" />
     </svg>
     <v-icon
-      :icon="phase === 'night' ? 'mdi-weather-night' : 'mdi-weather-sunny'"
+      :icon="phase === 'night' ? mdiWeatherNight : mdiWeatherSunny"
       :size="size * 0.4"
       :color="tone === 'calm' ? undefined : tone === 'danger' ? 'danger' : 'warning'"
     />

@@ -1,5 +1,6 @@
 <!-- Round icon describing a chat room at a glance. -->
 <script setup lang="ts">
+import { mdiAccount, mdiAccountGroup, mdiDramaMasks, mdiLockOutline } from '@mdi/js'
 import { computed } from 'vue'
 import type { ChatRoom } from '@/api/types'
 
@@ -10,9 +11,9 @@ const props = withDefaults(defineProps<{ room: ChatRoom; size?: number; unread?:
 
 const icon = computed(() => {
   const r = props.room
-  if (!r.can_post) return 'mdi-lock-outline'
-  if (r.masked) return 'mdi-drama-masks'
-  return r.members.length <= 2 ? 'mdi-account' : 'mdi-account-group'
+  if (!r.can_post) return mdiLockOutline
+  if (r.masked) return mdiDramaMasks
+  return r.members.length <= 2 ? mdiAccount : mdiAccountGroup
 })
 </script>
 

@@ -3,6 +3,7 @@
      from the defaults. The settings live in the sign-ups store, so the Sign-ups tab
      and the home screen's strip always agree. -->
 <script setup lang="ts">
+import { mdiClose, mdiTuneVariant } from '@mdi/js'
 import AppSheet from '@/components/AppSheet.vue'
 import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
@@ -26,7 +27,7 @@ const label = computed(() => (signups.changedCount ? 'Filters, some changed' : '
 
 <template>
   <v-chip variant="outlined" class="pill" :class="{ on: signups.changedCount > 0 }" :aria-label="label" @click="open = true">
-    <v-icon icon="mdi-tune-variant" size="20" />
+    <v-icon :icon="mdiTuneVariant" size="20" />
     <!-- Inline: a floating badge would be cut off by the chip's edge. -->
     <v-badge :model-value="signups.changedCount > 0" color="primary" dot inline class="count" />
   </v-chip>
@@ -35,7 +36,7 @@ const label = computed(() => (signups.changedCount ? 'Filters, some changed' : '
       <div class="sheet-head">
         <v-btn rounded="pill" variant="outlined" @click="signups.resetFilters()">Reset</v-btn>
         <span class="sheet-title display">Filters</span>
-        <v-btn icon="mdi-close" variant="text" aria-label="Close" @click="open = false" />
+        <v-btn :icon="mdiClose" variant="text" aria-label="Close" @click="open = false" />
       </div>
       <v-divider />
       <v-card-text class="pa-0 options">

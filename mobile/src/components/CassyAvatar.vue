@@ -4,6 +4,7 @@
      image loads only when opened. With :viewable="false" it is just the picture,
      not a button (chat, where a tap while scrolling would open it by accident). -->
 <script setup lang="ts">
+import { mdiClose } from '@mdi/js'
 import { ref } from 'vue'
 import { useSheetSwipe } from '@/composables/useSheetSwipe'
 // The players' long-time avatar. To switch to the High Priestess portrait,
@@ -50,7 +51,7 @@ const swipe = useSheetSwipe(() => (open.value = false), { direction: 'vertical' 
       />
       <v-btn
         class="close"
-        icon="mdi-close"
+        :icon="mdiClose"
         size="small"
         variant="flat"
         aria-label="Close"

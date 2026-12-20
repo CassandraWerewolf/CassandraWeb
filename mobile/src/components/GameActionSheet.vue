@@ -4,6 +4,7 @@
      names the action, and the server cancels its order that counts today,
      posting "Canceled Kill Maple" with that order's details. -->
 <script setup lang="ts">
+import { mdiClose, mdiHistory, mdiLockCheckOutline, mdiLockOpenVariantOutline, mdiMagnify, mdiSkullOutline } from '@mdi/js'
 import AppSheet from '@/components/AppSheet.vue'
 import { computed, ref, watch } from 'vue'
 import { useActionsStore } from '@/stores/actions'
@@ -136,7 +137,7 @@ function setLock(locked: boolean) {
           <div class="eyebrow">{{ phaseLabel }}<template v-if="data"> · {{ data.game_title }}</template></div>
           <div class="display title">Your actions</div>
         </div>
-        <v-btn icon="mdi-close" variant="text" aria-label="Close" @click="open = false" />
+        <v-btn :icon="mdiClose" variant="text" aria-label="Close" @click="open = false" />
       </header>
 
       <div class="body">
@@ -173,7 +174,7 @@ function setLock(locked: boolean) {
 
           <!-- Dead: history only, as on the full site -->
           <section v-if="!data.alive" class="locked">
-            <v-icon icon="mdi-skull-outline" size="28" />
+            <v-icon :icon="mdiSkullOutline" size="28" />
             <div>
               <div class="locked-title">You're out of the game</div>
               <div class="muted small">Dead players can't send or lock orders. Your order history is below.</div>
@@ -182,7 +183,7 @@ function setLock(locked: boolean) {
 
           <!-- Locked: form hidden, as on the full site -->
           <section v-else-if="data.locked" class="locked">
-            <v-icon icon="mdi-lock-check-outline" size="28" color="success" />
+            <v-icon :icon="mdiLockCheckOutline" size="28" color="success" />
             <div>
               <div class="locked-title">Locked for dawn</div>
               <div class="muted small">You can't change orders while locked. They unlock automatically at dawn.</div>
@@ -211,7 +212,7 @@ function setLock(locked: boolean) {
               <v-text-field
                 v-if="data.targets.length > 8"
                 v-model="search"
-                prepend-inner-icon="mdi-magnify"
+                :prepend-inner-icon="mdiMagnify"
                 placeholder="Search players"
                 density="compact"
                 variant="solo-filled"
@@ -222,7 +223,7 @@ function setLock(locked: boolean) {
               />
               <v-chip-group v-model="targetId" column selected-class="chip-on">
                 <v-chip v-for="t in targets" :key="t.id" :value="t.id" variant="outlined" size="default">
-                  <v-icon v-if="t.status === 'Dead'" icon="mdi-skull-outline" size="16" start />
+                  <v-icon v-if="t.status === 'Dead'" :icon="mdiSkullOutline" size="16" start />
                   {{ t.name }}<span v-if="t.me" class="you">&nbsp;(you)</span>
                 </v-chip>
               </v-chip-group>
@@ -297,7 +298,7 @@ function setLock(locked: boolean) {
                 block
                 class="mt-2"
                 :variant="data.locked ? 'tonal' : 'outlined'"
-                :prepend-icon="data.locked ? 'mdi-lock-open-variant-outline' : 'mdi-lock-check-outline'"
+                :prepend-icon="data.locked ? mdiLockOpenVariantOutline : mdiLockCheckOutline"
                 :disabled="busy"
                 @click="confirming = data.locked ? 'unlock' : 'lock'"
               >
@@ -309,7 +310,7 @@ function setLock(locked: boolean) {
           <!-- History -->
           <v-expansion-panels v-if="data.history.length" variant="accordion" class="history" flat>
             <v-expansion-panel>
-              <v-expansion-panel-title><v-icon icon="mdi-history" size="18" class="mr-2" /> Order history</v-expansion-panel-title>
+              <v-expansion-panel-title><v-icon :icon="mdiHistory" size="18" class="mr-2" /> Order history</v-expansion-panel-title>
               <v-expansion-panel-text>
                 <div v-for="h in history" :key="h.day" class="hist-day">
                   <div class="label">Day {{ h.day }}</div>

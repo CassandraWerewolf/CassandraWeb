@@ -1,3 +1,4 @@
+import { mdiBabyFaceOutline, mdiCalendarStart, mdiCat, mdiDog, mdiEmoticonDevilOutline, mdiPawOutline, mdiSeatOutline, mdiSkullOutline } from '@mdi/js'
 // Sign-up list rules the app works out itself from the game's own fields.
 import type { Signup } from '@/api/types'
 
@@ -59,18 +60,18 @@ export function sortSignups(list: Signup[], by: SignupSort): Signup[] {
 // (images/<level>_large.png): a face that turns into a wolf and then a skull, in
 // the same colours. High is deep orange, not red: red is kept for "you lead the vote".
 export const COMPLEXITY: Record<string, { icon: string; color: string }> = {
-  Newbie: { icon: 'mdi-baby-face-outline', color: '#42A5F5' },
-  Low: { icon: 'mdi-paw-outline', color: '#66BB6A' },
-  Medium: { icon: 'mdi-dog', color: '#FFB300' },
-  High: { icon: 'mdi-emoticon-devil-outline', color: '#FF7043' },
-  Extreme: { icon: 'mdi-skull-outline', color: '#B0BEC5' },
+  Newbie: { icon: mdiBabyFaceOutline, color: '#42A5F5' },
+  Low: { icon: mdiPawOutline, color: '#66BB6A' },
+  Medium: { icon: mdiDog, color: '#FFB300' },
+  High: { icon: mdiEmoticonDevilOutline, color: '#FF7043' },
+  Extreme: { icon: mdiSkullOutline, color: '#B0BEC5' },
   // Beyond Extreme: named for Kima, who moderated some of the hardest games
   // ever. His avatar was Hobbes, so a tiger-orange cat.
-  Kima: { icon: 'mdi-cat', color: '#FB8C00' },
+  Kima: { icon: mdiCat, color: '#FB8C00' },
 }
 
 /** The sort choices, in the order the sort sheet lists them. */
 export const SORTS: { value: SignupSort; title: string; icon: string }[] = [
-  { value: 'start', title: 'Soonest start', icon: 'mdi-calendar-start' },
-  { value: 'seats', title: 'Fewest seats left', icon: 'mdi-seat-outline' },
+  { value: 'start', title: 'Soonest start', icon: mdiCalendarStart },
+  { value: 'seats', title: 'Fewest seats left', icon: mdiSeatOutline },
 ]

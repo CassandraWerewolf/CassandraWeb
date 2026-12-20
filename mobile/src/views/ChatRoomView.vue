@@ -6,6 +6,7 @@
      A room already loaded opens straight from the chat store. The tab bar is hidden
      here; the composer takes its place. -->
 <script setup lang="ts">
+import { mdiArrowLeft, mdiLightningBolt, mdiLockOutline, mdiSend, mdiWeatherNight, mdiWeatherSunny } from '@mdi/js'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import RoomIcon from '@/components/RoomIcon.vue'
@@ -465,7 +466,7 @@ function onKeydown(e: KeyboardEvent) {
 <template>
   <div v-if="room" class="chat" :style="viewHeight ? { height: `${viewHeight}px` } : undefined">
     <header class="top">
-      <v-btn icon="mdi-arrow-left" variant="text" aria-label="Back to chat rooms" @click="router.push('/chat')" />
+      <v-btn :icon="mdiArrowLeft" variant="text" aria-label="Back to chat rooms" @click="router.push('/chat')" />
       <RoomIcon :room="room" :size="36" />
       <div class="who">
         <div class="name display">{{ room.name }}</div>
@@ -491,7 +492,7 @@ function onKeydown(e: KeyboardEvent) {
         <div v-if="it.type === 'day'" class="day"><span>{{ it.label }}</span></div>
 
         <div v-else-if="it.type === 'phase'" class="phase" :class="it.phase">
-          <v-icon :icon="it.phase === 'day' ? 'mdi-weather-sunny' : 'mdi-weather-night'" size="15" />
+          <v-icon :icon="it.phase === 'day' ? mdiWeatherSunny : mdiWeatherNight" size="15" />
           <span class="display">{{ it.label }}</span>
         </div>
 
@@ -557,13 +558,13 @@ function onKeydown(e: KeyboardEvent) {
         </v-sheet>
       </Transition>
       <div v-if="locked" class="locked">
-        <v-icon icon="mdi-lock-outline" size="18" />
+        <v-icon :icon="mdiLockOutline" size="18" />
         {{ lockText }}
         <v-btn
           v-if="gameStatus"
           size="small"
           variant="tonal"
-          prepend-icon="mdi-lightning-bolt"
+          :prepend-icon="mdiLightningBolt"
           class="ml-1"
           @click="actionSheet = true"
         >
@@ -578,7 +579,7 @@ function onKeydown(e: KeyboardEvent) {
         <div class="field">
           <v-btn
             v-if="gameStatus"
-            icon="mdi-lightning-bolt"
+            :icon="mdiLightningBolt"
             density="compact"
             :variant="actionNeeded ? 'tonal' : 'text'"
             :color="actionNeeded ? 'warning' : undefined"
@@ -605,7 +606,7 @@ function onKeydown(e: KeyboardEvent) {
               <template #append-inner>
                 <v-btn
                   class="send"
-                  icon="mdi-send"
+                  :icon="mdiSend"
                   color="primary"
                   variant="flat"
                   rounded="pill"

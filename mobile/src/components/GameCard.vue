@@ -1,6 +1,7 @@
 <!-- One active game. `hero` = the big "needs you now" card at the top of the feed.
      Tapping opens the BGG thread at your first unread post. -->
 <script setup lang="ts">
+import { mdiAlertCircle, mdiAlertOutline, mdiCheckCircleOutline, mdiChevronRight, mdiLightningBolt, mdiLockCheckOutline, mdiLockOpenVariantOutline, mdiMoonWaningCrescent, mdiOpenInNew, mdiShieldCheckOutline } from '@mdi/js'
 import { computed } from 'vue'
 import DuskRing from './DuskRing.vue'
 import { duskProgress, formatCountdown, isSoon, useNow } from '@/composables/useNow'
@@ -78,16 +79,16 @@ const emit = defineEmits<{ actions: [gameId: number] }>()
 const actionChip = computed(() => {
   const a = props.game.action_status
   if (!a) return null
-  if (a.locked) return { text: 'Locked for dawn', icon: 'mdi-lock-check-outline', tone: 'ok' }
-  if (!a.has_actions) return { text: 'Not locked for dawn', icon: 'mdi-lock-open-variant-outline', tone: 'plain' }
+  if (a.locked) return { text: 'Locked for dawn', icon: mdiLockCheckOutline, tone: 'ok' }
+  if (!a.has_actions) return { text: 'Not locked for dawn', icon: mdiLockOpenVariantOutline, tone: 'plain' }
   // None, some or all orders in. Nothing is required ("use it or lose it"),
   // but a forgotten second order is worth a nudge.
-  if (a.order_count === 0) return { text: 'Action needed', icon: 'mdi-lightning-bolt', tone: 'warn' }
+  if (a.order_count === 0) return { text: 'Action needed', icon: mdiLightningBolt, tone: 'warn' }
   if (a.order_count < a.action_count) {
-    return { text: `${a.order_count} of ${a.action_count} orders in`, icon: 'mdi-lightning-bolt', tone: 'some' }
+    return { text: `${a.order_count} of ${a.action_count} orders in`, icon: mdiLightningBolt, tone: 'some' }
   }
   const all = a.action_count > 1 ? 'All orders in' : 'Order in'
-  return { text: `${all} · not locked`, icon: 'mdi-check-circle-outline', tone: 'plain' }
+  return { text: `${all} · not locked`, icon: mdiCheckCircleOutline, tone: 'plain' }
 })
 </script>
 
@@ -148,7 +149,7 @@ const actionChip = computed(() => {
       </div>
       <div class="text">
         <v-icon
-          :icon="game.inDanger ? 'mdi-alert-circle' : nearMiss ? 'mdi-alert-outline' : isDay ? 'mdi-shield-check-outline' : 'mdi-moon-waning-crescent'"
+          :icon="game.inDanger ? mdiAlertCircle : nearMiss ? mdiAlertOutline : isDay ? mdiShieldCheckOutline : mdiMoonWaningCrescent"
           size="16"
         />
         <span>{{ standingText }}</span>
@@ -160,7 +161,7 @@ const actionChip = computed(() => {
         :variant="actionChip.tone === 'some' ? 'outlined' : 'tonal'"
         link
         :prepend-icon="actionChip.icon"
-        append-icon="mdi-chevron-right"
+        :append-icon="mdiChevronRight"
         :aria-label="`Game actions: ${actionChip.text}`"
         @click="emit('actions', game.id)"
       >
@@ -168,7 +169,7 @@ const actionChip = computed(() => {
       </v-chip>
     </div>
 
-    <v-icon class="open" icon="mdi-open-in-new" size="16" />
+    <v-icon class="open" :icon="mdiOpenInNew" size="16" />
   </v-card>
 </template>
 

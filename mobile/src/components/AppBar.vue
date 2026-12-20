@@ -2,6 +2,7 @@
      swipe sideways under it. It slides away as you scroll down and comes back as
      soon as you scroll up (Vuetify's scroll-behavior="hide"). -->
 <script setup lang="ts">
+import { mdiMenu } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import CassyAvatar from './CassyAvatar.vue'
 import { settingsOpen } from '@/lib/settings'
@@ -38,7 +39,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         Cassandra
       </div>
       <!-- Settings (theme, times, log out): the drawer in App.vue. -->
-      <v-btn class="menu" icon="mdi-menu" variant="text" aria-label="Settings" @click="settingsOpen = true" />
+      <v-btn class="menu" :icon="mdiMenu" variant="text" aria-label="Settings" @click="settingsOpen = true" />
     </div>
   </v-app-bar>
   <!-- With the bar away, the phone's status bar keeps a solid background (Home Screen
