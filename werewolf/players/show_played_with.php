@@ -60,12 +60,13 @@ if ( $player2 != "" ) {
 } else {
   print "<table class='forum_table'>\n";
   print "<tr><th>Player</th><Number of games Played Together</th></tr>\n";
-  $sql = sprintf("select u.id, u.name, count(*) as num from Players_all p, Users u where p.user_id=u.id and u.id!=%s and p.game_id in (select g.id from Players p, Games g where p.game_id=g.id and g.status='Finished' and p.user_id=%s union select g.id from Replacements r, Games g where r.game_id=g.id and g.status='Finished' and r.replace_id=%s) group by u.id order by num desc",quote_smart($user_id),quote_smart($user_id),quote_smart($user_id));
-  $result = mysql_query($sql);
-  while ( $row = mysql_fetch_array($result) ) {
+  foreach ( played_with_counts($user_id) as [$id, $name, $num] ) {
+    if ( (int) $id === $user_id ) {
+      continue;
+    }
     print "<tr><td>";
-    print get_player_page($row['name']);
-    print "</td><td><a href='/player/$player_url/with/".htmlspecialchars(rawurlencode($row['name']), ENT_QUOTES)."'>".$row['num']."</a></td></tr>\n";
+    print get_player_page($name);
+    print "</td><td><a href='/player/$player_url/with/".htmlspecialchars(rawurlencode($name), ENT_QUOTES)."'>".$num."</a></td></tr>\n";
   }
 }
 ?>

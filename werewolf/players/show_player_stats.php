@@ -41,8 +41,6 @@
 
 	$sql_games_modded_stats = "SELECT games_moderated, rank FROM Users_modded_ranks WHERE name = ?;";
 	
-	$sql_played_with = sprintf("select u.id, u.name, count(*) as num from Players_all p, Users u where p.user_id=u.id and p.game_id in (select g.id from Players p, Games g where p.game_id=g.id and g.status='Finished' and p.user_id=%s union select g.id from Replacements r, Games g where r.game_id=g.id and g.status='Finished' and r.replace_id=%s) group by u.id order by num desc",quote_smart($user_id),quote_smart($user_id));
-
 	$sql_current_games_signup = "SELECT Games.id, if(swf='Yes','When Full',DATE_FORMAT(start_date, '%b-%d-%y')) as start, if((datediff(now(), start_date) <=3 or automod_id is not null),0,1) as old_games  FROM Games, Players_all WHERE Players_all.user_id = $user_id AND Games.id = Players_all.game_id AND Games.status = 'Sign-up' ORDER BY old_games, swf, start_date;";
 
 	#$sql_current_games_played = "SELECT Games.id, Games.thread_id FROM Games, Players_r WHERE Players_r.user_id = $user_id AND Games.id = Players_r.game_id AND Games.status = 'In Progress' and (Players_r.death_day ='' or Players_r.death_day is null) and (Players_r.death_phase ='' or Players_r.death_phase is null) ORDER BY number;";
@@ -83,9 +81,7 @@
 	#
 	# get players played with
 	#
-	$res_played_with = dbGetResult($sql_played_with);
-	$played_with = mysql_num_rows($res_played_with);
-	mysql_free_result($res_played_with);
+	$played_with = count(played_with_counts($user_id));
 
 	#
 	# get current games signed-up for
