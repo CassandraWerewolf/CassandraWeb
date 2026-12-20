@@ -609,6 +609,29 @@ function player_not_found_page($name) {
   exit;
 }
 
+// Everyone who was in a finished game with this player (the player too), with the
+// number of such games: a list of [id, name, num] rows, most games first.
+// Used by the player stats page and the "has played with" page.
+// Two steps on purpose: Players_all is a UNION view, so with the game ids in a
+// subquery MariaDB built the whole view (~45k rows) and then checked every row,
+// about 490k row reads per page. Given a list of numbers, it filters inside the view.
+function played_with_counts(int $user_id): array {
+  $game_ids = [];
+  $result = db_query("select g.id from Players p, Games g where p.game_id=g.id and g.status='Finished' and p.user_id=? union select g.id from Replacements r, Games g where r.game_id=g.id and g.status='Finished' and r.replace_id=?", [$user_id, $user_id]);
+  while ( $result && ($row = mysql_fetch_row($result)) ) {
+    $game_ids[] = (int) $row[0];
+  }
+  if ( ! $game_ids ) {
+    return [];
+  }
+  $rows = [];
+  $result = db_query("select u.id, u.name, count(*) as num from Players_all p, Users u where p.user_id=u.id and p.game_id in (".implode(',', $game_ids).") group by u.id order by num desc, u.name");
+  while ( $result && ($row = mysql_fetch_row($result)) ) {
+    $rows[] = $row;
+  }
+  return $rows;
+}
+
 function page_footer($extra="") {
   $output = "</div>\n";
   $output .= $extra;
