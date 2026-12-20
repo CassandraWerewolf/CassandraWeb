@@ -36,7 +36,7 @@ if ( in_array($action, array('add', 'confirm', 'remove'), true) ) {
   }
 }
 
-if ( $_GET['action'] == "add" ) {
+if ( $action === "add" ) {
   $sql = sprintf ("insert into Players ( user_id, game_id, update_time ) values ( %s, %s, now() )",quote_smart($uid),quote_smart($_GET['game_id']));
   $result = mysql_query($sql);
 	$cache->clean('front-signup-' . quote_smart($_GET['game_id']));
@@ -90,12 +90,12 @@ if ($uid == 1525) {
 </html>
 <?php
 }
-if ( $_GET['action'] == "confirm") {
+if ( $action === "confirm" ) {
   $sql = sprintf("update Players set need_to_confirm = null where user_id=%s and game_id=%s",quote_smart($uid),quote_smart($_GET['game_id']));
   $result = mysql_query($sql);
   error("You have been confirmed");
 }
-if ( $_GET['action'] == "remove" ) {
+if ( $action === "remove" ) {
   $sql = sprintf ("delete from Players where user_id=%s and game_id=%s",quote_smart($uid),quote_smart($_GET['game_id']));
   $result = mysql_query($sql);
 	$cache->clean('front-signup-' . quote_smart($_GET['game_id']));

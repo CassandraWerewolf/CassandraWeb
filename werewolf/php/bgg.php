@@ -39,7 +39,7 @@ class BGG
 
     protected $username;
     private $password;
-    private $geekauth;
+    private $geekauth = null;   // BGG login token; null until geekauth() logs in
 
     public function __construct() {
     }
@@ -53,13 +53,23 @@ class BGG
             function ($a) { return escapeshellarg((string) $a); }, $args));
     }
 
+    // Keeps the name and password; the BGG login itself waits until a call needs
+    // its token (see geekauth()). send_geekmail and create_thread log in on their
+    // own, so a page that only sends a geekmail no longer waits for a second login.
     public static function auth($username, $password) {
         $instance = new self();
         $instance->username = $username;
         $instance->password = $password;
-        exec(self::cmd("authenticate.pl", $username, $password), $output);
-        $instance->geekauth = $output[0] ?? '';
         return $instance;
+    }
+
+    // The BGG login token, logging in the first time it's needed.
+    private function geekauth() {
+        if ( $this->geekauth === null ) {
+            exec(self::cmd("authenticate.pl", $this->username, $this->password), $output);
+            $this->geekauth = $output[0] ?? '';
+        }
+        return $this->geekauth;
     }
 
     public static function authAsCassy() {
@@ -81,7 +91,7 @@ class BGG
 
     public function reply_thread($thread_id, $body) {
         $article_id = self::get_article_id_by_thread_id($thread_id);
-        exec(self::cmd("reply_thread.pl", $this->geekauth, $thread_id, $article_id, $body), $response);
+        exec(self::cmd("reply_thread.pl", $this->geekauth(), $thread_id, $article_id, $body), $response);
         $article = json_decode($response[0] ?? '', true);
         return $article['id'] ?? null;
     }
@@ -91,7 +101,7 @@ class BGG
     }
 
     public function edit_post($article_id, $body) {
-        system(self::cmd("edit_article.pl", $this->geekauth, $article_id, $body) . " >/dev/null &", $retval);
+        system(self::cmd("edit_article.pl", $this->geekauth(), $article_id, $body) . " >/dev/null &", $retval);
     }
 
     public function create_thread($title,$message,$forum_id='8') {
