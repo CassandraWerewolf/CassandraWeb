@@ -8,6 +8,7 @@
      The worker looks for a new version when the app comes back to the front, and
      every hour while it stays open (a hash-routed app never does a full page load). -->
 <script setup lang="ts">
+import { mdiClose, mdiMoonWaxingCrescent, mdiWifiOff } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
 
@@ -56,7 +57,7 @@ onBeforeUnmount(() => {
     title="You're offline"
     text="Cassandra will refresh when you're back."
   >
-    <template #prepend><v-icon icon="mdi-wifi-off" size="28" /></template>
+    <template #prepend><v-icon :icon="mdiWifiOff" size="28" /></template>
   </v-snackbar>
 
   <v-snackbar
@@ -69,10 +70,10 @@ onBeforeUnmount(() => {
     title="New version ready"
     text="Reload to get the latest Cassandra."
   >
-    <template #prepend><v-icon icon="mdi-moon-waxing-crescent" size="28" /></template>
+    <template #prepend><v-icon :icon="mdiMoonWaxingCrescent" size="28" /></template>
     <template #actions>
       <v-btn variant="text" color="primary" @click="updateServiceWorker()">Reload</v-btn>
-      <v-btn variant="text" icon="mdi-close" size="small" aria-label="Later" @click="needRefresh = false" />
+      <v-btn variant="text" :icon="mdiClose" size="small" aria-label="Later" @click="needRefresh = false" />
     </template>
   </v-snackbar>
 </template>

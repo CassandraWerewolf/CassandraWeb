@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mdiFilterRemoveOutline } from '@mdi/js'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
 import { computed, onMounted } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -39,7 +40,7 @@ const subtitle = computed(() => {
       </div>
       <v-empty-state
         v-else-if="!signups.shown.length"
-        icon="mdi-filter-remove-outline"
+        :icon="mdiFilterRemoveOutline"
         title="No games match"
         text="Try other filters, or reset them."
         action-text="Reset filters"

@@ -1,6 +1,7 @@
 <!-- Log in with your Cassandra user name and password: the same account and the
      same checks as the full site (phase 2: api/login.php calls the site's login code). -->
 <script setup lang="ts">
+import { mdiAccountOutline, mdiAlertCircleOutline, mdiEyeOffOutline, mdiEyeOutline, mdiLockOutline, mdiWeb } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CassyAvatar from '@/components/CassyAvatar.vue'
@@ -63,7 +64,7 @@ async function submit() {
         variant="solo-filled"
         flat
         hide-details
-        prepend-inner-icon="mdi-account-outline"
+        :prepend-inner-icon="mdiAccountOutline"
         class="mb-3"
       />
       <v-text-field
@@ -74,8 +75,8 @@ async function submit() {
         variant="solo-filled"
         flat
         hide-details
-        prepend-inner-icon="mdi-lock-outline"
-        :append-inner-icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
+        :prepend-inner-icon="mdiLockOutline"
+        :append-inner-icon="showPassword ? mdiEyeOffOutline : mdiEyeOutline"
         @click:append-inner="showPassword = !showPassword"
       />
 
@@ -89,7 +90,7 @@ async function submit() {
 
       <v-expand-transition>
         <div v-if="error" class="err" role="alert">
-          <v-icon icon="mdi-alert-circle-outline" size="18" />
+          <v-icon :icon="mdiAlertCircleOutline" size="18" />
           <span>{{ error }}</span>
         </div>
       </v-expand-transition>
@@ -101,7 +102,7 @@ async function submit() {
 
     <div class="links">
       <a href="https://cassandrawerewolf.com/signup.php">Need a password? Request one</a>
-      <a class="muted" href="https://cassandrawerewolf.com/"><v-icon icon="mdi-web" size="15" /> Open the full site</a>
+      <a class="muted" href="https://cassandrawerewolf.com/"><v-icon :icon="mdiWeb" size="15" /> Open the full site</a>
     </div>
 
     <div v-if="isMock" class="mock-note">

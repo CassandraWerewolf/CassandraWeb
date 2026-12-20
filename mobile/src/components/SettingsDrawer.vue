@@ -3,6 +3,7 @@
      are shown (BGG time or the phone's, 12- or 24-hour), the full site and Log out.
      Choices take effect at once and are kept on this device (lib/settings.ts). -->
 <script setup lang="ts">
+import { mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiOpenInNew, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { saveTheme, settingsOpen, type ThemeMode } from '@/lib/settings'
@@ -28,9 +29,9 @@ const themeMode = computed<ThemeMode>({
   },
 })
 const THEMES = [
-  { value: 'light', title: 'Light', icon: 'mdi-white-balance-sunny' },
-  { value: 'system', title: 'Same as phone', icon: 'mdi-theme-light-dark' },
-  { value: 'dark', title: 'Dark', icon: 'mdi-weather-night' },
+  { value: 'light', title: 'Light', icon: mdiWhiteBalanceSunny },
+  { value: 'system', title: 'Same as phone', icon: mdiThemeLightDark },
+  { value: 'dark', title: 'Dark', icon: mdiWeatherNight },
 ] as const
 
 // Example times use the current minute, so each choice shows what you'd get.
@@ -78,7 +79,7 @@ async function logOut() {
     <div v-touch="swipe.handlers" class="panel">
       <header class="top">
         <h2 class="display">Settings</h2>
-        <v-btn icon="mdi-close" variant="text" aria-label="Close settings" @click="settingsOpen = false" />
+        <v-btn :icon="mdiClose" variant="text" aria-label="Close settings" @click="settingsOpen = false" />
       </header>
 
       <div class="who">
@@ -114,7 +115,7 @@ async function logOut() {
       <div class="eyebrow section">Show times in</div>
       <v-radio-group v-model="zoneMode" hide-details class="group">
         <v-list-item
-          prepend-icon="mdi-earth"
+          :prepend-icon="mdiEarth"
           title="BGG time"
           :subtitle="`Central · now ${clock(BGG_TZ, cycleNow)}`"
           class="row"
@@ -123,7 +124,7 @@ async function logOut() {
           <template #append><v-radio value="bgg" aria-label="BGG time" /></template>
         </v-list-item>
         <v-list-item
-          prepend-icon="mdi-map-marker-outline"
+          :prepend-icon="mdiMapMarkerOutline"
           title="My time"
           :subtitle="`${localZone.replace(/_/g, ' ')} · now ${clock(undefined, cycleNow)}`"
           class="row"
@@ -136,7 +137,7 @@ async function logOut() {
       <div class="eyebrow section">Clock</div>
       <v-radio-group v-model="clockMode" hide-details class="group">
         <v-list-item
-          prepend-icon="mdi-clock-outline"
+          :prepend-icon="mdiClockOutline"
           title="12-hour"
           :subtitle="clock(displayZone, 'h12')"
           class="row"
@@ -145,7 +146,7 @@ async function logOut() {
           <template #append><v-radio value="h12" aria-label="12-hour" /></template>
         </v-list-item>
         <v-list-item
-          prepend-icon="mdi-clock-digital"
+          :prepend-icon="mdiClockDigital"
           title="24-hour"
           :subtitle="clock(displayZone, 'h23')"
           class="row"
@@ -158,10 +159,10 @@ async function logOut() {
       <v-list-item
         class="row link"
         href="https://cassandrawerewolf.com/"
-        prepend-icon="mdi-web"
+        :prepend-icon="mdiWeb"
         title="Open the full site"
       >
-        <template #append><v-icon icon="mdi-open-in-new" size="16" class="end" /></template>
+        <template #append><v-icon :icon="mdiOpenInNew" size="16" class="end" /></template>
       </v-list-item>
 
       <div class="out">
@@ -171,7 +172,7 @@ async function logOut() {
           rounded="pill"
           variant="tonal"
           color="danger"
-          prepend-icon="mdi-logout"
+          :prepend-icon="mdiLogout"
           :loading="leaving"
           @click="logOut"
         >

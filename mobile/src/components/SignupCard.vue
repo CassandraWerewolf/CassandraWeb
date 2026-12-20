@@ -1,6 +1,7 @@
 <!-- A game open for sign-up. `compact` = the sideways strip at the end of the games feed.
      Tapping opens the game page on the full site, where sign-up happens today. -->
 <script setup lang="ts">
+import { mdiAccountMultipleCheckOutline, mdiCheck, mdiWeatherNight, mdiWeatherSunsetDown, mdiWeatherSunsetUp, mdiWhiteBalanceSunny } from '@mdi/js'
 import { computed } from 'vue'
 import type { Signup } from '@/api/types'
 import { BGG_TZ, COMPLEXITY } from '@/lib/signups'
@@ -55,12 +56,12 @@ const phases = computed(() => {
   const g = props.signup
   return g.deadline_speed === 'Fast'
     ? [
-        { icon: 'mdi-white-balance-sunny', label: 'Days', value: length(g.day_minutes) },
-        { icon: 'mdi-weather-night', label: 'Nights', value: length(g.night_minutes) },
+        { icon: mdiWhiteBalanceSunny, label: 'Days', value: length(g.day_minutes) },
+        { icon: mdiWeatherNight, label: 'Nights', value: length(g.night_minutes) },
       ]
     : [
-        { icon: 'mdi-weather-sunset-down', label: 'Dusk', value: clock(g.dusk) },
-        { icon: 'mdi-weather-sunset-up', label: 'Dawn', value: clock(g.dawn) },
+        { icon: mdiWeatherSunsetDown, label: 'Dusk', value: clock(g.dusk) },
+        { icon: mdiWeatherSunsetUp, label: 'Dawn', value: clock(g.dawn) },
       ]
 })
 
@@ -74,7 +75,7 @@ const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.th
         <v-icon v-if="complexity" :icon="complexity.icon" :color="complexity.color" size="18" />
         <span class="eyebrow">{{ signup.complex || 'Game' }}</span>
       </span>
-      <v-chip v-if="signup.i_am_in" color="success" variant="tonal" prepend-icon="mdi-check">You're in</v-chip>
+      <v-chip v-if="signup.i_am_in" color="success" variant="tonal" :prepend-icon="mdiCheck">You're in</v-chip>
     </div>
     <div class="title display">{{ signup.title }}</div>
     <div class="mods muted">Moderated by {{ signup.moderators.join(' & ') }}</div>
@@ -98,7 +99,7 @@ const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.th
         size="small"
         color="primary"
         variant="tonal"
-        prepend-icon="mdi-account-multiple-check-outline"
+        :prepend-icon="mdiAccountMultipleCheckOutline"
       >
         Starts when full
       </v-chip>
