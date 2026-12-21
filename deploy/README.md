@@ -100,6 +100,76 @@ Then delete the private key from the server: `rm /root/github_deploy_key`.
 In Portainer, set the stack variable `CASSY_IMAGE` to `cassandraproject/web:main`, so
 "Update the stack" uses the newest `main` build.
 
+## Database backups
+
+`cassy-backup` (this folder) runs every night from cron. It dumps the `werewolf` database with
+`--single-transaction` (all its tables are InnoDB, so the site keeps working), checks the dump
+is complete, and uploads it to **`s3://cassandrawerewolf-db-backups/werewolf/`** (us-east-2, in
+Todd's AWS account). Then it pings a Better Stack heartbeat, or its `/fail` URL if anything went
+wrong. The comments at the top of the script describe each step.
+
+- The bucket keeps **14 days** of dumps by itself (lifecycle rule `keep-14-days`). Versioning
+  is on, so an overwritten or expired dump stays recoverable for 7 more days.
+- The server's key belongs to the IAM user `cassy-backup-uploader`, which can only **add** files
+  under `werewolf/`. It can't list, read or delete them, so a stolen key can't remove backups.
+- The upload runs in the `amazon/aws-cli` image; nothing AWS-related is installed on the host.
+  Update `AWS_IMAGE` in the script to move to a newer version.
+- These dumps sit alongside the provider's weekly whole-server images; they don't replace them.
+
+Logs go to the journal: `journalctl -t cassy-backup`.
+
+### Setup (repeat on a new server)
+
+On the server, as root:
+
+```bash
+# 1. The script, copied from the Mac with scp, then installed root-owned.
+install -o root -g root -m 755 /root/cassy-backup /usr/local/bin/cassy-backup && rm /root/cassy-backup
+
+# 2. The upload key, typed into an editor (keeps it out of shell history), three lines:
+#      AWS_ACCESS_KEY_ID=...
+#      AWS_SECRET_ACCESS_KEY=...
+#      AWS_DEFAULT_REGION=us-east-2
+install -m 600 /dev/null /root/.secrets/cassy-backup-aws.env && nano /root/.secrets/cassy-backup-aws.env
+
+# 3. The Better Stack heartbeat URL (heartbeat "cassy-backup": period 1 day, grace 2 hours).
+install -m 600 /dev/null /root/.secrets/cassy-backup-heartbeat && nano /root/.secrets/cassy-backup-heartbeat
+
+# 4. One run by hand (takes a few minutes); it should end with "uploaded s3://...".
+/usr/local/bin/cassy-backup
+
+# 5. The nightly run. The time is the server's clock: check it with `date` (UTC expected).
+cat > /etc/cron.d/cassy-backup <<'EOF'
+# Nightly database dump to S3 (deploy/cassy-backup). 09:30 UTC = 3:30 AM US Central.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 9 * * * root /usr/local/bin/cassy-backup 2>&1 | logger -t cassy-backup
+EOF
+```
+
+### Restoring
+
+1. Download the dump you want from the S3 console (bucket `cassandrawerewolf-db-backups`,
+   folder `werewolf/`). The upload key can't read them; use your own AWS login.
+2. Copy it to the server, stop the `scripts` service so the post collector doesn't write
+   meanwhile, and load it into the db container:
+
+   ```bash
+   docker service scale cassandraweb_scripts=0
+   db=$(docker ps -q -f name=cassandraweb_db)
+   gunzip -c werewolf-<time>.sql.gz | docker exec -i $db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot werewolf'
+   docker service scale cassandraweb_scripts=1
+   ```
+
+   The dump drops and recreates each table, so it replaces the current data. Loading took
+   126 s on the dev VM; expect a few minutes on the server.
+
+To test a dump without touching live data, load it into a scratch database instead (for
+example `werewolf_restore_test`) after `GRANT ALL PRIVILEGES ON werewolf_restore_test.* TO
+dbuser@'%'`. The views run as `dbuser`, which otherwise only has rights on `werewolf`, so
+without the grant the load stops at the first view. Revoke the grant and drop the database
+afterwards.
+
 ## Audit reports (read-only access for Claude)
 
 `cassy-audit` (this folder) prints read-only performance reports: memory, disk, containers,

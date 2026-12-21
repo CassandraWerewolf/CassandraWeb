@@ -1,0 +1,87 @@
+#!/bin/bash
+# cassy-backup: nightly dump of the werewolf database to S3.
+#
+# Installed on the server as /usr/local/bin/cassy-backup and run by cron as root
+# (see deploy/README.md, "Database backups"). Each run:
+#   1. dumps the werewolf database from the db container with --single-transaction,
+#      so the site keeps working (all its tables are InnoDB);
+#   2. compresses it into /var/tmp/cassy-backup and checks the file is complete;
+#   3. uploads it in ONE request (s3api put-object, no multipart) to
+#      s3://cassandrawerewolf-db-backups/werewolf/werewolf-<UTC time>.sql.gz using the
+#      amazon/aws-cli image, so nothing AWS-related is installed on the host;
+#   4. deletes the local copy and pings the Better Stack heartbeat (or its /fail URL).
+#
+# The bucket keeps 14 days of dumps by itself (lifecycle rule keep-14-days). The upload
+# key can only add files under werewolf/: it can't list, read or delete them.
+#
+# Secrets live only on the server, root-only (600):
+#   /root/.secrets/cassy-backup-aws.env     AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
+#                                           AWS_DEFAULT_REGION (for docker --env-file)
+#   /root/.secrets/cassy-backup-heartbeat   the Better Stack heartbeat URL (optional:
+#                                           without it the run just says so)
+# The database password never leaves the db container.
+set -euo pipefail
+umask 077
+export LC_ALL=C
+
+BUCKET=cassandrawerewolf-db-backups
+PREFIX=werewolf
+AWS_IMAGE=amazon/aws-cli:2.44.5
+AWS_ENV=/root/.secrets/cassy-backup-aws.env
+HEARTBEAT_FILE=/root/.secrets/cassy-backup-heartbeat
+WORK=/var/tmp/cassy-backup
+MIN_BYTES=$((100 * 1024 * 1024))   # a real dump is ~560 MB; anything under 100 MB is wrong
+MIN_FREE_KB=$((3 * 1024 * 1024))   # need room for the file plus a margin
+
+log() { echo "$(date -u +%FT%TZ) $*"; }
+
+heartbeat() {   # heartbeat ok|fail
+  [ -r "$HEARTBEAT_FILE" ] || { log "no heartbeat file, not pinging"; return 0; }
+  local url
+  url=$(cat "$HEARTBEAT_FILE")
+  [ "$1" = fail ] && url="$url/fail"
+  curl -fsS -m 10 -o /dev/null "$url" || log "heartbeat ping failed"
+}
+
+file=""
+finish() {
+  local rc=$?
+  [ -n "$file" ] && rm -f "$file"
+  if [ "$rc" -eq 0 ]; then heartbeat ok; else log "FAILED (exit $rc)"; heartbeat fail; fi
+}
+trap finish EXIT
+
+# One run at a time.
+exec 9>/run/cassy-backup.lock
+flock -n 9 || { log "another run is still going; skipping"; exit 1; }
+
+[ -r "$AWS_ENV" ] || { log "missing $AWS_ENV"; exit 1; }
+
+db=$(docker ps -q -f name=cassandraweb_db)
+[ "$(printf '%s\n' "$db" | grep -c .)" -eq 1 ] || { log "expected one db container, found: ${db:-none}"; exit 1; }
+
+install -d -m 700 "$WORK"
+free_kb=$(df -Pk "$WORK" | awk 'NR==2 {print $4}')
+[ "$free_kb" -ge "$MIN_FREE_KB" ] || { log "only $((free_kb / 1024)) MB free in $WORK"; exit 1; }
+
+name="werewolf-$(date -u +%Y-%m-%dT%H%MZ).sql.gz"
+file="$WORK/$name"
+start=$(date +%s)
+
+log "dumping to $file"
+docker exec "$db" sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot \
+    --single-transaction --quick --routines --triggers --events --hex-blob werewolf' \
+  | gzip -6 > "$file"
+
+bytes=$(stat -c %s "$file")
+gzip -t "$file" || { log "gzip check failed"; exit 1; }
+last_line=$(zcat "$file" | tail -n 1)
+case "$last_line" in "-- Dump completed"*) ;; *) log "dump is incomplete"; exit 1 ;; esac
+[ "$bytes" -ge "$MIN_BYTES" ] || { log "dump is only $bytes bytes"; exit 1; }
+log "dump ok: $((bytes / 1024 / 1024)) MB in $(( $(date +%s) - start )) s"
+
+docker run --rm --env-file "$AWS_ENV" -v "$WORK:/backup:ro" "$AWS_IMAGE" \
+  s3api put-object --bucket "$BUCKET" --key "$PREFIX/$name" --body "/backup/$name" \
+  --content-type application/gzip --checksum-algorithm SHA256 --output text --query VersionId \
+  >/dev/null
+log "uploaded s3://$BUCKET/$PREFIX/$name in $(( $(date +%s) - start )) s total"
