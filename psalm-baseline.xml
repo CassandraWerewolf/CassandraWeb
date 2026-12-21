@@ -8,11 +8,6 @@
       <code><![CDATA["<div onMouseOver='show_hint(\"Click to change Description\")' onMouseOut='hide_hint()' onclick='edit_desc()' >".stripslashes($_REQUEST['desc'])."</div>"]]></code>
     </TaintedTextWithQuotes>
   </file>
-  <file src="werewolf/php/agent.php">
-    <TaintedCallable>
-      <code><![CDATA[$aa_sfunc]]></code>
-    </TaintedCallable>
-  </file>
   <file src="werewolf/php/mysql_compat.php">
     <TaintedSql>
       <code><![CDATA[$query]]></code>

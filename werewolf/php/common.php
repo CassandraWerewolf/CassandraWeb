@@ -1,7 +1,7 @@
 <?php // common.php
 
 include_once "db.php";
-require_once __DIR__ . "/escape.php";  // self_url() and js_value(), kept there so php/agent.php can load them alone
+require_once __DIR__ . "/escape.php";  // self_url() and js_value(), kept there so php/remote_call.php can load them alone
 dbConnect();
 
 function init_cache($dir='/dev/shm/cache_lite/')

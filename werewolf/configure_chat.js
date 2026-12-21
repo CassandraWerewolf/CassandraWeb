@@ -42,25 +42,29 @@ function lock_player(room_id,user_id) {
 
 function eye_player(room_id,user_id) {
   eye_image =  document.getElementById('eye_img_'+room_id+"_"+user_id)
-  agent.call('','eye_player','',room_id,user_id);
-  agent.call('','list_chat_rooms','update_room_list',game_id)
-  show_room_edit()
+  agent.call('','eye_player','',room_id,user_id).then(function () {
+    agent.call('','list_chat_rooms','update_room_list',game_id)
+    show_room_edit()
+  })
 }
 
 
 function reset_room(room_id) {
-  agent.call('','reset_room','',room_id)
-  agent.call('','list_chat_rooms','update_room_list',game_id)
-  show_room_edit()
+  agent.call('','reset_room','',room_id).then(function () {
+    agent.call('','list_chat_rooms','update_room_list',game_id)
+    show_room_edit()
+  })
 }
 
 function reset_player(room_id,user_id) {
-  agent.call('','reset_user','',room_id,user_id)
-  agent.call('','list_chat_rooms','update_room_list',game_id)
-  show_room_edit()
+  agent.call('','reset_user','',room_id,user_id).then(function () {
+    agent.call('','list_chat_rooms','update_room_list',game_id)
+    show_room_edit()
+  })
 }
 
 function delete_selected() {
+  var deletes = []
   if ( confirm("This will delete the room and all messages in it.  Are you sure you want to do this?") ) {
     myForm = document.getElementById('all_rooms')
     for ( i=0; i<myForm.elements.length-1; i++ ) {
@@ -68,11 +72,14 @@ function delete_selected() {
       room_id = myarray[1]
 	  delete_this = myForm.elements[i].checked
 	  if ( delete_this ) {
-	    agent.call('','delete_chat_room','',room_id)
+	    deletes.push(agent.call('','delete_chat_room','',room_id))
 	  }
     }
   }
-  agent.call('','list_chat_rooms','update_room_list',game_id)
+  // Refresh the list once every delete has finished.
+  Promise.all(deletes).then(function () {
+    agent.call('','list_chat_rooms','update_room_list',game_id)
+  })
 }
 
 function update_room_list(str) {

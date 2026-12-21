@@ -1,6 +1,6 @@
 <?php
 
-// If you want to include the timezone chart on a page, you must put the timezone_changer where you want the hidden box to appear on the page.  You then put the timezone_chart inside a div tag where the id='tz_div'.  Then at the bottom of the page you put the timezone_js.  Also if you don't have the Menu.php included you must run the ajax agent.
+// If you want to include the timezone chart on a page, you must put the timezone_changer where you want the hidden box to appear on the page.  You then put the timezone_chart inside a div tag where the id='tz_div'.  Then at the bottom of the page you put the timezone_js.  Also if you don't have menu.php included you must load the remote calls (php/remote_call.php, RemoteCall::init()).
 
 include_once "php/db.php";
 include_once "HTML/Table.php";
