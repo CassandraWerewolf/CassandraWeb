@@ -93,6 +93,23 @@ report_system() {
   . /etc/os-release
   echo "$PRETTY_NAME, kernel $(uname -r), $(nproc) CPUs"
   uptime
+  section "Kernel and reboot"
+  # uname -v names the Debian kernel package build that is running, e.g.
+  # "#1 SMP Debian 6.12.117-1 (2026-11-12)"; compare it with security notices.
+  echo "Running: $(uname -r)   build: $(uname -v)"
+  newest=$(find /boot -maxdepth 1 -name 'vmlinuz-*' -printf '%f\n' 2>/dev/null \
+    | sed 's/^vmlinuz-//' | sort -V | tail -1)
+  echo "Newest installed: ${newest:-(none found in /boot)}"
+  pkg=$(dpkg-query -W -f '${Version}' "linux-image-$(uname -r)" 2>/dev/null || true)
+  echo "Package linux-image-$(uname -r): ${pkg:-(not installed by dpkg)}"
+  if [ -e /run/reboot-required ]; then
+    echo "Reboot required: YES ($(cat /run/reboot-required 2>/dev/null))"
+    [ -r /run/reboot-required.pkgs ] && sed 's/^/  requested by /' /run/reboot-required.pkgs | sort -u
+  elif [ -n "$newest" ] && [ "$newest" != "$(uname -r)" ]; then
+    echo "Reboot required: YES (a newer kernel is installed)"
+  else
+    echo "Reboot required: no"
+  fi
   section "Memory (MiB)"
   free -m
   section "Swap devices"
@@ -174,8 +191,19 @@ report_services() {
   ls -l /etc/cron.d /etc/cron.daily /etc/cron.hourly 2>/dev/null || true
   section "Listening ports (program names)"
   ss -tulpnH | awk '{ split($7, p, "\""); printf "%-5s %-28s %s\n", $1, $5, p[2] }' | sort -u
-  section "Journal settings"
-  cat /etc/systemd/journald.conf.d/*.conf 2>/dev/null || echo "(defaults)"
+  section "Journal settings (drop-in files; anything not listed uses journald's defaults)"
+  # The script runs with set -f, so this one fixed pattern is expanded in a subshell.
+  (
+    set +f
+    found=
+    for f in /etc/systemd/journald.conf.d/*.conf; do
+      [ -r "$f" ] || continue
+      found=1
+      echo "# $f"
+      grep -vE '^[[:space:]]*(#|;|$)' "$f" || true
+    done
+    [ -n "$found" ] || echo "(no drop-in files: defaults)"
+  )
   section "Journal lines in the last 24 hours, by sender"
   journalctl --since "1 day ago" -o short --no-pager -q \
     | awk '{ t = $5; sub(/\[.*$/, "", t); sub(/:$/, "", t); n[t]++ } END { for (t in n) print n[t], t }' \
@@ -193,11 +221,14 @@ report_apache() {
   docker exec "$w" apache2ctl -V 2>/dev/null | grep -E 'version|MPM|threaded|forked' || true
   section "Apache modules"
   docker exec "$w" apache2ctl -M 2>/dev/null | sed 1d | awk '{print $1}' | paste -sd' ' -
-  section "MPM settings"
-  docker exec "$w" sh -c 'cat /etc/apache2/mods-enabled/mpm_*.conf' \
-    | grep -vE '^[[:space:]]*(#|$)'
-  section "Connection settings"
-  docker exec "$w" sh -c 'grep -hiE "^[[:space:]]*(Timeout|KeepAlive|MaxKeepAliveRequests|KeepAliveTimeout|HostnameLookups|EnableSendfile|Protocols)\b" /etc/apache2/apache2.conf /etc/apache2/conf-enabled/*.conf /etc/apache2/mods-enabled/*.conf 2>/dev/null' || true
+  # apache2.conf reads mods-enabled/ before conf-enabled/, so when a setting is listed
+  # twice, the later line is the one in force.
+  section "MPM settings, in the order Apache reads them (the last value wins)"
+  docker exec "$w" sh -c 'grep -HiE "^[[:space:]]*(StartServers|MinSpareServers|MaxSpareServers|MinSpareThreads|MaxSpareThreads|ThreadsPerChild|ThreadLimit|ServerLimit|MaxRequestWorkers|MaxClients|MaxConnectionsPerChild|MaxRequestsPerChild)\b" /etc/apache2/mods-enabled/mpm_*.conf /etc/apache2/conf-enabled/*.conf 2>/dev/null' \
+    | sed -E 's#^/etc/apache2/##; s/^([^:]+):[[:space:]]*/\1: /' || true
+  section "Connection settings, in the order Apache reads them (the last value wins)"
+  docker exec "$w" sh -c 'grep -HiE "^[[:space:]]*(Timeout|KeepAlive|MaxKeepAliveRequests|KeepAliveTimeout|HostnameLookups|EnableSendfile|Protocols)\b" /etc/apache2/apache2.conf /etc/apache2/mods-enabled/*.conf /etc/apache2/conf-enabled/*.conf 2>/dev/null' \
+    | sed -E 's#^/etc/apache2/##; s/^([^:]+):[[:space:]]*/\1: /' || true
   section "Apache processes on the host (count, total and average RSS)"
   ps -eo comm,rss --no-headers | awk '$1 == "apache2" { n++; m += $2 }
     END { if (n) printf "%d processes, %.1f MiB in total, %.1f MiB each\n", n, m/1024, m/1024/n }'
@@ -388,7 +419,8 @@ report_traffic() {
 
 # Groups error messages: drops the timestamp, pid, client address and referer, and
 # replaces numbers and quoted text with placeholders, so lines that differ only in those
-# count as one message.
+# count as one message. Source positions are kept ("on line 44", "file.php:44",
+# "file.php(44)"), so errors from different lines of a file stay separate.
 error_summary() {
   sed -E \
     -e 's/^\[[A-Z][a-z]{2} [A-Z][a-z]{2} [^]]*\] //' \
@@ -398,7 +430,7 @@ error_summary() {
     -e 's/([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?/<ip>/g' \
     -e "s/'[^']*'/'?'/g" \
     -e 's/"[^"]*"/"?"/g' \
-    -e 's/[0-9]+/N/g' \
+  | perl -pe 's/(?<![0-9])(?<!line )(?<!\.php:)(?<!\.php\()[0-9]+/N/g' \
   | cut -c1-220 | sort | uniq -c | sort -rn | head -"${1:-40}"
 }
 
