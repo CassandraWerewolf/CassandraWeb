@@ -134,7 +134,7 @@ Each prints `ok` or `FAIL` per check and a total at the end.
 3. **Merging to `main` deploys to production automatically.** GitHub Actions builds the image,
    checks the syntax of every PHP file, publishes it to Docker Hub, and rolls it out to the server.
    Other branches are never deployed.
-4. **A deploy only updates the `web` and `scripts` services.** Database and certbot versions,
+4. **A deploy only updates the `web` and `scripts` services.** Database and cloudflared versions,
    volumes, settings and the jobs loop change only when the stack is updated in Portainer. That
    includes Dependabot's image bumps. Migrations are run by hand (see "Database changes").
 

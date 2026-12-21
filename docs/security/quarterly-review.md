@@ -20,7 +20,7 @@ Check the current versions, using a web search for official release pages, and c
 
 - PHP 8.5.x base image (`php/Dockerfile`)
 - MariaDB 12.3.x (compose files)
-- Other images in the compose files (nginx, certbot, and so on)
+- Other images in the compose files (nginx, cloudflared, and so on)
 - Composer packages (`composer outdated --direct`)
 - GitHub Actions pinned by SHA in `.github/workflows/`
 

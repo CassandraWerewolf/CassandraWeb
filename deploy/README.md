@@ -28,7 +28,7 @@ there is what production runs; `docker-compose.prod.yml` is kept in step with it
 
 That covers:
 
-- the `db` (MariaDB) and `certbot` images, **including Dependabot's bumps**. Merging one of those
+- the `db` (MariaDB) and `cloudflared` images, **including Dependabot's bumps**. Merging one of those
   PRs changes only this repo, so make the same edit in Portainer afterwards (back up the database
   first for a `db` change);
 - volumes, environment variables, ports and the `scripts` loop's jobs;
@@ -45,12 +45,11 @@ When you click **Update the stack**:
   folder is owned by root, and the site can't write to it.
 - Every service whose settings changed restarts, so the site may be unreachable for a few seconds.
 
-Afterwards, check what you changed, for example the certbot version and a test renewal:
+Afterwards, check what you changed, for example the services' images and that each one is
+running:
 
 ```bash
-C=$(docker ps -q -f name=cassandraweb_certbot | head -1)
-docker exec $C certbot --version
-docker exec $C certbot renew --dry-run
+docker stack services cassandraweb
 ```
 
 ## Manual deploy or rollback
