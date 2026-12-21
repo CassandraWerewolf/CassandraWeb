@@ -131,9 +131,6 @@ elseif new.status = 'Sub-Thread' then
 		update Post_collect_slots set game_id = new.id where id=slot_id;
 	end if;
 end if;
-if(new.status <> 'Sub-Thread' and new.status <> 'Unknown') then
-	INSERT INTO Update_calendar(action, game_id) VALUES('add', new.id);
-end if;
 end */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -176,10 +173,6 @@ end if;
 if(new.phase = 'day' and old.phase = 'night') then
         Update Players set ga_lock = NULL WHERE game_id = new.id;
 end if;
-if (new.status <> old.status and new.status = 'Unknown') Then
-    INSERT INTO Update_calendar(action, game_id, calendar_id) VALUES('delete', new.id, new.calendar_id);
-    set new.calendar_id = NULL;
-end if;
 end */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -202,9 +195,6 @@ declare game int(4);
 declare cur cursor for select id from Games where parent_game_id = new.id and status = 'Sub-Thread';
 declare continue handler for sqlstate '02000' set done = true;
 if (new.status = 'In Progress' and old.status='Sign-up') Then
-	if new.start_date <> old.start_date then
-		INSERT INTO Update_calendar(action, game_id, calendar_id) VALUES('update', new.id, new.calendar_id);
-	end if;
 	set slot_id = (select id from Post_collect_slots where id = (select min(id) from Post_collect_slots where game_id is null));
 	update Post_collect_slots set game_id = new.id where id=slot_id;
 	open cur;
@@ -226,12 +216,6 @@ elseif (new.status = 'Finished' and old.status = 'In Progress') then
 		update Post_collect_slots set game_id = NULL, last_dumped = NULL where id = slot_id;
 	end loop subthread_loop_remove;
 	close cur;
-end if;
-if (new.status = 'Finished' and old.status = 'In Progress') Then
-	INSERT INTO Update_calendar(action, game_id, calendar_id) VALUES('update', new.id, new.calendar_id);
-end if;
-if (new.status ='Sign-up' or new.status ='Scheduled' or new.status ='Finished') and (new.title <> old.title or new.thread_id <> old.thread_id or new.start_date <> old.start_date or new.end_date <> old.end_date or new.description <> old.description) then
-	INSERT INTO Update_calendar(action, game_id, calendar_id) VALUES('update', new.id, new.calendar_id);
 end if;
 end */;;
 DELIMITER ;
@@ -257,25 +241,6 @@ DELIMITER ;;
        delete from Votes where game_id = old.id;
        delete from Tally where game_id = old.id;
        delete from Chat_rooms where game_id = old.id;
-end */;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8 */ ;
-/*!50003 SET character_set_results = utf8 */ ;
-/*!50003 SET collation_connection  = utf8_general_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = '' */ ;
-DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Games_ad` AFTER DELETE ON `Games` FOR EACH ROW begin
-if old.status <> 'Sub-Thread'  and old.status <> 'Unknown' then
-	INSERT INTO Update_calendar(action, calendar_id) VALUES('delete', old.calendar_id);
-end if;
 end */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
