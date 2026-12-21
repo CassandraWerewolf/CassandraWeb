@@ -4,7 +4,9 @@ include_once "db.php";
 require_once __DIR__ . "/escape.php";  // self_url() and js_value(), kept there so php/remote_call.php can load them alone
 dbConnect();
 
-function init_cache($dir='/dev/shm/cache_lite/')
+// The page cache. Its folder is shared by all web replicas in production (volume
+// page_cache in docker-compose.prod.yml), so removing an entry clears it everywhere.
+function init_cache($dir='/var/cache/cassy-pages/')
 {
 	require_once 'Cache/Lite.php';
 

@@ -60,6 +60,8 @@ services:
       # Automod rulesets are edited through the site; keep them across redeploys.
       # On first use the volume is filled with the rulesets from the image.
       - automod_rulesets:/var/www/html/automod/rulesets
+      # The page cache, shared by the replicas (see deploy.replicas below).
+      - page_cache:/var/cache/cassy-pages
     # default: the database and the other services; tunnel: requests from cloudflared.
     networks:
       - default
@@ -69,6 +71,20 @@ services:
       options:
         tag: cassy-web
     deploy:
+      # Three copies of Apache: cloudflared spreads requests over them, a crashed one
+      # isn't an outage, and a deploy replaces them one at a time, starting each new
+      # container before stopping an old one, so the site stays up throughout.
+      # Logins live in the database (php/auth.php), so any replica can answer anyone.
+      # Set here, not with Portainer's scale button: a stack update resets that.
+      replicas: 3
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        monitor: 30s
+      rollback_config:
+        parallelism: 1
+        order: start-first
       restart_policy:
         condition: any
         delay: 10s
@@ -123,6 +139,8 @@ services:
     # The longest collection round seen was 43 s; give it time to finish on a deploy.
     stop_grace_period: 60s
     deploy:
+      # Exactly one: a second copy would run the collection and the daily jobs twice.
+      replicas: 1
       restart_policy:
         condition: any
         delay: 10s
@@ -203,5 +221,6 @@ secrets:
 volumes:
   mariadb_data:
   automod_rulesets:
+  page_cache:
   avatars:
   scripts-state:
