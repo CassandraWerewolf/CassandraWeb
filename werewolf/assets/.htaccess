@@ -1,5 +1,5 @@
 # How long browsers may keep these files before asking again. They're linked without
-# a version stamp (unlike js/agent.js, see js/.htaccess), so an edited file must
+# a version stamp (unlike js/remote_call.js, see js/.htaccess), so an edited file must
 # reach visitors soon: CSS and JS within an hour, pictures within a week.
 <FilesMatch "\.(css|js)$">
     Header set Cache-Control "public, max-age=3600"

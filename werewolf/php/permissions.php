@@ -5,7 +5,7 @@
 //  - Only a chat room's members read it; once the game is Finished, all
 //    chats are public.
 //  - Admins (level 1-2) see a game's data only once it is Finished.
-// php/agent.php checks these before any Ajax Agent function runs, and pages
+// php/remote_call.php checks these before any remote-call function runs, and pages
 // can call the same functions.
 //
 // All checks use the logged-in user from php/accesscontrol.php ($uid and

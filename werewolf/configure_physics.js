@@ -84,25 +84,29 @@ function lock_player(room_id,user_id) {
 
 function eye_player(room_id,user_id) {
   eye_image =  document.getElementById('eye_img_'+room_id+"_"+user_id)
-  agent.call('','eye_player','',room_id,user_id);
-  agent.call('','list_chat_rooms','update_room_list',game_id)
-  show_room_edit()
+  agent.call('','eye_player','',room_id,user_id).then(function () {
+    agent.call('','list_chat_rooms','update_room_list',game_id)
+    show_room_edit()
+  })
 }
 
 
 function reset_room(room_id) {
-  agent.call('','reset_room','',room_id)
-  agent.call('','list_chat_rooms','update_room_list',game_id)
-  show_room_edit()
+  agent.call('','reset_room','',room_id).then(function () {
+    agent.call('','list_chat_rooms','update_room_list',game_id)
+    show_room_edit()
+  })
 }
 
 function reset_player(room_id,user_id) {
-  agent.call('','reset_user','',room_id,user_id)
-  agent.call('','list_chat_rooms','update_room_list',game_id)
-  show_room_edit()
+  agent.call('','reset_user','',room_id,user_id).then(function () {
+    agent.call('','list_chat_rooms','update_room_list',game_id)
+    show_room_edit()
+  })
 }
 
 function delete_selected_exits() {
+  var deletes = []
   if ( confirm("This will delete the exit.  Are you sure you want to do this?") ) {
     myForm = document.getElementById('all_exits')
     for ( i=0; i<myForm.elements.length-1; i++ ) {
@@ -110,14 +114,18 @@ function delete_selected_exits() {
       id = myarray[1]
 	  delete_this = myForm.elements[i].checked
 	  if ( delete_this ) {
-	    agent.call('','delete_exit','',id)
+	    deletes.push(agent.call('','delete_exit','',id))
 	  }
     }
   }
-  agent.call('','list_exits','update_list',game_id)
+  // Refresh the list once every delete has finished.
+  Promise.all(deletes).then(function () {
+    agent.call('','list_exits','update_list',game_id)
+  })
 }
 
 function delete_selected_items() {
+  var deletes = []
   if ( confirm("This will delete the item.  Are you sure you want to do this?") ) {
     myForm = document.getElementById('all_items')
     for ( i=0; i<myForm.elements.length-1; i++ ) {
@@ -125,14 +133,18 @@ function delete_selected_items() {
       id = myarray[1]
       delete_this = myForm.elements[i].checked
       if ( delete_this ) {
-        agent.call('','delete_item','',id)
+        deletes.push(agent.call('','delete_item','',id))
       }
     }
   }
-  agent.call('','list_items','update_list',game_id)
+  // Refresh the list once every delete has finished.
+  Promise.all(deletes).then(function () {
+    agent.call('','list_items','update_list',game_id)
+  })
 }
 
 function delete_selected_temps() {
+  var deletes = []
   if ( confirm("This will delete the item template, and all items using this template.  Are you sure you want to do this?") ) {
     myForm = document.getElementById('all_temps')
     for ( i=0; i<myForm.elements.length-1; i++ ) {
@@ -140,14 +152,18 @@ function delete_selected_temps() {
       id = myarray[1]
       delete_this = myForm.elements[i].checked
       if ( delete_this ) {
-        agent.call('','delete_item_temp','',id)
+        deletes.push(agent.call('','delete_item_temp','',id))
       }
     }
   }
-  agent.call('','list_item_temps','update_list',game_id)
+  // Refresh the list once every delete has finished.
+  Promise.all(deletes).then(function () {
+    agent.call('','list_item_temps','update_list',game_id)
+  })
 }
 
 function delete_selected_locs() {
+  var deletes = []
   if ( confirm("This will delete the location. All items in this location will be unowned, and players will be considered nowhere. Are you sure you want to do this?") ) {
     myForm = document.getElementById('all_locs')
     for ( i=0; i<myForm.elements.length-1; i++ ) {
@@ -155,11 +171,14 @@ function delete_selected_locs() {
       id = myarray[1]
       delete_this = myForm.elements[i].checked
       if ( delete_this ) {
-        agent.call('','delete_loc','',id)
+        deletes.push(agent.call('','delete_loc','',id))
       }
     }
   }
-  agent.call('','list_locs','update_list',game_id)
+  // Refresh the list once every delete has finished.
+  Promise.all(deletes).then(function () {
+    agent.call('','list_locs','update_list',game_id)
+  })
 }
 
 

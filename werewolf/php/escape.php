@@ -1,6 +1,6 @@
 <?php
 // Escaping helpers with no side effects (no database, no output), so any file can
-// load them, including php/agent.php, which a page can load before common.php.
+// load them, including php/remote_call.php, which a page can load before common.php.
 // common.php loads this file too, so pages keep getting these functions from it.
 
 /**

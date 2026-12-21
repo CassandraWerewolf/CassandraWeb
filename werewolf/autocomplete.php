@@ -1,8 +1,8 @@
 <?php
 
 include_once "autocomplete_functions.php";
-include_once "php/agent.php";
-$agent->init();
+include_once "php/remote_call.php";
+RemoteCall::init();
 
 function player_autocomplete_form($id) {
 $output = "<form name='myform$id'>\n";
