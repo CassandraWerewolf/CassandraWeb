@@ -68,7 +68,7 @@ updates:
       - dependency-name: php
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
-  # Images in docker-compose.yml and docker-compose.prod.yml (mariadb, certbot).
+  # Images in docker-compose.yml and docker-compose.prod.yml (mariadb, cloudflared).
   - package-ecosystem: docker-compose
     directory: /
     schedule:

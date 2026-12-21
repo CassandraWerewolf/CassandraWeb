@@ -114,8 +114,8 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 # Some scripts call /usr/bin/php; the official image installs PHP in /usr/local/bin.
 RUN ln -s /usr/local/bin/php /usr/bin/php
 
-# Self-signed certificate for local development only. In production the real
-# Let's Encrypt certificates are mounted over /etc/letsencrypt, which hides this one.
+# Self-signed certificate for local development only. In production Apache uses the
+# Cloudflare Origin CA certificate from Swarm secrets instead (php/sites/000-default.conf).
 RUN mkdir -p /etc/letsencrypt/live/cassandrawerewolf.com \
     && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
         -subj "/CN=localhost" \

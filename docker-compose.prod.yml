@@ -46,8 +46,15 @@ services:
       CASSY_COOKIE_KEY: ${CASSY_COOKIE_KEY}
       # The profile's "Refresh from BGG" button reads BGG's XML API (php/avatar.php).
       BGG_API_TOKEN: ${BGG_API_TOKEN}
+    # TLS certificate for the connection from cloudflared: a Cloudflare Origin CA
+    # certificate (to 2041), created on the server with `docker secret create`.
+    # Apache uses it when these files exist (php/sites/000-default.conf).
+    secrets:
+      - source: cassy_origin_cert
+        mode: 0444
+      - source: cassy_origin_key
+        mode: 0400
     volumes:
-      - certs_data:/etc/letsencrypt:ro
       # Players' BGG avatars, shared with the scripts service's daily refresh.
       - avatars:/var/lib/cassy-avatars
       # Automod rulesets are edited through the site; keep them across redeploys.
@@ -178,25 +185,6 @@ services:
         condition: any
         delay: 10s
 
-  certbot:
-    image: certbot/dns-cloudflare:v5.12.0
-    volumes:
-      - certs_data:/etc/letsencrypt
-      - /root/.secrets/certbot/cloudflare.ini:/root/.secrets/cloudflare.ini:ro
-    logging:
-      driver: journald
-      options:
-        tag: cassy-certbot
-    # The container only idles; root's crontab on the host renews the certificates.
-    # Daily at 00:30 it runs `certbot renew --quiet` in this container (found by name),
-    # and at 00:35 `apachectl graceful` in each web container to load a renewed cert.
-    entrypoint: sh
-    command: -c "sleep infinity"
-    deploy:
-      restart_policy:
-        condition: any
-        delay: 10s
-
 networks:
   # Between cloudflared and web only. The fixed range is the one php/remoteip.conf
   # trusts for the visitor address (CF-Connecting-IP); keep the two in step.
@@ -206,8 +194,13 @@ networks:
       config:
         - subnet: 10.250.0.0/24
 
+secrets:
+  cassy_origin_cert:
+    external: true
+  cassy_origin_key:
+    external: true
+
 volumes:
-  certs_data:
   mariadb_data:
   automod_rulesets:
   avatars:
