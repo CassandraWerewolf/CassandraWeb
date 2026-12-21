@@ -66,7 +66,7 @@ RUN apt-get update \
 #   X-Frame-Options / frame-ancestors: other sites can't show Cassy pages in a frame
 #   Referrer-Policy: page addresses aren't sent to other sites (e.g. links to BGG)
 #   X-Content-Type-Options: browsers trust the declared file type (no guessing)
-# HSTS is set only in the production HTTPS site (php/sites), never for localhost.
+# HSTS is sent by Cloudflare in production (not by Apache), so never for localhost.
 RUN a2enmod rewrite ssl headers \
     && printf '%s\n' \
          'ServerTokens Prod' \
