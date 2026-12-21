@@ -219,10 +219,10 @@ case 's_moderator':
       $sql = sprintf("select lynch_time, na_deadline, day_length, night_length from Games where id=%s",quote_smart($game_id));
       $result = mysql_query($sql);
       $deadlines = mysql_fetch_array($result);
-      list($lynch,$lmin,$x) = explode(":",$deadlines['lynch_time']);
-      list($night,$nmin,$x) = explode(":",$deadlines['na_deadline']);
-      list($day_length,$dlmin,$x) = explode(":",$deadlines['day_length']);
-      list($night_length,$nlmin,$x) = explode(":",$deadlines['night_length']);
+      list($lynch,$lmin,$x) = array_pad(explode(":", (string) $deadlines['lynch_time']), 3, "");
+      list($night,$nmin,$x) = array_pad(explode(":", (string) $deadlines['na_deadline']), 3, "");
+      list($day_length,$dlmin,$x) = array_pad(explode(":", (string) $deadlines['day_length']), 3, "");
+      list($night_length,$nlmin,$x) = array_pad(explode(":", (string) $deadlines['night_length']), 3, "");
       if ( $_REQUEST['speed'] == "Standard" ) {
         if ( $lynch != "" ) {
           print "Dusk: ".time_24($lynch,$lmin)." BGG<br />";
@@ -259,8 +259,8 @@ case 's_moderator':
       $result = mysql_query($sql);
       $speed = mysql_result($result,0,0);
       if ( $speed == "Standard" ) { 
-         list($lynch,$lmin,$x) = explode(":",$_REQUEST['lynch']);
-         list($night,$nmin,$x) = explode(":",$_REQUEST['night']);    
+         list($lynch,$lmin,$x) = array_pad(explode(":", (string) $_REQUEST['lynch']), 3, "");
+         list($night,$nmin,$x) = array_pad(explode(":", (string) $_REQUEST['night']), 3, "");    
          print "Dusk: ".time_24($lynch,$lmin)." BGG<br />";
          print "Dawn: ".time_24($night,$nmin)." BGG";
       } else {
