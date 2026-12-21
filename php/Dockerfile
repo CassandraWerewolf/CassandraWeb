@@ -114,6 +114,11 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 # Some scripts call /usr/bin/php; the official image installs PHP in /usr/local/bin.
 RUN ln -s /usr/local/bin/php /usr/bin/php
 
+# The page cache (init_cache() in php/common.php). In production a volume shared by
+# all web replicas is mounted here, so a game change clears the cache for every one;
+# the folder must exist (owned by www-data) before that volume is first mounted.
+RUN mkdir -p /var/cache/cassy-pages && chown www-data:www-data /var/cache/cassy-pages
+
 # Self-signed certificate for local development only. In production Apache uses the
 # Cloudflare Origin CA certificate from Swarm secrets instead (php/sites/000-default.conf).
 RUN mkdir -p /etc/letsencrypt/live/cassandrawerewolf.com \
