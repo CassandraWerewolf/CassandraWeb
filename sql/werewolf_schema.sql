@@ -139,21 +139,6 @@ CREATE TABLE `CC_players` (
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `Chat_message_actions`
---
-
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `Chat_message_actions` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `message_id` int(11) NOT NULL,
-  `type_id` int(11) NOT NULL,
-  `target_id` int(11) NOT NULL,
-  `misc` text NOT NULL,
-  PRIMARY KEY (`id`)
-);
-/*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `Chat_messages`
@@ -334,8 +319,6 @@ CREATE TABLE `Games` (
   `automod_weekend` tinyint(1) DEFAULT NULL,
   `automod_running` datetime DEFAULT NULL,
   `automod_timestamp` datetime DEFAULT NULL,
-  `calendar_id` text,
-  `expired` enum('0','1') NOT NULL DEFAULT '0',
   `phys_move_limit` tinyint(3) unsigned DEFAULT NULL,
   `phys_item_limit` tinyint(3) unsigned DEFAULT NULL,
   `phys_reset_moves` enum('none','dawn','dusk') NOT NULL DEFAULT 'none',
@@ -596,17 +579,6 @@ SET character_set_client = utf8;
 ) ENGINE=MyISAM */;
 SET character_set_client = @saved_cs_client;
 
---
--- Temporary table structure for view `Players_month`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Players_month` (
-  `month` tinyint NOT NULL,
-  `user_id` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
 
 --
 -- Temporary table structure for view `Players_r`
@@ -647,7 +619,6 @@ CREATE TABLE `Post_collect_slots` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `game_id` int(10) unsigned DEFAULT NULL,
   `minute` tinyint(3) unsigned NOT NULL,
-  `run_order` tinyint(4) NOT NULL,
   `last_dumped` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
 );
@@ -665,11 +636,9 @@ CREATE TABLE `Posts` (
   `user_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
   `time_stamp` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
   `text` text NOT NULL,
-  `page` int(3) NOT NULL DEFAULT '0',
   `num_edits` int(3) NOT NULL DEFAULT '0',
   PRIMARY KEY (`article_id`),
-  KEY `group_user_idx` (`game_id`,`user_id`),
-  KEY `page_idx` (`page`)
+  KEY `group_user_idx` (`game_id`,`user_id`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -882,20 +851,6 @@ CREATE TABLE `Timezones` (
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `Update_calendar`
---
-
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `Update_calendar` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `action` enum('add','delete','update') NOT NULL,
-  `calendar_id` text,
-  `game_id` int(4) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-);
-/*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `Users`
@@ -980,22 +935,6 @@ SET character_set_client = utf8;
 ) ENGINE=MyISAM */;
 SET character_set_client = @saved_cs_client;
 
---
--- Table structure for table `Users_ngrams`
---
-
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `Users_ngrams` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) unsigned NOT NULL,
-  `n` smallint(5) unsigned NOT NULL,
-  `position` smallint(5) unsigned NOT NULL,
-  `gram` varchar(50) NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `user_id` (`user_id`)
-);
-/*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Temporary table structure for view `Users_result_count`
@@ -1038,17 +977,6 @@ SET character_set_client = utf8;
 ) ENGINE=MyISAM */;
 SET character_set_client = @saved_cs_client;
 
---
--- Temporary table structure for view `Users_start_month`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Users_start_month` (
-  `name` tinyint NOT NULL,
-  `start_month` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
 
 --
 -- Table structure for table `Votes`
@@ -1205,23 +1133,6 @@ CREATE TABLE `Wotw` (
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
---
--- Final view structure for view `Players_month`
---
-
-/*!50001 DROP TABLE IF EXISTS `Players_month`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8 */;
-/*!50001 SET character_set_results     = utf8 */;
-/*!50001 SET collation_connection      = utf8_general_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Players_month` AS select distinct date_format(`g`.`start_date`,_utf8'%y-%m') AS `month`,`p`.`user_id` AS `user_id` from (`Players_all` `p` join `Games` `g`) where ((`g`.`id` = `p`.`game_id`) and (`g`.`number` is not null)) order by date_format(`g`.`start_date`,_utf8'%y-%m') */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
 
 --
 -- Final view structure for view `Players_r`
@@ -1475,23 +1386,6 @@ CREATE TABLE `Wotw` (
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
---
--- Final view structure for view `Users_start_month`
---
-
-/*!50001 DROP TABLE IF EXISTS `Users_start_month`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8 */;
-/*!50001 SET character_set_results     = utf8 */;
-/*!50001 SET collation_connection      = utf8_general_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_start_month` AS select `Users`.`name` AS `name`,date_format(min(`Games`.`start_date`),_utf8'%y-%m') AS `start_month` from ((`Users` join `Players`) join `Games`) where ((`Users`.`id` = `Players`.`user_id`) and (`Games`.`id` = `Players`.`game_id`) and (`Games`.`start_date` <> _utf8'0000-00-00')) group by `Users`.`name` order by date_format(min(`Games`.`start_date`),_utf8'%y-%m') */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
 
 --
 -- Final view structure for view `Votes_log`
