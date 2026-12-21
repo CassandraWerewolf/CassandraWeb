@@ -10,6 +10,7 @@
 #   CASSY_COOKIE_KEY (32 random bytes, base64; encrypts the "Remember BGG password" cookie)
 #   CASSY_HEARTBEAT_URL (optional: the Better Stack heartbeat "cassy-scripts" ping URL;
 #     the scripts loop pings it after every round, and Better Stack alerts if the pings stop)
+#   CLOUDFLARE_TUNNEL_TOKEN (the Cloudflare Tunnel's token; see the cloudflared service)
 #
 # Swarm ignores `restart:` and `depends_on`; restarts are set with deploy.restart_policy.
 #
@@ -58,6 +59,10 @@ services:
       # Automod rulesets are edited through the site; keep them across redeploys.
       # On first use the volume is filled with the rulesets from the image.
       - automod_rulesets:/var/www/html/automod/rulesets
+    # default: the database and the other services; tunnel: requests from cloudflared.
+    networks:
+      - default
+      - tunnel
     logging:
       driver: journald
       options:
@@ -156,6 +161,29 @@ services:
         condition: any
         delay: 10s
 
+  # Cloudflare Tunnel: connects OUT to Cloudflare, and visitors' requests come back
+  # through that connection, so the site needs no open web ports. The tunnel's routes
+  # live in Cloudflare (Zero Trust > Networks > Tunnels): cassandrawerewolf.com and
+  # www go to https://web:443 with origin server name cassandrawerewolf.com, so Apache
+  # serves the same HTTPS site, certificate and headers as before.
+  # It joins only the "tunnel" network: it can reach Apache, not the database.
+  # --no-autoupdate: new versions come through a PR that changes the pinned tag.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN to the tunnel token}
+    networks:
+      - tunnel
+    logging:
+      driver: journald
+      options:
+        tag: cassy-tunnel
+    deploy:
+      restart_policy:
+        condition: any
+        delay: 10s
+
   certbot:
     image: certbot/dns-cloudflare:v5.12.0
     volumes:
@@ -174,6 +202,15 @@ services:
       restart_policy:
         condition: any
         delay: 10s
+
+networks:
+  # Between cloudflared and web only. The fixed range is the one php/remoteip.conf
+  # trusts for the visitor address (CF-Connecting-IP); keep the two in step.
+  tunnel:
+    driver: overlay
+    ipam:
+      config:
+        - subnet: 10.250.0.0/24
 
 volumes:
   certs_data:
