@@ -239,19 +239,26 @@ while ( $data = mysql_fetch_array($result_data) ) {
     print "<td $style>".$data['result']."</td>";
     print "<td $style>".$data['death_phase']." ".$data['death_day']."</td>";
     print "<td $style>";
-	print "<div id='comment_".$data['game_id']."_".$data['original_id']."' onMouseOver='show_hint(\"Click to Edit your comment\")' onMouseOut='hide_hint()' onClick='edit_comment(\"".$data['game_id']."\",\"".$data['original_id']."\")' style='visibility:visible; position:static;' >".$data['user_comment']."&nbsp;</div>";
-	print "<div id='form_".$data['game_id']."_".$data['original_id']."' style='visibility:hidden; position:absolute;'></div></td>";
+	if ( $user_id == $uid ) {
+	  // Your own page: click a comment to edit it (the editor and hint.js load only here).
+	  print "<div id='comment_".$data['game_id']."_".$data['original_id']."' onMouseOver='show_hint(\"Click to Edit your comment\")' onMouseOut='hide_hint()' onClick='edit_comment(\"".$data['game_id']."\",\"".$data['original_id']."\")' style='visibility:visible; position:static;' >".$data['user_comment']."&nbsp;</div>";
+	  print "<div id='form_".$data['game_id']."_".$data['original_id']."' style='visibility:hidden; position:absolute;'></div></td>";
+	} else {
+	  print "<div>".$data['user_comment']."&nbsp;</div></td>";
+	}
   }
   print "</tr>\n";
 }
 ?>
 </table>
 </div>
+<?php if ( $user_id == $uid ) { ?>
 <script language='javascript'>
 <!--
 setHint()
 //-->
 </script>
+<?php } ?>
 </body>
 </html>
 <?php

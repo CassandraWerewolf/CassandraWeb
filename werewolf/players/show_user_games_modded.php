@@ -104,6 +104,12 @@ function clear_edit(game_id) {
 		$result = db_query($sql, [$row['game_id'], (string) $player]);
 		$num_post = mysql_result($result,0,0);
 		$games_modded_names[] = "<a href='$game".$row['thread_id']."'>".$row['game']."</a> <a href='$game".$row['thread_id']."/$player_url'>($num_post posts)</a>";
+		if ( $user_id != $uid ) {
+			// Someone else's page: the comment as plain text (the editor and hint.js
+			// load only on your own page).
+			$games_modded_comment[] = "<div>".$row['comment']."&nbsp;</div>";
+			continue;
+		}
 		$games_modded_comment[] = "<div id='comment_".$row['game_id']."' onMouseOver='show_hint(\"Click to Edit your comment\")' onMouseOut='hide_hint()' onClick='edit_comment(\"".$row['game_id']."\")' style='visibility:visible; position:static;' >".$row['comment']."&nbsp;</div>\n<div id='form_".$row['game_id']."' style='visibility:hidden; position:absolute;'></div>";
 	}
 
@@ -123,11 +129,13 @@ function clear_edit(game_id) {
 
 ?>
 </div>
+<?php if ( $user_id == $uid ) { ?>
 <script language='javascript'>
 <!--
 setHint()
 //-->
 </script>
+<?php } ?>
 </body>
 </html>
 <?php
