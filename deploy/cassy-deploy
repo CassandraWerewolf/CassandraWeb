@@ -45,11 +45,17 @@ for service in $SERVICES; do
   fi
 done
 
-# The site must answer with 200 within about a minute.
+# The site must answer with 200 within about a minute. The web service publishes no
+# ports (visitors come through the Cloudflare Tunnel), so the check runs curl inside the
+# running web container, against its own Apache, with the real name and certificate.
 code="none"
 for attempt in 1 2 3 4 5 6; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
-           --resolve cassandrawerewolf.com:443:127.0.0.1 "$SITE" || echo "none")
+  web=$(docker ps -q --filter label=com.docker.swarm.service.name=cassandraweb_web \
+          --filter status=running | head -n 1)
+  if [ -n "$web" ]; then
+    code=$(docker exec "$web" curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+             --resolve cassandrawerewolf.com:443:127.0.0.1 "$SITE" || echo "none")
+  fi
   [ "$code" = "200" ] && break
   sleep 10
 done

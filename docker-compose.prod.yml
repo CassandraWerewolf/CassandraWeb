@@ -35,18 +35,12 @@ x-app-env: &app-env
 services:
   web:
     image: ${CASSY_IMAGE:?set CASSY_IMAGE to the locally built image tag}
-    # Host mode, not Swarm's routing mesh: with the mesh, Apache sees every visitor as
-    # an internal 10.0.x.x address. Fine on this single-node swarm; a deploy stops the
-    # old web container before starting the new one (the default stop-first order).
-    ports:
-      - target: 80
-        published: 80
-        protocol: tcp
-        mode: host
-      - target: 443
-        published: 443
-        protocol: tcp
-        mode: host
+    # No published ports: visitors reach Apache only through the Cloudflare Tunnel
+    # (the cloudflared service, over the "tunnel" network), so the server itself has
+    # nothing open on 80 or 443. The deploy health check (deploy/cassy-deploy) runs
+    # curl inside this container. Emergency direct access: add back host-mode ports,
+    #   ports: [{target: 443, published: 443, protocol: tcp, mode: host}]
+    # and update the stack.
     environment:
       <<: *app-env
       CASSY_COOKIE_KEY: ${CASSY_COOKIE_KEY}
