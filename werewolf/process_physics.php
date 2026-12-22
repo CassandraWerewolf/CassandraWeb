@@ -1,4 +1,11 @@
 <?php
+// Scheduled physics processing, for the scripts container's loop (php
+// process_physics.php). Command-line only: a web request would run whatever
+// processing is due, with no login, so refuse it, as freshen_cache.php does.
+if (PHP_SAPI !== 'cli') {
+  http_response_code(404);
+  exit;
+}
 
 #include_once "php/accesscontrol.php";
 include_once "php/db.php";

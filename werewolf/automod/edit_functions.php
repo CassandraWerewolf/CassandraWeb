@@ -795,6 +795,8 @@ function expand_promotion($promote) {
 }
 
 function get_ruleset($template_id,$edit=false) {
+  // A field missing from the form is stored as '' (as before); NULL only where the
+  // column allows it (action_desc, group_name, view_result).
   $template_id = (int) $template_id;
   // Ruleset files use at least two digits: 01_ruleset.txt ... 240_ruleset.txt
   $file = sprintf('rulesets/%02d_ruleset.txt', $template_id);
@@ -860,103 +862,89 @@ function update_rules($rules,$template_id) {
   return;
 }
 
+// Saves the role rows of the template page's form. Every value is sent with ?
+// placeholders, never pasted into the SQL. The role lists (N0 knows, N0 view,
+// promotion) keep only role ids and "none": automod (bin/automod_sub.pl) later
+// puts these values into its own SQL. A role is deleted or updated only when it
+// belongs to this template, whatever id the form sends.
+const AM_MAX_ROLE_ROWS = 100;
+
+/** The selected items of a role list as stored: role ids and "none", comma-separated. */
+function am_role_list($value, string $quote = ''): string {
+  if ( $value === 'none' ) {
+    return 'none';
+  }
+  $items = [];
+  foreach ( is_array($value) ? $value : [] as $item ) {
+    if ( is_string($item) && preg_match('/^(none|[0-9]{1,3})$/', $item) ) {
+      $items[] = $quote . $item . $quote;
+    }
+  }
+  return implode(',', $items);
+}
+
 function update_roles($count,$data,$template_id) {
+  // A field missing from the form is stored as '' (as before); NULL only where the
+  // column allows it (action_desc, group_name, view_result).
+  $template_id = (int) $template_id;
+  $count = min((int) $count, AM_MAX_ROLE_ROWS);
   for ( $i=1; $i<=$count; $i++ ) {
+    $id = (string) ($data['id_'.$i] ?? '');
     if ( isset ( $data['delete_'.$i] )) {
-      $sql = sprintf("delete from AM_roles where id=%s",quote_smart($data['id_'.$i]));
-	  $result = mysql_query($sql);
-	  continue;
-	}
-    $role_id = $data['role_id_'.$i];
-	$side = $data['side_'.$i];
-	$game_action = $data['game_action_'.$i];
-	$action_desc = $data['action_desc_'.$i];
-	if ( $action_desc == "" ) {
-      $action_desc = 'null';
-	} else {
-      $action_desc = quote_smart($action_desc);
-	}
-	$group_name = $data['group_name_'.$i];
-	if ( $group_name == "" ) {
-      $group_name = 'null';
-	} else {
-	  $group_name = safe_html($group_name);
-      $group_name = quote_smart($group_name);
-	}
-	$n0_knows = $data['n0_knows_'.$i];
-	if ( $n0_knows == "none" ) {
-	  $n0_knows = 'none';
-	} else {
-	  $n0_knows = "";
-	  $c=0;
-	  foreach ($data['n0_knows_'.$i] as $r_id ) {
-		if ( $c > 0 ) { $n0_knows .= ","; }
-		$n0_knows .= "$r_id";
-		$c++;
-	  }
-	}
-	$n0_view = $data['n0_view_'.$i];
-	if ( $n0_view == "random" ) {
-	   $n0_view = "";
-	   $c=0;
-       foreach ($data['n0_view_random_'.$i] as $r_id ) {
-	     if ( $c > 0 ) { $n0_view .= ","; }
-         $n0_view .= "'$r_id'";
-		 $c++;
-	   }
-	}
-	$view_result = $data['view_result_'.$i];
-	if ( $view_result == "" ) {
-      $view_result = 'null';
-	} else {
-      $view_result = "";
-	  $c = 0;
-	  foreach ( $data['vr_look_'.$i] as $look ) {
-        if ( $c > 0 ) { $view_result .= " or "; }
-		$view_result .= $look;
-		$c++;
-	  }
-	  $view_result .= " as ";
-	  if ( $data['vr_see_'.$i] == "free" ) {
-	    $data['vr_text_'.$i] = safe_html($data['vr_text_'.$i]);
-        $view_result .= $data['vr_text_'.$i];
-	  } else {
-        $view_result .= $data['vr_see_'.$i];
-	  }
-	  $view_result = quote_smart($view_result);
-	}
-	$reveal_as = $data['reveal_as_'.$i];
-	if ( $reveal_as == 'free' ) {
-	  $data['ra_text_'.$i] = safe_html($data['ra_text_'.$i]);
-      $reveal_as = $data['ra_text_'.$i];
-	}
-	$attribute = $data['attribute_'.$i];
-	$a_hidden = 0;
-	if ( isset($data['a_hidden_'.$i]) ) { $a_hidden =1; }
-	$parity = $data['parity_'.$i];
-	$promotion = $data['promotion_'.$i];
-	if ( $promotion == "none" ) {
-	  $promotion = 'none';
-	} else {
-	  $promotion = "";
-	  $c=0;
-	  foreach ($data['promotion_'.$i] as $r_id ) {
-		if ( $c > 0 ) { $promotion .= ","; }
-		$promotion .= "$r_id";
-		$c++;
-	  }
-	}
-    $promotion_parity="no";
-	if ( isset($data['promotion_parity_'.$i]) ) { $promotion_parity ="yes"; }
-	$require_role = $data['require_role_'.$i];
-    if ( $data['id_'.$i] == 'new' ) {
-	  $sql = sprintf("insert into AM_roles (id, template_id, role_id, side, game_action, action_desc, group_name, n0_knows, n0_view, view_result, reveal_as, attribute, a_hidden, parity, promotion, promotion_parity, require_role) VALUES ( null, %s, %s, %s, %s, $action_desc, $group_name, '$n0_knows', %s, $view_result, %s, %s, %s, %s, '$promotion', %s, %s)",quote_smart($template_id),quote_smart($role_id),quote_smart($side),quote_smart($game_action),quote_smart($n0_view),quote_smart($reveal_as),quote_smart($attribute),quote_smart($a_hidden),quote_smart($parity),quote_smart($promotion_parity),quote_smart($require_role));
-	  $result = mysql_query($sql);
-	} else {
-	  $id = $data['id_'.$i];
-	  $sql = sprintf("update AM_roles set role_id=%s, side=%s, game_action=%s, action_desc=$action_desc, group_name=$group_name, n0_knows='$n0_knows', n0_view=%s, view_result=$view_result, reveal_as='$reveal_as', attribute=%s, a_hidden=%s, parity=%s, promotion='$promotion', promotion_parity=%s, require_role=%s where id=%s",quote_smart($role_id),quote_smart($side),quote_smart($game_action),quote_smart($n0_view),quote_smart($attribute),quote_smart($a_hidden),quote_smart($parity),quote_smart($promotion_parity),quote_smart($require_role),quote_smart($id));
-	  $result = mysql_query($sql);
-	}
+      db_query("delete from AM_roles where id = ? and template_id = ?", [$id, $template_id]);
+      continue;
+    }
+    $role_id = $data['role_id_'.$i] ?? '';
+    $side = $data['side_'.$i] ?? '';
+    $game_action = $data['game_action_'.$i] ?? '';
+    $action_desc = (string) ($data['action_desc_'.$i] ?? '');
+    $action_desc = $action_desc === '' ? null : $action_desc;
+    $group_name = (string) ($data['group_name_'.$i] ?? '');
+    $group_name = $group_name === '' ? null : safe_html($group_name);
+    $n0_knows = am_role_list($data['n0_knows_'.$i] ?? null);
+    $n0_view = $data['n0_view_'.$i] ?? '';
+    if ( $n0_view == "random" ) {
+      // Stored as before: each role id in single quotes ('02','05').
+      $n0_view = am_role_list($data['n0_view_random_'.$i] ?? null, "'");
+    }
+    $view_result = $data['view_result_'.$i] ?? '';
+    if ( $view_result == "" ) {
+      $view_result = null;
+    } else {
+      $looks = is_array($data['vr_look_'.$i] ?? null) ? $data['vr_look_'.$i] : [];
+      $view_result = implode(" or ", $looks) . " as ";
+      if ( ($data['vr_see_'.$i] ?? '') == "free" ) {
+        $view_result .= safe_html($data['vr_text_'.$i] ?? '');
+      } else {
+        $view_result .= $data['vr_see_'.$i] ?? '';
+      }
+    }
+    $reveal_as = $data['reveal_as_'.$i] ?? '';
+    if ( $reveal_as == 'free' ) {
+      $reveal_as = safe_html($data['ra_text_'.$i] ?? '');
+    }
+    $attribute = $data['attribute_'.$i] ?? '';
+    $a_hidden = isset($data['a_hidden_'.$i]) ? 1 : 0;
+    $parity = $data['parity_'.$i] ?? '';
+    $promotion = am_role_list($data['promotion_'.$i] ?? null);
+    $promotion_parity = isset($data['promotion_parity_'.$i]) ? "yes" : "no";
+    $require_role = $data['require_role_'.$i] ?? '';
+    $values = [$role_id, $side, $game_action, $action_desc, $group_name, $n0_knows, $n0_view,
+               $view_result, $reveal_as, $attribute, $a_hidden, $parity, $promotion,
+               $promotion_parity, $require_role];
+    if ( $id == 'new' ) {
+      db_query("insert into AM_roles (template_id, role_id, side, game_action, action_desc, group_name,
+                  n0_knows, n0_view, view_result, reveal_as, attribute, a_hidden, parity, promotion,
+                  promotion_parity, require_role)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               [$template_id, ...$values]);
+    } else {
+      db_query("update AM_roles set role_id = ?, side = ?, game_action = ?, action_desc = ?, group_name = ?,
+                  n0_knows = ?, n0_view = ?, view_result = ?, reveal_as = ?, attribute = ?, a_hidden = ?,
+                  parity = ?, promotion = ?, promotion_parity = ?, require_role = ?
+                where id = ? and template_id = ?",
+               [...$values, $id, $template_id]);
+    }
   }
   return;
 }
