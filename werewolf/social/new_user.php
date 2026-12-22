@@ -3,6 +3,7 @@
 include_once "../php/accesscontrol.php";
 include_once "../php/db.php";
 include_once "../menu.php";
+include_once "social_functions.php";
 
 dbConnect();
 
@@ -56,7 +57,7 @@ location.href='/social/'
 ?>
 <html>
 <head>
-<title>Add Your Information for <?=$site['site_name']?></title>
+<title>Add Your Information for <?=social_h($site['site_name'] ?? '')?></title>
 <link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
 </head>
 <body>
@@ -64,13 +65,9 @@ location.href='/social/'
 <div style='padding:10px;'>
 <h1>Add Your Information for 
 <?php
-$a_start = "";
-$a_end = "";
-if ( $site['url'] != "" ) {
-  $a_start = "<a href='".$site['url']."'>";
-  $a_end = "</a>";
+if ( $site ) {
+  print social_site_link($site);
 }
-print $a_start.$site['site_name'].$a_end;
 ?>
 </h1>
 <form method='POST' action='<?=self_url()?>'><?=csrf_field()?>
@@ -84,9 +81,9 @@ if ( $_REQUEST['mode'] == "edit" ) {
   $userinfo = $user['user_info'];
 }
 ?>
-<tr><td><b>User Information</b></td><td><input type='text' name='user_info' value='<?=$userinfo?>' /></td></tr>
-<input type='hidden' name='site_name' value='<?=$site['site_name']?>' />
-<input type='hidden' name='mode' value='<?=htmlspecialchars((string) ($_REQUEST['mode'] ?? ''), ENT_QUOTES)?>' />
+<tr><td><b>User Information</b></td><td><input type='text' name='user_info' value='<?=social_h($userinfo)?>' /></td></tr>
+<input type='hidden' name='site_name' value='<?=social_h($site['site_name'] ?? '')?>' />
+<input type='hidden' name='mode' value='<?=social_h($_REQUEST['mode'] ?? '')?>' />
 <tr><td colspan='2'><input type='submit' name='submit' value='Submit'></td></tr>
 </table>
 </form>

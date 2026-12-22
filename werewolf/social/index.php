@@ -5,6 +5,7 @@ include_once "../php/db.php";
 include_once "../php/bgg.php";
 include_once "../php/common.php";
 include_once "../menu.php";
+include_once "social_functions.php";
 
 $cache = init_cache();
 
@@ -36,28 +37,17 @@ while ( $site = mysql_fetch_array($result) ) {
   $user_result = mysql_query($sql_user);
   $user = mysql_fetch_array($user_result);
   print "<tr>";
-  print "<td>".$site['category']."</td>";
-  $a_start = "";
-  $a_end = "";
-  if ( $site['url'] != "" ) {
-    $a_start = "<a href='".$site['url']."'>";
-    $a_end = "</a>";
-  }
-  print "<td>$a_start".$site['site_name']."$a_end</td>";
-  print "<td align='center'><a href='/social/site/".$site['site_name']."'>".$site_count."</a></td>";
+  print "<td>".social_h($site['category'])."</td>";
+  print "<td>".social_site_link($site)."</td>";
+  print "<td align='center'><a href='".social_site_url($site['site_name'])."'>".(int) $site_count."</a></td>";
   if ( isset($user['user_id']) ) {
-    if ( $site['link'] != "" ) {
-      $link = preg_replace("/<userinfo>/",$user['user_info'],$site['link']); 
-      $userinfo = "<a href='$link'>".$user['user_info']."</a>";
-    } else {
-      $userinfo = $user['user_info'];
-    }
+    $userinfo = social_user_info($site, (string) $user['user_info']);
     print "<td><table width='100%'><tr><td>$userinfo</td>";
-    print "<td align='right'><a href='/social/new_user.php?site_name=".$site['site_name']."&mode=edit'><img border='0' src='/images/edit.png' /></a>";
-    print " <a href='/social/new_user.php?site_name=".$site['site_name']."&mode=delete&".csrf_query()."'><img border='0' width='15px' src='/images/delete.png' /></a></td></tr></table>";
+    print "<td align='right'><a href='".social_user_url($site['site_name'], 'edit')."'><img border='0' src='/images/edit.png' /></a>";
+    print " <a href='".social_user_url($site['site_name'], 'delete', csrf_query())."'><img border='0' width='15px' src='/images/delete.png' /></a></td></tr></table>";
     print "</td>";
   } else {
-    print "<td><a href='/social/new_user.php?site_name=".$site['site_name']."&mode=add'><img border='0' src='/images/add.png' /></a></td>";
+    print "<td><a href='".social_user_url($site['site_name'], 'add')."'><img border='0' src='/images/add.png' /></a></td>";
   }
  print "</tr>";
 }
