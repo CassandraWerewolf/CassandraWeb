@@ -122,6 +122,7 @@ docker compose exec -T web php /opt/werewolf/test_safe_html.php
 | `test_game_deadlines.php`, `test_game_day_log.php`, `test_close_game.php` | Deadlines, the day/night log, and closing an abandoned game |
 | `test_avatar.php` | Avatar file names, allowed download links, and WebP conversion |
 | `test_login_limit.php` | The limit on failed logins: from one IP, to one user, through the API, the login form and the old cookies |
+| `test_password_rules.php` | The rules for new passwords, and the change-password page (current password, limits) |
 
 Each prints `ok` or `FAIL` per check and a total at the end.
 
