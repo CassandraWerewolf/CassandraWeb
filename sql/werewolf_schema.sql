@@ -522,6 +522,7 @@ CREATE TABLE `Players` (
   `role_name` varchar(50) DEFAULT NULL,
   `role_id` int(2) unsigned zerofill NOT NULL DEFAULT '01',
   `side` enum('Good','Evil','Other') DEFAULT NULL,
+  `result_override` enum('Won','Lost') DEFAULT NULL,
   `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none',
   `ga_desc` text,
   `ga_text` enum('','on') NOT NULL DEFAULT '',
@@ -1165,7 +1166,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Players_result` AS select `g`.`id` AS `game_id`,`pa`.`user_id` AS `user_id`,`pa`.`original_id` AS `original_id`,if(((`g`.`winner` = _latin1'') or (`p`.`side` = _latin1'') or isnull(`p`.`side`)),_latin1'Unknown',if((`g`.`winner` = _latin1'Other'),_latin1'Other',if((`g`.`winner` = `p`.`side`),_latin1'Won',_latin1'Lost'))) AS `result` from (((`Games` `g` join `Players_all` `pa`) join `Players` `p`) join `Users` `u`) where ((`g`.`id` = `pa`.`game_id`) and (`pa`.`game_id` = `p`.`game_id`) and (`pa`.`original_id` = `p`.`user_id`) and (`g`.`number` is not null) and (`g`.`number` <> 0) and (`u`.`id` = `pa`.`user_id`)) order by `g`.`id`,`pa`.`user_id` */;
+/*!50001 VIEW `Players_result` AS select `g`.`id` AS `game_id`,`pa`.`user_id` AS `user_id`,`pa`.`original_id` AS `original_id`,case when `p`.`result_override` is not null then `p`.`result_override` when `g`.`winner` = _latin1'' or `p`.`side` = _latin1'' or `p`.`side` is null then _latin1'Unknown' when `g`.`winner` = _latin1'Other' then _latin1'Other' when `g`.`winner` = `p`.`side` then _latin1'Won' else _latin1'Lost' end AS `result` from (((`Games` `g` join `Players_all` `pa` on(`pa`.`game_id` = `g`.`id`)) join `Players` `p` on(`p`.`game_id` = `pa`.`game_id` and `p`.`user_id` = `pa`.`original_id`)) join `Users` `u` on(`u`.`id` = `pa`.`user_id`)) where `g`.`number` is not null and `g`.`number` <> 0 order by `g`.`id`,`pa`.`user_id` */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
