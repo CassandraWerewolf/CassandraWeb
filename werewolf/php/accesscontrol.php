@@ -54,6 +54,24 @@ function access_denied(): never {
 exit;
 }
 
+// Too many failed logins (auth.php): the password wasn't checked.
+function access_throttled(int $wait): never {
+  http_response_code(429);
+  header('Retry-After: ' . ($wait * 60));
+?>
+<html>
+<head>
+<title>Too Many Logins</title>
+</head>
+<body>
+<h1>Too Many Logins</h1>
+<p><?=htmlspecialchars(auth_throttled_message($wait))?> If you've forgotten your password, you can <a href='signup.php'>request a new one</a>.</p>
+</body>
+</html>
+<?php
+exit;
+}
+
 function access_blocked(): never {
 ?>
 
@@ -96,6 +114,9 @@ if ( isset($_POST['login']) ) {
   }
   if ( $login['status'] === 'blocked' ) {
     access_blocked();
+  }
+  if ( $login['status'] === 'throttled' ) {
+    access_throttled($login['wait']);
   }
   // Logged in: load the same address again as a normal GET. The page then starts
   // fresh with the new cookie, and reloading it won't send the password again.

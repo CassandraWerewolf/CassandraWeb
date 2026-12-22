@@ -18,14 +18,24 @@
 // Passwords are stored with password_hash(). Older formats are still accepted and
 // replaced at the next login: plain MD5 (the old format) and "md5bcrypt$" (an MD5
 // wrapped in bcrypt by bin/wrap_md5_passwords.php).
+//
+// Password guessing is limited (php/throttle.php, Auth_attempts): after 10 failed
+// logins from one IP, or 20 to one user from any IPs, within 15 minutes, logins
+// from that IP or to that user are refused, even with the right password, until
+// the oldest failure is 15 minutes old. Both ways of giving a password count: the
+// login form and API (auth_attempt_login) and the old cassy_pwd cookie.
 
 include_once __DIR__ . '/db.php';
 include_once __DIR__ . '/bgg_cookie.php';
+include_once __DIR__ . '/throttle.php';
 
 const AUTH_COOKIE = '__Host-cassy_auth';
 const AUTH_PERSISTENT_DAYS = 365;
 const AUTH_SESSION_DAYS = 30;
 const AUTH_WRAPPED_PREFIX = 'md5bcrypt$';
+const AUTH_FAIL_MINUTES = 15;
+const AUTH_FAIL_IP_LIMIT = 10;
+const AUTH_FAIL_NAME_LIMIT = 20;
 
 /** Who this request is logged in as, worked out once per request. */
 final class AuthState {
@@ -68,35 +78,73 @@ function auth_verify_password(string $password, string $stored): array {
 /**
  * Log in with a user name and password, as the login form does.
  *
- * Returns 'ok', 'bad_credentials' or 'blocked'. An unknown user and a wrong
- * password both give 'bad_credentials' and take about as long, so nobody can
+ * Returns 'ok', 'bad_credentials', 'blocked' or 'throttled'. An unknown user and a
+ * wrong password both give 'bad_credentials' and take about as long, so nobody can
  * find out which user names exist. A blocked (level 0) user is told so only
- * after giving the right password.
+ * after giving the right password. 'throttled': too many failed logins (see the
+ * top of this file); the password wasn't checked, and 'wait' says how many
+ * minutes until it will be.
  *
- * @return array{status: 'ok'|'bad_credentials'|'blocked', uid: int|null}
+ * @return array{status: 'ok'|'bad_credentials'|'blocked'|'throttled', uid: int|null, wait: int}
  */
 function auth_attempt_login(string $name, string $password, bool $remember): array {
-  $result = db_query("select id, password, level from Users where name = ?", [$name]);
+  $result = db_query("select id, name, password, level from Users where name = ?", [$name]);
   $row = $result instanceof mysqli_result ? mysqli_fetch_assoc($result) : null;
+  $stored_name = $row ? (string) $row['name'] : null;
+  $wait = auth_login_wait($stored_name);
+  if ( $wait > 0 ) {
+    return ['status' => 'throttled', 'uid' => null, 'wait' => $wait];
+  }
   if ( ! $row ) {
     auth_hash_password($password); // same work as checking a real password
-    return ['status' => 'bad_credentials', 'uid' => null];
+    auth_login_failed(null);
+    return ['status' => 'bad_credentials', 'uid' => null, 'wait' => 0];
   }
 
   [$ok, $rehash] = auth_verify_password($password, (string) $row['password']);
   if ( ! $ok ) {
-    return ['status' => 'bad_credentials', 'uid' => null];
+    auth_login_failed($stored_name);
+    return ['status' => 'bad_credentials', 'uid' => null, 'wait' => 0];
   }
   $uid = (int) $row['id'];
   if ( $row['level'] === '0' ) {
-    return ['status' => 'blocked', 'uid' => null];
+    return ['status' => 'blocked', 'uid' => null, 'wait' => 0];
   }
   if ( $rehash ) {
     db_query("update Users set password = ? where id = ?", [auth_hash_password($password), $uid]);
   }
 
   auth_login($uid, $remember);
-  return ['status' => 'ok', 'uid' => $uid];
+  // The owner got in: forget their failures from this IP.
+  throttle_clear('login_fail', (string) $stored_name, throttle_ip());
+  return ['status' => 'ok', 'uid' => $uid, 'wait' => 0];
+}
+
+/**
+ * Minutes until a password may be checked again from this IP, and for this user
+ * (as stored in Users; null for an unknown name). 0 = go ahead.
+ */
+function auth_login_wait(?string $stored_name): int {
+  $ip = throttle_ip();
+  $wait = throttle_wait('login_fail', 'ip', $ip, AUTH_FAIL_IP_LIMIT, AUTH_FAIL_MINUTES);
+  if ( $stored_name !== null ) {
+    $wait = max($wait, throttle_wait('login_fail', 'name', $stored_name, AUTH_FAIL_NAME_LIMIT, AUTH_FAIL_MINUTES));
+  }
+  return $wait;
+}
+
+/**
+ * Count a failed login from this IP, and against the user (as stored in Users) when
+ * the name exists. Unknown names count only against the IP, so the table never holds
+ * whatever was typed.
+ */
+function auth_login_failed(?string $stored_name): void {
+  throttle_record('login_fail', $stored_name, throttle_ip());
+}
+
+/** What to tell someone whose login was refused as 'throttled'. */
+function auth_throttled_message(int $wait): string {
+  return "Too many failed logins. Please wait " . throttle_minutes_text($wait) . " and try again.";
 }
 
 /** Log this browser in as $uid: give it a token and remember the user for this request. */
@@ -273,15 +321,24 @@ function auth_upgrade_legacy_login(): ?array {
     return null;
   }
 
-  $result = db_query("select id, password, level from Users where id = ?", [(int) $uid]);
+  $result = db_query("select id, name, password, level from Users where id = ?", [(int) $uid]);
   $row = $result instanceof mysqli_result ? mysqli_fetch_assoc($result) : null;
+  // These cookies can be sent by hand, so they count towards the login limit too.
+  // A refused one is just ignored: the page shows the login form.
+  $stored_name = $row ? (string) $row['name'] : null;
+  if ( auth_login_wait($stored_name) > 0 ) {
+    return null;
+  }
   if ( ! $row ) {
+    auth_login_failed(null);
     return null;
   }
   [$ok, $rehash] = auth_verify_password($password, (string) $row['password']);
   if ( ! $ok ) {
+    auth_login_failed($stored_name);
     return null;
   }
+  throttle_clear('login_fail', (string) $stored_name, throttle_ip());
   if ( $rehash ) {
     db_query("update Users set password = ? where id = ?", [auth_hash_password($password), (int) $row['id']]);
   }

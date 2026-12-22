@@ -14,7 +14,8 @@
 //
 // Answers are always JSON, never the site's HTML pages:
 //   200 the data; 400 bad_request; 401 logged_out / bad_credentials / blocked;
-//   403 forbidden / blocked; 405 method_not_allowed; 500 server_error.
+//   403 forbidden / blocked; 405 method_not_allowed; 429 throttled (with Retry-After);
+//   500 server_error.
 // Error bodies are {"error": "<reason>", "message": "<for people>"}.
 
 include_once __DIR__ . '/../php/db.php';
