@@ -1,0 +1,330 @@
+#!/bin/bash
+# cassy-migrate: copies CassandraWeb's data, secrets and logs from the old server to
+# this one. Used only while moving servers (deploy/MIGRATION.md), then removed.
+#
+# Runs as root on the NEW server and pulls from the old one over SSH with a key made
+# just for the move. Nothing passes through the Mac, and nothing secret is printed:
+# only file names, sizes, permissions and key fingerprints.
+#
+#   cassy-migrate key <old IP>          make the move key; prints the line to add on the old server
+#   cassy-migrate check                 test the connection; list the old server's volumes
+#   cassy-migrate files                 copy /root/.secrets, /root/origin-cert and the Portainer
+#                                       stack file; make the certificate's two Swarm secrets
+#   cassy-migrate root-keys [n ...]     list the old server's root SSH keys; copy the numbered ones
+#   cassy-migrate volume [--replace] <name> ...
+#                                       copy Docker volumes, then compare them file by file
+#                                       (the database volume only while the old database is stopped)
+#   cassy-migrate logs                  copy the old journal (since 2026-12-17) and the deploy history
+#   cassy-migrate compare               list the settings that differ between the two servers
+#   cassy-migrate done                  delete the move key here; prints how to remove it there
+#
+# `key` saves the old server's address in /root/.cassy-migrate-from for the other commands.
+set -euo pipefail
+export LC_ALL=C
+
+KEY=/root/.ssh/cassy_migrate_ed25519
+FROM_FILE=/root/.cassy-migrate-from
+JOURNAL_SINCE=2026-12-17          # when the site's logs started going to the journal
+JOURNAL_DIR=/var/log/journal-old  # read with: journalctl -D /var/log/journal-old -t cassy-web
+
+die() { printf 'cassy-migrate: %s\n' "$*" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die "run it as root"
+
+old_address() {
+  [ -s "$FROM_FILE" ] || die "no old server yet: run cassy-migrate key <old IP> first"
+  cat "$FROM_FILE"
+}
+
+# Run a command on the old server as root.
+old() {
+  ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 \
+      -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o Compression=no \
+      -o StrictHostKeyChecking=accept-new "root@$(old_address)" "$@"
+}
+
+# This server's public addresses, for the key's from= limit.
+my_addresses() {
+  local iface
+  iface=$(ip -4 route show default | awk '{print $5; exit}')
+  ip -4 -o addr show dev "$iface" scope global | awk '{split($4, a, "/"); print a[1]}'
+  ip -6 -o addr show dev "$iface" scope global | awk '{split($4, a, "/"); print a[1]}'
+}
+
+# Stop unless there's room here for $1 more bytes, with 2 GiB to spare.
+need_space() {
+  local avail
+  avail=$(df --output=avail -B1 / | tail -n 1 | tr -d ' ')
+  [ "$avail" -gt $(( $1 + 2 * 1024 * 1024 * 1024 )) ] \
+    || die "not enough disk space: need $(( $1 / 1048576 )) MiB plus 2 GiB spare, have $(( avail / 1048576 )) MiB"
+}
+
+# These two are bash scripts run with a folder as $1, on either server (hence the single quotes).
+# Given a folder as $1: total bytes of its files.
+# shellcheck disable=SC2016
+SIZE_SCRIPT='cd "$1" && find . -type f -printf "%s\n" | awk "{s += \$1} END {print s + 0}"'
+# Given a folder as $1: number of files, total bytes, and one checksum over every file's
+# name and contents. Run on both servers; equal output means an exact copy.
+# shellcheck disable=SC2016
+SUM_SCRIPT='cd "$1" && export LC_ALL=C &&
+  echo "files $(find . -type f | wc -l)" &&
+  echo "bytes $(find . -type f -printf "%s\n" | awk "{s += \$1} END {print s + 0}")" &&
+  echo "sha256 $(find . -type f -print0 | sort -z | xargs -0r sha256sum | sha256sum | cut -c1-16)"'
+
+# ---------------------------------------------------------------------------------------
+cmd_key() {
+  [ $# -eq 1 ] || die "usage: cassy-migrate key <old server IP>"
+  case "$1" in *[!0-9a-fA-F:.]*|"") die "'$1' is not an IP address" ;; esac
+  echo "$1" > "$FROM_FILE"
+  install -d -m 700 /root/.ssh
+  [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C cassy-migrate -f "$KEY"
+  local from
+  from=$(my_addresses | paste -sd, -)
+  echo "Move key ready. On the OLD server, as root, run this one line (it lets this"
+  echo "server log in there as root, only from $from):"
+  echo
+  printf "echo 'restrict,from=\"%s\" %s' >> /root/.ssh/authorized_keys\n" "$from" "$(cat "$KEY.pub")"
+  echo
+  echo "Then here: cassy-migrate check"
+}
+
+cmd_check() {
+  echo "== Old server"
+  # shellcheck disable=SC2016  # runs on the old server
+  old 'echo "name: $(hostname)"; . /etc/os-release; echo "system: $PRETTY_NAME"; echo "host key: $(ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub | cut -d" " -f2)"'
+  echo "   (compare the host key with the old server's own: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub)"
+  echo
+  echo "== Old server's Docker volumes"
+  # shellcheck disable=SC2016  # runs on the old server
+  old 'for v in $(docker volume ls -q); do printf "%8s  %s\n" "$(du -sh "$(docker volume inspect -f "{{.Mountpoint}}" "$v")" | cut -f1)" "$v"; done'
+  echo
+  echo "== Disk here"
+  df -h /
+}
+
+cmd_files() {
+  local f name
+  for f in .secrets origin-cert; do
+    if [ -d "/root/$f" ] && [ -n "$(ls -A "/root/$f")" ]; then
+      die "/root/$f here already has files; move them away first if you mean to copy again"
+    fi
+  done
+  for f in portainer-stack-agent-ssl.yml origin-cert/origin.pem origin-cert/origin.key; do
+    old "test -f /root/$f" || die "the old server has no /root/$f"
+  done
+  old 'tar -C /root -cf - .secrets origin-cert portainer-stack-agent-ssl.yml' | tar -C /root -xpf -
+  chmod 700 /root/.secrets /root/origin-cert
+  echo "Copied (permissions, owner, size, name; contents not shown):"
+  find /root/.secrets /root/origin-cert /root/portainer-stack-agent-ssl.yml -type f \
+    -printf '  %M %u %6s  %p\n' | sort -k4
+  # The Cloudflare Origin CA certificate, as the Swarm secrets both stacks use (Apache
+  # in cassandraweb, Portainer in portainer). Secrets can't be changed once made.
+  echo
+  for name in cassy_origin_cert:origin.pem cassy_origin_key:origin.key; do
+    if docker secret inspect "${name%%:*}" >/dev/null 2>&1; then
+      echo "Swarm secret ${name%%:*}: already here"
+    else
+      docker secret create "${name%%:*}" "/root/origin-cert/${name#*:}" >/dev/null
+      echo "Swarm secret ${name%%:*}: made from /root/origin-cert/${name#*:}"
+    fi
+  done
+  echo "Certificate: $(openssl x509 -in /root/origin-cert/origin.pem -noout -subject -enddate | paste -sd' ' -)"
+}
+
+cmd_root_keys() {
+  local tmp n line
+  tmp=$(mktemp)
+  old 'cat /root/.ssh/authorized_keys' \
+    | grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' -e ' cassy-migrate$' > "$tmp" || true
+  if [ $# -eq 0 ]; then
+    echo "Root's SSH keys on the old server (the move key left out):"
+    n=0
+    while IFS= read -r line; do
+      n=$((n + 1))
+      printf '  %2d  %s\n' "$n" "$(printf '%s\n' "$line" | ssh-keygen -lf - 2>/dev/null || echo '(not a key line)')"
+    done < "$tmp"
+    echo
+    echo "Root's SSH keys here:"
+    ssh-keygen -lf /root/.ssh/authorized_keys 2>/dev/null | sed 's/^/      /' || echo "      (none)"
+    echo
+    echo "To copy some: cassy-migrate root-keys <number> ..."
+  else
+    for n in "$@"; do
+      case "$n" in *[!0-9]*|"") rm -f "$tmp"; die "'$n' is not a number from the list" ;; esac
+      line=$(sed -n "${n}p" "$tmp")
+      [ -n "$line" ] || { rm -f "$tmp"; die "there is no key $n"; }
+      if grep -qxF "$line" /root/.ssh/authorized_keys 2>/dev/null; then
+        echo "key $n: already here"
+      else
+        printf '%s\n' "$line" >> /root/.ssh/authorized_keys
+        echo "key $n: added ($(printf '%s\n' "$line" | ssh-keygen -lf -))"
+      fi
+    done
+    chmod 600 /root/.ssh/authorized_keys
+  fi
+  rm -f "$tmp"
+}
+
+copy_volume() {
+  local v=$1 replace=$2 src dst bytes start label sum_old sum_new
+  case "$v" in *[!A-Za-z0-9_.-]*|"") die "'$v' is not a volume name" ;; esac
+  src=$(old docker volume inspect -f '{{.Mountpoint}}' "$v" 2>/dev/null) \
+    || die "the old server has no volume $v (see: cassy-migrate check)"
+  # A database can only be copied file by file while it's stopped.
+  case "$v" in
+    *mariadb_data)
+      [ -z "$(old docker ps -q -f name=cassandraweb_db)" ] \
+        || die "the old database is running. Stop it first (MIGRATION.md), then copy $v."
+      ;;
+  esac
+  if docker volume inspect "$v" >/dev/null 2>&1; then
+    [ -z "$(docker ps -aq -f volume="$v")" ] \
+      || die "$v is in use here. Stop the stack in Portainer first and wait for its containers to go."
+    [ "$replace" = yes ] || die "$v already exists here. Add --replace to overwrite it with the old server's copy."
+    docker volume rm "$v" >/dev/null
+  fi
+  bytes=$(printf '%s\n' "$SIZE_SCRIPT" | old bash -s "$src")
+  need_space "$bytes"
+  label=()
+  case "$v" in cassandraweb_*) label=(--label com.docker.stack.namespace=cassandraweb) ;; esac
+  docker volume create "${label[@]}" "$v" >/dev/null
+  dst=$(docker volume inspect -f '{{.Mountpoint}}' "$v")
+  echo "$v: copying $(( bytes / 1048576 )) MiB ..."
+  start=$(date +%s)
+  old "tar -C '$src' --numeric-owner -cf - ." | tar -C "$dst" --numeric-owner -xpf -
+  echo "$v: copied in $(( $(date +%s) - start )) s; comparing both copies ..."
+  sum_old=$(mktemp)
+  printf '%s\n' "$SUM_SCRIPT" | old bash -s "$src" > "$sum_old" &
+  sum_new=$(bash -c "$SUM_SCRIPT" _ "$dst")
+  wait $!
+  if [ "$(cat "$sum_old")" = "$sum_new" ]; then
+    echo "$v: identical ($(paste -sd' ' "$sum_old")), $(( $(date +%s) - start )) s in all"
+    rm -f "$sum_old"
+  else
+    echo "old: $(paste -sd' ' "$sum_old")"
+    echo "new: $(echo "$sum_new" | paste -sd' ' -)"
+    rm -f "$sum_old"
+    die "$v: the copy differs from the old server's. Don't start the stack; run this again."
+  fi
+}
+
+cmd_volume() {
+  local replace=no
+  if [ "${1:-}" = --replace ]; then replace=yes; shift; fi
+  [ $# -gt 0 ] || die "usage: cassy-migrate volume [--replace] <name> ..."
+  for v in "$@"; do copy_volume "$v" "$replace"; done
+}
+
+cmd_logs() {
+  local bytes
+  # Close the old server's current journal files first, so they copy as finished files.
+  # shellcheck disable=SC2016  # runs on the old server
+  bytes=$(old 'journalctl --rotate >/dev/null 2>&1 || true
+    cd "/var/log/journal/$(cat /etc/machine-id)" &&
+    find . -maxdepth 1 -name "*.journal" -newermt '"$JOURNAL_SINCE"' -printf "%s\n" | awk "{s += \$1} END {print s + 0}"')
+  need_space "$bytes"
+  install -d -m 2755 -g systemd-journal "$JOURNAL_DIR"
+  echo "journal: copying $(( bytes / 1048576 )) MiB (files written since $JOURNAL_SINCE) ..."
+  # shellcheck disable=SC2016  # runs on the old server
+  old 'cd "/var/log/journal/$(cat /etc/machine-id)" &&
+    find . -maxdepth 1 -name "*.journal" -newermt '"$JOURNAL_SINCE"' -print0 | tar --null -T - -cf -' \
+    | tar -C "$JOURNAL_DIR" -xpf -
+  echo "journal: $(find "$JOURNAL_DIR" -name '*.journal' | wc -l) files in $JOURNAL_DIR"
+  echo "journal: first and last web log lines kept:"
+  # (head stops journalctl early, which pipefail counts as a failure: hence || true)
+  journalctl -D "$JOURNAL_DIR" -t cassy-web -q --no-pager -o short-iso | head -n 1 | cut -c1-25 | sed 's/^/  first: /' || true
+  journalctl -D "$JOURNAL_DIR" -t cassy-web -q --no-pager -o short-iso -n 1 | cut -c1-25 | sed 's/^/  last:  /' || true
+  if old 'test -f /home/deploy/deploys.log'; then
+    old 'cat /home/deploy/deploys.log' > /home/deploy/deploys-old-server.log
+    chown deploy:deploy /home/deploy/deploys-old-server.log
+    echo "deploy history: /home/deploy/deploys-old-server.log ($(wc -l < /home/deploy/deploys-old-server.log) deploys)"
+  fi
+}
+
+# Each line: title|command. Commands run on both servers as root and must print nothing
+# secret (no file contents from /root/.secrets, no environment variables).
+COMPARE_LIST=$(cat <<'EOF'
+Debian release|. /etc/os-release; echo "$PRETTY_NAME"
+Clock time zone|timedatectl show -p Timezone --value
+Swap|swapon --show=TYPE,SIZE --noheadings | tr -s ' '
+Kernel console level|sysctl -n kernel.printk | tr -s '\t ' ' '
+sysctl files|for f in /etc/sysctl.d/*.conf; do [ -e "$f" ] && echo "$f: $(grep -v '^[[:space:]]*#' "$f" | grep . | paste -sd';' -)"; done
+Journal settings|cat /etc/systemd/journald.conf.d/*.conf 2>/dev/null
+systemd drop-in files|find /etc/systemd -path '*.d/*.conf' | sort
+Unit files added by hand|find /etc/systemd/system -maxdepth 1 -type f -printf '%f\n' | sort
+Masked units|systemctl list-unit-files --state=masked --no-legend | awk '{print $1}' | sort
+Enabled services|systemctl list-unit-files --type=service --state=enabled --no-legend | awk '{print $1}' | sort
+Running services|systemctl list-units --type=service --state=running --no-legend --plain | awk '{print $1}' | sort
+Timers|systemctl list-timers --all --no-legend | awk '{print $NF}' | sort
+Packages installed on purpose|apt-mark showmanual | sort
+Apt sources|ls /etc/apt/sources.list.d
+Automatic updates|cat /etc/apt/apt.conf.d/20auto-upgrades 2>/dev/null
+Unattended-upgrades settings|grep -hv '^[[:space:]]*//' /etc/apt/apt.conf.d/50unattended-upgrades | grep -v '^[[:space:]]*$'
+SSH login settings|sshd -T 2>/dev/null | grep -Ei '^(passwordauthentication|permitrootlogin|pubkeyauthentication|kbdinteractiveauthentication|usepam) ' | sort
+SSH drop-in files|ls /etc/ssh/sshd_config.d
+Root's SSH keys (fingerprints)|ssh-keygen -lf /root/.ssh/authorized_keys 2>/dev/null | sort
+Users who can log in|awk -F: '$7 !~ /(nologin|false)$/ {print $1}' /etc/passwd | sort
+sudo rules|ls /etc/sudoers.d; cat /etc/sudoers.d/cassy-audit 2>/dev/null
+deploy key restrictions|sed -E 's/ssh-[a-z0-9-]+ [A-Za-z0-9+/=]+.*$/<key>/' /home/deploy/.ssh/authorized_keys
+audit key restrictions|sed -E 's/ssh-[a-z0-9-]+ [A-Za-z0-9+/=]+.*$/<key>/' /home/audit/.ssh/authorized_keys
+Cassy scripts (checksums)|cd /usr/local/bin && sha256sum cassy-* | cut -c1-16,65-
+Programs in /usr/local|ls /usr/local/bin /usr/local/sbin
+Root's crontab (empty since certbot left)|crontab -l 2>/dev/null | grep -v -e '^#' -e '^[[:space:]]*$'
+cron.d files|ls /etc/cron.d
+Backup cron line|grep -v -e '^#' -e '^[[:space:]]*$' /etc/cron.d/cassy-backup 2>/dev/null
+Firewall (ufw)|ufw status verbose
+Listening ports|ss -Htlnu | awk '{n = split($5, a, ":"); print $1, a[n]}' | sort -u
+Docker version|docker version --format '{{.Server.Version}}'
+Docker daemon.json|cat /etc/docker/daemon.json 2>/dev/null || echo none
+Swarm|docker info --format '{{.Swarm.LocalNodeState}}, managers {{.Swarm.Managers}}, nodes {{.Swarm.Nodes}}'
+Stacks|docker stack ls --format '{{.Name}} ({{.Services}} services)'
+Services|docker service ls --format '{{.Name}} {{.Mode}} {{.Replicas}} {{.Ports}}' | sort
+Service images|docker service ls --format '{{.Name}} {{.Image}}' | sed -E 's/@sha256:[0-9a-f]+//' | sort
+Swarm secrets (names)|docker secret ls --format '{{.Name}}' | sort
+Overlay networks|docker network ls --filter driver=overlay --format '{{.Name}}' | sort
+Named volumes|docker volume ls -q | grep -v '^[0-9a-f]\{64\}$' | sort
+Secrets folder (names only)|find /root/.secrets -printf '%M %u %P\n' | sort -k3
+Origin certificate folder|find /root/origin-cert -printf '%M %u %P\n' 2>/dev/null | sort -k3
+Files in /root|ls -A /root
+Ghostty terminal|infocmp xterm-ghostty >/dev/null 2>&1 && echo known || echo unknown
+EOF
+)
+
+cmd_compare() {
+  local title cmd a b same=0 differ=0
+  while IFS='|' read -r title cmd; do
+    a=$(old "$cmd" 2>&1 || true)
+    b=$(bash -c "$cmd" 2>&1 || true)
+    if [ "$a" = "$b" ]; then
+      printf 'same       %s\n' "$title"
+      same=$((same + 1))
+    else
+      printf 'DIFFERENT  %s   (< old, > new)\n' "$title"
+      diff <(printf '%s\n' "$a") <(printf '%s\n' "$b") | grep '^[<>]' | sed 's/^/             /' || true
+      differ=$((differ + 1))
+    fi
+  done <<< "$COMPARE_LIST"
+  echo
+  echo "$same the same, $differ different. MIGRATION.md lists the differences to expect."
+}
+
+cmd_done() {
+  local from
+  from=$(cat "$FROM_FILE" 2>/dev/null || true)
+  rm -f "$KEY" "$KEY.pub" "$FROM_FILE"
+  [ -z "$from" ] || ssh-keygen -R "$from" >/dev/null 2>&1 || true
+  echo "The move key is deleted here. If the old server is still running, remove its line there:"
+  echo "  sed -i '/ cassy-migrate\$/d' /root/.ssh/authorized_keys"
+  echo "Then remove this tool here: rm /usr/local/sbin/cassy-migrate"
+}
+
+case "${1:-}" in
+  key)       shift; cmd_key "$@" ;;
+  check)     cmd_check ;;
+  files)     cmd_files ;;
+  root-keys) shift; cmd_root_keys "$@" ;;
+  volume)    shift; cmd_volume "$@" ;;
+  logs)      cmd_logs ;;
+  compare)   cmd_compare ;;
+  done)      cmd_done ;;
+  *) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
