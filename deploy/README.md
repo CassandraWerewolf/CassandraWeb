@@ -197,8 +197,8 @@ uses for performance work. That key can run these reports and nothing else: no s
 file copying, no port forwarding, and it expires by itself.
 
 The reports' output leaves the server, so the script never prints passwords, tokens,
-environment variables, visitors' IP addresses (the firewall report masks addresses), login
-cookie ids, player names or game data (see the comments at the top of `cassy-audit`).
+environment variables, visitors' IP addresses (the firewall report masks addresses), user
+ids, player names or game data (see the comments at the top of `cassy-audit`).
 Review any change to it with that in mind.
 
 Use from the Mac:

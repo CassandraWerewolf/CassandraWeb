@@ -23,7 +23,7 @@
 #  - passwords, tokens or environment variables: no `docker inspect`, no `php -i`,
 #    process listings show program names only (the post collector passes the database
 #    password on the mysql command line), and URLs in the crontab are masked;
-#  - visitors' IP addresses or login cookie ids: the traffic report prints counts only,
+#  - visitors' IP addresses or user ids: the traffic report prints counts only,
 #    and the firewall report masks addresses in rules and counts blocks by port;
 #  - game or player data: database reports show settings, counters and table sizes, and
 #    slow queries have every quoted value and number replaced by "?".
@@ -372,9 +372,11 @@ SQL
 
 # Reads Apache access lines in the "cassy" format (php/logging.conf) on stdin and prints
 # totals. Splitting on " puts the request in $2, status and size in $3, the user agent in
-# $6, %D and %I in $7, the Host header in $8 and the cookie id in $10. Lines in the older,
+# $6, %D and %I in $7, the Host header in $8, the logged-in user's id in $10 and the
+# country in $12 (empty in lines from before the country was logged). Lines in the older,
 # shorter format and Apache's error lines don't have 11 fields and are skipped. Client
-# addresses and cookie ids are never printed (only whether a login cookie was sent), and
+# addresses and user ids are never printed (only whether a request was logged in, and how
+# many different players were), and
 # player names in page addresses are replaced by <name>.
 traffic_summary() {
   local tmp
@@ -395,13 +397,16 @@ traffic_summary() {
       split($3, s, " "); status = s[1]; bytes = s[2] + 0
       split($7, t, " "); us = t[1] + 0
       ua = $6; host = $8; loggedin = ($10 == "-") ? "no" : "yes"
+      country = (NF >= 13 && $12 != "") ? $12 : "(not logged)"
       split($1, h, "["); hour = substr(h[2], 13, 2)
       day = substr(h[2], 8, 4) "-" sprintf("%02d", (index("JanFebMarAprMayJunJulAugSepOctNovDec", substr(h[2], 4, 3)) + 2) / 3) "-" substr(h[2], 1, 2)
 
       n++; total_us += us; total_bytes += bytes
       bystatus[status]++
       byday[day]++; byhour[hour]++
-      byhost[host]++; bylogin[loggedin]++
+      byhost[host]++; bylogin[loggedin]++; bycountry[country]++
+      # Distinct logged-in players per day: counted, never printed.
+      if ($10 != "-" && !((day, $10) in seen)) { seen[day, $10] = 1; players[day]++ }
       key = method " " path
       pc[key]++; pt[key] += us; if (us > pm[key]) pm[key] = us; pb[key] += bytes
       ext = path; if (ext ~ /\.[A-Za-z0-9]+$/) { sub(/^.*\./, "", ext) } else { ext = "(none)" }
@@ -425,7 +430,9 @@ traffic_summary() {
       print "\n-- Per hour of day (server time, all days added up)"; for (x in byhour) printf "%s  %d\n", x, byhour[x] | "sort"; close("sort")
       print "\n-- Status codes"; for (x in bystatus) printf "%7d  %s\n", bystatus[x], x | "sort -rn"; close("sort -rn")
       print "\n-- Host header"; for (x in byhost) printf "%7d  %s\n", byhost[x], x | "sort -rn"; close("sort -rn")
-      print "\n-- Login cookie sent"; for (x in bylogin) printf "%7d  %s\n", bylogin[x], x | "sort -rn"; close("sort -rn")
+      print "\n-- Logged-in requests (pages that check the login; older lines always say no)"; for (x in bylogin) printf "%7d  %s\n", bylogin[x], x | "sort -rn"; close("sort -rn")
+      print "\n-- Logged-in players per day"; for (d in byday) printf "%s  %d\n", d, players[d] + 0 | "sort"; close("sort")
+      print "\n-- Country (Cloudflare; XX unknown, T1 Tor)"; for (x in bycountry) printf "%7d  %s\n", bycountry[x], x | "sort -rn | head -20"; close("sort -rn | head -20")
       print "\n-- Visitor kind (requests, total seconds)"; for (x in kc) printf "%7d  %8.1f s  %s\n", kc[x], kt[x]/1e6, x | "sort -rn"; close("sort -rn")
       print "\n-- Top non-browser user agents"; for (x in uac) printf "%7d  %s\n", uac[x], x | "sort -rn | head -20"; close("sort -rn | head -20")
       print "\n-- By file type (requests, MiB sent, total s)"; for (x in ec) printf "%7d  %8.1f MiB  %8.1f s  %s\n", ec[x], eb[x]/1048576, et[x]/1e6, x | "sort -rn | head -20"; close("sort -rn | head -20")
