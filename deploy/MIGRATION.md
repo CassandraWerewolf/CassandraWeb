@@ -176,7 +176,8 @@ image. That image is public on Docker Hub, so the new server needs no Docker Hub
       5 minutes. The switch-over takes the site down for about 15 minutes. Claude can
       find the quietest hour in the traffic report.
 - [ ] **A6. Find the "Portainer SSO" client secret** (LastPass, if you saved it when it was
-      made). If you can't, that's fine: step E9 makes a new one.
+      made). If you can't, that's fine: Cloudflare shows it only once, and step E9 makes
+      a new one.
 - [ ] **A7. Recommended: check that the repo matches what's running.** In the old
       Portainer (Stacks → cassandraweb → Editor), copy the whole file into
       `~/Downloads/portainer-cassandraweb.yml`, then compare it with the repo:
@@ -276,11 +277,23 @@ image. That image is public on Docker Hub, so the new server needs no Docker Hub
          name `portainer.cassandrawerewolf.com`);
       3. adds the DNS records `new` and `portainer-new` (proxied CNAMEs to the new
          tunnels);
-      4. puts both test names behind Access: `portainer-new` joins the `Portainer` app, and
-         a new app "Rehearsal site" covers `new`, both for "Cassy admins" only;
+      4. puts both test names behind Access with one new app, "Rehearsal", for "Cassy
+         admins" only. The live `Portainer` app isn't touched;
       5. adds `portainer-new` to the rule that lets Portainer skip the flood limit.
 
       Nothing about the live site changes. Claude gives you the two new tunnel IDs.
+
+      **Also needed: Apache must answer to `new.cassandrawerewolf.com`.** It answers only
+      the names it knows; any other name gets 403 Forbidden. Before phase D, merge a PR
+      that adds this line under `ServerName cassandrawerewolf.com` in
+      `php/sites/000-default.conf` (the 2026 move did it in PR #165), and remove it again
+      in G3:
+      ```apache
+      ServerAlias new.cassandrawerewolf.com
+      ```
+      Don't rename the site with the tunnel's "HTTP Host Header" setting instead: logins
+      would fail, because the login check compares the browser's address with the name
+      Apache sees.
 - [ ] **C6. Compare the two servers:** `cassy-migrate compare`. Each setting prints as
       `same` or `DIFFERENT`, with the lines that differ. Expected differences:
       - Swap size (5.4 GB vs 2 GB); maybe the Debian point release and the Docker version
@@ -345,6 +358,12 @@ server is reached through the test names, after an Access login.
          password and save it in LastPass: it's the break-glass login. Portainer refuses
          setup after 5 minutes. If that happens,
          `docker service update --force portainer_portainer` restarts the clock.
+
+         Portainer (2.43 and later) also asks for a **setup token**. It prints one in its
+         log when it starts. On the new server:
+         ```bash
+         docker service logs portainer_portainer 2>&1 | grep -o 'setup_token=[^ ]*'
+         ```
 - [ ] **D6. The `cassandraweb` stack** in the new Portainer: Stacks → Add stack, name
       `cassandraweb`, Web editor.
       1. Paste the old Portainer's editor text (Stacks → cassandraweb → Editor; the file
@@ -387,6 +406,11 @@ server is reached through the test names, after an Access login.
             only). **Don't** sign up, post, vote or use moderator actions: they'd be
             lost, and some send geekmails. Links that name `cassandrawerewolf.com` in
             full take you to the live site.
+
+            Log in at `https://new.cassandrawerewolf.com/index.php?login=true`. The login
+            form on a game page doesn't keep you logged in, on any server; that's an old
+            bug, not the move. A 403 on every page means the `ServerAlias` from C5 isn't
+            deployed.
       - [ ] Only SSH answers from outside. From the Mac, each of these must say
             "timed out" or "refused", except the first:
             ```bash
@@ -411,6 +435,10 @@ server is reached through the test names, after an Access login.
       `https://portainer.cassandrawerewolf.com/cdn-cgi/access/logout`, user identifier
       `email`, scopes `openid email profile`, "Use SSO" on, automatic user provisioning
       **off**. The client secret: from A6; if you don't have it, leave it empty until E9.
+
+      The three Cloudflare URLs are long and look alike. Check each by its ending:
+      authorization URL `…/authorization`, access token URL `…/token`, resource URL
+      `…/userinfo`.
       Then Users → add your own email (the one in the "Cassy admins" Access group) as an
       administrator, and anyone else from A4 the same way. Keep using the local admin
       until E9.
@@ -484,9 +512,18 @@ the DNS change in E8, so have this conversation open too.
       ```
       Open the site and the phone app as you normally would. Then Portainer: open
       `https://portainer.cassandrawerewolf.com` and click "Login with OAuth". If you had
-      no client secret in D9, ask Claude to make a new one for "Portainer SSO" (it goes
-      to your screen only), paste it in Portainer's Authentication settings, and try
-      again.
+      no client secret in D9, make a new one: in the Cloudflare dashboard, Zero Trust →
+      Access → Applications → "Portainer SSO", use its **Reset secret** button (Cloudflare's
+      API and `cf` can't do this). Paste the new secret in Portainer's Authentication
+      settings, and try again.
+
+      If Portainer says "unauthorized", look at its log on the new server:
+      ```bash
+      docker service logs --since 10m portainer_portainer 2>&1 | grep -i oauth
+      ```
+      "failed to extract username from oauth resource" means the resource URL (must end
+      in `/userinfo`) or the user identifier (`email`) is wrong. Otherwise it's usually
+      the client secret.
 - [ ] **E10. Point GitHub's deploys at the new server** (on the **Mac**). The key goes
       from the server straight into GitHub, never on screen:
       ```bash
@@ -503,6 +540,11 @@ the DNS change in E8, so have this conversation open too.
       ```
       Then on the new server, `tail -n 2 /home/deploy/deploys.log` shows an `OK` line.
       Merges to main deploy here from now on.
+
+      The re-run builds a second image of the same commit and moves the tag to it. The
+      running containers stay on the first build, which Portainer then calls "Dangling".
+      That's harmless; the next deploy moves the containers to a new build, and
+      `cassy-deploy` removes the old ones.
 - [ ] **E11. Turn on the nightly backup** on the **new** server: step 5 of "Database
       backups → Setup" in [README.md](README.md). Then run one backup by hand:
       `/usr/local/bin/cassy-backup` (ends with "uploaded s3://…").
@@ -539,7 +581,8 @@ the DNS change in E8, so have this conversation open too.
 
 ## Phase G: after a week, retire the old server
 
-- [ ] **G1. Remove the move key**, on both servers:
+- [ ] **G1. Remove the move key**, on both servers. This can be done as soon as E13 is
+      clean: going back to the old server doesn't need it.
       - On the new server: `cassy-migrate done`, then `rm /usr/local/sbin/cassy-migrate`.
       - On the old server: the `sed` line that `cassy-migrate done` printed.
 - [ ] **G2. Delete the Vultr server** in the Vultr dashboard. Its automatic backups go
@@ -547,8 +590,9 @@ the DNS change in E8, so have this conversation open too.
       else on it is wanted.
 - [ ] **G3. Cloudflare cleanup.** Tell Claude to go ahead. Claude deletes the old tunnels
       `cassandraweb` and `portainer`, the `new` and `portainer-new` DNS records, their
-      tunnel routes, the "Rehearsal site" Access app, `portainer-new` from the `Portainer`
-      app and from the flood-limit rule.
+      tunnel routes, the "Rehearsal" Access app, and `portainer-new` from the flood-limit
+      rule. Then a PR removes the `ServerAlias new.cassandrawerewolf.com` line (C5). The
+      test names can go right after E13; only the old tunnels wait for the week.
 - [ ] **G4. Mac:** forget the old server's host key:
       ```bash
       ssh-keygen -R <old IP>

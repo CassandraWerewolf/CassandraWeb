@@ -93,7 +93,21 @@ fi
 apt-get update -q
 apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
 # ncurses-term: terminal descriptions, so nano works from Ghostty.
-apt-get -y -q install ca-certificates curl gnupg cron sudo nano ufw unattended-upgrades ncurses-term
+# logrotate: trims the plain log files in /var/log (apt, dpkg); some images leave it out.
+apt-get -y -q install ca-certificates curl gnupg cron sudo nano ufw unattended-upgrades ncurses-term logrotate
+# No mail server: nothing here sends mail (OVH's image came with exim4).
+# shellcheck disable=SC2016  # ${Status} is dpkg-query's field, not a shell variable
+if [ "$(dpkg-query -W -f='${Status}' exim4-base 2>/dev/null || true)" = "install ok installed" ]; then
+  apt-get -y -q purge 'exim4-*' bsd-mailx >/dev/null 2>&1 || apt-get -y -q purge exim4-base exim4-config exim4-daemon-light
+  apt-get -y -q autoremove >/dev/null
+  note "removed exim4 (mail server)"
+fi
+# No LLMNR (Windows-style name lookups on port 5355): nothing here needs it.
+if [ -d /etc/systemd/resolved.conf.d ] || systemctl is-enabled --quiet systemd-resolved 2>/dev/null; then
+  install -d /etc/systemd/resolved.conf.d
+  printf '[Resolve]\nLLMNR=no\n' > /etc/systemd/resolved.conf.d/cassy-no-llmnr.conf
+  systemctl try-restart systemd-resolved
+fi
 if ! systemctl is-active --quiet chrony systemd-timesyncd; then
   apt-get -y -q install systemd-timesyncd
 fi
