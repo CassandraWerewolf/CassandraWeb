@@ -3,12 +3,20 @@
 include_once "../php/accesscontrol.php";
 include_once "../php/db.php";
 include_once "../menu.php";
+include_once "social_functions.php";
 
 dbConnect();
 
 if ( isset($_POST['submit']) ) {
+  $url = trim((string) ($_POST['url'] ?? ''));
+  $link = trim((string) ($_POST['link'] ?? ''));
   if ( $_POST['site_name'] == "" ) { error("You must have a site name."); }
-  $sql = sprintf("insert into Social_sites (id, site_name, url, category, link)values ( null, %s, %s, %s, %s)",quote_smart($_POST['site_name']),quote_smart($_POST['url']),quote_smart($_POST['category']),quote_smart($_POST['link']));
+  if ( ! social_valid_url($url) ) { error("The URL must start with http:// or https://"); }
+  // A personal link is a web address with <userinfo> in it, or just <userinfo> when each player's entry is itself an address.
+  if ( $link !== '' && $link !== '<userinfo>' && ! social_valid_url(str_replace('<userinfo>', 'x', $link)) ) {
+    error("The personal link must start with http:// or https://");
+  }
+  $sql = sprintf("insert into Social_sites (id, site_name, url, category, link)values ( null, %s, %s, %s, %s)",quote_smart($_POST['site_name']),quote_smart($url),quote_smart($_POST['category']),quote_smart($link));
   $result = mysql_query($sql);
 ?>
 <html>
