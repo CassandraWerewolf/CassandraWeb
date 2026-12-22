@@ -439,6 +439,13 @@ server is reached through the test names, after an Access login.
       The three Cloudflare URLs are long and look alike. Check each by its ending:
       authorization URL `…/authorization`, access token URL `…/token`, resource URL
       `…/userinfo`.
+
+      **Watch the password manager.** LastPass (or any other) may take User identifier
+      for a username box and fill in the saved Portainer login (`admin`). Portainer then
+      answers "unauthorized" after the Access sign-in. Check that the field says `email`
+      just before you save. To stop it, turn off autofill for the Portainer entry in
+      LastPass (Edit → Advanced settings → Disable autofill).
+
       Then Users → add your own email (the one in the "Cassy admins" Access group) as an
       administrator, and anyone else from A4 the same way. Keep using the local admin
       until E9.
