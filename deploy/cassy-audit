@@ -223,12 +223,15 @@ report_firewall() {
   section "SSH settings that matter for security (sshd -T)"
   sshd -T 2>/dev/null | grep -Ei '^(port|listenaddress|passwordauthentication|kbdinteractiveauthentication|permitrootlogin|pubkeyauthentication|maxauthtries|maxstartups|logingracetime|persourcepenalties|allowtcpforwarding|x11forwarding) ' || echo "(sshd -T failed)"
   section "Ports published by containers or services (these skip ufw for IPv4; expect none)"
-  { docker ps --format '{{.Names}} {{.Ports}}' | awk 'NF > 1'
-    docker service ls --format '{{.Name}} {{.Ports}}' | awk 'NF > 1'
-  } | sed -E 's#[0-9]{1,3}(\.[0-9]{1,3}){3}#<addr>#g' | grep . || echo "(none)"
+  # Only "host:port->port" entries are published; a bare "80/tcp" is just an image's EXPOSE.
+  { docker ps --format '{{.Names}} {{.Ports}}' | grep -- '->' || true
+    docker service ls --format '{{.Name}} {{.Ports}}' | grep -- '->' || true
+  } | sed -E -e 's#[0-9]{1,3}(\.[0-9]{1,3}){3}#<addr>#g' \
+             -e 's#\[[0-9a-fA-F:]*[0-9a-fA-F][0-9a-fA-F:]*\]#[<addr>]#g' | grep . || echo "(none)"
   section "Listening ports (program names; the firewall decides which are reachable)"
   ss -tulpnH | awk '{ split($7, p, "\""); printf "%-5s %-28s %s\n", $1, $5, p[2] }' \
-    | sed -E 's#^([^ ]+ +)[0-9]{1,3}(\.[0-9]{1,3}){3}#\1<addr>#' | sort -u
+    | sed -E -e 's#^([^ ]+ +)[0-9]{1,3}(\.[0-9]{1,3}){3}#\1<addr>#' \
+             -e 's#^([^ ]+ +)\[[0-9a-fA-F:]*[0-9a-fA-F][0-9a-fA-F:]*\]#\1[<addr>]#' | sort -u
   section "Packets ufw blocked, last 24 hours, by protocol and port (no addresses)"
   journalctl -k --since "1 day ago" --no-pager -q -g 'UFW BLOCK' -o cat 2>/dev/null \
     | awk '{ pr = "?"; pt = "-"

@@ -22,10 +22,13 @@
 #   1. UTC clock, host name, all updates, the packages below
 #   2. a swap file
 #   3. journal kept on disk: 90 days, at most 5G; quiet kernel console
-#   4. SSH by key only; root's keys copied from the user you logged in as
+#   4. SSH by key only, no X11 forwarding; root's keys copied from the user you logged in as
 #   5. Docker (Docker's own apt repository) and a one-node Swarm
-#   6. firewall: ufw allows SSH (22) only. The site and Portainer need no open ports:
+#   6. firewall: ufw allows SSH (22) only, until SSH moves to the Cloudflare Tunnel
+#      (MIGRATION.md F9); then nothing is open. The site and Portainer need no open ports:
 #      visitors and admins reach them through Cloudflare Tunnels, which connect out.
+#      Also cloudflared (Cloudflare's apt repository) for that SSH tunnel; its token is
+#      added in F9.
 #   7. automatic security updates
 #   8. cassy-deploy / cassy-audit / cassy-backup, and the users "deploy" and "audit"
 # Root has no cron jobs (the certificate is a Cloudflare Origin CA certificate valid to
@@ -169,6 +172,7 @@ grep -q '^[^#[:space:]]' "$ak" 2>/dev/null \
 cat > /etc/ssh/sshd_config.d/00-keys-only.conf <<'EOF'
 PasswordAuthentication no
 PermitRootLogin prohibit-password
+X11Forwarding no
 EOF
 # sshd keeps the first value it reads. A provider's line in the main file (Vultr had
 # "PermitRootLogin yes" above the Include) would beat the file above, so turn those off.
@@ -208,18 +212,37 @@ fi
 note "$(docker version --format 'Docker {{.Server.Version}}'), Swarm: $(docker info --format '{{.Swarm.LocalNodeState}}')"
 
 # ---------------------------------------------------------------------------------------
-say "6. Firewall: SSH only"
+say "6. Firewall: SSH only, until SSH goes through the tunnel"
 # Everything else is refused, IPv4 and IPv6, including Docker Swarm's own ports
 # (2377, 7946, 4789), which listen on every address but are used only inside this
 # one-node Swarm. No service publishes a port: the site and Portainer are reached
 # through their Cloudflare Tunnels. (A port published later, for emergency direct
 # access, would skip these rules for IPv4: Docker forwards it before ufw sees it.)
+# Port 22 is for setting the server up. Once SSH works through the Cloudflare Tunnel
+# (MIGRATION.md F9, which closes 22), running this script again leaves 22 closed:
+# the tunnel reaches SSH over the loopback interface, which ufw always allows.
 ufw default deny incoming >/dev/null
 ufw default allow outgoing >/dev/null
-ufw allow 22/tcp comment 'ssh' >/dev/null
+if systemctl is-enabled cloudflared >/dev/null 2>&1; then
+  note "cloudflared runs here (SSH through the tunnel): port 22 stays closed"
+else
+  ufw allow 22/tcp comment 'ssh' >/dev/null
+  note "open: 22 (SSH) only, IPv4 and IPv6, until F9 moves SSH to the tunnel"
+fi
 ufw --force enable >/dev/null
 ufw reload >/dev/null
-note "open: 22 (SSH) only, IPv4 and IPv6"
+
+# ---------------------------------------------------------------------------------------
+say "6b. cloudflared (for SSH through the Cloudflare Tunnel)"
+# Installed now; MIGRATION.md F9 gives it its tunnel token (cloudflared service install).
+# A host service, not a container, so SSH keeps working when Docker doesn't.
+install -d -m 755 /usr/share/keyrings
+curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
+echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" \
+  > /etc/apt/sources.list.d/cloudflared.list
+apt-get -q update >/dev/null
+apt-get -y -q install cloudflared >/dev/null
+note "$(cloudflared --version 2>&1 | head -1)"
 
 # ---------------------------------------------------------------------------------------
 say "7. Automatic security updates"

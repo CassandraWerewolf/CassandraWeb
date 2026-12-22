@@ -8,7 +8,8 @@ built or deployed, so test changes in a dev VM (`docker compose up -d --build`) 
 1. GitHub Actions (`.github/workflows/deploy.yml`) builds the image from `php/Dockerfile`,
    syntax-checks every PHP file, and publishes `cassandraproject/web:<commit sha>` and
    `cassandraproject/web:main` to Docker Hub.
-2. It then connects over SSH as the **`deploy`** user. That user's key can only run
+2. It then connects over SSH, through the Cloudflare Tunnel (see "Connecting to the server"),
+   as the **`deploy`** user. That user's key can only run
    `/usr/local/bin/cassy-deploy` (this folder's `cassy-deploy`), which accepts nothing but a
    40-character commit SHA.
 3. `cassy-deploy` pulls that image and updates `cassandraweb_web` and `cassandraweb_scripts`
@@ -71,8 +72,55 @@ or two.
 Deploys don't update it. From the Mac:
 
 ```bash
-cd ~/Projects/CassandraWeb && scp deploy/cassy-deploy root@<server>:/root/ && ssh root@<server> 'install -o root -g root -m 755 /root/cassy-deploy /usr/local/bin/cassy-deploy && rm /root/cassy-deploy'
+cd ~/Projects/CassandraWeb && scp deploy/cassy-deploy cassy:/root/ && ssh cassy 'install -o root -g root -m 755 /root/cassy-deploy /usr/local/bin/cassy-deploy && rm /root/cassy-deploy'
 ```
+
+## Connecting to the server (SSH through the Cloudflare Tunnel)
+
+The server takes **no direct connections**: ufw has no open ports, so port 22 times out
+from the internet. SSH goes through Cloudflare instead:
+
+- `ssh.cassandrawerewolf.com` is a Cloudflare Tunnel (`ssh-ovh`) to the server's own SSH.
+  Its connector is **cloudflared, installed as a host service** (`systemctl status
+  cloudflared`), not a container, so SSH keeps working when Docker doesn't. The tunnel
+  reaches SSH over the loopback interface, which ufw always allows.
+- The Access app **"Server SSH"** guards it, like Portainer: people log in as one of the
+  Cassy admins (GitHub, Google or an email code; once a day), machines use a **service
+  token**. The tunnel itself also rejects anything Access didn't approve.
+- SSH keys work exactly as before: Access only decides who may reach the login prompt.
+
+**On a Mac or PC**, install cloudflared (`brew install cloudflared`; on Windows `winget
+install --id Cloudflare.cloudflared`) and add to `~/.ssh/config`:
+
+```
+Host cassy
+  HostName ssh.cassandrawerewolf.com
+  User root
+  HostKeyAlias <server IP>
+  ProxyCommand /opt/homebrew/bin/cloudflared access ssh --hostname %h
+  ServerAliveInterval 30
+  ServerAliveCountMax 4
+```
+
+Then `ssh cassy`, and `scp <file> cassy:/root/` for copies. `HostKeyAlias` checks the
+server's key under the name you already trust it by; without it, SSH asks once (compare
+the fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server).
+
+**Service tokens** (Zero Trust → Access controls → Service credentials). Each one is listed
+in the "Server SSH" app's "Service tokens" rule. **Both expire 2027-12-22**; renew them
+before then (Refresh, or create a new one and update where it is kept):
+
+| Token | Used by | Kept in |
+|---|---|---|
+| GitHub deploy | the deploy job | `production` secrets `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` |
+| Claude audit (Todd's Mac) | the audit reports | `Host cassy-audit` in Todd's `~/.ssh/config` |
+
+**Adding a person:** add their email to the Cassy admins list (Access controls → Policies →
+Rule groups) and their SSH key to root's `authorized_keys`, then send them the block above.
+
+**If the tunnel or Cloudflare is down:** log in on OVH's web console (KVM, root password
+in LastPass) and reopen SSH with `ufw allow 22/tcp comment ssh`; connect to the IP directly,
+and remove the rule again (`ufw delete allow 22/tcp`) when the tunnel is back.
 
 ## One-time setup (already done once; repeat on a new server)
 

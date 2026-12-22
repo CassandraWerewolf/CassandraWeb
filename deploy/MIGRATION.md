@@ -33,9 +33,13 @@ written in this repo, because it's public.
 **Connecting** (from Ghostty):
 
 ```bash
-cd ~/Projects/CassandraWeb && ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 root@<old IP>
+cd ~/Projects/CassandraWeb && ssh cassy
 cd ~/Projects/CassandraWeb && ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 root@<new IPv4>
 ```
+
+The old server is reached through the Cloudflare Tunnel (`ssh cassy`; it takes no direct
+connections, see "Connecting to the server" in [README.md](README.md)). The new one is
+reached directly on port 22 until F9 moves its SSH to the tunnel too.
 
 **Who does what.** You run everything on the servers and in Portainer. Claude makes the
 Cloudflare changes with the `cf` command, each one only after your OK, and never shows a
@@ -66,7 +70,7 @@ phases below.
 | SSH by key only, root by key only | `/etc/ssh/sshd_config.d/00-keys-only.conf` | new-server.sh (same file) | B3 |
 | Root's SSH keys | yours plus any others | your key from the OVH order; others you choose with `cassy-migrate root-keys` | A4, C4 |
 | Root password for the provider's web console | Vultr console | you set a new one and keep it in LastPass | B6 |
-| Firewall: SSH (22) only, IPv4 and IPv6 | Vultr firewall plus ufw | ufw, by new-server.sh. It also closes Docker Swarm's ports (2377, 7946, 4789). OVH's Edge Network Firewall is optional (F8), and doesn't exist in Local Zone locations | B3, D8 |
+| Firewall: nothing open; SSH only through the Cloudflare Tunnel | ufw with no allow rules; cloudflared host service | ufw by new-server.sh, with 22 open for the move; F9 moves SSH to a tunnel and closes 22. It also closes Docker Swarm's ports (2377, 7946, 4789). OVH's Edge Network Firewall is optional (F8), and doesn't exist in Local Zone locations | B3, F9 |
 | Docker and a one-node Swarm | Docker 29, no `daemon.json` | new-server.sh: Docker's own apt repository, new Swarm | B3 |
 | Ghostty terminal support (for nano) | added with `tic` | new-server.sh installs `ncurses-term`; `tic` from the Mac if still missing | B10 |
 | Vultr's own extras: cloud-init settings, `rdnssd`, `dhcpcd`, `watchdog`, user `linuxuser` | yes | **not moved**: they belong to Vultr's image. `cassy-migrate compare` lists them | C6 |
@@ -548,6 +552,12 @@ the DNS change in E8, so have this conversation open too.
       Then on the new server, `tail -n 2 /home/deploy/deploys.log` shows an `OK` line.
       Merges to main deploy here from now on.
 
+      The deploy job connects through `ssh.cassandrawerewolf.com` with its service token
+      (`CF_ACCESS_CLIENT_ID/SECRET`, unchanged by the move), not to `DEPLOY_HOST`:
+      `DEPLOY_HOST` only names the host key. So until F9 points that name at the new
+      server's tunnel, deploys still reach the **old** server. Do F9 before relying on
+      deploys, or run this step's test after F9.
+
       The re-run builds a second image of the same commit and moves the tag to it. The
       running containers stay on the first build, which Portainer then calls "Dangling".
       That's harmless; the next deploy moves the containers to a new build, and
@@ -589,6 +599,27 @@ the DNS change in E8, so have this conversation open too.
       console (B6) at hand in case SSH stops answering.
       Either way, `cassy-audit firewall` shows ufw's rules, the SSH settings, any published
       container ports (expect none: they skip ufw for IPv4) and what ufw blocked.
+
+- [ ] **F9. SSH through the Cloudflare Tunnel, then close port 22** (see "Connecting to
+      the server" in [README.md](README.md)). Claude does the Cloudflare parts with `cf`,
+      each after your OK, and never shows the token:
+      1. Claude makes a tunnel for the new server (route `ssh.cassandrawerewolf.com` →
+         `ssh://localhost:22`, Access required with the "Server SSH" app's audience tag)
+         and copies its token to your clipboard.
+      2. On the new server (cloudflared is already installed by new-server.sh):
+         `cloudflared service install <token>; history -c`, then
+         `systemctl is-active cloudflared` → `active`.
+      3. Claude points the `ssh` DNS record at the new tunnel. `ssh cassy` now reaches the
+         new server: check with `hostname`, and set `HostKeyAlias` in `~/.ssh/config`
+         to the new IP. Deploys follow (E10).
+      4. Close 22 from a tunnel session (`ssh cassy`), with an automatic undo in case:
+         ```bash
+         systemd-run --unit=ufw-undo-22 --on-active=15m /usr/sbin/ufw allow 22/tcp comment ssh
+         ufw delete allow 22/tcp && ufw status verbose
+         ```
+         Check from the Mac that `nc -z -G 6 <new IPv4> 22` fails, that a fresh `ssh cassy`
+         works and that Claude's audit reports work, then `systemctl stop ufw-undo-22.timer`.
+      5. Claude deletes the old server's SSH tunnel.
 
 ## Phase G: after a week, retire the old server
 
