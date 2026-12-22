@@ -189,15 +189,17 @@ afterwards.
 ## Audit reports (read-only access for Claude)
 
 `cassy-audit` (this folder) prints read-only performance reports: memory, disk, containers,
-host services, Apache/PHP settings, MariaDB settings and counters, slow queries, traffic
-totals, error messages and the scripts loop. Run it with no arguments for the list. It is
-the forced command of the **`audit`** user's single SSH key, which Claude (Claude Code on
-Todd's Mac) uses for performance work. That key can run these reports and nothing else: no
-shell, no file copying, no port forwarding, and it expires by itself.
+host services, the firewall (ufw rules, SSH settings, published ports, blocked counts),
+Apache/PHP settings, MariaDB settings and counters, slow queries, traffic totals, error
+messages and the scripts loop. Run it with no arguments for the list. It is the forced
+command of the **`audit`** user's single SSH key, which Claude (Claude Code on Todd's Mac)
+uses for performance work. That key can run these reports and nothing else: no shell, no
+file copying, no port forwarding, and it expires by itself.
 
 The reports' output leaves the server, so the script never prints passwords, tokens,
-environment variables, visitors' IP addresses, login cookie ids, player names or game data
-(see the comments at the top of `cassy-audit`). Review any change to it with that in mind.
+environment variables, visitors' IP addresses (the firewall report masks addresses), login
+cookie ids, player names or game data (see the comments at the top of `cassy-audit`).
+Review any change to it with that in mind.
 
 Use from the Mac:
 

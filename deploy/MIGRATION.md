@@ -66,7 +66,7 @@ phases below.
 | SSH by key only, root by key only | `/etc/ssh/sshd_config.d/00-keys-only.conf` | new-server.sh (same file) | B3 |
 | Root's SSH keys | yours plus any others | your key from the OVH order; others you choose with `cassy-migrate root-keys` | A4, C4 |
 | Root password for the provider's web console | Vultr console | you set a new one and keep it in LastPass | B6 |
-| Firewall: SSH (22) only, IPv4 and IPv6 | Vultr firewall plus ufw | ufw, by new-server.sh. It also closes Docker Swarm's ports (2377, 7946, 4789). OVH's Edge Network Firewall is optional (F8) | B3, D8 |
+| Firewall: SSH (22) only, IPv4 and IPv6 | Vultr firewall plus ufw | ufw, by new-server.sh. It also closes Docker Swarm's ports (2377, 7946, 4789). OVH's Edge Network Firewall is optional (F8), and doesn't exist in Local Zone locations | B3, D8 |
 | Docker and a one-node Swarm | Docker 29, no `daemon.json` | new-server.sh: Docker's own apt repository, new Swarm | B3 |
 | Ghostty terminal support (for nano) | added with `tic` | new-server.sh installs `ncurses-term`; `tic` from the Mac if still missing | B10 |
 | Vultr's own extras: cloud-init settings, `rdnssd`, `dhcpcd`, `watchdog`, user `linuxuser` | yes | **not moved**: they belong to Vultr's image. `cassy-migrate compare` lists them | C6 |
@@ -582,9 +582,13 @@ the DNS change in E8, so have this conversation open too.
 - [ ] **F7.** "Remember BGG password" still works after a fresh browser start. That shows
       `CASSY_COOKIE_KEY` was copied correctly.
 - [ ] **F8. Optional: OVH's Edge Network Firewall** as a second layer in front of ufw
-      (IPv4 only). It doesn't track connections the way ufw does, so it needs rules for
+      (IPv4 only). **Local Zone locations don't have it**, so skip this step there; the
+      2026-12 server (US West, Seattle Local Zone) has none, and ufw alone does the job.
+      Where it exists, it doesn't track connections the way ufw does, so it needs rules for
       replies, not only for SSH. Ask Claude for the exact rules first, and keep the OVH
       console (B6) at hand in case SSH stops answering.
+      Either way, `cassy-audit firewall` shows ufw's rules, the SSH settings, any published
+      container ports (expect none: they skip ufw for IPv4) and what ufw blocked.
 
 ## Phase G: after a week, retire the old server
 
