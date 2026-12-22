@@ -62,6 +62,26 @@ CREATE TABLE `AM_template` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `Auth_attempts`
+-- (sign-up cooldown; see sql/migrations/2026-12-auth-attempts.sql)
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `Auth_attempts` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `kind` varchar(16) CHARACTER SET ascii NOT NULL,
+  `name` varchar(50) DEFAULT NULL,
+  `ip` varbinary(16) DEFAULT NULL,
+  `created` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `kind_name` (`kind`,`name`,`created`),
+  KEY `kind_ip` (`kind`,`ip`,`created`),
+  KEY `created` (`created`)
+) ENGINE=InnoDB;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `Auto_dusk`
 --
 

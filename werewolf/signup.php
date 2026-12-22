@@ -4,21 +4,39 @@ include_once "php/common.php";
 include_once "php/db.php";
 include_once "php/bgg.php";
 include_once "php/auth.php";
+include_once "php/throttle.php";
 //include_once "php/accesscontrol.php";
 
 //checkLevel($level,2);
 
+// Anyone can ask for any user's password, so: at most 5 requests an hour from one
+// connection, and at most one password GeekMail an hour to one name.
+const SIGNUP_IP_LIMIT = 5;
+const SIGNUP_IP_MINUTES = 60;
+const SIGNUP_NAME_MINUTES = 60;
+
 if ( isset($_POST['request']) ) {
 dbConnect();
+
+$ip = throttle_ip();
+$wait = throttle_wait('signup', 'ip', $ip, SIGNUP_IP_LIMIT, SIGNUP_IP_MINUTES);
+if ( $wait > 0 ) {
+  error("There have been too many password requests from your connection. Please try again in ".throttle_minutes_text($wait).".");
+}
+throttle_record('signup', null, $ip);
 
 $bggid = trim((string) ($_POST['bggid'] ?? ''));
 
 // Anyone with a BGG account can get a password, even before their first game.
-$result = db_query("Select count(*) from Users where name=?", [$bggid]);
+$result = db_query("Select name from Users where name=?", [$bggid]);
 if ( !$result) {
   error("Database error # 100 occurred in proccessing your submission.\nIf this error persists, please e-mail cassandra.project@gmail.com");
 }
-if ( @mysql_result($result,0,0)==0) {
+$user = $result instanceof mysqli_result ? mysqli_fetch_assoc($result) : null;
+if ( $user ) {
+  // An existing user: use the name as stored, so the cooldown counts every spelling.
+  $bggid = (string) $user['name'];
+} else {
   // A new user: only a name that exists on BGG, stored the way BGG spells it.
   $bgg_name = bgg_user_name($bggid);
   if ( $bgg_name === null ) {
@@ -30,6 +48,10 @@ if ( @mysql_result($result,0,0)==0) {
   $bggid = $bgg_name;
   $result = db_query("insert into Users set name=?, password='none'", [$bggid]);
 }
+$wait = throttle_wait('password_sent', 'name', $bggid, 1, SIGNUP_NAME_MINUTES);
+if ( $wait > 0 ) {
+  error("A password was sent to $bggid's BGG GeekMail in the last hour. Please check your GeekMail, or try again in ".throttle_minutes_text($wait).".");
+}
 // Random, so nobody can work out the new password from the time of the request.
 $newpass = bin2hex(random_bytes(6));
 // Anyone can request a password for any user, so this doesn't log the owner out
@@ -37,6 +59,7 @@ $newpass = bin2hex(random_bytes(6));
 if ( !db_query("update Users set password = ? where name=?", [auth_hash_password($newpass), $bggid]) ) {
   error("Database error #200 occurred in processing your submission.\nIf this error persists, please contact cassandra.project@gmail.com");
 }
+throttle_record('password_sent', $bggid, $ip);
 $to = $bggid;
 $subject = "Cassandra Project Password";
 $message = "Welcome to Cassandra Werewolf.\n\nYou can now log in and edit your data, and have access to some very cool, fun, and useful tools for playing BGG Werewolf.\n\nYour username is $bggid \n and your password is = $newpass\n\nPlease [url=https://cassandrawerewolf.com/password.php]login and change[/url] it to something easier to remember. Feel free to swing by [url=https://boardgamegeek.com/thread/1897478]this thread[/url] and say hi.\n\nEnjoy,\nMelsana, Pilotbob\n";
