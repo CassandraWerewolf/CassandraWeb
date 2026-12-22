@@ -104,9 +104,14 @@ printf '%s %s\n' "<server IP>" "$(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.
 In GitHub, **Settings → Environments → New environment `production`**:
 - *Deployment branches and tags*: **Selected branches** → add `main`.
 - *Environment secrets*:
-  - `DEPLOY_HOST`: the server IP
+  - `DEPLOY_HOST`: the server IP. The job connects through the Cloudflare Tunnel at
+    `ssh.cassandrawerewolf.com`, not to this address; it only names the host key below.
   - `DEPLOY_SSH_KEY`: the whole contents of `/root/github_deploy_key` (the private key)
   - `DEPLOY_KNOWN_HOSTS`: the line printed by step 4
+  - `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`: a Cloudflare Access service token
+    ("GitHub deploy") that the "Server SSH" Access app's "Service tokens" rule lets in.
+    The job installs a pinned cloudflared (version and SHA-256 at the top of the deploy job)
+    and uses it as SSH's ProxyCommand.
 
 **Settings → Secrets and variables → Actions → Repository secrets**:
 - `DOCKER_USER` and `DOCKER_PASSWORD` (a Docker Hub **access token** with Read & Write).

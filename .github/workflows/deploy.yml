@@ -6,11 +6,16 @@
 #   1. build   - builds the x86 image from php/Dockerfile and syntax-checks every PHP file
 #   2. publish - pushes cassandraproject/web:<commit sha> and :main to Docker Hub
 #   3. deploy  - SSHes to the server as the restricted "deploy" user; its key can only run
-#                /usr/local/bin/cassy-deploy <sha> (see deploy/README.md)
+#                /usr/local/bin/cassy-deploy <sha> (see deploy/README.md). The server
+#                takes no direct connections: SSH goes through the Cloudflare Tunnel at
+#                ssh.cassandrawerewolf.com, which lets the runner in with an Access
+#                service token.
 #
 # Secrets used:
 #   repository:              DOCKER_USER, DOCKER_PASSWORD (a Docker Hub access token)
-#   environment "production": DEPLOY_HOST, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS
+#   environment "production": DEPLOY_HOST (the server's IP; names its host key in
+#                             DEPLOY_KNOWN_HOSTS), DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS,
+#                             CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET (the service token)
 name: Build and deploy
 
 on:
@@ -68,21 +73,41 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     environment: production
+    env:
+      # cloudflared for the SSH connection: pinned, checked against Cloudflare's published
+      # SHA-256 (release notes and GitHub's asset digest). Update both together.
+      CLOUDFLARED_VERSION: 2026.12.2
+      CLOUDFLARED_SHA256: 758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2
+      SSH_HOSTNAME: ssh.cassandrawerewolf.com
     steps:
-      - name: Deploy over SSH (restricted deploy key)
+      - name: Install cloudflared
+        run: |
+          curl -fsSL -o /tmp/cloudflared \
+            "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED_VERSION/cloudflared-linux-amd64"
+          echo "$CLOUDFLARED_SHA256  /tmp/cloudflared" | sha256sum -c -
+          sudo install -m 755 /tmp/cloudflared /usr/local/bin/cloudflared
+          cloudflared --version
+
+      - name: Deploy over SSH (restricted deploy key, through the Cloudflare Tunnel)
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          # cloudflared reads the service token from these two variables.
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           # The server's forced command receives "$GITHUB_SHA" as its only input.
+          # HostKeyAlias checks the server's key under its IP, as saved in DEPLOY_KNOWN_HOSTS.
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
               -o UserKnownHostsFile=~/.ssh/known_hosts -o ConnectTimeout=20 \
-              "deploy@$DEPLOY_HOST" "$GITHUB_SHA"
+              -o HostKeyAlias="$DEPLOY_HOST" \
+              -o ProxyCommand="cloudflared access ssh --hostname %h" \
+              "deploy@$SSH_HOSTNAME" "$GITHUB_SHA"
 
       - name: Remove the deploy key from the runner
         if: always()
