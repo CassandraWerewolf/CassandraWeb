@@ -23,6 +23,9 @@ function self_url(): string {
  *
  * Only a plain local path is accepted. "//host/..." or "/\host/..." would be read by
  * a browser as another site, so they (and anything odd) fall back to SCRIPT_NAME.
+ * Line breaks can't pass either, so the result is safe in a Location header.
+ *
+ * @psalm-taint-escape header
  */
 function request_path(): string {
   $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
