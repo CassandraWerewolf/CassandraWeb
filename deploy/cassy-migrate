@@ -292,8 +292,8 @@ EOF
 cmd_compare() {
   local title cmd a b same=0 differ=0
   while IFS='|' read -r title cmd; do
-    a=$(old "$cmd" 2>&1 || true)
-    b=$(bash -c "$cmd" 2>&1 || true)
+    a=$(old "$cmd" </dev/null 2>&1 || true)
+    b=$(bash -c "$cmd" </dev/null 2>&1 || true)
     if [ "$a" = "$b" ]; then
       printf 'same       %s\n' "$title"
       same=$((same + 1))
