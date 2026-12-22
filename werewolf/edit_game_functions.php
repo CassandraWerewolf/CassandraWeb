@@ -576,6 +576,9 @@ function edit_player($user_id,$row,$game_id) {
   $output .= "<tr><td align='right'>Team:</td><td>";
   $output .= team_dropdown("side",$data['side']);
   $output .= "</td></tr>";
+  $output .= "<tr><td align='right'>Result:</td><td>";
+  $output .= result_dropdown("result_override",$data['result_override']);
+  $output .= "</td></tr>";
   $output .= "<tr><td align='right'>Death:</td><td>";
   $output .= phase_dropdown("d_phase",$data['death_phase']);
   $output .= "<input type='text' size='2' name='d_day' value='".$data['death_day']."' />";
@@ -680,14 +683,17 @@ function roletype_dropdown($name,$type) {
 
 function edit_team($game_id) {
   $output = "<form name='change_teams'><table border='0'>" ;
-  $sql = sprintf("select name, id, side from Users, Players where Users.id=Players.user_id and game_id=%s order by name",quote_smart($game_id));
+  $output .= "<tr><th></th><th>Team</th><th>Result</th></tr>\n";
+  $sql = sprintf("select name, id, side, result_override from Users, Players where Users.id=Players.user_id and game_id=%s order by name",quote_smart($game_id));
   $result = mysql_query($sql);
   while ( $row = mysql_fetch_array($result) ) {
     $output .= "<tr><td align='right'>".$row['name']."</td><td>";
 	$output .= team_dropdown("t_".$row['id'],$row['side']);
+	$output .= "</td><td>";
+	$output .= result_dropdown("r_".$row['id'],$row['result_override']);
 	$output .= "</td></tr>";
   }
-  $output .= "<tr><td colspan='2' align='center'><input type='button' value='submit' name='submit' onclick='submit_team()' /></td></tr>";
+  $output .= "<tr><td colspan='3' align='center'><input type='button' value='submit' name='submit' onclick='submit_team()' /></td></tr>";
   $output .= "</table></form>";
 
   print $output;
@@ -719,6 +725,25 @@ function team_dropdown($name,$side) {
   $output .= "</select><br />";
 
   return $output;
+}
+
+// A player's result: "Follow team" (empty, stored as NULL) uses the game's
+// winner and the player's team; Won or Lost overrides that for this seat.
+function result_dropdown($name,$override) {
+  $output = "<select name='$name'>";
+  foreach ( ['' => 'Follow team', 'Won' => 'Won', 'Lost' => 'Lost'] as $value => $label ) {
+    $selected = ( (string) $override === $value ) ? " selected" : "";
+    $output .= "<option value='$value'$selected>$label</option>";
+  }
+  $output .= "</select>";
+
+  return $output;
+}
+
+// The stored value for a result sent by a form: 'Won', 'Lost', or null
+// (Follow team) for anything else.
+function result_override_value($value) {
+  return in_array($value, ['Won', 'Lost'], true) ? $value : null;
 }
 
 function edit_comment($game_id) {

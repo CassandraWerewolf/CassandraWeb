@@ -136,7 +136,7 @@ $open_comment = "><!--";
 $close_comment = "--";
 if ( $edit )  {
 ?>
-<script src='/edit_game.js?v=csrf2'></script>
+<script src='/edit_game.js?v=result1'></script>
 <script src='/mod_control.js?v=csrf2'></script>
 <script src='/assets/js/validation.js'></script>
 <?php

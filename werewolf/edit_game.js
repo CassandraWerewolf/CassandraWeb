@@ -452,10 +452,11 @@ alias_color = encodeURIComponent(document.editPlayer.alias_color.value, "UTF-8")
 r_name = document.editPlayer.role_name.value
 r_id = document.editPlayer.role_type.options[document.editPlayer.role_type.selectedIndex].value
 s = document.editPlayer.side.options[document.editPlayer.side.selectedIndex].value
+result_o = document.editPlayer.result_override.value
 death_p = document.editPlayer.d_phase.value
 death_d = document.editPlayer.d_day.value
 note = document.editPlayer.comment.value
-var url="/edit_game.php?q=s_player&uid="+uid+"&rep_id="+rep_id+"&rep_p="+rep_p+"&rep_n="+rep_n+"&player_alias="+player_alias+"&alias_color="+alias_color+"&r_name="+r_name+"&r_id="+r_id+"&side="+s+"&d_phase="+death_p+"&d_day="+death_d+"&comment="+note+"&game_id="+game_id
+var url="/edit_game.php?q=s_player&uid="+uid+"&rep_id="+rep_id+"&rep_p="+rep_p+"&rep_n="+rep_n+"&player_alias="+player_alias+"&alias_color="+alias_color+"&r_name="+r_name+"&r_id="+r_id+"&side="+s+"&result_override="+result_o+"&d_phase="+death_p+"&d_day="+death_d+"&comment="+note+"&game_id="+game_id
 xmlHttp=GetXmlHttpObject(stateChanged)
 xmlHttp.open("GET", url , false)
 xmlHttp.setRequestHeader("X-Cassy-Request", "1") // proves it came from a Cassy page (php/csrf.php)
@@ -563,13 +564,16 @@ clear_edit()
 function submit_team() {
 show_busy()
 element = "player_table"
-num = document.change_teams.elements.length-1
-teams = ""
-for ( i=0; i<num; i++ ) {
-  teams += document.change_teams.elements[i].options[document.change_teams.elements[i].selectedIndex].value
-  if ( i != (num-1) ) { teams += "," }
+// Each player's row has a team (t_<id>) and a result (r_<id>), in the same
+// order as the players, which edit_game.php relies on.
+var team_list = []
+var result_list = []
+var fields = document.change_teams.elements
+for ( var i=0; i<fields.length; i++ ) {
+  if ( fields[i].name.indexOf("t_") == 0 ) { team_list.push(fields[i].value) }
+  if ( fields[i].name.indexOf("r_") == 0 ) { result_list.push(fields[i].value) }
 }
-var url="/edit_game.php?q=s_team&teams="+teams+"&game_id="+game_id
+var url="/edit_game.php?q=s_team&teams="+team_list.join(",")+"&results="+result_list.join(",")+"&game_id="+game_id
 xmlHttp=GetXmlHttpObject(stateChanged)
 xmlHttp.open("GET", url , false)
 xmlHttp.setRequestHeader("X-Cassy-Request", "1") // proves it came from a Cassy page (php/csrf.php)

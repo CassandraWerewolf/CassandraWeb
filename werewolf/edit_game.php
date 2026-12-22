@@ -281,7 +281,7 @@ case 's_moderator':
 
 # Replace text with form to change Winner
   case 'e_winner':
-    print "Change the winner of the game.  If an evil team one select evil.  If the good team won, select good,  If the game was neither good vs evil or had an individual winner then choose 'other'.<br /><br />";
+    print "Change the winner of the game.  If an evil team one select evil.  If the good team won, select good,  If the game was neither good vs evil or had an individual winner then choose 'other'.  To give one player a win or a loss of their own (whatever their team), use Result under Edit Teams or on the player's own edit form.<br /><br />";
     edit_winner($game_id);
   break;
 
@@ -414,6 +414,10 @@ case 's_moderator':
 	  $sql = sprintf("update Players set role_name=%s, role_id=%s, side=%s, death_phase=%s, death_day=%s, mod_comment=%s, player_alias=%s, alias_color=%s where user_id=%s and game_id=%s",quote_smart($_REQUEST['r_name']), quote_smart($_REQUEST['r_id']), quote_smart($_REQUEST['side']), quote_smart($_REQUEST['d_phase']), quote_smart($_REQUEST['d_day']), quote_smart($_REQUEST['comment']), quote_smart($_REQUEST['player_alias']), quote_smart($_REQUEST['alias_color']), quote_smart($user_id), quote_smart($game_id));
 	}
 	$result = mysql_query($sql);
+	// A page loaded before this field existed doesn't send it: leave it alone.
+	if ( isset($_REQUEST['result_override']) ) {
+	  db_query("update Players set result_override=? where user_id=? and game_id=?", [result_override_value($_REQUEST['result_override']), $user_id, $game_id]);
+	}
 	$sql = sprintf("update Players set need_replace=null where game_id=%s and user_id=%s",quote_smart($game_id),quote_smart($user_id));
 	$result = mysql_query($sql);
 	createPlayer_table(true,$game_id);
@@ -548,7 +552,7 @@ case 's_moderator':
 
 # Show Team Edit Dialog.
   case 'e_team':
-    print "Select the team of each of the players.<br /><br />";
+    print "Select the team of each of the players.  Leave Result on 'Follow team' and the game's winner decides who won.  Choose Won or Lost to record a player's own result instead, for example a neutral who shares the win, a player who met a personal win condition, or each winner of a game without teams.<br /><br />";
     edit_team($game_id);
   break;
 
@@ -557,10 +561,15 @@ case 's_moderator':
     $sql = sprintf("select Users.id from Users, Players where Users.id=Players.user_id and game_id=%s order by name",quote_smart($game_id));
 	$result = mysql_query($sql);
 	$teams = explode(",", $_REQUEST['teams']);
+	// A page loaded before the Result column existed doesn't send results.
+	$results = isset($_REQUEST['results']) ? explode(",", $_REQUEST['results']) : null;
 	$i = 0;
     while ( $user = mysql_fetch_array($result) ) {
       $sql2 = sprintf("update Players set side=%s  where user_id='".$user['id']."' and game_id=%s",quote_smart($teams[$i]), quote_smart($game_id));
  	  $result2 = mysql_query($sql2);
+	  if ( $results !== null ) {
+	    db_query("update Players set result_override=? where user_id=? and game_id=?", [result_override_value($results[$i] ?? ''), $user['id'], $game_id]);
+	  }
  	  $i++;
 	}
 	createPlayer_table(true,$game_id);
