@@ -192,13 +192,13 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 | `werewolf/social/site.php` | 61 lines, ~2 SQL; login | One site's members (`/social/site/NAME`); 404 for an unknown site. | Logged in | None | If kept: web page `/social/site/:name` → `GET /api/social/sites/:name`. | described |
 | `werewolf/social/social_functions.php` | 62 lines, ~0 SQL; login | Escaping and link helpers for the social pages (PR #184): escape text, link only to http(s) or relative addresses, build the site and add/edit/delete URLs, 404 page, URL check for new sites. | n/a | None | Dropped: Vue escapes text, and the API checks URLs (zod `url()` with an http(s) rule). | described |
 | `werewolf/social/user.php` | 67 lines, ~2 SQL; login, BGG | One player's social entries (`/social/user/NAME`); 404 for an unknown player. | Logged in | None | If kept: web page `/social/user/:name` → `GET /api/social/users/:name`. | described |
-| `werewolf/stats/index.php` | 172 lines, ~2 SQL; login |  |  |  |  | todo |
+| `werewolf/stats/index.php` | 172 lines, ~2 SQL; login | Fun Statistics: pick one of 39 stored stats (`Stats` table: title + a full SQL query, admin-maintained, no editing page) and Top 10/25/50/All; the table loads through the `get_stat` remote call. **The `limit` value (from the address or the remote call's argument) is appended to the SQL unchecked: SQL injection by any logged-in player.** Prints headers and values unescaped (data comes from the stored queries). Two stat titles say "Mislynched". | Logged in (page); `get_stat` is `$public` in the rpc map | None (reads only, but runs stored SQL) | Web page `/stats` (data table, columns/sort from the result) → `GET /api/stats` (list) and `GET /api/stats/:id` with `top` = 10, 25, 50 or all (validated). Each stat becomes its own stored procedure (`stat_<name>`), so no SQL text lives in a table; player-facing titles say "day killed", not "lynched". | described |
 | `werewolf/timer.php` | 25 lines, ~0 SQL | Page load timer helpers for the footer. | n/a | None | Dropped (the server logs response time). | described |
 | `werewolf/timezone_functions.php` | 151 lines, ~4 SQL | Time zone chart and converter (remote calls `calcTime`, `timezone_chart`): shows game times in each player's zone. | Logged in | None | Shared lib `shared/time` (browser does the conversion) + `GET /api/games/:id/timezones` (players' zones) → procedure `game_player_timezones`. | described |
 | `werewolf/timezones.php` | 44 lines, ~0 SQL; login | The time zone chart page. | Logged in | None | Web page `/timezones`. | described |
 | `werewolf/vote_tally.php` | 73 lines, ~5 SQL; login, BGG | Moderator control for the auto vote tally: on/off, options (nightfall, lynch type, tiebreaker), and Cassandra posts the tally rules (`cassy_vote_tally.txt`) in the thread. Acts on GET (`csrf_require`). | Moderator of the game (inline check) | `Games`, `Post_collect_slots`; BGG reply as Cassandra | Game page moderator panel → `PUT /api/games/:id/vote-tally` → procedures + BGG. | described |
-| `werewolf/voteviewer/index.html` | 834 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/voteviewer/voteviewer.js` | 1386 lines, ~0 SQL; BGG |  |  |  |  | todo |
+| `werewolf/voteviewer/index.html` | 834 lines, ~0 SQL | VoteViewer: replays a game's votes day by day (`/voteviewer/?g=THREAD&d=DAY`), with tiebreak rules. Static page (ISO-8859-1), linked from nowhere in the PHP pages today. | n/a (its data needs login) | None | Web page `/game/:thread/voteviewer` (Vue), same `?d=` parameter; nginx maps `/voteviewer/?g=N` to it. | described |
+| `werewolf/voteviewer/voteviewer.js` | 1386 lines, ~0 SQL; BGG | VoteViewer's engine (1386 lines): fetches `/game/N/votes/json` (redirects to login on 401), parses votes, applies the tiebreak, and draws the vote grid. | n/a | None | Ported to TypeScript in `web/` (vote replay + tiebreak), using `GET /api/games/:thread/votes`; shares vote/tiebreak types with the tally job via `shared/`. | described |
 | `werewolf/wolfy_awards.php` | 86 lines, ~4 SQL; login, BGG | The Wolfy Awards page (awards by year, games and players). | Logged in | None | Web page `/wolfys` → `GET /api/wolfys` → procedure `wolfy_awards_list`. | described |
 | `werewolf/wotw.php` | 65 lines, ~3 SQL; login, BGG | Wolf of the Week: list, and a form to add one. | View: logged in; add: level 1–2 | `Wotw` insert | Web page `/wotw` → `GET /api/wotw`, `POST /api/wotw` (level 1–2). | described |
 
@@ -229,43 +229,43 @@ The new routes drop `.php` (`/api/me.php` → `/api/me`) and keep every JSON sha
 | Id | Measured | What it does | Permissions | Side effects | New home | Status |
 |---|---|---|---|---|---|---|
 | `werewolf/automod/rulesets/*` | 96 text files | Automod rule sets, one per template (`NN_ruleset.txt`, BBCode for the setup post). Seed copies; prod's live copies are in the `automod_rulesets` volume, written by the template editor. | Read: logged in; write: template owner | Files | Recommended: move the text into the database (`AM_template.ruleset`), loaded from the volume at rollout, so the volume and file handling go away. | described |
-| `werewolf/images/*` | 32 images | Site images |  |  |  | todo |
-| `werewolf/assets/images/*` | 2 images | Site images |  |  |  | todo |
-| `werewolf/tools/shamir/vendor/**` | vendored library | shamir-secret-sharing 0.0.4, used by tools/shamir |  |  |  | todo |
-| `werewolf/assets/.htaccess` | 10 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/application.css` | 14 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/bgg.css` | 844 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/components/games.css` | 21 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/hint.css` | 30 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/layout/announcement.css` | 39 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/layout/base.css` | 26 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/layout/footer.css` | 33 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/layout/menu.css` | 54 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/mycss.css` | 10 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/styles.css` | 212 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/css/themes/matrix.css` | 13 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/js/.htaccess` | 7 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/js/ajax.js` | 55 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/js/color_picker.js` | 660 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/js/hint.js` | 85 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/js/remote_call.js` | 84 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/assets/js/validation.js` | 350 lines, ~0 SQL |  |  |  |  | todo |
+| `werewolf/images/*` | 32 images | Site icons: complexity badges (`*_large.png`, `*_small.png`), add/edit/delete/copy, locks, eyes, chat and replacement markers, calendar, sticker. | n/a | None | `web/public/images/` served by nginx (same paths, so old links keep working); icons in Vue use these or Vuetify's `mdi` icons where they match. | described |
+| `werewolf/assets/images/*` | 2 images | `ajax_busy.gif` (spinner on the game and profile pages) and `matrix.jpg` (matrix theme background). | n/a | None | Dropped: Vuetify's progress indicator replaces the spinner; the matrix theme goes with `themes/matrix.css`. | described |
+| `werewolf/tools/shamir/vendor/**` | vendored library | Vendored `shamir-secret-sharing` 0.0.4 (ES module + its CSPRNG) for the Shamir tool. | n/a | None | npm dependency of `web/` (latest version), bundled by Vite. | described |
+| `werewolf/assets/.htaccess` | 10 lines, ~0 SQL | Cache headers for `/assets/`: CSS/JS 1 hour, pictures 1 week. | n/a | None | nginx cache rules (hashed build files `immutable`, images 1 week). | described |
+| `werewolf/assets/css/application.css` | 14 lines, ~0 SQL | The main stylesheet: imports `bgg.css`, base, menu, announcement, footer and games CSS. Linked by 52 pages. | n/a | None | Replaced by the Vuetify classic theme (phase 2 mockups take the colours and fonts from here). | described |
+| `werewolf/assets/css/bgg.css` | 844 lines, ~0 SQL | BoardGameGeek's old forum styles (844 lines): `forum_table` and the colours that give the site its classic look. | n/a | None | Replaced by the Vuetify classic theme (phase 2 mockups take the colours and fonts from here). | described |
+| `werewolf/assets/css/components/games.css` | 21 lines, ~0 SQL | Front-page game list styles. | n/a | None | Replaced by the Vuetify classic theme (phase 2 mockups take the colours and fonts from here). | described |
+| `werewolf/assets/css/hint.css` | 30 lines, ~0 SQL | Hover-hint box styles (with `hint.js`), on 6 pages. | n/a | None | Replaced by Vuetify `v-tooltip`. | described |
+| `werewolf/assets/css/layout/announcement.css` | 39 lines, ~0 SQL | Front-page announcement box styles. | n/a | None | Replaced by the Vuetify classic theme (phase 2 mockups take the colours and fonts from here). | described |
+| `werewolf/assets/css/layout/base.css` | 26 lines, ~0 SQL | Base/reset styles. | n/a | None | Replaced by the Vuetify classic theme (phase 2 mockups take the colours and fonts from here). | described |
+| `werewolf/assets/css/layout/footer.css` | 33 lines, ~0 SQL | Footer link columns and load-time styles. | n/a | None | Replaced by the Vuetify classic theme (phase 2 mockups take the colours and fonts from here). | described |
+| `werewolf/assets/css/layout/menu.css` | 54 lines, ~0 SQL | Top menu styles. | n/a | None | Replaced by the Vuetify classic theme (phase 2 mockups take the colours and fonts from here). | described |
+| `werewolf/assets/css/mycss.css` | 10 lines, ~0 SQL | Fieldset/legend styles for the RSA and Shamir tools. | n/a | None | Replaced by the tool pages' Vuetify layout. | described |
+| `werewolf/assets/css/styles.css` | 212 lines, ~0 SQL | Page layout for the RSA and Shamir tools (212 lines). | n/a | None | Replaced by the tool pages' Vuetify layout. | described |
+| `werewolf/assets/css/themes/matrix.css` | 13 lines, ~0 SQL | Optional "matrix" theme (red text on `matrix.jpg`), chosen by `$theme` in `setup.php`; set to `default`, so unused. | n/a | None | Dropped (the classic theme is the only theme; players get column and panel choices instead). | described |
+| `werewolf/assets/js/.htaccess` | 7 lines, ~0 SQL | Long-lived cache for `remote_call.js` (linked with `?v=<file time>`). | n/a | None | Dropped with `remote_call.js`; nginx caches all hashed build files the same way. | described |
+| `werewolf/assets/js/ajax.js` | 55 lines, ~0 SQL | Old XMLHttpRequest helper used by the game page, profile and competition game page. | n/a | None | Dropped: the shared API client (`fetch`) replaces it. | described |
+| `werewolf/assets/js/color_picker.js` | 660 lines, ~0 SQL | Colour picker for chat colours, physics, the profile and the game page (660 lines). | n/a | None | Replaced by Vuetify `v-color-picker`. | described |
+| `werewolf/assets/js/hint.js` | 85 lines, ~0 SQL | Hover hints (`show_hint`/`hide_hint`) on 6 pages. | n/a | None | Replaced by Vuetify `v-tooltip`. | described |
+| `werewolf/assets/js/remote_call.js` | 84 lines, ~0 SQL | Browser side of the remote-call layer: `agent.call(page, fn, callback, args…)` POSTs to the page with `X-Cassy-Request`. | n/a (rules in `php/remote_call.php`) | Whatever the called function does | Dropped: each `rpc:` function becomes an API endpoint called through the shared client. | described |
+| `werewolf/assets/js/validation.js` | 350 lines, ~0 SQL | Form checks (dates, numbers, required fields) for create/schedule/move-to-sign-up and the game page. | n/a | None | Replaced by Vuetify form rules built from the `shared/` zod schemas (the API checks again). | described |
 | `werewolf/favicon.ico` | 3 lines, ~0 SQL | Site icon. | Public | None | Copied into `web/public/`. | described |
 | `werewolf/src/Games/Games.php` | 267 lines, ~13 SQL; login | The front page's game list queries (sign-up, fast, starts-when-full, in progress, ended, counts) with page caching and the stale rule. | Public / logged in (`in` flag) | Page cache | Procedures `front_games(list, user)`, `front_counts`; no page cache. | described |
-| `werewolf/templates/games/list.php` | 34 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/templates/games/recent.php` | 230 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/templates/shared/_funding_message.php` | 25 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/templates/shared/footer.php` | 49 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `werewolf/templates/shared/header.php` | 11 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/tools/aes/index.html` | 1165 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/tools/bookmarklets/index.php` | 25 lines, ~0 SQL; login |  |  |  |  | todo |
-| `werewolf/tools/bookmarklets/vote.js` | 13 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/tools/rsa/index.html` | 101 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/tools/rsa/rsa.js` | 149 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/tools/shamir/index.html` | 76 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/tools/shamir/shamir.js` | 119 lines, ~0 SQL |  |  |  |  | todo |
+| `werewolf/templates/games/list.php` | 34 lines, ~0 SQL | Game list table for `show_games.php` (title, then moderator, status or winner by list type). | n/a | None | Replaced by the `/games` data table. | described |
+| `werewolf/templates/games/recent.php` | 230 lines, ~0 SQL | Front-page game sections (in progress, sign-ups, starting soon, recent), with chat, signed-up and replacement markers. **Prints titles and moderator names as stored**, so it relies on titles being cleaned when saved (see `schedule_a_game.php` and `move_to_signup.php`, which don't). | n/a (front page rules) | None | Front-page panels in `web/` (data tables; Vue escapes text). | described |
+| `werewolf/templates/shared/_funding_message.php` | 25 lines, ~0 SQL | The 2019 fundraiser box (AWS, PayPal, Patreon), shown when `setup.php` turns it on. | n/a | None | Optional front-page panel, text from config; wording and links are Todd's call (hosting has moved). | described |
+| `werewolf/templates/shared/footer.php` | 49 lines, ~0 SQL; BGG | Footer links (Cassandra, Community, Tools, Admin), Discord badge when logged in, page load time. | n/a | None | Footer component in `web/`. | described |
+| `werewolf/templates/shared/header.php` | 11 lines, ~0 SQL | Page head for the front page and games list (stylesheet, optional theme, menu). | n/a | None | `web/index.html` + layout component. | described |
+| `werewolf/tools/aes/index.html` | 1165 lines, ~0 SQL | Old AES-in-counter-mode demo page; its `mtl.css` and `externLinks.js` are missing and the footer link is commented out. | n/a | None | Dropped (unless January traffic shows use). | described |
+| `werewolf/tools/bookmarklets/index.php` | 25 lines, ~0 SQL; login | Bookmarklets page: a "Place a vote" bookmarklet. **Broken**: it loads `vote.js` relative to the BGG page it runs on, so the script is never found. | Logged in | None | Dropped (unless Todd wants a working vote bookmarklet: it would need an absolute URL, and BGG's page may block it). | described |
+| `werewolf/tools/bookmarklets/vote.js` | 13 lines, ~0 SQL | Appends `[b][vote NAME][/b]` to the first textarea on the page. | n/a | None | Dropped with the bookmarklets page. | described |
+| `werewolf/tools/rsa/index.html` | 101 lines, ~0 SQL | RSA tool: make keys, encrypt and decrypt in the browser (nothing is sent to the server). | n/a | None | Web page `/tools/rsa` (Vue, same in-browser rule). | described |
+| `werewolf/tools/rsa/rsa.js` | 149 lines, ~0 SQL | The RSA tool's code (Web Crypto). | n/a | None | Ported into the Vue page (TypeScript). | described |
+| `werewolf/tools/shamir/index.html` | 76 lines, ~0 SQL | Shamir secret-sharing tool: split a secret into shares and join them again, in the browser. | n/a | None | Web page `/tools/shamir` (Vue, same in-browser rule). | described |
+| `werewolf/tools/shamir/shamir.js` | 119 lines, ~0 SQL | The Shamir tool's code, using the vendored library. | n/a | None | Ported into the Vue page (TypeScript). | described |
 | `werewolf/votelog.dtd` | 17 lines, ~0 SQL | DTD for the vote log XML. | Public | None | Dropped with `show_game_votes_xml.php` (or kept beside it). | described |
-| `werewolf/voteviewer/voteviewer.css` | 184 lines, ~0 SQL |  |  |  |  | todo |
+| `werewolf/voteviewer/voteviewer.css` | 184 lines, ~0 SQL | VoteViewer's styles. | n/a | None | Replaced by the Vue page's scoped styles. | described |
 
 ## Shared PHP libraries (werewolf/php/)
 
