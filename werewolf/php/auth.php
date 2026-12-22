@@ -103,6 +103,7 @@ function auth_attempt_login(string $name, string $password, bool $remember): arr
 function auth_login(int $uid, bool $persistent): void {
   AuthState::$selector = auth_issue_token($uid, $persistent);
   AuthState::$user = auth_user_for_selector(AuthState::$selector);
+  auth_log_user(AuthState::$user);
   // Clear out long-expired tokens now and then (cheap: indexed).
   db_query("delete from Remember_tokens where expires < now() - interval 1 day");
 }
@@ -162,6 +163,7 @@ function auth_user(): ?array {
     if ( $user ) {
       AuthState::$selector = $selector;
       AuthState::$validator = $validator;
+      auth_log_user($user);
       return AuthState::$user = $user;
     }
     // Revoked (logged out elsewhere, password changed), expired, or forged.
@@ -169,7 +171,20 @@ function auth_user(): ?array {
   }
 
   // Logged in with the old code: upgrade quietly so nobody is logged out.
-  return AuthState::$user = auth_upgrade_legacy_login();
+  AuthState::$user = auth_upgrade_legacy_login();
+  auth_log_user(AuthState::$user);
+  return AuthState::$user;
+}
+
+/**
+ * Put the logged-in user's id in Apache's access log (%{cassy_uid}n in
+ * php/logging.conf), for traffic analysis. Only the id: never the token.
+ * apache_note() exists only under Apache's PHP module, not in the scripts container.
+ */
+function auth_log_user(?array $user): void {
+  if ( $user !== null && function_exists('apache_note') ) {
+    apache_note('cassy_uid', (string) $user['id']);
+  }
 }
 
 /**
