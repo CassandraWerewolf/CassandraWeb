@@ -22,7 +22,7 @@ function access_login_form(): never {
 <center>
 <h1>Login Required</h1>
 Cookies must be enabled for the login to work.
-<form name='login_cassy' method='post' action='<?=self_url()?>'>
+<form name='login_cassy' method='post' action='<?=request_url()?>'>
 <table border='0'>
 <tr><td>User Name:</td><td><input type='text' name="uname" /></td></tr>
 <tr><td>Password:</td><td><input type='password' name='pwd' /></td></tr>
@@ -47,7 +47,7 @@ function access_denied(): never {
 </head>
 <body>
 <h1>Access Denied</h1>
-<p>Your user ID or password is incorrect, or you are not registered user on this site.  You can either <a href='<?=self_url()?>'>try again</a> or <a href='signup.php'>request a (new) password</a>.</p>
+<p>Your user ID or password is incorrect, or you are not registered user on this site.  You can either <a href='<?=request_url()?>'>try again</a> or <a href='signup.php'>request a (new) password</a>.</p>
 </body>
 </html>
 <?php
@@ -96,6 +96,14 @@ if ( isset($_POST['login']) ) {
   }
   if ( $login['status'] === 'blocked' ) {
     access_blocked();
+  }
+  // Logged in: load the same address again as a normal GET. The page then starts
+  // fresh with the new cookie, and reloading it won't send the password again.
+  // (If a page already printed something, a redirect is impossible; it then just
+  // carries on, logged in, as before.)
+  if ( ! headers_sent() ) {
+    header('Location: ' . request_path(), true, 303);
+    exit;
   }
 }
 
