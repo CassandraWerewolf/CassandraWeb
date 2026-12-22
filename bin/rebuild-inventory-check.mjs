@@ -83,7 +83,7 @@ function inventoryRows() {
   const rows = [];
   read('docs/rebuild/inventory.md').split('\n').forEach((line, i) => {
     const m = line.match(/^\|\s*`([^`]+)`\s*\|/);
-    if (m) rows.push({ id: m[1], line: i + 1, cells: line.split('|').length - 2 });
+    if (m) rows.push({ id: m[1], line: i + 1, cells: line.split(/(?<!\\)\|/).length - 2 });
   });
   return rows;
 }
