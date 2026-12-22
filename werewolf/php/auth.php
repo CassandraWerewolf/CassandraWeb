@@ -147,6 +147,57 @@ function auth_throttled_message(int $wait): string {
   return "Too many failed logins. Please wait " . throttle_minutes_text($wait) . " and try again.";
 }
 
+/**
+ * Check the password of someone already logged in (as $uid), for example before they
+ * change it. Counts towards the login limit like a login does, since anyone using a
+ * logged-in browser could otherwise guess the password here.
+ *
+ * @return array{status: 'ok'|'wrong'|'throttled', wait: int}
+ */
+function auth_check_own_password(int $uid, string $password): array {
+  $result = db_query("select name, password from Users where id = ?", [$uid]);
+  $row = $result instanceof mysqli_result ? mysqli_fetch_assoc($result) : null;
+  if ( ! $row ) {
+    return ['status' => 'wrong', 'wait' => 0];
+  }
+  $name = (string) $row['name'];
+  $wait = auth_login_wait($name);
+  if ( $wait > 0 ) {
+    return ['status' => 'throttled', 'wait' => $wait];
+  }
+  [$ok] = auth_verify_password($password, (string) $row['password']);
+  if ( ! $ok ) {
+    auth_login_failed($name);
+    return ['status' => 'wrong', 'wait' => 0];
+  }
+  throttle_clear('login_fail', $name, throttle_ip());
+  return ['status' => 'ok', 'wait' => 0];
+}
+
+// --- Rules for new passwords --------------------------------------------------
+// At least 8 characters, no required mix of letters, digits or symbols (as current
+// NIST advice says), nothing trimmed. At most 72 bytes, because bcrypt ignores the
+// rest without saying so. Not the user name. Passwords made before these rules
+// keep working; the rules apply only when a new password is chosen.
+
+const AUTH_PASSWORD_MIN_CHARS = 8;
+const AUTH_PASSWORD_MAX_BYTES = 72;
+
+/** Why $password can't be $name's new password, or null when it can. */
+function auth_password_problem(string $password, string $name): ?string {
+  if ( mb_strlen($password, 'UTF-8') < AUTH_PASSWORD_MIN_CHARS ) {
+    return "Your new password must be at least " . AUTH_PASSWORD_MIN_CHARS . " characters long.";
+  }
+  if ( strlen($password) > AUTH_PASSWORD_MAX_BYTES ) {
+    return "Your new password is too long. Only the first " . AUTH_PASSWORD_MAX_BYTES
+      . " bytes would count (72 plain letters, fewer with accents or emoji).";
+  }
+  if ( mb_strtolower($password, 'UTF-8') === mb_strtolower($name, 'UTF-8') ) {
+    return "Your new password can't be your user name.";
+  }
+  return null;
+}
+
 /** Log this browser in as $uid: give it a token and remember the user for this request. */
 function auth_login(int $uid, bool $persistent): void {
   AuthState::$selector = auth_issue_token($uid, $persistent);
