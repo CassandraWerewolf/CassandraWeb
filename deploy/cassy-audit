@@ -11,6 +11,7 @@
 #   ssh audit@<server> disk           disk use, Docker images and volumes, backups
 #   ssh audit@<server> containers     per-container CPU and memory, Swarm services
 #   ssh audit@<server> services       host services, timers, cron, ports, journal volume
+#   ssh audit@<server> firewall       ufw rules, SSH settings, published ports, blocked counts
 #   ssh audit@<server> apache         Apache and PHP settings, Apache process memory
 #   ssh audit@<server> db             MariaDB settings, counters and table sizes
 #   ssh audit@<server> slow-log [d]   slowest queries of the last d days (default 7)
@@ -22,7 +23,8 @@
 #  - passwords, tokens or environment variables: no `docker inspect`, no `php -i`,
 #    process listings show program names only (the post collector passes the database
 #    password on the mysql command line), and URLs in the crontab are masked;
-#  - visitors' IP addresses or login cookie ids: the traffic report prints counts only;
+#  - visitors' IP addresses or login cookie ids: the traffic report prints counts only,
+#    and the firewall report masks addresses in rules and counts blocks by port;
 #  - game or player data: database reports show settings, counters and table sizes, and
 #    slow queries have every quoted value and number replaced by "?".
 #
@@ -33,7 +35,7 @@ set -f            # no wildcard expansion of the client's words
 export LC_ALL=C
 
 SELF=/usr/local/bin/cassy-audit
-REPORTS="system disk containers services apache db slow-log traffic errors scripts"
+REPORTS="system disk containers services firewall apache db slow-log traffic errors scripts"
 
 usage() {
   echo "usage: cassy-audit <report> [days]"
@@ -211,6 +213,39 @@ report_services() {
   section "Docker daemon settings"
   cat /etc/docker/daemon.json 2>/dev/null || echo "(no daemon.json: defaults)"
   docker info --format 'Docker {{.ServerVersion}}, storage {{.Driver}}, logging {{.LoggingDriver}}, cgroup {{.CgroupVersion}}'
+}
+
+report_firewall() {
+  section "ufw (addresses in rules shown as <addr>)"
+  ufw status verbose | sed -E \
+    -e 's#[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]+)?#<addr>#g' \
+    -e 's#[0-9a-fA-F]{1,4}(:[0-9a-fA-F]{0,4}){2,7}(/[0-9]+)?#<addr>#g'
+  section "SSH settings that matter for security (sshd -T)"
+  sshd -T 2>/dev/null | grep -Ei '^(port|listenaddress|passwordauthentication|kbdinteractiveauthentication|permitrootlogin|pubkeyauthentication|maxauthtries|maxstartups|logingracetime|persourcepenalties|allowtcpforwarding|x11forwarding) ' || echo "(sshd -T failed)"
+  section "Ports published by containers or services (these skip ufw for IPv4; expect none)"
+  { docker ps --format '{{.Names}} {{.Ports}}' | awk 'NF > 1'
+    docker service ls --format '{{.Name}} {{.Ports}}' | awk 'NF > 1'
+  } | sed -E 's#[0-9]{1,3}(\.[0-9]{1,3}){3}#<addr>#g' | grep . || echo "(none)"
+  section "Listening ports (program names; the firewall decides which are reachable)"
+  ss -tulpnH | awk '{ split($7, p, "\""); printf "%-5s %-28s %s\n", $1, $5, p[2] }' \
+    | sed -E 's#^([^ ]+ +)[0-9]{1,3}(\.[0-9]{1,3}){3}#\1<addr>#' | sort -u
+  section "Packets ufw blocked, last 24 hours, by protocol and port (no addresses)"
+  journalctl -k --since "1 day ago" --no-pager -q -g 'UFW BLOCK' -o cat 2>/dev/null \
+    | awk '{ pr = "?"; pt = "-"
+             for (i = 1; i <= NF; i++) { if ($i ~ /^PROTO=/) pr = substr($i, 7); if ($i ~ /^DPT=/) pt = substr($i, 5) }
+             fam = ($0 ~ /SRC=[0-9.]+ / ? "v4" : "v6"); n[fam " " pr " " pt]++ }
+           END { for (k in n) printf "%7d  %s\n", n[k], k }' \
+    | sort -rn | head -15 | grep . || echo "(none logged)"
+  section "SSH connections, last 24 hours, by outcome (no addresses or user names)"
+  journalctl -u ssh --since "1 day ago" --no-pager -q -o cat 2>/dev/null \
+    | awk '/^Accepted publickey/        { n["accepted (key)"]++; next }
+           /^Invalid user/              { n["invalid user name"]++; next }
+           /^Connection closed by .*preauth/ || /^Disconnected from .*preauth/ { n["closed before login"]++; next }
+           /^Timeout before authentication/ { n["timed out before login"]++; next }
+           /penalty|PerSourcePenalties|refusing connection/ { n["penalty or refused (PerSourcePenalties)"]++; next }
+           /error: kex|banner exchange|invalid format/ { n["broken or scanner handshake"]++; next }
+           END { for (k in n) printf "%7d  %s\n", n[k], k }' \
+    | sort -rn | grep . || echo "(none logged)"
 }
 
 report_apache() {
@@ -477,6 +512,7 @@ case "$report" in
   disk) report_disk ;;
   containers) report_containers ;;
   services) report_services ;;
+  firewall) report_firewall ;;
   apache) report_apache ;;
   db) report_db ;;
   slow-log) report_slow_log ;;
