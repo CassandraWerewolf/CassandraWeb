@@ -1,0 +1,32 @@
+# Main site rebuild checks. For now: the inventory (docs/rebuild/inventory.md) must have
+# a row for every file, DB object, remote call and old URL, and no rows for things that
+# are gone. Later phases add typecheck, lint and tests here.
+name: rebuild
+
+on:
+  pull_request:
+  push:
+    branches: [rebuild/classic]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rebuild-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    name: inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Plain Node, no packages: the runner's own Node is enough.
+      - name: Every file, DB object, remote call and old URL has an inventory row
+        run: node bin/rebuild-inventory-check.mjs
