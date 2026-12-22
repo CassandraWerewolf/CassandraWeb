@@ -14,6 +14,10 @@ built or deployed, so test changes in a dev VM (`docker compose up -d --build`) 
 3. `cassy-deploy` pulls that image and updates `cassandraweb_web` and `cassandraweb_scripts`
    one at a time. Swarm rolls a service back by itself if its new container fails. The script
    then checks the site answers `200`; if not, it rolls both services back.
+4. After a good deploy, `cassy-deploy` removes stopped containers more than an hour old, then
+   the site's own images (`cassandraproject/web` builds and untagged leftovers) that no
+   container uses and that were built more than 3 days ago. Images in use and other images
+   (database, tunnels, Portainer, the backup's aws-cli) are never touched.
 
 Deploy history is kept in `/home/deploy/deploys.log` on the server.
 
@@ -58,6 +62,16 @@ On the server as root, deploy any published commit, for example the previous one
 
 ```bash
 sudo -u deploy /usr/local/bin/cassy-deploy <40-character commit sha>
+```
+
+An older build that was cleaned up downloads again from Docker Hub first, which adds a minute
+or two.
+
+**After changing `cassy-deploy` in the repo,** install the new copy on the server by hand.
+Deploys don't update it. From the Mac:
+
+```bash
+cd ~/Projects/CassandraWeb && scp deploy/cassy-deploy root@<server>:/root/ && ssh root@<server> 'install -o root -g root -m 755 /root/cassy-deploy /usr/local/bin/cassy-deploy && rm /root/cassy-deploy'
 ```
 
 ## One-time setup (already done once; repeat on a new server)

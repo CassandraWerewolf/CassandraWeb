@@ -8,6 +8,7 @@
 # Steps: pull cassandraproject/web:<sha>, update the web and scripts services one at a time
 # (Swarm rolls a service back by itself if its new container fails), then check the site.
 # If the site check fails, both services are rolled back to the previous version.
+# After a good deploy it removes old stopped containers and unused images (see the end).
 set -eu
 
 REPO="cassandraproject/web"
@@ -72,3 +73,36 @@ fi
 
 log "deployed $IMAGE"
 echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) OK $IMAGE" >> "$LOG"
+
+# Tidy up, so old builds don't fill the disk (each is about 1 GB). Tagged images other than
+# $REPO (the database, the tunnels, Portainer, the backup's aws-cli) are left alone, so the
+# nightly backup never has to download its image again.
+#   1. Stopped containers more than an hour old. Swarm keeps a few per service as history and
+#      each one holds on to its image. Nothing needs them: a rollback uses the service's
+#      previous settings, not old containers.
+#   2. Untagged images more than 3 days old that no container uses: older downloads whose
+#      tag moved to a newer image (for example a second build of the same commit).
+#   3. Builds of $REPO more than 3 days old that no container uses. The last few days' builds
+#      stay for a quick rollback; an older one downloads again from Docker Hub if needed.
+# The deploy has already succeeded, so a problem here is only logged. (set -e doesn't apply
+# inside the if below, hence the explicit || return 1.)
+cleanup() {
+  docker container prune -f --filter until=1h >/dev/null || return 1
+  docker image prune -f --filter until=72h >/dev/null || return 1
+  in_use=$(docker ps -aq | xargs -r docker inspect --format '{{.Image}}' | sort -u) || return 1
+  cutoff=$(date -u -d '3 days ago' +%s) || return 1
+  removed=0
+  for id in $(docker image ls -q --no-trunc "$REPO" | sort -u); do
+    if printf '%s\n' "$in_use" | grep -qxF "$id"; then continue; fi
+    built=$(date -u -d "$(docker image inspect --format '{{.Created}}' "$id")" +%s) || return 1
+    [ "$built" -lt "$cutoff" ] || continue
+    docker image rm -f "$id" >/dev/null || return 1
+    removed=$((removed + 1))
+  done
+  echo "removed $removed old build(s); $(df -h --output=avail /var/lib/docker | tail -n 1 | tr -d ' ') free on disk"
+}
+if result=$(cleanup 2>&1); then
+  log "cleanup: $result"
+else
+  log "cleanup had a problem (the deploy itself is fine): $(printf '%s' "$result" | tail -n 1)"
+fi
