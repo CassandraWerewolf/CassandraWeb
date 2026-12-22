@@ -1273,7 +1273,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_game_ranks` AS select `a`.`user_id` AS `user_id`,`a`.`name` AS `name`,`a`.`games_played` AS `games_played`,count(`b`.`games_played`) AS `rank` from (`Users_game_totals` `a` join `Users_game_totals` `b`) where ((`a`.`games_played` < `b`.`games_played`) or ((`a`.`games_played` = `b`.`games_played`) and (`a`.`user_id` = `b`.`user_id`))) group by `a`.`user_id`,`a`.`name`,`a`.`games_played` order by `a`.`games_played` desc,`a`.`name` */;
+/*!50001 VIEW `Users_game_ranks` AS select `t`.`user_id` AS `user_id`,`t`.`name` AS `name`,`t`.`games_played` AS `games_played`,rank() over ( order by `t`.`games_played` desc) AS `rank` from `Users_game_totals` `t` order by `t`.`games_played` desc,`t`.`name` */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -1309,7 +1309,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_modded_ranks` AS select `a`.`user_id` AS `user_id`,`a`.`name` AS `name`,`a`.`games_moderated` AS `games_moderated`,count(`b`.`games_moderated`) AS `rank` from (`Users_modded_totals` `a` join `Users_modded_totals` `b`) where ((`a`.`games_moderated` < `b`.`games_moderated`) or ((`a`.`games_moderated` = `b`.`games_moderated`) and (`a`.`user_id` = `b`.`user_id`))) group by `a`.`user_id`,`a`.`name`,`a`.`games_moderated` order by `a`.`games_moderated` desc,`a`.`name` */;
+/*!50001 VIEW `Users_modded_ranks` AS select `t`.`user_id` AS `user_id`,`t`.`name` AS `name`,`t`.`games_moderated` AS `games_moderated`,rank() over ( order by `t`.`games_moderated` desc) AS `rank` from `Users_modded_totals` `t` order by `t`.`games_moderated` desc,`t`.`name` */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
