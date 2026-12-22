@@ -7,11 +7,15 @@ include_once "social_functions.php";
 
 dbConnect();
 
-$sql = sprintf("select * from Social_sites where site_name=%s",quote_smart($_REQUEST['site_name']));
+$sql = sprintf("select * from Social_sites where site_name=%s",quote_smart((string) ($_REQUEST['site_name'] ?? '')));
 $result = mysql_query($sql);
 $site = mysql_fetch_array($result);
+if ( ! $site ) {
+  social_not_found("There is no site by that name.");
+}
+$mode = (string) ($_REQUEST['mode'] ?? '');
 
-if ( $_REQUEST['mode'] == "delete" ) {
+if ( $mode == "delete" ) {
   csrf_require(); // changes data on GET: only from Cassy's own links or scripts (php/csrf.php)
   $sql = sprintf("delete from Social_users where site_id=%s and user_id=%s",quote_smart($site['id']),quote_smart($uid));
   $result = mysql_query($sql);
@@ -57,24 +61,20 @@ location.href='/social/'
 ?>
 <html>
 <head>
-<title>Add Your Information for <?=social_h($site['site_name'] ?? '')?></title>
+<title>Add Your Information for <?=social_h($site['site_name'])?></title>
 <link rel='stylesheet' type='text/css' href='/assets/css/application.css'>
 </head>
 <body>
 <?php print display_menu(); ?>
 <div style='padding:10px;'>
 <h1>Add Your Information for 
-<?php
-if ( $site ) {
-  print social_site_link($site);
-}
-?>
+<?=social_site_link($site)?>
 </h1>
 <form method='POST' action='<?=self_url()?>'><?=csrf_field()?>
 <table class='forum_table'>
 <?php
 $userinfo = "";
-if ( $_REQUEST['mode'] == "edit" ) {
+if ( $mode == "edit" ) {
   $sql = sprintf("select * from Social_users where site_id=%s and user_id=%s",quote_smart($site['id']),quote_smart($uid));
   $result = mysql_query($sql);
   $user = mysql_fetch_array($result);
@@ -82,8 +82,8 @@ if ( $_REQUEST['mode'] == "edit" ) {
 }
 ?>
 <tr><td><b>User Information</b></td><td><input type='text' name='user_info' value='<?=social_h($userinfo)?>' /></td></tr>
-<input type='hidden' name='site_name' value='<?=social_h($site['site_name'] ?? '')?>' />
-<input type='hidden' name='mode' value='<?=social_h($_REQUEST['mode'] ?? '')?>' />
+<input type='hidden' name='site_name' value='<?=social_h($site['site_name'])?>' />
+<input type='hidden' name='mode' value='<?=social_h($mode)?>' />
 <tr><td colspan='2'><input type='submit' name='submit' value='Submit'></td></tr>
 </table>
 </form>

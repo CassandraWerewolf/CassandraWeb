@@ -46,6 +46,14 @@ function social_user_url(string $site_name, string $mode, string $extra = ''): s
   return social_h($url);
 }
 
+/** A 404 page for a site or player name that matches nothing. Ends the request. */
+function social_not_found(string $message): never {
+  http_response_code(404);
+  print page_header('Not found');
+  print "<p>" . social_h($message) . " <a href='/social/'>See all sites</a>.</p>\n</div>\n</body>\n</html>\n";
+  exit;
+}
+
 /** Is $url empty or a full http(s) address? (For what players type into new_social.php.) */
 function social_valid_url(string $url): bool {
   return $url === '' || preg_match('#^https?://[^\s]+$#i', $url) === 1;
