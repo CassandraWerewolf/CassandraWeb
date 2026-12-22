@@ -327,7 +327,7 @@ function createPlayer_table($edit,$game_id) {
   $result = mysql_query($sql);
   $players_total = mysql_result($result,0,0);
 
-  $sql = sprintf("select Users.id as uid, name, role_name, `type`, side, death_phase, death_day, mod_comment, need_replace, player_alias, alias_color, automod_role_id from Users, Players, Roles where Users.id=Players.user_id and Players.role_id=Roles.id and game_id=%s order by name",quote_smart($game_id));
+  $sql = sprintf("select Users.id as uid, name, role_name, `type`, side, result_override, death_phase, death_day, mod_comment, need_replace, player_alias, alias_color, automod_role_id from Users, Players, Roles where Users.id=Players.user_id and Players.role_id=Roles.id and game_id=%s order by name",quote_smart($game_id));
   $result = mysql_query($sql);
   $edit_col[] = "Edit"; 
   $replace[] = "Repl";
@@ -378,7 +378,7 @@ function createPlayer_table($edit,$game_id) {
 	if ( $view || $viewown) {
       $role_name[] = $row['role_name'];
 	  $role_type[] = $row['type'];
-	  $team[] = $row['side']; 
+	  $team[] = $row['side'].( $view ? result_override_mark($row['result_override']) : "" );
 	  if ( $view ) {
         $role_id[] = $row['automod_role_id'];
 	    $comment[] = $row['mod_comment'];
@@ -738,6 +738,19 @@ function result_dropdown($name,$override) {
   $output .= "</select>";
 
   return $output;
+}
+
+// The mark after a player's team when a moderator recorded their own
+// result. Shown where the team is shown to everyone (finished games,
+// moderators), not in a player's own view of a running game.
+function result_override_mark($override) {
+  if ( $override === 'Won' ) {
+    return " <b title='The moderator recorded a win for this player'>(Won)</b>";
+  }
+  if ( $override === 'Lost' ) {
+    return " <b title='The moderator recorded a loss for this player'>(Lost)</b>";
+  }
+  return "";
 }
 
 // The stored value for a result sent by a form: 'Won', 'Lost', or null
