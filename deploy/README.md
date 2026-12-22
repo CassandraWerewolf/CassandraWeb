@@ -62,6 +62,9 @@ sudo -u deploy /usr/local/bin/cassy-deploy <40-character commit sha>
 
 ## One-time setup (already done once; repeat on a new server)
 
+**Moving to a new server?** Follow [MIGRATION.md](MIGRATION.md). Its `new-server.sh` does
+steps 1–3 below for you, along with the rest of the server setup.
+
 On the server, as root:
 
 ```bash
@@ -103,7 +106,7 @@ In Portainer, set the stack variable `CASSY_IMAGE` to `cassandraproject/web:main
 
 `cassy-backup` (this folder) runs every night from cron. It dumps the `werewolf` database with
 `--single-transaction` (all its tables are InnoDB, so the site keeps working), checks the dump
-is complete, and uploads it to **`s3://cassandrawerewolf-db-backups/werewolf/`** (us-east-2, in
+is complete, and uploads it to **`s3://cassandrawerewolf-db-backups/werewolf/`** (us-west-2, in
 Todd's AWS account). Then it pings a Better Stack heartbeat, or its `/fail` URL if anything went
 wrong. The comments at the top of the script describe each step.
 
@@ -128,7 +131,7 @@ install -o root -g root -m 755 /root/cassy-backup /usr/local/bin/cassy-backup &&
 # 2. The upload key, typed into an editor (keeps it out of shell history), three lines:
 #      AWS_ACCESS_KEY_ID=...
 #      AWS_SECRET_ACCESS_KEY=...
-#      AWS_DEFAULT_REGION=us-east-2
+#      AWS_DEFAULT_REGION=us-west-2
 install -m 600 /dev/null /root/.secrets/cassy-backup-aws.env && nano /root/.secrets/cassy-backup-aws.env
 
 # 3. The Better Stack heartbeat URL (heartbeat "cassy-backup": period 1 day, grace 2 hours).
