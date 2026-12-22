@@ -11,7 +11,7 @@ Everything the PHP site has, and where it goes in the rebuild: every file in `we
 - **New home:** the API endpoint, stored procedure(s), page route, job, or "dropped" (with the reason).
 - **Status:** `todo` → `described` (the row is filled in) → `built` → `tested`.
 
-Every SQL statement becomes a stored procedure. Every link that acts or carries a token becomes a POST call. Every login check moves to the central login.
+Every SQL statement becomes a stored procedure. Every link that acts or carries a token becomes a non-GET call (POST, PUT or DELETE) with its data in a JSON body, never in the URL. Every login check moves to the central login.
 
 ## Scripts and jobs (bin/)
 
@@ -85,9 +85,9 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 
 | Id | Measured | What it does | Permissions | Side effects | New home | Status |
 |---|---|---|---|---|---|---|
-| `werewolf/.gitignore` | 5 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/.htaccess` | 30 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/activate_aliases.php` | 34 lines, ~2 SQL; login, BGG |  |  |  |  | todo |
+| `werewolf/.gitignore` | 5 lines, ~0 SQL | Ignores old local folders (avatars/, evilmod/, tish_stuff/, old/). | n/a | None | Dropped with `werewolf/`. | described |
+| `werewolf/.htaccess` | 30 lines, ~0 SQL | Apache rewrites for the pretty URLs (`/game/N…`, `/player/name…`, `/profile/…`, `/competition/game/…`, `/chat/`) and one redirect; each rule has a `url:` row. | n/a | None | nginx old-URL map (`deploy/nginx/`), then the web router. | described |
+| `werewolf/activate_aliases.php` | 34 lines, ~2 SQL; login, BGG | Moderator control: turns on vote-by-alias for the game (`Games.vote_by_alias = 'Yes'`), then `history.back()`. Acts on GET (`csrf_require`). | Moderator of the game (inline check) | `Games` update | Game page moderator panel `ActionLink` → `PUT /api/games/:id/settings {vote_by_alias}` → procedure `game_set_settings`. | described |
 | `werewolf/admin/add_wotw.php` | 51 lines, ~2 SQL; login |  |  |  |  | todo |
 | `werewolf/admin/automod_post.php` | 65 lines, ~1 SQL; login, BGG |  |  |  |  | todo |
 | `werewolf/admin/automod_running.php` | 68 lines, ~2 SQL; login |  |  |  |  | todo |
@@ -97,10 +97,10 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 | `werewolf/admin/privileged_users.php` | 36 lines, ~1 SQL; login |  |  |  |  | todo |
 | `werewolf/admin/signup.php` | 68 lines, ~3 SQL; login, BGG, GeekMail |  |  |  |  | todo |
 | `werewolf/admin/user_ids.php` | 35 lines, ~1 SQL; login |  |  |  |  | todo |
-| `werewolf/alias.php` | 72 lines, ~2 SQL; login |  |  |  |  | todo |
-| `werewolf/assign_roles.php` | 93 lines, ~6 SQL; login |  |  |  |  | todo |
-| `werewolf/autocomplete.php` | 112 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/autocomplete_functions.php` | 40 lines, ~3 SQL |  |  |  |  | todo |
+| `werewolf/alias.php` | 72 lines, ~2 SQL; login | Moderator form for the game's alias settings: show aliases, vote by alias, physics by alias. | Moderator of the game (`is_moderator`) | `Games` update | Game page moderator panel → `PUT /api/games/:id/settings` (same procedure as above). | described |
+| `werewolf/assign_roles.php` | 93 lines, ~6 SQL; login | Moderator form: number of roles, then assigns each player a role (`Players.role_id`). | Game editor (`require_game_editor`) | `Players` update | Edit game page, roles section → `PUT /api/games/:id/roles` → procedure `game_assign_roles`. | described |
+| `werewolf/autocomplete.php` | 112 lines, ~0 SQL | Builds the player and game search boxes (menu and forms) and their JS, which call the `getPlayer` / `getGame` remote calls. | Logged in (remote-call rule) | None | Web `PlayerSearch` / `GameSearch` components (Vuetify `v-autocomplete`) → `GET /api/search/players?q=`, `GET /api/search/games?q=`. | described |
+| `werewolf/autocomplete_functions.php` | 40 lines, ~3 SQL | `getPlayer($text)` and `getGame($text)`: name/title LIKE searches for the search boxes. | Logged in | None | Procedures `search_players`, `search_games`. | described |
 | `werewolf/automod/.htaccess` | 8 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/automod/change_mode.php` | 64 lines, ~5 SQL; login |  |  |  |  | todo |
 | `werewolf/automod/copy_role.php` | 38 lines, ~2 SQL; login |  |  |  |  | todo |
@@ -113,50 +113,50 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 | `werewolf/automod/new_template.php` | 60 lines, ~1 SQL; login |  |  |  |  | todo |
 | `werewolf/automod/notice.txt` | 7 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/automod/template.php` | 182 lines, ~2 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/cancel_game.php` | 84 lines, ~1 SQL; login |  |  |  |  | todo |
-| `werewolf/cassy_vote_tally.txt` | 66 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/change_log.html` | 54 lines, ~0 SQL; BGG, GeekMail |  |  |  |  | todo |
+| `werewolf/cancel_game.php` | 84 lines, ~1 SQL; login | Cancel a game in Sign-up for good (issue #91): the moderator types CANCEL to confirm; calls `game_cancel()`, which edits Cassandra's sign-up post. | Moderators of the game and level 1 admins | `Games.status`, BGG post edit | Game page `ActionLink` with a confirm dialog (type CANCEL) → `POST /api/games/:id/cancel`. | described |
+| `werewolf/cassy_vote_tally.txt` | 66 lines, ~0 SQL | BGG-formatted instructions for the automatic vote tally, posted to the thread when a moderator turns it on (`vote_tally.php`, `bin/automod.pl`). | n/a | Posted to BGG | Moves to `server/assets/vote-tally-instructions.txt`, read by the vote-tally endpoint and automod. | described |
+| `werewolf/change_log.html` | 54 lines, ~0 SQL; BGG, GeekMail | Static change log of site features (old). | Public | None | Web static page `/change-log` (content kept as is). | described |
 | `werewolf/competition/cc_challenge.php` | 65 lines, ~5 SQL; login, BGG |  |  |  |  | todo |
 | `werewolf/competition/cc_claim.php` | 26 lines, ~2 SQL; login |  |  |  |  | todo |
 | `werewolf/competition/cc_control.js` | 15 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/competition/cc_mod.php` | 35 lines, ~3 SQL; login |  |  |  |  | todo |
 | `werewolf/competition/cc_show_game_stats.php` | 410 lines, ~15 SQL; login, BGG, GeekMail, acting GET link? |  |  |  |  | todo |
 | `werewolf/competition/index.php` | 65 lines, ~1 SQL; login |  |  |  |  | todo |
-| `werewolf/configure_chat.js` | 138 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/configure_chat.php` | 137 lines, ~4 SQL; login |  |  |  |  | todo |
-| `werewolf/configure_chat_functions.php` | 622 lines, ~33 SQL; login |  |  |  |  | todo |
-| `werewolf/configure_physics.js` | 246 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/configure_physics.php` | 282 lines, ~4 SQL; login |  |  |  |  | todo |
-| `werewolf/configure_physics_functions.php` | 2017 lines, ~124 SQL; login |  |  |  |  | todo |
-| `werewolf/create_a_game.php` | 191 lines, ~2 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/delete_game.php` | 69 lines, ~3 SQL; login |  |  |  |  | todo |
-| `werewolf/edit_game.js` | 673 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `werewolf/edit_game.php` | 638 lines, ~57 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/edit_game_functions.php` | 906 lines, ~40 SQL; login |  |  |  |  | todo |
-| `werewolf/editgame_userguide.html` | 208 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/export_physics.php` | 46 lines, ~2 SQL; login |  |  |  |  | todo |
-| `werewolf/freshen_cache.php` | 47 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/gCal_guide.php` | 83 lines, ~3 SQL; login |  |  |  |  | todo |
-| `werewolf/game_action.php` | 238 lines, ~20 SQL; login |  |  |  |  | todo |
-| `werewolf/game_chat.js` | 383 lines, ~0 SQL; GeekMail, acting GET link? |  |  |  |  | todo |
-| `werewolf/game_chat.php` | 266 lines, ~4 SQL; login |  |  |  |  | todo |
-| `werewolf/game_chat_functions.php` | 611 lines, ~30 SQL; login, GeekMail |  |  |  |  | todo |
-| `werewolf/game_order_assistant.php` | 111 lines, ~6 SQL; login |  |  |  |  | todo |
-| `werewolf/geekmail.php` | 18 lines, ~0 SQL; login, BGG, GeekMail |  |  |  |  | todo |
-| `werewolf/geekmail_chat.php` | 71 lines, ~6 SQL; login, BGG, GeekMail |  |  |  |  | todo |
-| `werewolf/get_game_chat.php` | 142 lines, ~5 SQL; login |  |  |  |  | todo |
-| `werewolf/get_user_post.php` | 130 lines, ~5 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/google_calendar_functions.php` | 31 lines, ~2 SQL |  |  |  |  | todo |
-| `werewolf/googlea8c64e96c7eb1c31.html` | 1 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/import_physics.php` | 49 lines, ~2 SQL; login |  |  |  |  | todo |
-| `werewolf/index.php` | 34 lines, ~0 SQL; login |  |  |  |  | todo |
-| `werewolf/logout.php` | 25 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/menu.php` | 87 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `werewolf/missing_warning.php` | 52 lines, ~3 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/mod_control.js` | 102 lines, ~0 SQL; acting GET link? |  |  |  |  | todo |
-| `werewolf/move_to_signup.php` | 137 lines, ~3 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/mystuff.php` | 41 lines, ~1 SQL; login |  |  |  |  | todo |
-| `werewolf/password.php` | 59 lines, ~1 SQL; login |  |  |  |  | todo |
+| `werewolf/configure_chat.js` | 138 lines, ~0 SQL | JS for the chat configuration page: room dialogs, lock, eye, reset, delete, dawn reset; uses 11 remote calls. | As the remote calls | Through the remote calls | Dropped: web `ChatConfig` page components call `/api/games/:id/chat/...`. | described |
+| `werewolf/configure_chat.php` | 137 lines, ~4 SQL; login | Moderator page to configure the game's chat rooms: new/edit/delete rooms, combined rooms, add every player, members' open/close windows, eye (watchers), physics rooms. Handles the form POSTs. | Game editor (`require_game_editor`); each room must belong to the game (`require_record_in_game`) | `Chat_rooms`, `Chat_users` | Web page `/game/:thread/chat/config` → `/api/games/:id/chat/rooms` (POST, PUT, DELETE) and members endpoints. | described |
+| `werewolf/configure_chat_functions.php` | 622 lines, ~33 SQL; login | The chat configuration logic (31 functions): room and member insert/update/delete, lock room or member, eye, reset room or member, dawn reset, combined rooms, mod chat, names and aliases, and the dialog HTML for the remote calls. | Callers' (game editor) | `Chat_rooms`, `Chat_users`, `Chat_messages`, `Games`, `Players` | server/lib/chatConfig + procedures (`chat_room_insert/update/delete`, `chat_member_insert/update/delete`, `chat_room_lock`, `chat_member_lock`, `chat_member_eye`, `chat_room_reset`, `chat_member_reset`, `chat_dawn_reset`, `chat_rooms_combined`, `chat_mod_chat`). Dialog HTML → Vue dialogs. | described |
+| `werewolf/configure_physics.js` | 246 lines, ~0 SQL | JS for the physics configuration page: tabs and add/edit/delete dialogs for locations, exits, items, templates and players; uses 28 remote calls. | As the remote calls | Through the remote calls | Dropped: web `PhysicsConfig` page components call `/api/games/:id/physics/...`. | described |
+| `werewolf/configure_physics.php` | 282 lines, ~4 SQL; login | Moderator page for the physics system: locations, exits, items, item templates, player positions, chat rooms, settings, schedule, import, and run items/movement now. Handles all the form POSTs. | Game editor; edited records must be this game's (`require_record_in_game`); referenced records must be in a game the user edits (`require_editable_reference`) | `Locations`, `Exits`, `Loc_exits`, `Items`, `Item_templates`, `Players`, `Chat_rooms`, `Physics_processing` | Web page `/game/:thread/physics` → `/api/games/:id/physics/*` (one group per record type), same reference checks in server/lib/physics. | described |
+| `werewolf/configure_physics_functions.php` | 2017 lines, ~124 SQL; login | The physics system (100 functions, 2,000 lines): CRUD for locations, exits, items and templates; item and movement order processing (`process_items`, `process_movements`); settings and schedule; XML export and import; tabs and dialogs HTML. | Callers' | Physics tables, `Chat_messages` (order results), `Chat_users`, `Games`, `Players` | server/lib/physics (logic, used by api and jobs) + procedures per table and for order processing; XML import/export → server/lib/physicsXml. The largest single port; gets its own parity tests against VM data. | described |
+| `werewolf/create_a_game.php` | 191 lines, ~2 SQL; login, BGG | Create a game: title, thread id, dates, deadlines, speed, max players, complexity, description. Cassandra replies in the BGG thread with the player list; inserts `Games` and the creator as `Moderators`; clears the front-page cache. | Logged in (any level 1–3) | `Games`, `Moderators` insert; BGG reply as Cassandra | Web page `/games/new` → `POST /api/games` → procedure `game_create` + server/lib/bgg reply. | described |
+| `werewolf/delete_game.php` | 69 lines, ~3 SQL; login | Delete a game before it starts (Sign-up, Scheduled or Unknown), after a confirm. | Moderator of the game, or level 1 | `Games` delete (cascades via `Games_bd`) | Game page `ActionLink` + confirm → `DELETE /api/games/:id` → procedure `game_delete`. | described |
+| `werewolf/edit_game.js` | 673 lines, ~0 SQL; BGG | JS for the game page's inline editors (moderators, dates, description, status, speed, deadlines, winner, sub-threads, name, thread, players, aliases, roles, teams, comments, replacements, max players, deaths, complexity). Sends GETs to `edit_game.php` with `cassy_csrf`. | As edit_game.php | Through edit_game.php | Dropped: web edit dialogs call the game-edit endpoints with PUT/POST/DELETE. | described |
+| `werewolf/edit_game.php` | 638 lines, ~57 SQL; login, BGG | The game page's edit handler (GET with `csrf_require`): one branch per field above, plus result overrides and the admin "close game". Checks BGG names for new players, updates the player-list post, logs hand-set phases. | `can_edit_game` (moderator; level 1–2 once Finished; nobody once Canceled); `can_close_game` for close-only | `Games`, `Moderators`, `Players`, `Replacements`, `Users`, `Posts`, `Physics_processing`; BGG post edit; `Game_day_log` | `/api/games/:id/...` edit endpoints, one per field group (PUT/POST/DELETE) → procedures `game_set_*`, `game_player_*`, `game_replacement_*`, `game_set_phase`. No more GET actions. | described |
+| `werewolf/edit_game_functions.php` | 906 lines, ~40 SQL; login | HTML builders for the game page's display and edit forms (38 functions), including `createPlayer_table` (shows roles, sides and results only to editors or once the game is Finished), the dropdowns and the sub-thread list. | Display rules as above (secrecy-critical: roles only to editors or after Finished) | None | Web game page components (`PlayerTable`, `GameDates`, `GameStatus`, …); the role/side visibility rule moves to the API (`GET /api/games/:thread` sends roles only when allowed) with its own tests. | described |
+| `werewolf/editgame_userguide.html` | 208 lines, ~0 SQL | Static user guide for editing a game. | Public | None | Web static page `/help/edit-game` (content updated for the new UI). | described |
+| `werewolf/export_physics.php` | 46 lines, ~2 SQL; login | Exports a game's physics setup as XML (choose parts). | Moderator of the game | None | `GET /api/games/:id/physics/export?parts=` (XML download) via server/lib/physicsXml. | described |
+| `werewolf/freshen_cache.php` | 47 lines, ~0 SQL | Command-line only: clears front-page cache entries when a game starts, ends or changes players; called by `bin/automod_sub.pl` and `bin/game_function_sub.pl`. | CLI only (404 on the web) | Page cache files | Dropped with the page cache. | described |
+| `werewolf/gCal_guide.php` | 83 lines, ~3 SQL; login | Guide for linking a Google Calendar to the player's stats page, and saves the embed code (`safe_html`, only `<iframe>`). | Logged in (own row only) | `Misc_users` insert/update | Web page `/me/calendar` → `PUT /api/me/calendar` → procedure `user_set_calendar` (same sanitizer rule). | described |
+| `werewolf/game_action.php` | 238 lines, ~20 SQL; login | Handles the chat page's order forms: game orders through `game_orders.php`, plus physics move and pickup/inventory orders. Uses the logged-in user only. | Current player in a game In Progress (`is_current_player`) | `Game_orders`, `Move_orders`, `Item_orders`, `Chat_messages` | Game orders: the existing `/api/games/:id/orders`. Physics orders → `POST /api/games/:id/physics/orders` (server/lib/physics). | described |
+| `werewolf/game_chat.js` | 383 lines, ~0 SQL; GeekMail, acting GET link? | The chat page's JS: polls for messages, sends, switches rooms and tabs, chat markup, broadcast, mark all read (GET `action=read_all`), GeekMail a transcript, game-order lock; uses 9 remote calls. | As the endpoints | Through the endpoints | Dropped: web chat page uses the shared chat stores (same as mobile) on `/api/chat/*`. | described |
+| `werewolf/game_chat.php` | 266 lines, ~4 SQL; login | The game's chat page (`/game/N/chat`): rooms, tabs, moderator controls, room edit/add forms, the order assistant, physics tabs. | `require_game_chat` (participants; anyone once Finished); room edits need an editor of the room's game | Room edits (`Chat_rooms`, `Chat_users`) | Web page `/game/:thread/chat` (shared chat components with mobile). | described |
+| `werewolf/game_chat_functions.php` | 611 lines, ~30 SQL; login, GeekMail | Chat page builders (20 functions): display a room or the whole chat, tabs, moderator controls, broadcast form, room edit form, game order input/summary/log, locked list, room and player lists. | Remote-call rules (readers, editors, self) | None | Web chat components; data from `/api/chat/*` and `/api/games/:id/orders/log` (procedures `order_log`, `order_summary`). | described |
+| `werewolf/game_order_assistant.php` | 111 lines, ~6 SQL; login | Moderator tool: the game order assistant settings (per-player night action options, `na_dropdown`). | Moderator of the game (`is_moderator`) | `Games`, `Players` update | Web dialog on the game page → `PUT /api/games/:id/orders/setup` → procedure `order_setup_set`. | described |
+| `werewolf/geekmail.php` | 18 lines, ~0 SQL; login, BGG, GeekMail | An empty GeekMail compose form. | Logged in | None | Web `GeekMailForm` dialog. | described |
+| `werewolf/geekmail_chat.php` | 71 lines, ~6 SQL; login, BGG, GeekMail | Fills the GeekMail form with a chat room's transcript (sent to yourself, so aliases don't leak names). | Member of the chat room | None (the send is send_geekmail.php) | Web chat "GeekMail transcript" → `POST /api/chat/rooms/:id/geekmail` (server builds and sends it, same alias rule). | described |
+| `werewolf/get_game_chat.php` | 142 lines, ~5 SQL; login | The chat page's polling and posting endpoint (XML): messages for rooms after `last`, posts a message (chat markup + `safe_html`), broadcast to every room of a game, mark all read (GET `action=read_all`, `csrf_require`). | Room members (inline check); mark-all-read for participants | `Chat_messages`, post limits, `Chat_users` last view | Dropped: the `/api/chat/*` endpoints (already built for mobile) plus `POST /api/games/:id/chat/broadcast` and `PUT /api/games/:id/chat/read-all`. | described |
+| `werewolf/get_user_post.php` | 130 lines, ~5 SQL; login, BGG | All of one player's posts in a game (`/game/N/player`), with links to BGG. | Logged in | None | Web page `/game/:thread/:player` → `GET /api/games/:thread/posts?player=` → procedure `game_posts_by_player`. | described |
+| `werewolf/google_calendar_functions.php` | 31 lines, ~2 SQL | `add_game_link()`: an "add to Google Calendar" link for a game. | n/a | None | Web `CalendarLink` component (data from the game endpoint). | described |
+| `werewolf/googlea8c64e96c7eb1c31.html` | 1 lines, ~0 SQL | Google Search Console site verification file. | Public | None | Copied into `web/public/` (keep while the Search Console property is used). | described |
+| `werewolf/import_physics.php` | 49 lines, ~2 SQL; login | Imports a physics setup from an uploaded XML file (≤ 1 MB). | Moderator of the game | Physics tables | `POST /api/games/:id/physics/import` (multipart) via server/lib/physicsXml, with XML size and parser limits. | described |
+| `werewolf/index.php` | 34 lines, ~0 SQL; login | The front page (public): game lists from `src/Games/Games.php` through the templates; checks login only when the browser has a login cookie. | Public; login optional | None | Web route `/` (front page panels, customizable) → `GET /api/front` (or one call per panel). | described |
+| `werewolf/logout.php` | 25 lines, ~0 SQL | Logs this browser out and clears the cookies, then back to the front page. | Anyone | Token and cookies deleted | `POST /api/logout` from the web menu. | described |
+| `werewolf/menu.php` | 87 lines, ~0 SQL; BGG | The site menu bar on every page: links, the search box (player/game/profile/social), login link, and the mobile-app banner (dismissed with a cookie). | Shows per login | Banner cookie | Web `AppMenu` component (classic look); banner state in localStorage. | described |
+| `werewolf/missing_warning.php` | 52 lines, ~3 SQL; login, BGG | Moderator control: sets the missing-player warning hours (`Games.missing_hr`); acts on GET (`csrf_require`), then back to the game page. | Moderator of the game (inline check) | `Games` update | Game page moderator panel → `PUT /api/games/:id/settings {missing_hr}`. | described |
+| `werewolf/mod_control.js` | 102 lines, ~0 SQL; acting GET link? | JS for the game page's moderator control panel: random assign, aliases, order assistant, auto dusk, vote tally, missing warning, delete game, reset Cassandra; builds acting GET links. | As the pages it calls | Through those pages | Dropped: web moderator panel (ActionLinks + dialogs) calling the settings endpoints. | described |
+| `werewolf/move_to_signup.php` | 137 lines, ~3 SQL; login, BGG | Moves a Scheduled game to Sign-up: fills in the thread, dates, deadlines and details; Cassandra replies in the thread with the player list; clears the front-page cache. | Moderator of the game (`is_moderator`) | `Games`, `Moderators`; BGG reply as Cassandra | Web page `/game/:id/to-signup` → `POST /api/games/:id/signup-open` → procedure `game_open_signup` + BGG reply. | described |
+| `werewolf/mystuff.php` | 41 lines, ~1 SQL; login | "My games": the games you moderate by status, with links to delete, move to sign-up or schedule. | Logged in (own games) | None | Web page `/me/games` (data table) → `GET /api/me/games` → procedure `games_moderated_by`. | described |
+| `werewolf/password.php` | 59 lines, ~1 SQL; login | Change your password: current password (counts toward the login limit), new password twice, the new-password rules; logs out your other browsers. | Logged in (own account) | `Users.password`, `Remember_tokens` | Web page `/me/password` → `PUT /api/me/password` (server/auth). | described |
 | `werewolf/players/add_profile.php` | 123 lines, ~4 SQL; login |  |  |  |  | todo |
 | `werewolf/players/edit_profile.js` | 62 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/players/edit_profile.php` | 141 lines, ~4 SQL; login, BGG |  |  |  |  | todo |
@@ -166,25 +166,25 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 | `werewolf/players/show_player_stats.php` | 311 lines, ~18 SQL; login, BGG, GeekMail |  |  |  |  | todo |
 | `werewolf/players/show_user_games_modded.php` | 166 lines, ~5 SQL; login |  |  |  |  | todo |
 | `werewolf/players/show_user_games_played.php` | 327 lines, ~8 SQL; login |  |  |  |  | todo |
-| `werewolf/pm_players.php` | 54 lines, ~1 SQL; login, BGG, GeekMail |  |  |  |  | todo |
-| `werewolf/process_physics.php` | 58 lines, ~2 SQL; login |  |  |  |  | todo |
-| `werewolf/ranks.php` | 74 lines, ~2 SQL; login |  |  |  |  | todo |
-| `werewolf/replace.php` | 114 lines, ~10 SQL; login, BGG, GeekMail |  |  |  |  | todo |
-| `werewolf/schedule_a_game.php` | 122 lines, ~4 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/secrecy_pledge.html` | 142 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/send_geekmail.php` | 45 lines, ~0 SQL; login, BGG, GeekMail |  |  |  |  | todo |
-| `werewolf/setup.php` | 16 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/show_active.php` | 57 lines, ~2 SQL |  |  |  |  | todo |
-| `werewolf/show_game_stats.php` | 643 lines, ~17 SQL; login, BGG, GeekMail, acting GET link? |  |  |  |  | todo |
-| `werewolf/show_game_tally.php` | 98 lines, ~5 SQL; login |  |  |  |  | todo |
-| `werewolf/show_game_tally_inverted.php` | 93 lines, ~5 SQL; login |  |  |  |  | todo |
-| `werewolf/show_game_votes.php` | 142 lines, ~6 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/show_game_votes_json.php` | 70 lines, ~3 SQL; login |  |  |  |  | todo |
-| `werewolf/show_game_votes_xml.php` | 90 lines, ~3 SQL; login |  |  |  |  | todo |
-| `werewolf/show_games.php` | 25 lines, ~0 SQL; login |  |  |  |  | todo |
-| `werewolf/show_ranks.php` | 52 lines, ~2 SQL |  |  |  |  | todo |
-| `werewolf/sign_me_up.php` | 153 lines, ~7 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/signup.php` | 101 lines, ~3 SQL; login, BGG, GeekMail |  |  |  |  | todo |
+| `werewolf/pm_players.php` | 54 lines, ~1 SQL; login, BGG, GeekMail | Pick some or all of a game's players and moderators, then the GeekMail form addressed to them. | Logged in | None (the send is send_geekmail.php) | Web dialog on the game page → `GeekMailForm` with the chosen names. | described |
+| `werewolf/process_physics.php` | 58 lines, ~2 SQL; login | Scheduled physics processing: for each `Physics_processing` row that is due (hourly, 2-hourly, 15/30 min, daily, 5daily), runs items or movements. Meant for the scripts loop (currently commented out). **Has no login and no CLI guard, so a web request runs it.** | None (should be CLI only) | `Physics_processing.last_run`; physics order processing | jobs/physics (server/lib/physics), on the jobs loop; never on the web. | described |
+| `werewolf/ranks.php` | 74 lines, ~2 SQL; login | Ranks of players by games played and moderated (logged-in version, with links). | Logged in | None | Web page `/ranks` (data tables) → `GET /api/ranks` → views `Users_game_ranks`, `Users_modded_ranks` via procedure `ranks_list`. | described |
+| `werewolf/replace.php` | 114 lines, ~10 SQL; login, BGG, GeekMail | Replacement requests: `replace_me` (the seat holder or a moderator asks for a replacement: GeekMail to moderators, post in the thread), `I_replace` (cancel the request), and stepping in as the replacement. Acts on GET (`csrf_require`); clears page cache. | Seat holder or moderator (`is_moderator`); joining as replacement: not already in the game | `Players.need_replace`, `Replacements` insert; GeekMail and BGG reply as Cassandra | Game page ActionLinks → `POST /api/games/:id/seats/:original/replacement-request`, `DELETE …/replacement-request`, `POST …/replace` → procedures + BGG. | described |
+| `werewolf/schedule_a_game.php` | 122 lines, ~4 SQL; login, BGG | Schedule a future game (title, approximate start, length, description) or edit a scheduled one. | Logged in to create; game editor to edit (`require_game_editor`) | `Games`, `Moderators` insert/update | Web page `/games/schedule` → `POST /api/games/scheduled`, `PUT /api/games/:id/schedule`. | described |
+| `werewolf/secrecy_pledge.html` | 142 lines, ~0 SQL | The secrecy pledge text: what admins may and may not look at. | Public | None | Web static page `/secrecy-pledge` (text unchanged). | described |
+| `werewolf/send_geekmail.php` | 45 lines, ~0 SQL; login, BGG, GeekMail | Sends a GeekMail as the logged-in player (BGG password typed or remembered), then shows the form again. | Logged in | GeekMail as the player; BGG cookie | `POST /api/geekmail {to, subject, message, bgg_password?, remember?}` (server/lib/bgg, BGG cookie v2). | described |
+| `werewolf/setup.php` | 16 lines, ~0 SQL | Front-page settings: theme name, fundraiser banner on/off, and starts the page timer. | n/a | None | Web config (theme, banner flag) in `web/src/config.ts`; timer dropped. | described |
+| `werewolf/show_active.php` | 57 lines, ~2 SQL | Public list of players and moderators in games In Progress (views `Players_active`, `Moderators_active`). | Public | None | Web page `/active` → `GET /api/active` → procedure `active_people`. | described |
+| `werewolf/show_game_stats.php` | 643 lines, ~17 SQL; login, BGG, GeekMail, acting GET link? | The game page (`/game/N`): status, dates, deadlines, moderators, players table (roles/sides only to editors or once Finished), posts, tally links, Wolfy awards, replacements, sign-up links (GET `sign_me_up.php?action=…`), moderator control panel, comments (remote calls), close game. | Public data for logged-in users; editor tools for `can_edit_game`; close for `can_close_game` | Comment updates (remote call) | Web page `/game/:thread` (the main data-table showcase) → `GET /api/games/:thread` (shape depends on permissions) + the action endpoints. | described |
+| `werewolf/show_game_tally.php` | 98 lines, ~5 SQL; login | The day's vote tally (by votee) for a game with the auto tally on. | Logged in | None | Web page `/game/:thread/tally` → `GET /api/games/:thread/tally?day=` → views `Tally_display_lhlv`/`_lhv`. | described |
+| `werewolf/show_game_tally_inverted.php` | 93 lines, ~5 SQL; login | The tally by voter (inverted). | Logged in | None | Web page `/game/:thread/tally?by=voter` → `GET /api/games/:thread/tally?by=voter` → view `Tally_display_inverted`. | described |
+| `werewolf/show_game_votes.php` | 142 lines, ~6 SQL; login, BGG | The vote log by day (every vote, unvote and nightfall, valid or not), table built by the `vote_table` remote call. | Logged in | None | Web page `/game/:thread/votes` (data table) → `GET /api/games/:thread/votes` → view `Votes_log`. | described |
+| `werewolf/show_game_votes_json.php` | 70 lines, ~3 SQL; login | The vote log as JSON for VoteViewer (UTC times). | Logged in | None | `GET /api/games/:thread/votes` (same endpoint; VoteViewer moves to it). | described |
+| `werewolf/show_game_votes_xml.php` | 90 lines, ~3 SQL; login | The vote log as XML (`votelog.dtd`), kept for anyone still reading XML. | Logged in | None | Dropped unless the OVH logs show it still being fetched (check in phase 9); the JSON replaces it. | described |
+| `werewolf/show_games.php` | 25 lines, ~0 SQL; login | Game lists by type (`?type=`: sign-up, in progress, ended, missing info, …), through `src/Games/Games.php` and `templates/games/list.php`. | Logged in | None | Web page `/games?type=` (data table with saved filters) → `GET /api/games?type=`. | described |
+| `werewolf/show_ranks.php` | 52 lines, ~2 SQL | Public ranks (games played and moderated). | Public | None | Same web page `/ranks` (public). | described |
+| `werewolf/sign_me_up.php` | 153 lines, ~7 SQL; login, BGG | Join, confirm or leave a game in Sign-up (GET `action=add, confirm or remove`, `csrf_require`); a POST form for the BGG password to post "I signed up". Updates the player-list post and GeekMails the moderators; clears page cache. | Logged in; game in Sign-up; not full, not already in, not its moderator | `Players` insert/delete; BGG reply as the player; player-list post edit; GeekMail to moderators | Game page ActionLinks → `POST /api/games/:id/signup`, `PUT /api/games/:id/signup/confirm`, `DELETE /api/games/:id/signup` (+ optional BGG post with password) → procedures + server/lib/signups. | described |
+| `werewolf/signup.php` | 101 lines, ~3 SQL; login, BGG, GeekMail | Request a password (new or forgotten): checks the BGG name (XML API), creates the user if new, and GeekMails a new password from Cassandra. Limits: 5 requests/hour per IP, 1 GeekMail/hour per name. | Public | `Users` insert/update; GeekMail as Cassandra; `Auth_attempts` | Web page `/password-request` → `POST /api/password-request` (server/auth + throttle + bgg). | described |
 | `werewolf/social/.htaccess` | 9 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/social/index.php` | 72 lines, ~3 SQL; login, BGG |  |  |  |  | todo |
 | `werewolf/social/new_social.php` | 59 lines, ~1 SQL; login |  |  |  |  | todo |
@@ -192,14 +192,14 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 | `werewolf/social/site.php` | 61 lines, ~2 SQL; login |  |  |  |  | todo |
 | `werewolf/social/user.php` | 67 lines, ~2 SQL; login, BGG |  |  |  |  | todo |
 | `werewolf/stats/index.php` | 172 lines, ~2 SQL; login |  |  |  |  | todo |
-| `werewolf/timer.php` | 25 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/timezone_functions.php` | 151 lines, ~4 SQL |  |  |  |  | todo |
-| `werewolf/timezones.php` | 44 lines, ~0 SQL; login |  |  |  |  | todo |
-| `werewolf/vote_tally.php` | 73 lines, ~5 SQL; login, BGG |  |  |  |  | todo |
+| `werewolf/timer.php` | 25 lines, ~0 SQL | Page load timer helpers for the footer. | n/a | None | Dropped (the server logs response time). | described |
+| `werewolf/timezone_functions.php` | 151 lines, ~4 SQL | Time zone chart and converter (remote calls `calcTime`, `timezone_chart`): shows game times in each player's zone. | Logged in | None | Shared lib `shared/time` (browser does the conversion) + `GET /api/games/:id/timezones` (players' zones) → procedure `game_player_timezones`. | described |
+| `werewolf/timezones.php` | 44 lines, ~0 SQL; login | The time zone chart page. | Logged in | None | Web page `/timezones`. | described |
+| `werewolf/vote_tally.php` | 73 lines, ~5 SQL; login, BGG | Moderator control for the auto vote tally: on/off, options (nightfall, lynch type, tiebreaker), and Cassandra posts the tally rules (`cassy_vote_tally.txt`) in the thread. Acts on GET (`csrf_require`). | Moderator of the game (inline check) | `Games`, `Post_collect_slots`; BGG reply as Cassandra | Game page moderator panel → `PUT /api/games/:id/vote-tally` → procedures + BGG. | described |
 | `werewolf/voteviewer/index.html` | 834 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/voteviewer/voteviewer.js` | 1386 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `werewolf/wolfy_awards.php` | 86 lines, ~4 SQL; login, BGG |  |  |  |  | todo |
-| `werewolf/wotw.php` | 65 lines, ~3 SQL; login, BGG |  |  |  |  | todo |
+| `werewolf/wolfy_awards.php` | 86 lines, ~4 SQL; login, BGG | The Wolfy Awards page (awards by year, games and players). | Logged in | None | Web page `/wolfys` → `GET /api/wolfys` → procedure `wolfy_awards_list`. | described |
+| `werewolf/wotw.php` | 65 lines, ~3 SQL; login, BGG | Wolf of the Week: list, and a form to add one. | View: logged in; add: level 1–2 | `Wotw` insert | Web page `/wotw` → `GET /api/wotw`, `POST /api/wotw` (level 1–2). | described |
 
 ## Mobile API (werewolf/api/)
 
@@ -212,11 +212,11 @@ The new routes drop `.php` (`/api/me.php` → `/api/me`) and keep every JSON sha
 | `werewolf/api/_chat.php` | 133 lines, ~3 SQL; login | Shared chat API helpers: room access (game chat allowed, room readable, and the read window; moderators who aren't members and Finished games read the whole room); the listed rooms (your rooms plus every room of a game you moderate, In Progress or a sub-thread of one); a message as the app's `ChatMessage` (no user ids; `from` = me/cassy/player; avatar only under the author's own name, never under an alias or hidden); the post limit (room's, else yours). Cassandra is user 306; the hidden alias is `<!-- invis -->`. | See `permissions.php` and `chat_rules.php` | None | server/lib/chat (`roomAccess`, `listedRooms`, `toChatMessage`, `postLimit`) + procedures `chat_listed_rooms`, `chat_post_limit`. The "no ids, no avatar under an alias" rules get their own tests. | described |
 | `werewolf/api/chat_messages.php` | 36 lines, ~0 SQL; login | `GET ?room_id=N[&before=ID]`: up to 100 messages you may read, oldest first; `before` pages back. A missing room and a forbidden one get the same 403. | Room readers (`chat_room_access`) | None | `GET /api/chat/rooms/:id/messages?before=` → procedure `chat_window_messages`. Same JSON. | described |
 | `werewolf/api/chat_phases.php` | 53 lines, ~2 SQL; login | `GET ?room_id=N`: when each phase of the room's game began (from `Game_day_log`, Night 0 left out), for the Day/Night labels in chat. A sub-thread with no log uses its parent's. | Room readers | None | `GET /api/chat/rooms/:id/phases` → procedure `game_phase_log` (with the sub-thread fallback). Same JSON. | described |
-| `werewolf/api/chat_read.php` | 24 lines, ~0 SQL; login | `PUT {room_id}`: mark a room read (last view = now, or when your window closed). Nothing changes for a moderator who isn't a member. | Room readers | `Chat_users.last_view` | `POST /api/chat/rooms/:id/read` (every action is a POST) → procedure `chat_mark_read`. | described |
+| `werewolf/api/chat_read.php` | 24 lines, ~0 SQL; login | `PUT {room_id}`: mark a room read (last view = now, or when your window closed). Nothing changes for a moderator who isn't a member. | Room readers | `Chat_users.last_view` | `PUT /api/chat/rooms/:id/read` → procedure `chat_mark_read`. | described |
 | `werewolf/api/chat_rooms.php` | 55 lines, ~0 SQL; login | `GET`: your chat rooms in games In Progress (and their sub-threads), plus every room of games you moderate. Each room: game, name, visible members (no ids; `mine` marks you), your alias, masked, last view, can post and why not, post limit, unread count, last message. | Logged in; each room checked with `chat_room_access` | None | `GET /api/chat/rooms` → procedures `chat_listed_rooms`, `chat_visible_members`, `chat_unread_count`, `chat_post_refusal`. Same JSON. | described |
 | `werewolf/api/chat_send.php` | 62 lines, ~0 SQL; login | `POST {room_id, text}`: post a message. Chat markup to HTML, then `safe_html` (only `<a>`), at most 65,535 bytes; checks the refusal before and after posting; counts down post limits; marks the room read. Returns the stored message and the post limit; a refusal is 403 with a `reason`. | Room members allowed to post (`chat_post_refusal`) | `Chat_messages` insert; post-limit counters (triggers lock at 0); `Chat_users.last_view` | `POST /api/chat/rooms/:id/messages` → server/lib/chat + procedure `chat_post` (insert and count down in one transaction). Same JSON. | described |
 | `werewolf/api/chat_updates.php` | 85 lines, ~2 SQL; login | `GET ?after=ID`: new messages in all your rooms since message ID, polled every 1 s (open room), 5 s (room list) or 30 s (elsewhere). `after=0` returns only `latest_id`; more than 200 waiting returns `more: true` (the app reloads). Each message is checked against your read window; messages posted while the request runs wait for the next poll. | Logged in; each room checked | None | `GET /api/chat/updates?after=` → procedure `chat_updates(user, after, asked_at)`. The busiest endpoint, so it gets its own timing check after the port. Same JSON. | described |
-| `werewolf/api/game_actions.php` | 118 lines, ~1 SQL; login | Your game orders in one game. `GET ?game_id`: what you may do now (actions, targets, rooms, today's orders, history, locked, alive). `POST {game_id, desc, target_id?, text?, room_ids?, cancel?}`: submit or cancel, returning the new state and the chat posts it made. `PUT {game_id, locked}`: lock or unlock for the day. Refusals: 403 + `reason`. | A current player (`is_current_player`) in a game In Progress | `Game_orders` insert, chat posts to the chosen rooms, `Players.ga_lock` | `GET /api/games/:id/orders`, `POST /api/games/:id/orders`, `POST /api/games/:id/orders/lock` → server/lib/orders. Same JSON. | described |
+| `werewolf/api/game_actions.php` | 118 lines, ~1 SQL; login | Your game orders in one game. `GET ?game_id`: what you may do now (actions, targets, rooms, today's orders, history, locked, alive). `POST {game_id, desc, target_id?, text?, room_ids?, cancel?}`: submit or cancel, returning the new state and the chat posts it made. `PUT {game_id, locked}`: lock or unlock for the day. Refusals: 403 + `reason`. | A current player (`is_current_player`) in a game In Progress | `Game_orders` insert, chat posts to the chosen rooms, `Players.ga_lock` | `GET /api/games/:id/orders`, `POST /api/games/:id/orders`, `PUT /api/games/:id/orders/lock` → server/lib/orders. Same JSON. | described |
 | `werewolf/api/games.php` | 114 lines, ~4 SQL; login | `GET`: the games In Progress (or sub-threads of one) where you hold a living seat, each with number, title, parent title, thread, moderators, phase and day, the next deadline (a sub-thread without times uses its parent's), auto vote tally setting, the day's tally grouped by votee, and your order status. | Logged in (your own seats only) | None | `GET /api/games/mine` → procedures `games_for_player`, `game_auto_dusk`, `game_moderator_names`, `game_tally_day` + server/lib/deadlines. Same JSON. | described |
 | `werewolf/api/login.php` | 35 lines, ~0 SQL; login | `POST {name, password, remember}`: the site's login (`auth_attempt_login`). Answers the user (`{id, name, avatar}`); 401 `bad_credentials` (the same for an unknown user and a wrong password), 403 `blocked`, 429 `throttled` with Retry-After. | Anyone; refused when cross-site | Token, cookie, `Auth_attempts` | `POST /api/login`: the one central login for web and mobile (server/auth). Same JSON. | described |
 | `werewolf/api/logout.php` | 10 lines, ~0 SQL | `POST`: log this browser out (same as the site's `/logout.php`, including forgetting the saved BGG password). Works when already logged out. | Anyone | Deletes the token and cookies | `POST /api/logout` (server/auth). Same JSON. | described |
@@ -249,8 +249,8 @@ The new routes drop `.php` (`/api/me.php` → `/api/me`) and keep every JSON sha
 | `werewolf/assets/js/hint.js` | 85 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/assets/js/remote_call.js` | 84 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/assets/js/validation.js` | 350 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/favicon.ico` | 3 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/src/Games/Games.php` | 267 lines, ~13 SQL; login |  |  |  |  | todo |
+| `werewolf/favicon.ico` | 3 lines, ~0 SQL | Site icon. | Public | None | Copied into `web/public/`. | described |
+| `werewolf/src/Games/Games.php` | 267 lines, ~13 SQL; login | The front page's game list queries (sign-up, fast, starts-when-full, in progress, ended, counts) with page caching and the stale rule. | Public / logged in (`in` flag) | Page cache | Procedures `front_games(list, user)`, `front_counts`; no page cache. | described |
 | `werewolf/templates/games/list.php` | 34 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/templates/games/recent.php` | 230 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/templates/shared/_funding_message.php` | 25 lines, ~0 SQL |  |  |  |  | todo |
@@ -263,7 +263,7 @@ The new routes drop `.php` (`/api/me.php` → `/api/me`) and keep every JSON sha
 | `werewolf/tools/rsa/rsa.js` | 149 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/tools/shamir/index.html` | 76 lines, ~0 SQL |  |  |  |  | todo |
 | `werewolf/tools/shamir/shamir.js` | 119 lines, ~0 SQL |  |  |  |  | todo |
-| `werewolf/votelog.dtd` | 17 lines, ~0 SQL |  |  |  |  | todo |
+| `werewolf/votelog.dtd` | 17 lines, ~0 SQL | DTD for the vote log XML. | Public | None | Dropped with `show_game_votes_xml.php` (or kept beside it). | described |
 | `werewolf/voteviewer/voteviewer.css` | 184 lines, ~0 SQL |  |  |  |  | todo |
 
 ## Shared PHP libraries (werewolf/php/)

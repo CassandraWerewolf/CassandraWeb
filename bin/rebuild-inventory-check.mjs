@@ -83,7 +83,7 @@ function inventoryRows() {
   const rows = [];
   read('docs/rebuild/inventory.md').split('\n').forEach((line, i) => {
     const m = line.match(/^\|\s*`([^`]+)`\s*\|/);
-    if (m) rows.push({ id: m[1], line: i + 1 });
+    if (m) rows.push({ id: m[1], line: i + 1, cells: line.split('|').length - 2 });
   });
   return rows;
 }
@@ -134,6 +134,11 @@ const stale = rows.filter((r) => r.id.includes('*')
   ? !required.some((id) => globToRegex(r.id).test(id))
   : !requiredSet.has(r.id));
 
+// Every row has the 7 columns of the header; a stray | in a cell breaks the table.
+const COLUMNS = 7;
+const badColumns = rows.filter((r) => r.cells !== COLUMNS)
+  .map((r) => `${r.id} (line ${r.line}: ${r.cells} columns, want ${COLUMNS}; write | as \\| or reword)`);
+
 const seen = new Map();
 const dupes = [];
 for (const r of rows) {
@@ -170,6 +175,7 @@ const report = (title, list) => {
 report('Not in docs/rebuild/inventory.md (add a row; --skeleton prints them)', missing);
 report('Rows for things that no longer exist (remove or fix the row)', stale);
 report('Ids listed twice', dupes);
+report('Rows with the wrong number of columns', badColumns);
 
 if (!ok) process.exit(1);
 console.log(`Inventory complete: ${required.length} items covered by ${rows.length} rows.`);
