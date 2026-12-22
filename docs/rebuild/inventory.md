@@ -47,6 +47,7 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 | `bin/insert_votes_db.pl` | 108 lines, ~13 SQL |  |  |  |  | todo |
 | `bin/post_thread_cookie.pl` | 71 lines, ~0 SQL; BGG |  |  |  |  | todo |
 | `bin/post_thread_pipe.pl` | 24 lines, ~0 SQL |  |  |  |  | todo |
+| `bin/rebuild-inventory-check.mjs` | rebuild tool | Checks this inventory: every file, DB object, remote call and old URL has a row, and no row names something gone. `--skeleton` prints rows for what's missing. | CI and developers | none | Stays for the rebuild; removed with this inventory after the merge | built |
 | `bin/run_automod.sh` | 16 lines, ~0 SQL |  |  |  |  | todo |
 | `bin/run_collect_posts.sh` | 25 lines, ~0 SQL |  |  |  |  | todo |
 | `bin/scan_posts_for_votes.pl` | 372 lines, ~10 SQL |  |  |  |  | todo |
