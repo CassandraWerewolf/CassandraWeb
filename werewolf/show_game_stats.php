@@ -138,7 +138,7 @@ $status_open = $open_comment;
 $status_close = $close_comment;
 if ( $close_only ) {
 ?>
-<script src='<?=$here;?>edit_game.js?v=csrf2'></script>
+<script src='<?=$here;?>edit_game.js?v=result1'></script>
 <?php
 $status_open = "";
 $status_close = "";
@@ -146,7 +146,7 @@ $status_close = "";
 if ( $edit )  {
 ?>
 <script src='/assets/js/color_picker.js'></script>
-<script src='<?=$here;?>edit_game.js?v=csrf2'></script>
+<script src='<?=$here;?>edit_game.js?v=result1'></script>
 <script src='<?=$here;?>mod_control.js?v=csrf2'></script>
 <script src='/assets/js/validation.js'></script>
 <?php
