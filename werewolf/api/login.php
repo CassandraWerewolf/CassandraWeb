@@ -4,6 +4,7 @@
 // The site's own login (auth_attempt_login, as the login form in accesscontrol.php
 // uses): the same answer for an unknown user and a wrong password, and "remember"
 // is the site's Permanent Login (a one-year cookie). Answers the user, like me.php.
+// 429 throttled (with Retry-After): too many failed logins; see php/auth.php.
 include_once __DIR__ . '/_bootstrap.php';
 include_once __DIR__ . '/../php/avatar.php';
 
@@ -23,6 +24,10 @@ if ( $login['status'] === 'bad_credentials' ) {
 }
 if ( $login['status'] === 'blocked' ) {
   api_fail(403, 'blocked', 'This user has been blocked from the Cassandra site.');
+}
+if ( $login['status'] === 'throttled' ) {
+  header('Retry-After: ' . ($login['wait'] * 60));
+  api_fail(429, 'throttled', auth_throttled_message($login['wait']));
 }
 
 $me = auth_user();

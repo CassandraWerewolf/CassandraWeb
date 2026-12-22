@@ -1,7 +1,8 @@
 <?php
 // throttle.php: limits on how often something may happen, for one name or from one
 // connection (IP), counted in the Auth_attempts table. signup.php uses it so nobody can
-// keep resetting a player's password and filling their GeekMail.
+// keep resetting a player's password and filling their GeekMail; auth.php uses it to
+// limit password guessing.
 // Rows older than one day are deleted as new ones are written.
 
 include_once __DIR__ . "/db.php";
@@ -40,6 +41,11 @@ function throttle_record(string $kind, ?string $name, ?string $ip): void {
     "insert into Auth_attempts (kind, name, ip, created) values (?, ?, inet6_aton(?), now())",
     [$kind, $name, $ip]
   );
+}
+
+/** Forget the $kind attempts for this name from this IP (after the owner proved who they are). */
+function throttle_clear(string $kind, string $name, string $ip): void {
+  db_query("delete from Auth_attempts where kind = ? and name = ? and ip = inet6_aton(?)", [$kind, $name, $ip]);
 }
 
 /** "1 minute" or "N minutes". */

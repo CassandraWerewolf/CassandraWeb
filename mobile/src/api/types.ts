@@ -27,7 +27,8 @@ export interface LoginRequest {
  * Why a call failed: the API's {"error": ...} (it never answers with the site's HTML
  * pages), or 'network' when the server couldn't be reached.
  *   401 logged_out / bad_credentials / blocked; 403 forbidden / blocked;
- *   400 bad_request; 405 method_not_allowed; 500 server_error.
+ *   400 bad_request; 405 method_not_allowed; 429 throttled (too many failed logins);
+ *   500 server_error.
  */
 export type ApiErrorReason =
   | 'logged_out'
@@ -36,6 +37,7 @@ export type ApiErrorReason =
   | 'forbidden'
   | 'bad_request'
   | 'method_not_allowed'
+  | 'throttled'
   | 'server_error'
   | 'network'
 

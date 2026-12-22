@@ -121,6 +121,7 @@ docker compose exec -T web php /opt/werewolf/test_safe_html.php
 | `test_safe_html.php`, `test_chat_markup.php` | HTML cleaning and the chat's Discord-style formatting |
 | `test_game_deadlines.php`, `test_game_day_log.php`, `test_close_game.php` | Deadlines, the day/night log, and closing an abandoned game |
 | `test_avatar.php` | Avatar file names, allowed download links, and WebP conversion |
+| `test_login_limit.php` | The limit on failed logins: from one IP, to one user, through the API, the login form and the old cookies |
 
 Each prints `ok` or `FAIL` per check and a total at the end.
 
