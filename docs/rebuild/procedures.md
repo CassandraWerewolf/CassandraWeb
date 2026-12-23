@@ -133,6 +133,31 @@ END
   API response.
 - No dynamic SQL (`PREPARE`/`EXECUTE`).
 
+## Accounts
+
+Created by rebuild migration 19 (and `sql/werewolf_accounts.sql` in a fresh
+container). Accounts aren't in a dump of `werewolf`: a new server restoring a
+dump runs that file too.
+
+| Account | Rights | Limits |
+|---|---|---|
+| `cassy_owner@localhost` | `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE TEMPORARY TABLES`, `EXECUTE` on `werewolf` | can't log in (locked, password hash `invalid`) |
+| `cassy_guest`, `cassy_player`, `cassy_staff`, `cassy_admin` `@%` | `EXECUTE` on the procedures whose header lists them, nothing else | 40 connections, 10-second statements |
+| `cassy_jobs@%` | the same, for `jobs` | 10 connections, 120-second statements |
+
+- No login account has a table right, so any SQL sent directly that touches
+  data is refused. MariaDB can't refuse SQL outright: `SELECT 1+1` or
+  `SELECT SLEEP(5)` still runs, which reads nothing and is cut off by the
+  statement limit.
+- The login accounts start locked. Todd sets each password, which unlocks it:
+  `ALTER USER cassy_player@'%' IDENTIFIED BY '…' ACCOUNT UNLOCK;`
+- `root` (everything) and `dbuser` (the old site, until cutover) still run any
+  SQL. Phase 9 narrows the login accounts' `%` to the stack network's pinned
+  address range, and `root` to `localhost`.
+- The accounts separate levels; they don't stop Node passing a wrong
+  `p_user_id` to a procedure its account may call. The permission tests and the
+  game-rule checks inside procedures cover that.
+
 ## Tests
 
 Every procedure has a test in the `server/` test suite (phase 3, step 4) that

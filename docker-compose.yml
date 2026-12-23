@@ -80,6 +80,8 @@ services:
       # Data loads before the routines so the triggers don't fire on imported rows.
       - ./sql/werewolf_data.sql:/docker-entrypoint-initdb.d/2-data.sql:ro
       - ./sql/werewolf_routines.sql:/docker-entrypoint-initdb.d/3-routines.sql:ro
+      # The rebuilt site's database accounts (rebuild migration 19).
+      - ./sql/werewolf_accounts.sql:/docker-entrypoint-initdb.d/4-accounts.sql:ro
       - db-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
