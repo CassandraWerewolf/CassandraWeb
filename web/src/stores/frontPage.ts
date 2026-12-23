@@ -2,17 +2,12 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import type { Complexity } from '@/lib/frontPage'
 import { PANELS, type PanelId, type Side } from '@/lib/panels'
+import { useTablesStore } from '@/stores/tables'
 
 export interface PanelPlace {
   id: PanelId
   shown: boolean
   side: Side
-}
-
-/** A column a panel is sorted by (Vuetify's v-data-table sort item). */
-export interface SortItem {
-  key: string
-  order?: boolean | 'asc' | 'desc'
 }
 
 /** What every panel is filtered by. */
@@ -33,9 +28,6 @@ export interface SavedFilter {
 /** Everything kept between visits. */
 interface Saved {
   layout: PanelPlace[]
-  hiddenColumns: Partial<Record<PanelId, string[]>>
-  shownColumns: Partial<Record<PanelId, string[]>>
-  sortBy: Partial<Record<PanelId, SortItem[]>>
   filter: Filter
   savedFilters: SavedFilter[]
 }
@@ -75,29 +67,22 @@ function mergeLayout(saved: PanelPlace[]): PanelPlace[] {
 const copy = (f: Filter): Filter => JSON.parse(JSON.stringify(f)) as Filter
 
 /**
- * The player's front-page choices: which panels show, in which column and order, which
- * columns each panel shows, how each is sorted, the current filter and saved filters.
- * For the mockup they are kept on this device (localStorage); once logins work, a
- * logged-in player's choices are kept in their account (User_prefs) instead.
+ * The player's front-page choices: which panels show, in which column and order, the
+ * current filter and saved filters. (Each panel's columns and sort are in the tables
+ * store, as "front.<panel>".)
+ * Kept on this device (localStorage), logged in or not: a layout suits its screen.
  */
 export const useFrontPageStore = defineStore('frontPage', () => {
   const saved = savedPrefs()
   const layout = ref<PanelPlace[]>(mergeLayout(saved.layout ?? []))
-  // Columns the player turned off, and default-hidden columns they turned on.
-  const hiddenColumns = ref<Partial<Record<PanelId, string[]>>>(saved.hiddenColumns ?? {})
-  const shownColumns = ref<Partial<Record<PanelId, string[]>>>(saved.shownColumns ?? {})
-  const sortBy = ref<Partial<Record<PanelId, SortItem[]>>>(saved.sortBy ?? {})
   const filter = ref<Filter>({ ...emptyFilter(), ...saved.filter })
   const savedFilters = ref<SavedFilter[]>(saved.savedFilters ?? [])
 
   watch(
-    [layout, hiddenColumns, shownColumns, sortBy, filter, savedFilters],
+    [layout, filter, savedFilters],
     () => {
       const data: Saved = {
         layout: layout.value,
-        hiddenColumns: hiddenColumns.value,
-        shownColumns: shownColumns.value,
-        sortBy: sortBy.value,
         filter: filter.value,
         savedFilters: savedFilters.value,
       }
@@ -105,20 +90,6 @@ export const useFrontPageStore = defineStore('frontPage', () => {
     },
     { deep: true },
   )
-
-  function isColumnShown(panel: PanelId, key: string, byDefault: boolean): boolean {
-    if (hiddenColumns.value[panel]?.includes(key)) return false
-    if (shownColumns.value[panel]?.includes(key)) return true
-    return byDefault
-  }
-
-  function setColumnShown(panel: PanelId, key: string, byDefault: boolean, shown: boolean) {
-    const without = (list: string[] | undefined) => (list ?? []).filter((k) => k !== key)
-    hiddenColumns.value[panel] = without(hiddenColumns.value[panel])
-    shownColumns.value[panel] = without(shownColumns.value[panel])
-    if (shown && !byDefault) shownColumns.value[panel]!.push(key)
-    if (!shown && byDefault) hiddenColumns.value[panel]!.push(key)
-  }
 
   function move(id: PanelId, step: -1 | 1) {
     const i = layout.value.findIndex((p) => p.id === id)
@@ -150,18 +121,13 @@ export const useFrontPageStore = defineStore('frontPage', () => {
   /** Back to today's front page: every choice except saved filters is undone. */
   function resetLayout() {
     layout.value = defaultLayout()
-    hiddenColumns.value = {}
-    shownColumns.value = {}
-    sortBy.value = {}
+    useTablesStore().reset('front.')
   }
 
   return {
     layout,
-    sortBy,
     filter,
     savedFilters,
-    isColumnShown,
-    setColumnShown,
     move,
     saveFilter,
     applyFilter,

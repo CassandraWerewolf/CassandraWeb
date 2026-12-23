@@ -15,8 +15,8 @@ function savedHidden(): FooterSectionId[] {
 
 /**
  * Which optional footer sections the player hid (chosen under "Customize" on the front
- * page; the footer is on every page). Kept on this device for the mockup; in an
- * account (User_prefs) once logins work.
+ * page; the footer is on every page). Kept on this device (localStorage), logged in
+ * or not.
  */
 export const useFooterStore = defineStore('footer', () => {
   const hidden = ref<FooterSectionId[]>(savedHidden())

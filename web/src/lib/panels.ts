@@ -1,5 +1,6 @@
 // The front page's panels: which list each shows, its columns, and where it sits by
 // default (the same two columns and order as today's front page).
+import type { Column as BaseColumn } from './columns'
 import type { FrontPageData, GameRow } from './frontPage'
 import { complexityRank } from './frontPage'
 
@@ -16,15 +17,7 @@ export type PanelId =
 
 export type Side = 'left' | 'right'
 
-export interface Column {
-  key: string
-  title: string
-  /** Shown until the player hides it. */
-  shown: boolean
-  /** The value sorted on, when it isn't the row field of the same name. */
-  sortValue?: (row: PanelRow) => string | number
-  align?: 'start' | 'center' | 'end'
-}
+export type Column = BaseColumn<PanelRow>
 
 /** A game row plus the fields a panel adds (e.g. "My games" adds the list it came from). */
 export type PanelRow = GameRow & {
@@ -49,8 +42,9 @@ export interface PanelDef {
 
 const num = (v: string | null) => (v === null || v === '' ? -1 : Number(v))
 
-const number: Column = { key: 'number', title: '#', shown: true, sortValue: (r) => num(r.number), align: 'end' }
-const game: Column = { key: 'title', title: 'Game', shown: true }
+const number: Column = { key: 'number', title: '#', shown: true, sortValue: (r) => num(r.number), align: 'end', headerCenter: true }
+// Always shown (a panel always says which games it lists); wraps long titles.
+const game: Column = { key: 'title', title: 'Game', shown: true, locked: true, wrap: true }
 const complexity: Column = { key: 'complex', title: 'Complexity', shown: true, sortValue: (r) => complexityRank(r.complex), align: 'center' }
 const players: Column = {
   key: 'players',

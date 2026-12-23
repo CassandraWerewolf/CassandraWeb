@@ -77,3 +77,9 @@ a:hover { color: red; text-decoration: underline; }
   font-size: 10px;
   margin-inline-start: 2px;
 }
+
+/* Form fields and their labels in the page's 12 px text (Vuetify's are 16 px). */
+.v-field,
+.v-label {
+  font-size: 12px;
+}

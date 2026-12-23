@@ -1,0 +1,131 @@
+// One game's page data, in the shape web/mock/export-game.php gives it (the old
+// show_game_stats.php, show_game_tally.php and show_game_votes.php). For the mockup it
+// comes from a snapshot of the dev VM (public/mock/game-<thread>.json); in phase 5 from
+// the API, which sends each viewer only what they may see.
+import type { Complexity } from './frontPage'
+
+export type Tiebreak = 'lhv' | 'lhlv'
+
+export interface GameInfo {
+  id: number
+  number: number | null
+  title: string
+  thread_id: number
+  status: 'Scheduled' | 'Sign-up' | 'In Progress' | 'Finished' | 'Sub-Thread' | 'Canceled'
+  phase: string | null
+  day: number | null
+  deadline_speed: 'Standard' | 'Fast'
+  lynch_time: string | null
+  na_deadline: string | null
+  day_length: string | null
+  night_length: string | null
+  start: string | null
+  end: string | null
+  swf: 'Yes' | 'No' | null
+  max_players: number | null
+  complex: Complexity | null
+  winner: string | null
+  description: string | null
+  auto_vt: 'No' | Tiebreak
+  alias_display: 'None' | 'Private' | 'Public'
+  automod_id: number | null
+  missing_hr: number | null
+}
+
+export interface Poster {
+  name: string
+  posts: number
+}
+
+export interface Replacement extends Poster {
+  /** When they took the seat: "D2", "N0". */
+  on: string
+}
+
+export interface GamePlayer extends Poster {
+  replacements: Replacement[]
+  last_post: string | null
+  need_replace: boolean
+  alias: string | null
+  alias_color: string | null
+  role_name: string | null
+  role_type: string | null
+  team: string | null
+  result_override: 'Won' | 'Lost' | null
+  death_phase: string | null
+  death_day: number | null
+  mod_comment: string | null
+}
+
+export interface Voter {
+  name: string
+  /** The vote's place in the day's order (1, 2, 3…), as the old tally showed it. */
+  post: number | null
+  nightfall: boolean
+  /** Taken back later (struck through). */
+  withdrawn: boolean
+}
+
+export interface TallyRow {
+  votee: string
+  total: number
+  voters: Voter[]
+}
+
+export interface TallyDay {
+  day: number
+  rows: TallyRow[]
+  /** Comma-separated, as the get_non_voters() function gives it. */
+  not_voting: string | null
+}
+
+export interface VoteRow {
+  day: number
+  voter: string
+  type: string
+  votee: string | null
+  misc: string | null
+  time_stamp: string
+  article_id: number
+  valid: 'Yes' | 'No'
+  edited: 'Yes' | 'No'
+}
+
+export interface GameData {
+  exported_at: string
+  game: GameInfo
+  /** Auto-dusk days ("Mon, Tue"), if set. */
+  game_days: string | null
+  parent: { title: string; thread_id: number } | null
+  sub_threads: { title: string; thread_id: number }[]
+  moderators: Poster[]
+  players: GamePlayer[]
+  players_alive: number
+  total_posts: number
+  last_article_id: number | null
+  chat_rooms: number
+  wolfy_awards: { award: string; year: number; award_post: number }[]
+  non_players: Poster[]
+  tiebreak: Tiebreak
+  last_dumped: string | null
+  tally: TallyDay[]
+  votes: VoteRow[]
+}
+
+export const TIEBREAK_NOTE: Record<Tiebreak, string> = {
+  lhv: 'Your Moderator has chosen to use the Longest Held Vote method for a tiebreaker',
+  lhlv: 'Your Moderator has chosen to use the Longest Held Last Vote method for a tiebreaker',
+}
+
+export async function loadGame(thread: string): Promise<GameData> {
+  const res = await fetch(`/mock/game-${thread}.json`)
+  // The dev server answers a missing file with the app's own page, not a 404.
+  if (!res.ok || !res.headers.get('content-type')?.includes('json')) {
+    throw new Error(`No snapshot of game ${thread} yet: run web/mock/export-game.php with thread ${thread} (see the comment at its top).`)
+  }
+  return (await res.json()) as GameData
+}
+
+export const playerUrl = (name: string) => `/player/${encodeURIComponent(name)}`
+export const postsUrl = (thread: number | string, name: string) => `/game/${thread}/${encodeURIComponent(name)}`
+export const articleUrl = (id: number | string) => `https://boardgamegeek.com/article/${id}#${id}`

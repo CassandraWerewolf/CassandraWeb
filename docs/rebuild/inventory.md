@@ -423,3 +423,9 @@ The new routes drop `.php` (`/api/me.php` → `/api/me`) and keep every JSON sha
 | `url:/social/site/(.*)` | werewolf/social/.htaccess → `social/site.php` | One social site's members. | As the page it shows | None | Route `/social/site/:name` if the social pages are kept (January traffic); otherwise 404. | described |
 | `url:/social/user/(.*)` | werewolf/social/.htaccess → `social/user.php` | One player's social entries. | As the page it shows | None | Route `/social/user/:name` if the social pages are kept; otherwise 404. | described |
 
+
+## New in the rebuild (no old-site equivalent)
+
+- **Player notes** (Notes column of the players table on `/game/:thread`): any logged-in user who can open a game page may keep private notes on each seat. A note belongs to the seat (its first player), so it stays when someone replaces in, and it is kept after the game ends. Plain text, at most 1,000 characters, shown as text only (never HTML).
+  - **Permissions:** only the writer can read or change their notes; the API never sends them to anyone else, moderators and admins included. Outside the secrecy pledge.
+  - **New home:** table `Player_notes` (writer user id, game id, seat user id, text, updated; key writer + game + seat) → procedures `player_notes_get(user, game)` and `player_note_set(user, game, seat, text)` (an empty text deletes) → `GET /api/games/:thread/notes` and `PUT /api/games/:thread/notes/:seat` (JSON body), both for the logged-in caller only. Mockup: `web/src/stores/notes.ts` (localStorage `cassandra.notes`).

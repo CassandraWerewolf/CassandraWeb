@@ -9,7 +9,6 @@ import { computed, onMounted, ref } from 'vue'
 import CustomizeDialog from '@/components/CustomizeDialog.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import GamePanel from '@/components/GamePanel.vue'
-import { COMPLEXITIES } from '@/lib/frontPage'
 import { panelDef, type PanelDef, type PanelRow, type Side } from '@/lib/panels'
 import { useFrontPageStore } from '@/stores/frontPage'
 import { useGamesStore } from '@/stores/games'
@@ -94,13 +93,9 @@ const snapshotDate = computed(() => (games.data ? new Date(games.data.exported_a
       </v-col>
       <v-col cols="12" md="7">
         <GamePanel v-for="p in right" :key="p.id" :panel="p" :rows="filtered(p)" />
-        <!-- One centred column: the heading over the badges, the badges over the two links. -->
-        <div class="d-inline-flex flex-column align-center ga-1">
-          <div class="font-weight-bold">Complexity Ratings</div>
-          <div class="d-flex ga-1">
-            <img v-for="c in COMPLEXITIES" :key="c" :src="`/images/${c}_large.png`" :alt="c" :title="c" />
-          </div>
-          <a href="/create_a_game.php" class="mt-1">Add a Game in Sign-up</a>
+        <!-- No complexity legend: the filter bar's chips already show each badge with its name. -->
+        <div class="d-flex flex-column">
+          <a href="/create_a_game.php">Add a Game in Sign-up</a>
           <a href="/automod/new.php">Add an Automod Game</a>
         </div>
       </v-col>

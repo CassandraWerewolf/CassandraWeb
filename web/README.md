@@ -16,7 +16,10 @@ npm install
 # Take the snapshot (re-run it for fresh data):
 ssh todd@172.16.69.50 'cd ~/cassy-test && docker compose exec -T web php' \
   < mock/export-front-page.php > public/mock/front-page.json
-npm run dev          # http://localhost:5180
+# A game's page, tally and vote log (any BGG thread id; 3526360 is game 3612):
+ssh todd@172.16.69.50 'cd ~/cassy-test && docker compose exec -T web php -- 3526360' \
+  < mock/export-game.php > public/mock/game-3526360.json
+npm run dev          # http://localhost:5180, http://localhost:5180/game/3526360
 npm run typecheck
 ```
 
@@ -29,10 +32,19 @@ Every piece is a Vuetify component, except these, which are hand-written on purp
   responsive image with wrappers; it doesn't sit inline beside text.
 - **The footer's Discord badge** is a plain `<img>` in its link, for the same reason:
   it sits in a line of text. (The "Powered by BGG" logo stands alone, so it is a `v-img`.)
+- **Action links** (`ActionLink`: sign up, replace a player, moderator tools) are a plain
+  `<a href="#">` with a click handler, so they look like the classic links but send a
+  request instead of opening an address (no action is a GET link, and no `javascript:`
+  URLs, which the Content Security Policy blocks).
 - **Text links** are plain `<a>`, as in the mobile app, so they keep the classic
   blue / navy / red-on-hover look.
 - **The footer's link lists** are plain `<ul>`: a `v-list` draws menu rows, not a
   classic link list.
+- **Column resizing** (`src/vuetify-ext/`): Vuetify 4 has no resizable columns, so
+  the drag handle is hand-written. Everything around it is built the way Vuetify builds
+  its own table features, to offer upstream later (see `src/vuetify-ext/README.md`).
+- **The Notes column's cell preview** is a plain `<a href="#">` that opens a `v-menu`,
+  like the action links.
 - **`src/styles/classic.css`** sets the classic colours and sizes on Vuetify's own
   table variables; it adds no components.
 
@@ -41,3 +53,13 @@ Every piece is a Vuetify component, except these, which are hand-written on purp
 Exact versions, the latest when added. TypeScript stays on 6.0.3 because `vue-tsc`
 3.4.4 can't run with TypeScript 7 (`ERR_PACKAGE_PATH_NOT_EXPORTED ./lib/tsc`), as in
 mobile/. Re-check when a new `vue-tsc` ships.
+
+## Mockup-only parts
+
+- The game page's "Mockup view" bar picks who is looking (`?as=player|mod|admin`) and
+  can show a finished game as if it were running (`?status=progress`), so the rules for
+  hidden roles can be seen. On the real site the API sends each viewer only what they
+  may see.
+- Edit buttons and action links open "Not in the mockup", saying what they would do.
+- Player notes (the players table's Notes column) are kept in this browser
+  (localStorage `cassandra.notes`); the real site keeps them in `Player_notes`.

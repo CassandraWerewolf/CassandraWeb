@@ -2,6 +2,7 @@
      lavender page (max 1400 px wide, as the old wide pages), and the footer. -->
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import MockActionDialog from '@/components/MockActionDialog.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import SiteMenu from '@/components/SiteMenu.vue'
 
@@ -26,6 +27,7 @@ watch(showBanner, (shown) => {
       </v-sheet>
     </v-main>
     <SiteFooter />
+    <MockActionDialog />
   </v-app>
 </template>
 
