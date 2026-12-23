@@ -19,7 +19,12 @@ ssh todd@172.16.69.50 'cd ~/cassy-test && docker compose exec -T web php' \
 # A game's page, tally and vote log (any BGG thread id; 3526360 is game 3612):
 ssh todd@172.16.69.50 'cd ~/cassy-test && docker compose exec -T web php -- 3526360' \
   < mock/export-game.php > public/mock/game-3526360.json
-npm run dev          # http://localhost:5180, http://localhost:5180/game/3526360
+# A player's stats, games played and games modded (the mockup lists xandryyte and Beowulf):
+for p in xandryyte Beowulf; do
+  ssh todd@172.16.69.50 "cd ~/cassy-test && docker compose exec -T web php -- $p" \
+    < mock/export-player.php > public/mock/player-$p.json
+done
+npm run dev          # http://localhost:5180, /game/3526360, /player/Beowulf
 npm run typecheck
 ```
 
@@ -61,5 +66,7 @@ mobile/. Re-check when a new `vue-tsc` ships.
   hidden roles can be seen. On the real site the API sends each viewer only what they
   may see.
 - Edit buttons and action links open "Not in the mockup", saying what they would do.
+- The player pages' "Mockup view" bar shows them as the player themself or as someone
+  else (`?as=self|other`; without it, your own page is Beowulf's).
 - Player notes (the players table's Notes column) are kept in this browser
   (localStorage `cassandra.notes`); the real site keeps them in `Player_notes`.

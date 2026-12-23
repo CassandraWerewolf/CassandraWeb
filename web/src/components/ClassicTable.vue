@@ -26,8 +26,10 @@ const props = withDefaults(
     itemValue?: string
     /** Extra attributes per row (a class, a style). */
     rowProps?: (row: R) => Record<string, unknown>
+    /** Show only the rows with this text in a shown column (Vuetify's own search). */
+    search?: string
   }>(),
-  { game: undefined, empty: 'Nothing to show.', itemValue: 'id', rowProps: undefined },
+  { game: undefined, empty: 'Nothing to show.', itemValue: 'id', rowProps: undefined, search: undefined },
 )
 const tables = useTablesStore()
 const slots = useSlots()
@@ -62,6 +64,8 @@ const headers = computed(() =>
     nowrap: !c.wrap,
     sortable: c.sortable !== false,
     ...(c.headerCenter ? { headerProps: { class: 'header-center' } } : {}),
+    // What the search box matches in this column.
+    ...(c.text ? { value: (row: Record<string, unknown>) => c.text!(row as R) } : {}),
     // A column with its own sort value (a number, a complexity rank) sorts on that
     // while the cell still shows the row's text.
     ...(c.sortValue ? { sortRaw: (a: R, b: R) => compare(c.sortValue!(a), c.sortValue!(b)) } : {}),
@@ -119,6 +123,7 @@ const rowAttrs = computed(() => (props.rowProps ? ({ item }: { item: R }) => pro
       :item-value="itemValue"
       :no-data-text="empty"
       :row-props="rowAttrs"
+      :search="search"
     >
       <template v-for="name in cellSlots" :key="name" #[name]="cell">
         <slot :name="name" v-bind="cell" />

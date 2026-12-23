@@ -21,6 +21,10 @@ export interface GameInfo {
   night_length: string | null
   start: string | null
   end: string | null
+  /** The start day, "2026-08-18" (for the calendar links). */
+  start_day: string | null
+  /** The day after the game ends, or start + its usual length while it has no end (calendar links). */
+  end_day_after: string | null
   swf: 'Yes' | 'No' | null
   max_players: number | null
   complex: Complexity | null

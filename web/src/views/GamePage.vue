@@ -6,10 +6,12 @@
 import { computed, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import ActionLink from '@/components/ActionLink.vue'
+import CalendarLinks from '@/components/CalendarLinks.vue'
 import ClassicTable from '@/components/ClassicTable.vue'
 import EditButton from '@/components/EditButton.vue'
 import MockViewBar from '@/components/MockViewBar.vue'
 import NoteCell from '@/components/NoteCell.vue'
+import type { CalendarGame } from '@/lib/calendar'
 import type { Column } from '@/lib/columns'
 import { articleUrl, playerUrl, postsUrl, type GamePlayer, type Replacement } from '@/lib/game'
 import { useGameViewer } from '@/lib/gameViewer'
@@ -43,6 +45,13 @@ const dates = computed(() => {
   if (!g) return ''
   if (view.status.value === 'Sign-up' && g.swf === 'Yes') return 'Starts When Full'
   return `${g.start ?? '?'} to ${g.end ?? '?'}`
+})
+
+/** The game's dates for the calendar links; none until it has real dates (not "Starts When Full"). */
+const calendarGame = computed<CalendarGame | null>(() => {
+  const g = game.value
+  if (!g?.start_day || !g.end_day_after || dates.value === 'Starts When Full') return null
+  return { title: g.title, thread_id: g.thread_id, start_day: g.start_day, end_day_after: g.end_day_after }
 })
 
 /** One row of the players table: what this viewer may see of a seat. */
@@ -162,7 +171,13 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
             </tr>
             <tr v-if="!data.parent">
               <th>Dates <EditButton v-if="view.edit.value" what="the dates" /></th>
-              <td>{{ dates }}</td>
+              <td>
+                <div class="d-flex align-center flex-wrap ga-2">
+                  {{ dates }}
+                  <v-spacer />
+                  <CalendarLinks v-if="calendarGame" :game="calendarGame" />
+                </div>
+              </td>
             </tr>
             <tr>
               <th>Status <EditButton v-if="view.edit.value" what="the status" /></th>

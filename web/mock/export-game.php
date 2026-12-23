@@ -33,6 +33,11 @@ $game = rows("select id, number, title, thread_id, status, phase, day, deadline_
     time_format(lynch_time, '%l:%i %p') lynch_time, time_format(na_deadline, '%l:%i %p') na_deadline,
     time_format(day_length, '%H:%i') day_length, time_format(night_length, '%H:%i') night_length,
     date_format(start_date, '%b %e, %Y') start, date_format(end_date, '%b %e, %Y') end, swf,
+    -- For the calendar links, as google_calendar_functions.php: an all-day event from the
+    -- start to the day after the end (or start + aprox_length days while there is no end).
+    date_format(start_date, '%Y-%m-%d') start_day,
+    date_format(if(end_date is null or end_date = '0000-00-00', date_add(start_date, interval aprox_length day),
+      date_add(end_date, interval 1 day)), '%Y-%m-%d') end_day_after,
     max_players, complex, winner, description, auto_vt, alias_display, automod_id, parent_game_id, missing_hr
   from Games where thread_id=?", [$thread])[0] ?? null;
 if ( ! $game ) {

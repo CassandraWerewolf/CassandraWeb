@@ -18,4 +18,6 @@ export interface Column<R> {
   wrap?: boolean
   /** False for columns that can't be sorted (lists of voters). */
   sortable?: boolean
+  /** The text the table's search box looks in, when the cell isn't plain text (a game). */
+  text?: (row: R) => string
 }

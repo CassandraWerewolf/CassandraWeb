@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { mdiChevronDown, mdiChevronUp } from '@mdi/js'
 import { storeToRefs } from 'pinia'
-import { FOOTER_SECTIONS } from '@/lib/footerLinks'
+import FooterSectionsPicker from '@/components/FooterSectionsPicker.vue'
 import { panelDef } from '@/lib/panels'
 import { useFooterStore } from '@/stores/footer'
 import { useFrontPageStore } from '@/stores/frontPage'
@@ -14,11 +14,6 @@ const open = defineModel<boolean>({ required: true })
 const store = useFrontPageStore()
 const footer = useFooterStore()
 const { layout } = storeToRefs(store)
-
-const optionalSections = FOOTER_SECTIONS.filter((s) => s.optional)
-const fixedSections = FOOTER_SECTIONS.filter((s) => !s.optional)
-  .map((s) => s.title)
-  .join(', ')
 
 function reset() {
   store.resetLayout()
@@ -46,18 +41,7 @@ function reset() {
             </template>
           </v-list-item>
 
-          <v-list-subheader>Footer links (on every page)</v-list-subheader>
-          <v-list-item v-for="s in optionalSections" :key="s.id" :title="s.title">
-            <template #prepend>
-              <v-checkbox-btn
-                :model-value="footer.isShown(s.id)"
-                density="compact"
-                :aria-label="`Show ${s.title}`"
-                @update:model-value="(v: boolean | null) => footer.setShown(s.id, !!v)"
-              />
-            </template>
-          </v-list-item>
-          <v-list-item :subtitle="`${fixedSections} links are always shown.`" />
+          <FooterSectionsPicker />
         </v-list>
       </v-card-text>
       <v-card-actions>
