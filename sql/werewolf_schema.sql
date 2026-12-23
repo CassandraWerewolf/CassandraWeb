@@ -16,6 +16,10 @@
 -- did. Remember_tokens and Auth_attempts.kind stay ascii.
 ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci;
 
+-- Foreign keys (rebuild migration 16): every reference between tables has
+-- one, named fk_<table>_<column>, ON DELETE RESTRICT and ON UPDATE RESTRICT.
+-- FOREIGN_KEY_CHECKS=0 above lets a table name a parent defined further down.
+
 --
 -- Table structure for table `AM_roles`
 --
@@ -40,7 +44,11 @@ CREATE TABLE `AM_roles` (
   `promotion` varchar(50) NOT NULL DEFAULT 'none',
   `promotion_parity` enum('yes','no') NOT NULL DEFAULT 'no' COMMENT 'Yes means keeps current parity status after promotion, does not gain promoted roles parity status.',
   `require_role` tinyint(4) NOT NULL DEFAULT '1',
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `fk_AM_roles_role_id` (`role_id`),
+  KEY `fk_AM_roles_template_id` (`template_id`),
+  CONSTRAINT `fk_AM_roles_role_id` FOREIGN KEY (`role_id`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_AM_roles_template_id` FOREIGN KEY (`template_id`) REFERENCES `AM_template` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -63,7 +71,9 @@ CREATE TABLE `AM_template` (
   `random_tinker` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0=false, 1=true',
   `random_whitehat` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0=false, 1=true',
   `mode` enum('Edit','Test','Active') NOT NULL DEFAULT 'Edit',
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `fk_AM_template_owner_id` (`owner_id`),
+  CONSTRAINT `fk_AM_template_owner_id` FOREIGN KEY (`owner_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -102,7 +112,8 @@ CREATE TABLE `Auto_dusk` (
   `fri` tinyint(1) NOT NULL DEFAULT '0',
   `sat` tinyint(1) NOT NULL DEFAULT '0',
   `sun` tinyint(1) NOT NULL DEFAULT '0',
-  PRIMARY KEY (`game_id`)
+  PRIMARY KEY (`game_id`),
+  CONSTRAINT `fk_Auto_dusk_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -131,7 +142,8 @@ CREATE TABLE `Bio` (
   `max_messages` int(11) NOT NULL DEFAULT '50' COMMENT 'Max New Chat Posts (0=All)',
   `comments` mediumtext COMMENT 'Anything Else',
   `chat_color` varchar(7) DEFAULT '#000000' COMMENT 'Chat Color Preference',
-  PRIMARY KEY (`user_id`)
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_Bio_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -148,7 +160,12 @@ CREATE TABLE `CC_info` (
   `challenger_id` int(10) unsigned DEFAULT NULL,
   `type_error` enum('game','player') DEFAULT NULL,
   `desc_error` mediumtext,
-  PRIMARY KEY (`game_id`)
+  PRIMARY KEY (`game_id`),
+  KEY `fk_CC_info_challenger_id` (`challenger_id`),
+  KEY `fk_CC_info_user_id` (`user_id`),
+  CONSTRAINT `fk_CC_info_challenger_id` FOREIGN KEY (`challenger_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_CC_info_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_CC_info_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -161,7 +178,8 @@ CREATE TABLE `CC_info` (
 CREATE TABLE `CC_players` (
   `user_id` int(10) unsigned NOT NULL,
   `team` varchar(50) NOT NULL,
-  PRIMARY KEY (`user_id`)
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_CC_players_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -180,7 +198,9 @@ CREATE TABLE `Chat_messages` (
   `post_time` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `Chat_messages_room_id_idx` (`room_id`,`post_time`),
-  KEY `Chat_messages_user_id_idx` (`user_id`)
+  KEY `Chat_messages_user_id_idx` (`user_id`),
+  CONSTRAINT `fk_Chat_messages_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_messages_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -200,7 +220,8 @@ CREATE TABLE `Chat_rooms` (
   `created` datetime NOT NULL DEFAULT current_timestamp(),
   `monitor` int(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
-  KEY `Chat_room_game_id_idx` (`game_id`)
+  KEY `Chat_room_game_id_idx` (`game_id`),
+  CONSTRAINT `fk_Chat_rooms_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -222,7 +243,10 @@ CREATE TABLE `Chat_users` (
   `remaining_post` int(11) DEFAULT NULL,
   `open` datetime NOT NULL DEFAULT current_timestamp(),
   `close` datetime DEFAULT NULL,
-  PRIMARY KEY (`user_id`,`room_id`)
+  PRIMARY KEY (`user_id`,`room_id`),
+  KEY `fk_Chat_users_room_id` (`room_id`),
+  CONSTRAINT `fk_Chat_users_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -240,7 +264,11 @@ CREATE TABLE `Exits` (
   `template_id` int(5) unsigned DEFAULT NULL,
   `comment` mediumtext,
   `created` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `fk_Exits_game_id` (`game_id`),
+  KEY `fk_Exits_template_id` (`template_id`),
+  CONSTRAINT `fk_Exits_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Exits_template_id` FOREIGN KEY (`template_id`) REFERENCES `Item_templates` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -259,7 +287,10 @@ CREATE TABLE `Game_day_log` (
   `change_time` datetime NOT NULL DEFAULT current_timestamp(),
   `article_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `game_phase_day` (`game_id`,`phase`,`day`)
+  UNIQUE KEY `game_phase_day` (`game_id`,`phase`,`day`),
+  KEY `fk_Game_day_log_article_id` (`article_id`),
+  CONSTRAINT `fk_Game_day_log_article_id` FOREIGN KEY (`article_id`) REFERENCES `Posts` (`article_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Game_day_log_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -280,7 +311,12 @@ CREATE TABLE `Game_orders` (
   `day` int(2) NOT NULL,
   `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `game_id` (`game_id`,`user_id`)
+  KEY `game_id` (`game_id`,`user_id`),
+  KEY `fk_Game_orders_target_id` (`target_id`),
+  KEY `fk_Game_orders_user_id` (`user_id`),
+  CONSTRAINT `fk_Game_orders_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Game_orders_target_id` FOREIGN KEY (`target_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Game_orders_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -356,7 +392,13 @@ CREATE TABLE `Games` (
   KEY `status_idx` (`status`),
   KEY `winner_idx` (`winner`),
   KEY `end_date_idx` (`end_date`),
-  KEY `start_date_idx` (`start_date`)
+  KEY `start_date_idx` (`start_date`),
+  KEY `fk_Games_automod_id` (`automod_id`),
+  KEY `fk_Games_parent_game_id` (`parent_game_id`),
+  KEY `fk_Games_series_id` (`series_id`),
+  CONSTRAINT `fk_Games_automod_id` FOREIGN KEY (`automod_id`) REFERENCES `AM_template` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Games_parent_game_id` FOREIGN KEY (`parent_game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Games_series_id` FOREIGN KEY (`series_id`) REFERENCES `Game_series` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -376,7 +418,12 @@ CREATE TABLE `Item_orders` (
   `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
   `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `game_id` (`game_id`)
+  KEY `game_id` (`game_id`),
+  KEY `fk_Item_orders_item_id` (`item_id`),
+  KEY `fk_Item_orders_user_id` (`user_id`),
+  CONSTRAINT `fk_Item_orders_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Item_orders_item_id` FOREIGN KEY (`item_id`) REFERENCES `Items` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Item_orders_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -397,7 +444,10 @@ CREATE TABLE `Item_templates` (
   `room_alias` varchar(50) DEFAULT NULL,
   `room_color` varchar(7) DEFAULT '#000000',
   PRIMARY KEY (`id`),
-  KEY `game_id` (`game_id`)
+  KEY `game_id` (`game_id`),
+  KEY `fk_Item_templates_room_id` (`room_id`),
+  CONSTRAINT `fk_Item_templates_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Item_templates_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -421,7 +471,13 @@ CREATE TABLE `Items` (
   `room_alias` varchar(50) DEFAULT NULL,
   `room_color` varchar(7) DEFAULT '#000000',
   `created` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `fk_Items_game_id` (`game_id`),
+  KEY `fk_Items_room_id` (`room_id`),
+  KEY `fk_Items_template_id` (`template_id`),
+  CONSTRAINT `fk_Items_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Items_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Items_template_id` FOREIGN KEY (`template_id`) REFERENCES `Item_templates` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -436,7 +492,11 @@ CREATE TABLE `Loc_exits` (
   `loc_to_id` int(5) unsigned NOT NULL,
   `exit_id` int(5) unsigned NOT NULL,
   PRIMARY KEY (`loc_from_id`,`exit_id`),
-  KEY `exit_id` (`exit_id`)
+  KEY `exit_id` (`exit_id`),
+  KEY `fk_Loc_exits_loc_to_id` (`loc_to_id`),
+  CONSTRAINT `fk_Loc_exits_exit_id` FOREIGN KEY (`exit_id`) REFERENCES `Exits` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Loc_exits_loc_from_id` FOREIGN KEY (`loc_from_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Loc_exits_loc_to_id` FOREIGN KEY (`loc_to_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -457,7 +517,13 @@ CREATE TABLE `Locations` (
   `created` datetime NOT NULL DEFAULT current_timestamp(),
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
   `visibility` enum('None','Search','Full') NOT NULL DEFAULT 'Full',
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `fk_Locations_game_id` (`game_id`),
+  KEY `fk_Locations_room_id` (`room_id`),
+  KEY `fk_Locations_subgame_id` (`subgame_id`),
+  CONSTRAINT `fk_Locations_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Locations_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Locations_subgame_id` FOREIGN KEY (`subgame_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -470,7 +536,8 @@ CREATE TABLE `Locations` (
 CREATE TABLE `Misc_users` (
   `user_id` int(3) unsigned NOT NULL,
   `google_calendar` mediumtext,
-  PRIMARY KEY (`user_id`)
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_Misc_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -485,7 +552,9 @@ CREATE TABLE `Moderators` (
   `game_id` int(4) unsigned NOT NULL DEFAULT '0',
   `comment` mediumtext,
   PRIMARY KEY (`user_id`,`game_id`),
-  KEY `game_id_idx` (`game_id`)
+  KEY `game_id_idx` (`game_id`),
+  CONSTRAINT `fk_Moderators_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Moderators_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -514,7 +583,12 @@ CREATE TABLE `Move_orders` (
   `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
   `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `game_id` (`game_id`)
+  KEY `game_id` (`game_id`),
+  KEY `fk_Move_orders_exit_id` (`exit_id`),
+  KEY `fk_Move_orders_user_id` (`user_id`),
+  CONSTRAINT `fk_Move_orders_exit_id` FOREIGN KEY (`exit_id`) REFERENCES `Exits` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Move_orders_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Move_orders_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -532,7 +606,9 @@ CREATE TABLE `Physics_processing` (
   `minute` tinyint(2) unsigned NOT NULL,
   `hour` tinyint(2) unsigned DEFAULT NULL,
   `last_run` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `fk_Physics_processing_game_id` (`game_id`),
+  CONSTRAINT `fk_Physics_processing_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -575,7 +651,18 @@ CREATE TABLE `Players` (
   KEY `game_id_idx` (`game_id`),
   KEY `side` (`side`),
   KEY `player_alias` (`player_alias`),
-  KEY `loc_id` (`loc_id`)
+  KEY `loc_id` (`loc_id`),
+  KEY `fk_Players_automod_promoted_id` (`automod_promoted_id`),
+  KEY `fk_Players_automod_role_id` (`automod_role_id`),
+  KEY `fk_Players_modchat_id` (`modchat_id`),
+  KEY `fk_Players_role_id` (`role_id`),
+  CONSTRAINT `fk_Players_automod_promoted_id` FOREIGN KEY (`automod_promoted_id`) REFERENCES `AM_roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Players_automod_role_id` FOREIGN KEY (`automod_role_id`) REFERENCES `AM_roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Players_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Players_loc_id` FOREIGN KEY (`loc_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Players_modchat_id` FOREIGN KEY (`modchat_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Players_role_id` FOREIGN KEY (`role_id`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Players_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -647,7 +734,9 @@ CREATE TABLE `Post_collect_slots` (
   `game_id` int(10) unsigned DEFAULT NULL,
   `minute` tinyint(3) unsigned NOT NULL,
   `last_dumped` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `fk_Post_collect_slots_game_id` (`game_id`),
+  CONSTRAINT `fk_Post_collect_slots_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -665,7 +754,10 @@ CREATE TABLE `Posts` (
   `text` mediumtext NOT NULL,
   `num_edits` int(3) NOT NULL DEFAULT '0',
   PRIMARY KEY (`article_id`),
-  KEY `group_user_idx` (`game_id`,`user_id`)
+  KEY `group_user_idx` (`game_id`,`user_id`),
+  KEY `fk_Posts_user_id` (`user_id`),
+  CONSTRAINT `fk_Posts_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Posts_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -687,7 +779,8 @@ CREATE TABLE `Remember_tokens` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `selector` (`selector`),
   KEY `user_id` (`user_id`),
-  KEY `expires` (`expires`)
+  KEY `expires` (`expires`),
+  CONSTRAINT `fk_Remember_tokens_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=ascii;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -709,7 +802,11 @@ CREATE TABLE `Replacements` (
   PRIMARY KEY (`id`),
   KEY `replacements_replace_id_idx` (`replace_id`),
   KEY `replace_game_idx` (`game_id`,`replace_id`),
-  KEY `replace_seat_idx` (`game_id`,`user_id`)
+  KEY `replace_seat_idx` (`game_id`,`user_id`),
+  KEY `fk_Replacements_user_id` (`user_id`),
+  CONSTRAINT `fk_Replacements_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Replacements_replace_id` FOREIGN KEY (`replace_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Replacements_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -753,7 +850,10 @@ CREATE TABLE `Social_users` (
   `site_id` smallint(4) unsigned NOT NULL,
   `user_id` int(10) unsigned NOT NULL,
   `user_info` varchar(200) NOT NULL,
-  PRIMARY KEY (`site_id`,`user_id`)
+  PRIMARY KEY (`site_id`,`user_id`),
+  KEY `fk_Social_users_user_id` (`user_id`),
+  CONSTRAINT `fk_Social_users_site_id` FOREIGN KEY (`site_id`) REFERENCES `Social_sites` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Social_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -791,7 +891,12 @@ CREATE TABLE `Tally` (
   `nightfall_article` int(11) DEFAULT NULL,
   `misc` varchar(50) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `game_id` (`game_id`,`day`)
+  KEY `game_id` (`game_id`,`day`),
+  KEY `fk_Tally_votee` (`votee`),
+  KEY `fk_Tally_voter` (`voter`),
+  CONSTRAINT `fk_Tally_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Tally_votee` FOREIGN KEY (`votee`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Tally_voter` FOREIGN KEY (`voter`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1023,7 +1128,15 @@ CREATE TABLE `Votes` (
   `valid` tinyint(1) NOT NULL DEFAULT '1',
   `edited` tinyint(1) NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `valid` (`valid`)
+  KEY `valid` (`valid`),
+  KEY `fk_Votes_article_id` (`article_id`),
+  KEY `fk_Votes_game_id` (`game_id`),
+  KEY `fk_Votes_votee` (`votee`),
+  KEY `fk_Votes_voter` (`voter`),
+  CONSTRAINT `fk_Votes_article_id` FOREIGN KEY (`article_id`) REFERENCES `Posts` (`article_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Votes_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Votes_votee` FOREIGN KEY (`votee`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Votes_voter` FOREIGN KEY (`voter`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1071,7 +1184,10 @@ CREATE TABLE `Wolfy_games` (
   `game_id` int(3) unsigned NOT NULL,
   `year` int(4) NOT NULL,
   `award_post` int(10) NOT NULL,
-  PRIMARY KEY (`award_id`,`game_id`,`year`)
+  PRIMARY KEY (`award_id`,`game_id`,`year`),
+  KEY `fk_Wolfy_games_game_id` (`game_id`),
+  CONSTRAINT `fk_Wolfy_games_award_id` FOREIGN KEY (`award_id`) REFERENCES `Wolfy_awards` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Wolfy_games_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1086,7 +1202,10 @@ CREATE TABLE `Wolfy_players` (
   `user_id` int(3) unsigned NOT NULL,
   `year` int(4) NOT NULL,
   `award_post` int(10) NOT NULL,
-  PRIMARY KEY (`award_id`,`user_id`,`year`)
+  PRIMARY KEY (`award_id`,`user_id`,`year`),
+  KEY `fk_Wolfy_players_user_id` (`user_id`),
+  CONSTRAINT `fk_Wolfy_players_award_id` FOREIGN KEY (`award_id`) REFERENCES `Wolfy_awards` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Wolfy_players_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1102,7 +1221,9 @@ CREATE TABLE `Wotw` (
   `num` int(3) NOT NULL,
   `start_date` date DEFAULT NULL,
   `thread_id` int(11) NOT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `fk_Wotw_user_id` (`user_id`),
+  CONSTRAINT `fk_Wotw_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
