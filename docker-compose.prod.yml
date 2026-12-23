@@ -108,7 +108,10 @@ services:
     # base image (Apache's graceful stop), which bash ignores, so every deploy used to wait
     # and then kill the loop (exit 137), maybe mid-round. Here the loop is sent TERM
     # instead (stop_signal below) and traps it: it finishes the round in progress, skips
-    # the pause and exits.
+    # the pause, waits for a daily job that is still running, and exits.
+    # The daily jobs mark the day as done when they start, so a job killed on a deploy
+    # would skip the rest of that day's work (avatars was, on 2026-12-22), and a killed
+    # stale_games run could leave canceled or warned games without their geekmails.
     command:
       - /bin/bash
       - -c
@@ -133,11 +136,20 @@ services:
           sleep 60 &
           wait $$!
           kill $$! 2>/dev/null || true
+          wait $$! 2>/dev/null || true
         done
+        # Let a daily job that is still running finish before the container stops.
+        if [ -n "$$(jobs -pr)" ]; then
+          echo "[scripts] Waiting for a daily job to finish before stopping"
+          while [ -n "$$(jobs -pr)" ]; do wait; done
+        fi
         echo "[scripts] Stopped cleanly at $$(date -Is)"
     stop_signal: SIGTERM
-    # The longest collection round seen was 43 s; give it time to finish on a deploy.
-    stop_grace_period: 60s
+    # Long enough for the collection round (longest seen 43 s) and a daily job in progress
+    # (avatars pauses 2 s per player; stale_games 20 s per BGG edit or geekmail). Swarm only
+    # waits this long when a job is actually running; the web service is already updated by
+    # then, so a slow stop only makes that deploy take longer, not the site.
+    stop_grace_period: 15m
     deploy:
       # Exactly one: a second copy would run the collection and the daily jobs twice.
       replicas: 1
