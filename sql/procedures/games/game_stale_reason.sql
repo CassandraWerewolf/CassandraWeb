@@ -14,7 +14,9 @@
 --   - full: it starts when full, is full, and filled up more than 30 days ago;
 --   - open: it starts when full, isn't full, and was created (its start date
 --     is the day it was created) more than 365 days ago.
--- A missing date or player limit means "not stale", never NULL.
+-- A missing date or player limit means "not stale", never NULL. "Full" is
+-- game_is_full. Whole days count (DATEDIFF): 3 days after the start date is
+-- not stale yet, 4 is.
 
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `game_stale_reason`(p_game_id int unsigned)
   RETURNS varchar(4)
@@ -27,13 +29,10 @@ BEGIN
   DECLARE v_swf varchar(3);
   DECLARE v_start_date datetime;
   DECLARE v_full_since datetime;
-  DECLARE v_max_players int;
-  DECLARE v_players int;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_status = NULL;
 
-  SELECT g.status, g.automod_id, g.swf, g.start_date, g.full_since, g.max_players,
-         (SELECT COUNT(*) FROM Players p WHERE p.game_id = g.id)
-    INTO v_status, v_automod_id, v_swf, v_start_date, v_full_since, v_max_players, v_players
+  SELECT g.status, g.automod_id, g.swf, g.start_date, g.full_since
+    INTO v_status, v_automod_id, v_swf, v_start_date, v_full_since
     FROM Games g
    WHERE g.id = p_game_id;
 
@@ -43,7 +42,7 @@ BEGIN
   IF v_swf = 'No' THEN
     RETURN IF(COALESCE(DATEDIFF(NOW(), v_start_date) > 3, 0), 'date', NULL);
   END IF;
-  IF COALESCE(v_players >= v_max_players, 0) THEN
+  IF game_is_full(p_game_id) THEN
     RETURN IF(COALESCE(DATEDIFF(NOW(), v_full_since) > 30, 0), 'full', NULL);
   END IF;
   RETURN IF(COALESCE(DATEDIFF(NOW(), v_start_date) > 365, 0), 'open', NULL);

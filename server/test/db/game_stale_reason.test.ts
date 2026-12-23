@@ -18,6 +18,9 @@ describe.runIf(withFixtures)('game_stale_reason', () => {
     [106, 'open', 'not full, 400 days old (fast)'],
     [125, null, 'no player limit'],
     [131, null, 'in progress, not in sign-up'],
+    [200, null, 'start date exactly 3 days ago: not yet'],
+    [201, null, 'full for exactly 30 days: not yet'],
+    [202, null, 'not full, exactly 365 days old: not yet'],
     [999, null, "a game that doesn't exist"],
   ];
   it.each(cases)('game %i → %s (%s)', async (id, reason) => {

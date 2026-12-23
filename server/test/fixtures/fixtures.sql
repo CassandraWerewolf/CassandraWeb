@@ -11,6 +11,7 @@
 -- are relative to NOW(), so the expected results don't age.
 -- Users 900-906: logging in (test/db/auth.test.ts).
 -- Users 950-960, games 500-505: the permission matrix (test/db/permissions.test.ts).
+-- Games 200-202: game_stale_reason's edges; 210-219: game_cancel and game_cancel_stale.
 
 SET @skip_triggers = 1;
 
@@ -95,6 +96,13 @@ INSERT INTO Moderators (user_id, game_id) VALUES
  (2,101),(2,102),(2,103),(2,104),(2,105),(2,106),(2,108),(7,111),(8,111),(2,112),(2,113),(2,114),(2,116),
  (2,121),(2,122),(2,123),(2,124),(2,125),(2,127),(8,128),(7,128),(2,129),(2,130),(2,131);
 INSERT INTO Players (user_id, game_id) VALUES (3,121),(6,121),(3,122),(6,122),(3,123),(6,123),(3,125),(3,128),(3,130),(3,105);
+-- game_stale_reason's edges: exactly 3, 30 and 365 days are not stale yet.
+INSERT INTO Games (id, title, status, thread_id, deadline_speed, swf, start_date, max_players, automod_id, full_since) VALUES
+ (200,'S date 3 days','Sign-up',2200,'Standard','No',NOW() - INTERVAL 3 DAY,10,NULL,NULL),
+ (201,'W full 30 days','Sign-up',2201,'Standard','Yes',NOW() - INTERVAL 40 DAY,1,NULL,NOW() - INTERVAL 30 DAY),
+ (202,'W open 365 days','Sign-up',2202,'Standard','Yes',NOW() - INTERVAL 365 DAY,6,NULL,NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (2,200),(2,201),(2,202);
+INSERT INTO Players (user_id, game_id) VALUES (3,201);
 
 -- ---------------------------------------------------------------------------
 -- Logging in: one user per stored password format. test/db/auth.test.ts sets
@@ -139,3 +147,27 @@ INSERT INTO Locations (id, game_id, name) VALUES (610,501,'Perm hall');
 INSERT INTO Item_templates (id, game_id, name) VALUES (611,501,'Perm key');
 INSERT INTO Exits (id, game_id, name, template_id) VALUES (612,501,'Perm door',611);
 INSERT INTO Items (id, template_id, game_id, name) VALUES (613,611,501,'Perm key 1');
+
+-- ---------------------------------------------------------------------------
+-- game_cancel and game_cancel_stale (test/db/game_cancel.test.ts), with the
+-- matrix's users: 950 admin, 951 staff, 952 outsider, 953 moderator of
+-- 210-214, 959 a blocked moderator of 211.
+--   210 Sign-up, 211 Sign-up, 212 In Progress, 213 Canceled, 214 Sign-up (twice).
+--   215-219 for the job: 215 stale, warned 15 days ago; 216 stale, warned 10
+--   days ago; 217 stale, never warned; 218 healthy, warned 20 days ago; 219
+--   full for 40 days, warned 15 days ago.
+-- ---------------------------------------------------------------------------
+INSERT INTO Games (id, title, status, thread_id, deadline_speed, swf, start_date, max_players, full_since, stale_notice_at, player_list_id) VALUES
+ (210,'Cancel by mod','Sign-up',1210,'Standard','No',NOW() + INTERVAL 5 DAY,10,NULL,NULL,7210),
+ (211,'Cancel by admin','Sign-up',1211,'Standard','No',NOW() + INTERVAL 5 DAY,10,NULL,NULL,NULL),
+ (212,'Cancel running','In Progress',1212,'Standard','No',NOW() - INTERVAL 5 DAY,10,NULL,NULL,7212),
+ (213,'Cancel canceled','Canceled',1213,'Standard','No',NOW() + INTERVAL 5 DAY,10,NULL,NULL,7213),
+ (214,'Cancel twice','Sign-up',1214,'Standard','No',NOW() + INTERVAL 5 DAY,10,NULL,NULL,7214),
+ (215,'Stale warned 15','Sign-up',1215,'Standard','No',NOW() - INTERVAL 20 DAY,10,NULL,NOW() - INTERVAL 15 DAY,7215),
+ (216,'Stale warned 10','Sign-up',1216,'Standard','No',NOW() - INTERVAL 20 DAY,10,NULL,NOW() - INTERVAL 10 DAY,7216),
+ (217,'Stale unwarned','Sign-up',1217,'Standard','No',NOW() - INTERVAL 20 DAY,10,NULL,NULL,7217),
+ (218,'Healthy warned','Sign-up',1218,'Standard','No',NOW() + INTERVAL 5 DAY,10,NULL,NOW() - INTERVAL 20 DAY,7218),
+ (219,'Full stale warned','Sign-up',1219,'Standard','Yes',NOW() - INTERVAL 60 DAY,1,NOW() - INTERVAL 40 DAY,NOW() - INTERVAL 15 DAY,7219);
+INSERT INTO Moderators (user_id, game_id) VALUES (953,210),(953,211),(953,212),(953,213),(953,214),(959,211),
+ (953,215),(953,216),(953,217),(953,218),(953,219);
+INSERT INTO Players (user_id, game_id) VALUES (954,219);
