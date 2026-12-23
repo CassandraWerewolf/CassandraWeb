@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "es2024",
-    "lib": ["es2024"],
+    "lib": ["es2024", "esnext.temporal"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "types": ["node"],
@@ -13,5 +13,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["src", "test", "vitest.config.ts", "vitest.db.config.ts"]
 }

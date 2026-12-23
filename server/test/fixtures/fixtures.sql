@@ -1,0 +1,95 @@
+-- Test data for the database tests (server/test/db). Loaded as root into a
+-- fresh database built from sql/werewolf_schema.sql, werewolf_routines.sql
+-- and werewolf_accounts.sql (server/scripts/prepare-test-db.sh).
+--
+-- Test_fixture_marker exists only in a test database: the tests that change
+-- data refuse to run without it, and the read-only run on real data refuses
+-- to run with it.
+--
+-- Games 10-40: game_delete (test/db/game_delete.test.ts).
+-- Games 101-131: every rule of games_signups and game_stale_reason; dates
+-- are relative to NOW(), so the expected results don't age.
+
+SET @skip_triggers = 1;
+
+CREATE TABLE Test_fixture_marker (
+  id tinyint unsigned NOT NULL PRIMARY KEY
+) COMMENT='Only in test databases (server/test/fixtures/fixtures.sql)';
+INSERT INTO Test_fixture_marker (id) VALUES (1);
+
+-- ---------------------------------------------------------------------------
+-- game_delete: users, and a game (10) with two sub-threads (11, 12) and rows
+-- in every table that hangs off a game; a running game (20); a game (30) whose
+-- location another game's player stands in; an old game (40) for the admin.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1,'Admin',1),(2,'Mod',3),(3,'P1',3),(4,'Outsider',3),(5,'Staff',2),(6,'P2',3);
+INSERT INTO Roles (id, type) VALUES (1,'Villager');
+INSERT INTO Wolfy_awards (id, award) VALUES (1,'Best');
+INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed, swf, start_date, max_players) VALUES
+ (10,'Doomed','Sign-up',1010,NULL,'Standard','No',NOW() + INTERVAL 5 DAY,10),
+ (11,'Sub A','Sub-Thread',1011,10,'Standard','No',NULL,NULL),
+ (12,'Sub B','Sub-Thread',1012,11,'Standard','No',NULL,NULL),
+ (20,'Running','In Progress',1020,NULL,'Standard','No',NOW() - INTERVAL 5 DAY,10),
+ (30,'Trapped','Sign-up',1030,NULL,'Fast','Yes',NOW() - INTERVAL 2 DAY,8),
+ (40,'AdminDel','Sign-up',1040,NULL,'Standard','Yes',NOW() - INTERVAL 400 DAY,12);
+INSERT INTO Moderators (user_id, game_id) VALUES (2,10),(2,20),(2,30),(2,40);
+INSERT INTO Chat_rooms (id, game_id, name) VALUES (100,10,'P1 mod chat'),(101,11,'Team');
+INSERT INTO Chat_users (room_id, user_id) VALUES (100,3),(101,3);
+INSERT INTO Chat_messages (room_id, user_id, message) VALUES (100,2,'hi'),(101,3,'yo');
+INSERT INTO Item_templates (id, game_id, name, room_id) VALUES (260,10,'Key',101);
+INSERT INTO Locations (id, game_id, name, room_id, subgame_id) VALUES (200,10,'Hall',100,NULL),(201,10,'Cellar',NULL,NULL),(210,20,'Gate',NULL,11),(300,30,'Trap room',NULL,NULL);
+INSERT INTO Exits (id, game_id, name, template_id) VALUES (250,10,'Stairs',260);
+INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (200,201,250);
+INSERT INTO Items (id, template_id, game_id, name, room_id) VALUES (270,260,10,'Key 1',100);
+INSERT INTO Players (user_id, game_id, modchat_id, loc_id) VALUES (3,10,100,200),(6,10,NULL,NULL),(6,20,NULL,300),(3,40,NULL,NULL);
+INSERT INTO Replacements (user_id, game_id, replace_id) VALUES (6,10,4);
+INSERT INTO Item_orders (user_id, game_id, item_id, target_id, target_type) VALUES (3,10,270,201,'loc');
+INSERT INTO Move_orders (user_id, game_id, exit_id) VALUES (3,10,250);
+INSERT INTO Game_orders (user_id, game_id, `desc`, target_id, user_text, day) VALUES (3,10,'kill',6,'',0);
+INSERT INTO Auto_dusk (game_id) VALUES (10);
+INSERT INTO Physics_processing (game_id, frequency, minute, type) VALUES (10,'hourly',0,'item');
+INSERT INTO CC_info (game_id, user_id) VALUES (10,2);
+INSERT INTO Wolfy_games (award_id, game_id, award_post, year) VALUES (1,10,1,2026);
+INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text) VALUES (5001,11,3,NOW(),'vote P2'),(5002,11,6,NOW(),'hello');
+INSERT INTO Votes (game_id, article_id, day, voter, votee, type, edited) VALUES (11,5001,1,3,6,'vote',0);
+INSERT INTO Tally (game_id, day, voter, votee, vote_article, vote_count) VALUES (11,1,3,6,5001,1);
+INSERT INTO Game_day_log (game_id, phase, day, article_id) VALUES (11,'day',1,5001);
+INSERT INTO Post_collect_slots (minute, game_id) VALUES (5,11);
+
+-- ---------------------------------------------------------------------------
+-- games_signups and game_stale_reason: one game per rule. Title prefixes:
+-- F fast, S standard (start date), W starts when full.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (7,'Zed',3),(8,'Amy',3);
+INSERT INTO AM_template (id, owner_id, name, description, num_players) VALUES (1, 2, 'T', '', 6);
+-- id, speed, swf, start, max, automod, players, moderators
+INSERT INTO Games (id, title, status, thread_id, deadline_speed, swf, start_date, max_players, automod_id, full_since) VALUES
+ (101,'F no window+','Sign-up',2101,'Fast','No',NOW() + INTERVAL 2 DAY,10,NULL,NULL),
+ (102,'F no window old','Sign-up',2102,'Fast','No',NOW() - INTERVAL 5 DAY,10,NULL,NULL),
+ (103,'F no far','Sign-up',2103,'Fast','No',NOW() + INTERVAL 600 DAY,10,NULL,NULL),
+ (104,'F automod far','Sign-up',2104,'Fast','No',NOW() + INTERVAL 600 DAY,10,1,NULL),
+ (105,'F swf fresh','Sign-up',2105,'Fast','Yes',NOW() - INTERVAL 10 DAY,10,NULL,NULL),
+ (106,'F swf open stale','Sign-up',2106,'Fast','Yes',NOW() - INTERVAL 400 DAY,10,NULL,NULL),
+ (107,'F no nomod','Sign-up',2107,'Fast','No',NOW() + INTERVAL 1 DAY,10,NULL,NULL),
+ (108,'F no null date','Sign-up',2108,'Fast','No',NULL,10,NULL,NULL),
+ (111,'S date soon','Sign-up',2111,'Standard','No',NOW() + INTERVAL 3 DAY,10,NULL,NULL),
+ (112,'S date sooner','Sign-up',2112,'Standard','No',NOW() + INTERVAL 1 DAY,10,NULL,NULL),
+ (113,'S date old','Sign-up',2113,'Standard','No',NOW() - INTERVAL 4 DAY,10,NULL,NULL),
+ (114,'S automod nodate','Sign-up',2114,'Standard','No',NULL,10,1,NULL),
+ (115,'S date nomod','Sign-up',2115,'Standard','No',NOW() + INTERVAL 2 DAY,10,NULL,NULL),
+ (116,'S date same','Sign-up',2116,'Standard','No',NOW() + INTERVAL 1 DAY,10,NULL,NULL),
+ (121,'W half','Sign-up',2121,'Standard','Yes',NOW() - INTERVAL 10 DAY,4,NULL,NULL),
+ (122,'W full recent','Sign-up',2122,'Standard','Yes',NOW() - INTERVAL 10 DAY,2,NULL,NOW() - INTERVAL 5 DAY),
+ (123,'W full stale','Sign-up',2123,'Standard','Yes',NOW() - INTERVAL 10 DAY,2,NULL,NOW() - INTERVAL 40 DAY),
+ (124,'W open stale','Sign-up',2124,'Standard','Yes',NOW() - INTERVAL 400 DAY,6,NULL,NULL),
+ (125,'W nomax','Sign-up',2125,'Standard','Yes',NOW() - INTERVAL 10 DAY,NULL,NULL,NULL),
+ (126,'W nomod','Sign-up',2126,'Standard','Yes',NOW() - INTERVAL 10 DAY,3,NULL,NULL),
+ (127,'W empty','Sign-up',2127,'Standard','Yes',NOW() - INTERVAL 10 DAY,8,NULL,NULL),
+ (128,'W one of 3','Sign-up',2128,'Standard','Yes',NOW() - INTERVAL 10 DAY,3,NULL,NULL),
+ (129,'W automod old','Sign-up',2129,'Standard','Yes',NOW() - INTERVAL 400 DAY,6,1,NULL),
+ (130,'W one of 3 b','Sign-up',2130,'Standard','Yes',NOW() - INTERVAL 10 DAY,3,NULL,NULL),
+ (131,'In progress','In Progress',2131,'Standard','Yes',NOW() - INTERVAL 10 DAY,3,NULL,NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES
+ (2,101),(2,102),(2,103),(2,104),(2,105),(2,106),(2,108),(7,111),(8,111),(2,112),(2,113),(2,114),(2,116),
+ (2,121),(2,122),(2,123),(2,124),(2,125),(2,127),(8,128),(7,128),(2,129),(2,130),(2,131);
+INSERT INTO Players (user_id, game_id) VALUES (3,121),(6,121),(3,122),(6,122),(3,123),(6,123),(3,125),(3,128),(3,130),(3,105);

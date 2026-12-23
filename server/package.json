@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "db:procedures": "tsx src/db/deploy-procedures.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:db": "bash scripts/test-db-vm.sh",
+    "test:db:run": "vitest run --config vitest.db.config.ts"
   },
   "dependencies": {
     "mysql2": "3.27.0"
@@ -13,6 +16,7 @@
   "devDependencies": {
     "@types/node": "26.6.12",
     "tsx": "4.23.16",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   }
 }

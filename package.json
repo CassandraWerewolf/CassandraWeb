@@ -11,6 +11,8 @@
   },
   "scripts": {
     "db:procedures": "npm run db:procedures --workspace server --",
-    "typecheck": "npm run typecheck --workspaces"
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspace server",
+    "test:db": "npm run test:db --workspace server --"
   }
 }

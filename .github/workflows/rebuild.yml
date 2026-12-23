@@ -1,6 +1,9 @@
-# Main site rebuild checks. For now: the inventory (docs/rebuild/inventory.md) must have
-# a row for every file, DB object, remote call and old URL, and no rows for things that
-# are gone. Later phases add typecheck, lint and tests here.
+# Main site rebuild checks:
+#   inventory  docs/rebuild/inventory.md has a row for every file, DB object, remote
+#              call and old URL, and no rows for things that are gone.
+#   server     server/: typecheck, unit tests, and the database tests on a throwaway
+#              MariaDB with the test data (the same steps as npm run test:db on the VM).
+# Later phases add lint and the web/mobile builds here.
 name: rebuild
 
 on:
@@ -30,3 +33,64 @@ jobs:
       # Plain Node, no packages: the runner's own Node is enough.
       - name: Every file, DB object, remote call and old URL has an inventory row
         run: node bin/rebuild-inventory-check.mjs
+
+  server:
+    name: server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      db:
+        image: mariadb:12.3.4-noble
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_DATABASE: werewolf
+          MARIADB_USER: dbuser
+          MARIADB_PASSWORD: test-only
+          TZ: America/Chicago
+        ports:
+          - 127.0.0.1:3306:3306
+    env:
+      # The throwaway database's root has no password; the tests give the five
+      # cassy_ accounts random ones for the run.
+      CASSY_DB_HOST: 127.0.0.1
+      CASSY_DB_PASSWORD: ''
+      CASSY_TEST_MODE: fixtures
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      # During its first start the server runs without networking; a TCP answer means it's ready.
+      - name: Wait for the database
+        run: |
+          for _ in $(seq 90); do
+            docker run --rm --network host mariadb:12.3.4-noble mariadb -h127.0.0.1 -uroot -e 'SELECT 1' >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          echo "the database didn't start" >&2
+          exit 1
+
+      - name: Load the schema, routines, accounts and test data
+        run: bash server/scripts/prepare-test-db.sh docker run -i --rm --network host mariadb:12.3.4-noble mariadb -h127.0.0.1 -uroot
+
+      - name: Deploy the procedures
+        run: npm run db:procedures
+
+      - name: Database tests
+        run: npm run test:db:run --workspace server

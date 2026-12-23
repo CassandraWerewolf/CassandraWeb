@@ -68,7 +68,7 @@ export function parseRoutineFile(path: string, text: string): { file: RoutineFil
   let first = 0;
   while (first < lines.length && /^\s*(--.*)?$/.test(lines[first] ?? '')) first++;
   const header = lines.slice(0, first);
-  const statement = lines.slice(first).join('\n').trimEnd().replace(/;\s*$/, '');
+  const statement = lines.slice(first).join('\n').trimEnd().replace(/;$/, '').trimEnd();
   if (statement === '') return { errors: [...errors, 'no CREATE statement after the header'] };
 
   // Access line.

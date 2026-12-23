@@ -128,7 +128,8 @@ END
   procedures return them as stored; `callProc` converts every `datetime` to a
   UTC ISO string in one place, so no endpoint does it on its own.
 - A list inside a row (a game's moderators, say) is one JSON array column built
-  with `JSON_ARRAYAGG(… ORDER BY …)`; the procedure's zod schema parses it.
+  with `JSON_ARRAYAGG(… ORDER BY …)`. MariaDB marks it as JSON, so it reaches
+  Node already parsed; the procedure's zod schema checks its shape.
 - Never `SELECT *`: name every column, so a new table column doesn't change an
   API response.
 - No dynamic SQL (`PREPARE`/`EXECUTE`).
@@ -200,7 +201,36 @@ rather than a deploy account with root-like rights).
 
 ## Tests
 
-Every procedure has a test in the `server/` test suite (phase 3, step 4) that
-calls it on the VM's copy of the real data as the accounts in its `Access:`
-line, and checks that the other accounts are refused. A write test creates its
-own rows and removes them.
+Run from the repo root:
+
+| Command | Where | What |
+|---|---|---|
+| `npm test` | your Mac, no database | unit tests: the file rules of the deploy step |
+| `npm run test:db` | the VM, a throwaway database with the test data | every database test |
+| `npm run test:db -- --real` | the VM's real-data database | the access tests and read-only tests |
+
+`test:db` copies the working tree to `~/cassy-db-test` on the VM, runs the
+tests in a `node:26-alpine` container (the image stays on the VM between runs)
+and removes the copy and the throwaway database afterwards. The CI job
+`server` in `.github/workflows/rebuild.yml` runs the same steps on every push.
+
+**Generated, nothing to write** (`server/test/db/access.test.ts`): for every
+file in `sql/procedures/` and every login account, the account sees exactly
+the routines its `Access:` lines grant, is refused the others, and (on the test
+data) may call the granted ones; and no account can `SELECT` from or `INSERT`
+into any table or view. A new procedure is covered as soon as its file exists.
+The same test checks every file is deployed and up to date.
+
+**Behaviour tests** (`server/test/db/<routine>.test.ts`): one file per routine,
+calling it through `callProc` as the API will. The test data is
+`server/test/fixtures/fixtures.sql`: give each procedure's rows their own id
+range (games 10–40 belong to `game_delete`, 101–131 to the sign-up lists), with
+dates relative to `NOW()` so expected results don't age. Tests that need the
+test data or change data use `it.runIf(withFixtures)` / `describe.runIf(...)`.
+
+**Safety:** the setup (`server/test/db/setup.ts`) refuses the test-data mode on
+a database without the `Test_fixture_marker` table, and the real-data mode on one
+with it, so a test that changes data can't run on real data. The five login
+accounts get random passwords for the run (never printed) and are locked again
+with the `invalid` hash afterwards, as migration 19 left them. (Phase 4, when
+the API uses real passwords on the VM, changes this.)

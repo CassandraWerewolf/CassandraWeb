@@ -6,17 +6,16 @@
 //   npm run db:procedures -- --drop-orphans  also drop routines owned by cassy_owner that have no file
 //   npm run db:procedures -- --dir <path>  read the files from another folder (tests)
 //
-// Connection (environment): CASSY_DB_HOST (127.0.0.1), CASSY_DB_PORT (3306) or
-// CASSY_DB_SOCKET, CASSY_DB_USER (root), CASSY_DB_PASSWORD or
-// CASSY_DB_PASSWORD_FILE, CASSY_DB_NAME (werewolf). The password is never printed.
+// Connection: the CASSY_DB_* environment variables (admin-connection.ts).
+// The password is never printed.
 //
 // Exit codes: 0 done (or nothing to do), 1 out of date (--check) or a
 // database error part-way (re-running is safe), 2 bad files or setup: nothing changed.
 
-import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import mysql, { type Connection, type ConnectionOptions, type RowDataPacket } from 'mysql2/promise';
+import mysql, { type Connection, type RowDataPacket } from 'mysql2/promise';
+import { adminConnectionOptions } from './admin-connection.ts';
 import { ACCOUNTS, OWNER, loadRoutineFiles, type Account, type RoutineFile, type RoutineKind } from './procedure-files.ts';
 
 const SQL_MODE = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
@@ -44,24 +43,6 @@ function parseArgs(argv: string[]): Options {
     else if (a === '--dir' && argv[i + 1]) opts.dir = resolve(argv[++i] ?? '');
     else throw new SetupError(`unknown argument: ${a}`);
   }
-  return opts;
-}
-
-function connectionOptions(): ConnectionOptions {
-  const env = process.env;
-  const opts: ConnectionOptions = {
-    user: env.CASSY_DB_USER ?? 'root',
-    database: env.CASSY_DB_NAME ?? 'werewolf',
-    multipleStatements: false,
-    supportBigNumbers: true,
-  };
-  if (env.CASSY_DB_SOCKET) opts.socketPath = env.CASSY_DB_SOCKET;
-  else {
-    opts.host = env.CASSY_DB_HOST ?? '127.0.0.1';
-    opts.port = Number(env.CASSY_DB_PORT ?? 3306);
-  }
-  if (env.CASSY_DB_PASSWORD_FILE) opts.password = readFileSync(env.CASSY_DB_PASSWORD_FILE, 'utf8').replace(/\r?\n$/, '');
-  else if (env.CASSY_DB_PASSWORD !== undefined) opts.password = env.CASSY_DB_PASSWORD;
   return opts;
 }
 
@@ -133,8 +114,8 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const conn = connectionOptions();
-  const schema = conn.database ?? 'werewolf';
+  const conn = adminConnectionOptions();
+  const schema = conn.database;
   const db = await mysql.createConnection(conn).catch((err: unknown) => {
     const e = err as { code?: string; message?: string };
     throw new SetupError(`can't connect to the database (${e.code ?? e.message ?? 'unknown error'})`);
