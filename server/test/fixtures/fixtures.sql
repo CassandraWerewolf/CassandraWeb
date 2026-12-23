@@ -10,6 +10,7 @@
 -- Games 101-131: every rule of games_signups and game_stale_reason; dates
 -- are relative to NOW(), so the expected results don't age.
 -- Users 900-906: logging in (test/db/auth.test.ts).
+-- Users 950-960, games 500-505: the permission matrix (test/db/permissions.test.ts).
 
 SET @skip_triggers = 1;
 
@@ -103,3 +104,38 @@ INSERT INTO Players (user_id, game_id) VALUES (3,121),(6,121),(3,122),(6,122),(3
 INSERT INTO Users (id, name, level) VALUES
  (900,'LoginY',3),(901,'LoginWrapped',3),(902,'LoginMd5',3),(903,'LoginCost10',3),
  (904,'LoginNone',3),(905,'LoginBlocked',0),(906,'LoginPlaceholder',3);
+
+-- ---------------------------------------------------------------------------
+-- The permission matrix: one user per kind of viewer, one game per state.
+--   950 admin (1), 951 staff (2), 952 a player from outside, 953 moderator of
+--   500-503, 954 player, 955 a player replaced by 956, then 956 by 957,
+--   958 member of chat rooms only, 959 a blocked moderator of 501,
+--   960 moderator of sub-thread 504 only.
+--   Games: 500 Sign-up, 501 In Progress, 502 Finished, 503 Canceled; sub-threads
+--   504 (of 501) and 505 (of 502). Players and replacements in 500-503.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES
+ (950,'PermAdmin',1),(951,'PermStaff',2),(952,'PermOutsider',3),(953,'PermMod',3),(954,'PermPlayer',3),
+ (955,'PermOriginal',3),(956,'PermSub1',3),(957,'PermSub2',3),(958,'PermMember',3),(959,'PermBlockedMod',0),(960,'PermSubMod',3);
+INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed, swf, start_date, max_players) VALUES
+ (500,'Perm signup','Sign-up',1500,NULL,'Standard','No',NOW() + INTERVAL 5 DAY,10),
+ (501,'Perm running','In Progress',1501,NULL,'Standard','No',NOW() - INTERVAL 5 DAY,10),
+ (502,'Perm finished','Finished',1502,NULL,'Standard','No',NOW() - INTERVAL 50 DAY,10),
+ (503,'Perm canceled','Canceled',1503,NULL,'Standard','No',NOW() - INTERVAL 50 DAY,10),
+ (504,'Perm sub running','Sub-Thread',1504,501,'Standard','No',NULL,NULL),
+ (505,'Perm sub finished','Sub-Thread',1505,502,'Standard','No',NULL,NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (953,500),(953,501),(953,502),(953,503),(959,501),(960,504);
+INSERT INTO Players (user_id, game_id) VALUES
+ (954,500),(955,500),(954,501),(955,501),(954,502),(955,502),(954,503),(955,503);
+-- 955 was replaced by 956, and 956 later by 957 (both rows name the original seat, 955).
+INSERT INTO Replacements (user_id, game_id, replace_id) VALUES
+ (955,500,956),(955,501,956),(955,502,956),(955,503,956);
+INSERT INTO Replacements (user_id, game_id, replace_id) VALUES
+ (955,500,957),(955,501,957),(955,502,957),(955,503,957);
+INSERT INTO Chat_rooms (id, game_id, name) VALUES
+ (600,501,'Perm room running'),(601,502,'Perm room finished'),(602,504,'Perm room sub'),(603,503,'Perm room canceled'),(604,501,'Perm room empty');
+INSERT INTO Chat_users (room_id, user_id) VALUES (600,958),(601,958),(602,958),(603,958);
+INSERT INTO Locations (id, game_id, name) VALUES (610,501,'Perm hall');
+INSERT INTO Item_templates (id, game_id, name) VALUES (611,501,'Perm key');
+INSERT INTO Exits (id, game_id, name, template_id) VALUES (612,501,'Perm door',611);
+INSERT INTO Items (id, template_id, game_id, name) VALUES (613,611,501,'Perm key 1');

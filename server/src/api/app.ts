@@ -11,6 +11,7 @@ import cookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { attemptLogin, deleteToken, logout, resolveSession } from '../auth/login.ts';
 import { callProc as realCallProc } from '../db/callProc.ts';
+import { PermissionDenied } from '../permissions.ts';
 import type { LogLevel } from './config.ts';
 import { apiError } from './errors.ts';
 import { authRoutes } from './routes/auth.ts';
@@ -70,6 +71,9 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
   });
 
   app.setErrorHandler((err: Error & { statusCode?: number; validation?: unknown }, req, reply) => {
+    if (err instanceof PermissionDenied) {
+      return reply.code(403).send(apiError('forbidden', err.message));
+    }
     if (err.validation) {
       return reply.code(400).send(apiError('bad_request', 'The request is missing something or has something wrong in it.'));
     }

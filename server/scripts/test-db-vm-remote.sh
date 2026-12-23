@@ -19,7 +19,7 @@ cleanup() {
     # Backstop: the tests' teardown puts the accounts back; this does it even if they were stopped.
     printf '%s\n' "$restore_sql" | real_root_sql || true
   fi
-  docker rm -f "$db" >/dev/null 2>&1 || true
+  docker rm -f -v "$db" >/dev/null 2>&1 || true
   rm -rf "$dir"
   exit "$status"
 }
