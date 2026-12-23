@@ -1,0 +1,164 @@
+// The HTML cleaner for text that users type and the site later shows as HTML:
+// chat messages, game titles and descriptions, profile fields, comments, game
+// orders and automod templates. A port of safe_html() from werewolf/php/common.php.
+//
+// Allowed everywhere: b, i, u, br, font, color, hr, ul, ol, li, strike. A caller
+// may allow more tags, e.g. ['a'] for chat or ['lynch', 'night', 'tiebreaker']
+// for automod rules.
+//
+// The text is read with parse5, a parser that follows the HTML standard as
+// browsers (and PHP's Dom\HTMLDocument) do, so tricks that fool pattern matching
+// don't work. Then:
+//   - script, style, svg, object, embed and similar are removed with everything
+//     inside; object, param and embed (Flash) are never allowed, even if asked for;
+//   - any other tag that isn't allowed is removed but its text is kept;
+//   - comments are removed;
+//   - an allowed tag keeps only title (hover text) and the attributes in
+//     ATTRIBUTES; a link or image keeps its address only when it is http, https,
+//     mailto (links only) or relative;
+//   - an <iframe>, where allowed, must be a Google Calendar embed, or it is removed;
+//   - a link that opens a new tab gets rel="noopener noreferrer".
+// Text without a "<" can't hold a tag and is returned unchanged. An empty result
+// is a single space, as before (some old columns can't be empty).
+//
+// One deliberate difference from the PHP: parse5 escapes < and > inside attribute
+// values (&lt; &gt;), as the current HTML standard does; PHP leaves them as they
+// are. Browsers read both the same, and the escaped form is the safer one.
+//
+// PHP's patterns let $ match just before a final newline; the ones below say so
+// with \n?$, so a value the old site kept is kept here too.
+import { defaultTreeAdapter, parse, parseFragment, serialize, type DefaultTreeAdapterTypes as T } from 'parse5';
+
+const BASE_TAGS = ['b', 'i', 'u', 'br', 'font', 'color', 'hr', 'ul', 'ol', 'li', 'strike'];
+const NEVER_ALLOWED = new Set(['object', 'param', 'embed']);
+const DROP_WITH_CONTENT = new Set(['script', 'style', 'template', 'svg', 'math', 'object', 'embed', 'param',
+  'applet', 'iframe', 'frame', 'frameset', 'noscript', 'base', 'link', 'meta', 'title', 'head']);
+const ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
+  a: ['href', 'target'],
+  img: ['src', 'alt', 'width', 'height'],
+  font: ['color', 'size', 'face'],
+  iframe: ['src', 'width', 'height', 'frameborder', 'scrolling'],
+};
+const HTML_NS = 'http://www.w3.org/1999/xhtml';
+
+/** PHP's parser reads <noscript> with scripting off; so does this one. */
+const PARSE_OPTIONS = { scriptingEnabled: false } as const;
+
+/** The <body> the text is parsed inside, as PHP's `$body->innerHTML = $text` does. */
+const BODY = (() => {
+  const html = parse('<!DOCTYPE html><html><body></body></html>', PARSE_OPTIONS).childNodes.find(isElement);
+  const body = html?.childNodes.find((n): n is T.Element => isElement(n) && n.nodeName === 'body');
+  if (!body) throw new Error('parse5 gave no <body>');
+  return body;
+})();
+
+/** Lower case for ASCII letters only, as PHP's strtolower(). */
+const asciiLower = (s: string): string => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+function isElement(node: T.Node): node is T.Element {
+  return defaultTreeAdapter.isElementNode(node);
+}
+
+/**
+ * Clean `text`, keeping the base tags plus `extraTags` (lower-case tag names).
+ * See the notes at the top of this file.
+ */
+export function safeHtml(text: string, extraTags: readonly string[] = []): string {
+  if (!text.includes('<')) return text !== '' ? text : ' ';
+  const allowed = new Set([...BASE_TAGS, ...extraTags.map(asciiLower)].filter((tag) => !NEVER_ALLOWED.has(tag)));
+  const fragment = parseFragment(BODY, text, PARSE_OPTIONS);
+  clean(fragment, allowed);
+  const result = serialize(fragment, PARSE_OPTIONS);
+  return result !== '' ? result : ' ';
+}
+
+/** Clean the children of `parent` in place. */
+function clean(parent: T.ParentNode, allowed: ReadonlySet<string>): void {
+  for (const node of [...parent.childNodes]) {
+    if (defaultTreeAdapter.isTextNode(node)) continue;
+    if (!isElement(node)) {
+      defaultTreeAdapter.detachNode(node); // comments and anything else that isn't an element or text
+      continue;
+    }
+    const name = asciiLower(node.tagName);
+    const isHtml = node.namespaceURI === HTML_NS;
+    if (name === 'iframe' && isHtml && allowed.has('iframe') && isCalendarSrc(attribute(node, 'src') ?? '')) {
+      // An allowed Google Calendar embed: keep it, attributes checked below.
+    } else if (!isHtml || DROP_WITH_CONTENT.has(name)) {
+      defaultTreeAdapter.detachNode(node);
+      continue;
+    } else if (!allowed.has(name)) {
+      clean(node, allowed);
+      unwrap(node);
+      continue;
+    }
+    const keep = ['title', ...(ATTRIBUTES[name] ?? [])]; // title: hover text, on any allowed tag
+    node.attrs = node.attrs.filter((attr) => {
+      const attrName = asciiLower(attr.name);
+      return keep.includes(attrName) && attributeOk(name, attrName, attr.value);
+    });
+    if (name === 'a' && attribute(node, 'target') !== null) {
+      node.attrs.push({ name: 'rel', value: 'noopener noreferrer' });
+    }
+    clean(node, allowed);
+  }
+}
+
+/** Is this value safe for this attribute of this (allowed) tag? */
+function attributeOk(tag: string, name: string, value: string): boolean {
+  switch (name) {
+    case 'href':
+      return isSafeUrl(value, ['http', 'https', 'mailto']);
+    case 'src':
+      return tag === 'iframe' ? isCalendarSrc(value) : isSafeUrl(value, ['http', 'https']);
+    case 'target':
+      return value === '_blank' || value === '_new';
+    case 'color':
+      return /^#?[a-z0-9]{1,20}\n?$/i.test(value);
+    case 'size':
+      return /^[+-]?[0-9]\n?$/.test(value);
+    case 'face':
+      return /^[a-z0-9 ,'-]{1,100}\n?$/i.test(value);
+    case 'width':
+    case 'height':
+      return /^[0-9]{1,5}%?\n?$/.test(value);
+    case 'frameborder':
+      return /^[01]\n?$/.test(value);
+    case 'scrolling':
+      return ['yes', 'no', 'auto'].includes(asciiLower(value));
+    default:
+      return true; // title, alt: plain text, the serializer escapes it
+  }
+}
+
+/**
+ * Is `url` safe to link to: one of `schemes`, or relative? Browsers ignore spaces
+ * and control characters in a scheme ("java\tscript:"), so they're removed first.
+ */
+export function isSafeUrl(url: string, schemes: readonly string[]): boolean {
+  const plain = url.replace(/[\x00-\x20\x7f]+/g, '');
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(plain)?.[1];
+  return scheme === undefined || schemes.includes(asciiLower(scheme));
+}
+
+/** Is `src` a Google Calendar embed (the only iframe the calendar guide allows)? */
+export function isCalendarSrc(src: string): boolean {
+  const trimmed = src.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, ''); // PHP's trim()
+  return /^(https?:)?\/\/(www\.google\.com\/calendar\/|calendar\.google\.com\/calendar\/)/i.test(trimmed);
+}
+
+/** The value of the first attribute named `name`, or null. */
+function attribute(node: T.Element, name: string): string | null {
+  return node.attrs.find((attr) => asciiLower(attr.name) === name)?.value ?? null;
+}
+
+/** Replace `node` with its children. */
+function unwrap(node: T.Element): void {
+  const parent = node.parentNode;
+  if (!parent) return;
+  const children = [...node.childNodes];
+  for (const child of children) child.parentNode = parent;
+  parent.childNodes.splice(parent.childNodes.indexOf(node), 1, ...children);
+  node.childNodes = [];
+  node.parentNode = null;
+}

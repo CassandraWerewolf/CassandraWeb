@@ -2,10 +2,11 @@
   "name": "cassy-shared",
   "private": true,
   "version": "0.1.0",
-  "description": "What the server, the web site and the mobile app share: the API's request and answer shapes (zod), from which their types come.",
+  "description": "What the server, the web site and the mobile app share: the API's request and answer shapes (zod), from which their types come, and the chat formatting.",
   "type": "module",
   "exports": {
-    "./api": "./src/api/index.ts"
+    "./api": "./src/api/index.ts",
+    "./chat": "./src/chat/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
