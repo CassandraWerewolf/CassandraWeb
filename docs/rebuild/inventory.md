@@ -72,14 +72,14 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 
 | Id | Measured | What it does | Permissions | Side effects | New home | Status |
 |---|---|---|---|---|---|---|
-| `php/Dockerfile` | 155 lines, ~0 SQL |  |  |  |  | todo |
-| `php/avatars.conf` | 21 lines, ~0 SQL |  |  |  |  | todo |
-| `php/dev-sites/000-default.conf` | 33 lines, ~0 SQL |  |  |  |  | todo |
-| `php/logging.conf` | 22 lines, ~0 SQL |  |  |  |  | todo |
-| `php/mobile.conf` | 38 lines, ~0 SQL |  |  |  |  | todo |
-| `php/performance.conf` | 23 lines, ~0 SQL |  |  |  |  | todo |
-| `php/remoteip.conf` | 25 lines, ~0 SQL |  |  |  |  | todo |
-| `php/sites/000-default.conf` | 44 lines, ~0 SQL |  |  |  |  | todo |
+| `php/Dockerfile` | 155 lines, ~0 SQL | The site image for web and scripts: builds the mobile app, then PHP 8.5 + Apache with Perl, Python and the MariaDB client for the scripts; security headers, PHP settings (Chicago time zone, secure session cookie), page-cache folder, dev self-signed certificate, avatars and scripts-state folders, writable automod rule sets. | n/a | Image build | Three Dockerfiles: `api` and `jobs` (Node, pinned exact tags, `TZ=America/Chicago` because stored times are US Central), `nginx` (with the `web/` and `mobile/` builds and the security headers: frame-ancestors, Referrer-Policy, nosniff). No Perl, Python, PHP or page cache. Rule sets move into the database (Recommended), so nothing in the image needs to be writable. | described |
+| `php/avatars.conf` | 21 lines, ~0 SQL | Serves `/avatars/` from the avatars volume: only finished `N-N.webp` files, no listing, cached a year. | n/a | None | nginx `location /avatars/` (see `url:/avatars/`). | described |
+| `php/dev-sites/000-default.conf` | 33 lines, ~0 SQL | Dev-only Apache sites: HTTP and HTTPS on localhost with directory listing allowed (the HTTP site is listed twice). | n/a | None | Dropped: the dev stack uses the same nginx config with the self-signed certificate. | described |
+| `php/logging.conf` | 22 lines, ~0 SQL | The access-log line format `cassy`: client IP, time, request, status, bytes, referer, user agent, serve time (µs), bytes in, host, user id (from PHP), Cloudflare country. | n/a | Log lines (journald, `cassy-web`) | nginx `log_format cassy` with the same fields in the same order (time in µs from `$request_time`; user id from an `X-Cassy-Uid` header the api sets and nginx logs and hides). **`deploy/cassy-audit`'s traffic report parses this line from the `cassy-web` journal tag, and it has an `apache` report, so both are updated for nginx (new tag `cassy-nginx`) and tested with it.** | described |
+| `php/mobile.conf` | 38 lines, ~0 SQL | Serves the mobile app at `/m/` with its own CSP and cache rules; `/m` → `/m/`. | n/a | None | nginx `location /m/` (see `url:/m/`). | described |
+| `php/performance.conf` | 23 lines, ~0 SQL | Apache sizing: 15 workers per replica, fewer idle processes, 60 s timeout (measured traffic: ~7,000 requests a day). | n/a | None | Dropped: nginx `worker_processes auto`; each Node replica is one process. **Recommended:** memory limits per service in `docker-compose.prod.yml`, so the api can't push MariaDB into swap. | described |
+| `php/remoteip.conf` | 25 lines, ~0 SQL | Real visitor IPs: trusts `CF-Connecting-IP` only from Cloudflare's ranges and the tunnel network. | n/a | Client IP in logs and PHP | nginx `real_ip_header CF-Connecting-IP` + `set_real_ip_from` the tunnel network only (no web port is published since PR #156, so Cloudflare's ranges aren't needed); nginx passes the address to the api, and Fastify trusts only nginx. The login limits and sign-up cooldown depend on this address, so it gets a test. | described |
+| `php/sites/000-default.conf` | 44 lines, ~0 SQL | Apache sites: a catch-all answering 403 to unknown host names on 80 and 443, and `cassandrawerewolf.com` on 443 with the Cloudflare Origin CA certificate from Swarm secrets (self-signed in dev). | n/a | None | nginx: `default_server` returning 403 for unknown hosts, `server_name cassandrawerewolf.com` with the same certificate secrets; no port 80 site (Cloudflare redirects to HTTPS and sends HSTS). | described |
 
 ## Pages (werewolf/)
 
@@ -176,9 +176,9 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 | `werewolf/setup.php` | 16 lines, ~0 SQL | Front-page settings: theme name, fundraiser banner on/off, and starts the page timer. | n/a | None | Web config (theme, banner flag) in `web/src/config.ts`; timer dropped. | described |
 | `werewolf/show_active.php` | 57 lines, ~2 SQL | Public list of players and moderators in games In Progress (views `Players_active`, `Moderators_active`). | Public | None | Web page `/active` → `GET /api/active` → procedure `active_people`. | described |
 | `werewolf/show_game_stats.php` | 643 lines, ~17 SQL; login, BGG, GeekMail, acting GET link? | The game page (`/game/N`): status, dates, deadlines, moderators, players table (roles/sides only to editors or once Finished), posts, tally links, Wolfy awards, replacements, sign-up links (GET `sign_me_up.php?action=…`), moderator control panel, comments (remote calls), close game. | Public data for logged-in users; editor tools for `can_edit_game`; close for `can_close_game` | Comment updates (remote call) | Web page `/game/:thread` (the main data-table showcase) → `GET /api/games/:thread` (shape depends on permissions) + the action endpoints. | described |
-| `werewolf/show_game_tally.php` | 98 lines, ~5 SQL; login | The day's vote tally (by votee) for a game with the auto tally on. | Logged in | None | Web page `/game/:thread/tally` → `GET /api/games/:thread/tally?day=` → views `Tally_display_lhlv`/`_lhv`. | described |
-| `werewolf/show_game_tally_inverted.php` | 93 lines, ~5 SQL; login | The tally by voter (inverted). | Logged in | None | Web page `/game/:thread/tally?by=voter` → `GET /api/games/:thread/tally?by=voter` → view `Tally_display_inverted`. | described |
-| `werewolf/show_game_votes.php` | 142 lines, ~6 SQL; login, BGG | The vote log by day (every vote, unvote and nightfall, valid or not), table built by the `vote_table` remote call. | Logged in | None | Web page `/game/:thread/votes` (data table) → `GET /api/games/:thread/votes` → view `Votes_log`. | described |
+| `werewolf/show_game_tally.php` | 98 lines, ~5 SQL; login | The day's vote tally (by votee) for a game with the auto tally on. | Logged in | None | Web page `/game/:thread/tally` → `GET /api/games/:thread/tally?day=` → procedure `tally_rows(game, day, tiebreak)`. | described |
+| `werewolf/show_game_tally_inverted.php` | 93 lines, ~5 SQL; login | The tally by voter (inverted). | Logged in | None | Web page `/game/:thread/tally?by=voter` → `GET /api/games/:thread/tally?by=voter` → procedure `tally_rows` (inverted). | described |
+| `werewolf/show_game_votes.php` | 142 lines, ~6 SQL; login, BGG | The vote log by day (every vote, unvote and nightfall, valid or not), table built by the `vote_table` remote call. | Logged in | None | Web page `/game/:thread/votes` (data table) → `GET /api/games/:thread/votes` → procedure `game_votes`. | described |
 | `werewolf/show_game_votes_json.php` | 70 lines, ~3 SQL; login | The vote log as JSON for VoteViewer (UTC times). | Logged in | None | `GET /api/games/:thread/votes` (same endpoint; VoteViewer moves to it). | described |
 | `werewolf/show_game_votes_xml.php` | 90 lines, ~3 SQL; login | The vote log as XML (`votelog.dtd`), kept for anyone still reading XML. | Logged in | None | Dropped unless the OVH logs show it still being fetched (check in phase 9); the JSON replaces it. | described |
 | `werewolf/show_games.php` | 25 lines, ~0 SQL; login | Game lists by type (`?type=`: sign-up, in progress, ended, missing info, …), through `src/Games/Games.php` and `templates/games/list.php`. | Logged in | None | Web page `/games?type=` (data table with saved filters) → `GET /api/games?type=`. | described |
@@ -396,30 +396,30 @@ The new routes drop `.php` (`/api/me.php` → `/api/me`) and keep every JSON sha
 
 | Id | Measured | What it does | Permissions | Side effects | New home | Status |
 |---|---|---|---|---|---|---|
-| `url:/automod/template/(.*)` |  |  |  |  |  | todo |
-| `url:/avatars/` |  |  |  |  |  | todo |
-| `url:/chat/` |  |  |  |  |  | todo |
-| `url:/competition/game/(.*)` |  |  |  |  |  | todo |
-| `url:/competition/game/(.*)/(.*)` |  |  |  |  |  | todo |
-| `url:/game/(.*)` |  |  |  |  |  | todo |
-| `url:/game/(.*)/(.*)` |  |  |  |  |  | todo |
-| `url:/game/(.*)/chat` |  |  |  |  |  | todo |
-| `url:/game/(.*)/chat/room=(.*)` |  |  |  |  |  | todo |
-| `url:/game/(.*)/chat/tab=(.*)` |  |  |  |  |  | todo |
-| `url:/game/(.*)/tally` |  |  |  |  |  | todo |
-| `url:/game/(.*)/tally_inverted` |  |  |  |  |  | todo |
-| `url:/game/(.*)/votes` |  |  |  |  |  | todo |
-| `url:/game/(.*)/votes/json` |  |  |  |  |  | todo |
-| `url:/game/(.*)/votes/xml` |  |  |  |  |  | todo |
-| `url:/m` |  |  |  |  |  | todo |
-| `url:/m/` |  |  |  |  |  | todo |
-| `url:/player/(.*)` |  |  |  |  |  | todo |
-| `url:/player/(.*)/games_modded` |  |  |  |  |  | todo |
-| `url:/player/(.*)/games_played` |  |  |  |  |  | todo |
-| `url:/player/(.*)/with` |  |  |  |  |  | todo |
-| `url:/player/(.*)/with/(.*)` |  |  |  |  |  | todo |
-| `url:/profile/(.*)` |  |  |  |  |  | todo |
-| `url:/show_games_missing_info.php` |  |  |  |  |  | todo |
-| `url:/social/site/(.*)` |  |  |  |  |  | todo |
-| `url:/social/user/(.*)` |  |  |  |  |  | todo |
+| `url:/automod/template/(.*)` | werewolf/automod/.htaccess → `automod/template.php?template_id=$1` | A rule set template's editor. | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/automod/template/:id`. | described |
+| `url:/avatars/` | php/avatars.conf (Alias to the avatars volume) | Players' avatar files (`<user>-<bgg id>.webp`), cached a year. | As the page it shows | None | nginx `location /avatars/`: same file-name rule (no listing, no `.tmp` files), same year-long `immutable` cache; the volume is mounted read-only in nginx and written by api and jobs. | described |
+| `url:/chat/` | werewolf/.htaccess:29 → `chat.php` | Dead: `chat.php` was removed long ago, so this answers 404 today. | As the page it shows | None | Dropped (no route, so 404 as today). | described |
+| `url:/competition/game/(.*)` | werewolf/.htaccess:28 → `competition/cc_show_game_stats.php` | Competition game page. | As the page it shows | None | Route `/competition/game/:thread` if the competition archive is kept (January traffic); otherwise 404. | described |
+| `url:/competition/game/(.*)/(.*)` | werewolf/.htaccess:27 → `get_user_post.php` | One player's posts in a competition game (the same page as for any game). | As the page it shows | None | The Vue router redirects it to `/game/:thread/:player` (bookmarks keep working; no nginx rule). | described |
+| `url:/game/(.*)` | werewolf/.htaccess:25 → `show_game_stats.php` | The game page. | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/game/:thread`. | described |
+| `url:/game/(.*)/(.*)` | werewolf/.htaccess:24 → `get_user_post.php` | One player's posts in a game. Listed after the fixed words (votes, tally, chat…), so a player named like one of them can't be reached, today or later. | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/game/:thread/:player`, declared after the fixed routes, as today. | described |
+| `url:/game/(.*)/chat` | werewolf/.htaccess:21 → `game_chat.php` | The game's chat page. | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/game/:thread/chat`. | described |
+| `url:/game/(.*)/chat/room=(.*)` | werewolf/.htaccess:22 → `game_chat.php?go_to_room=` | The chat page opened on one room. | As the page it shows | None | The Vue router redirects it to `/game/:thread/chat?room=:room` (bookmarks keep working; no nginx rule). | described |
+| `url:/game/(.*)/chat/tab=(.*)` | werewolf/.htaccess:23 → `game_chat.php?tab=` | The chat page opened on one tab. | As the page it shows | None | The Vue router redirects it to `/game/:thread/chat?tab=:tab` (bookmarks keep working; no nginx rule). | described |
+| `url:/game/(.*)/tally` | werewolf/.htaccess:20 → `show_game_tally.php` | The game's vote tally (LHV or LHLV). | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/game/:thread/tally`. | described |
+| `url:/game/(.*)/tally_inverted` | werewolf/.htaccess:19 → `show_game_tally_inverted.php` | The inverted tally (who each player voted for). | As the page it shows | None | The Vue router redirects it to `/game/:thread/tally?by=voter` (bookmarks keep working; no nginx rule). | described |
+| `url:/game/(.*)/votes` | werewolf/.htaccess:16 → `show_game_votes.php` | The game's vote log. | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/game/:thread/votes`. | described |
+| `url:/game/(.*)/votes/json` | werewolf/.htaccess:18 → `show_game_votes_json.php` | The vote log as JSON (VoteViewer's data; it redirects to login on 401). | As the page it shows | None | nginx passes it to `GET /api/games/:thread/votes` (same JSON shape) for old VoteViewer copies; dropped if the OVH logs show no use (phase 9). | described |
+| `url:/game/(.*)/votes/xml` | werewolf/.htaccess:17 → `show_game_votes_xml.php` | The vote log as XML (old tools). | As the page it shows | None | Dropped unless the OVH logs show use (phase 9), as `show_game_votes_xml.php`. | described |
+| `url:/m` | php/mobile.conf (RedirectMatch 301) | Redirects to `/m/`. | As the page it shows | None | nginx `location = /m { return 301 /m/; }`. | described |
+| `url:/m/` | php/mobile.conf (Alias to the built app) | The mobile app: static files with its own Content-Security-Policy; `index.html`, the manifest and `sw.js` no-cache, hashed assets cached a year. | As the page it shows | None | nginx `location /m/` with the same CSP and cache rules and the manifest type. | described |
+| `url:/player/(.*)` | werewolf/.htaccess:13 → `players/show_player_stats.php` | A player's stats page. | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/player/:name` (names with spaces arrive encoded; the old-URL crawl tests some). | described |
+| `url:/player/(.*)/games_modded` | werewolf/.htaccess:10 → `players/show_user_games_modded.php` | Games a player moderated. | As the page it shows | None | The Vue router redirects it to `/player/:name/games-modded` (bookmarks keep working; no nginx rule). | described |
+| `url:/player/(.*)/games_played` | werewolf/.htaccess:9 → `players/show_user_games_played.php` | Games a player played. | As the page it shows | None | The Vue router redirects it to `/player/:name/games-played` (bookmarks keep working; no nginx rule). | described |
+| `url:/player/(.*)/with` | werewolf/.htaccess:11 → `players/show_played_with.php` | Who a player has played with. | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/player/:name/with`. | described |
+| `url:/player/(.*)/with/(.*)` | werewolf/.htaccess:12 → `players/show_played_with.php?player2=` | Games two players played together. | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/player/:name/with/:other`. | described |
+| `url:/profile/(.*)` | werewolf/.htaccess:14 → `players/show_player_profile.php` | A player's profile (edit mode for your own). | As the page it shows | None | Same path in the web app (nginx sends every page path to `index.html`; the Vue router shows the page). No redirect. Route `/profile/:name`. | described |
+| `url:/show_games_missing_info.php` | werewolf/.htaccess:6 (Redirect 301) | Old page name, redirected to `/show_games.php?type=missing_info`. | As the page it shows | None | nginx `return 301 /games?type=missing_info`. | described |
+| `url:/social/site/(.*)` | werewolf/social/.htaccess → `social/site.php` | One social site's members. | As the page it shows | None | Route `/social/site/:name` if the social pages are kept (January traffic); otherwise 404. | described |
+| `url:/social/user/(.*)` | werewolf/social/.htaccess → `social/user.php` | One player's social entries. | As the page it shows | None | Route `/social/user/:name` if the social pages are kept; otherwise 404. | described |
 
