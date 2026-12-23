@@ -62,11 +62,13 @@ mobile/. Re-check when a new `vue-tsc` ships.
 ## Mockup-only parts
 
 - The game page's "Mockup view" bar picks who is looking (`?as=player|mod|admin`) and
-  can show a finished game as if it were running (`?status=progress`), so the rules for
-  hidden roles can be seen. On the real site the API sends each viewer only what they
+  can show a finished game as if it were running (`?status=progress`) or in sign-up
+  (`?status=signup`), so the rules for hidden roles and the sign-up tools can be seen.
+  The Moderator Controls' "(mockup: show the tally as off)" link shows the form that
+  turns the auto tally on, since game 3612's tally is already on. On the real site the API sends each viewer only what they
   may see.
 - The game page's editors (`FieldEditor`, `GameDetailsTable`, `SeatEditor`, "Edit all
-  seats") change the loaded game until you reload, and a snackbar shows the request the
+  seats", `ModControls`) change the loaded game until you reload, and a snackbar shows the request the
   real site would send (`src/lib/gameEdits.ts`, `src/stores/mockSave.ts`). Nothing is sent.
 - Action links, and the comment pencils on the player pages, open "Not in the mockup",
   saying what they would do.

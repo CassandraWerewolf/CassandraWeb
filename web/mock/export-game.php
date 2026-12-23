@@ -41,7 +41,9 @@ $game = rows("select id, number, title, thread_id, status, phase, day, deadline_
     time_format(lynch_time, '%H:%i') dusk, time_format(na_deadline, '%H:%i') dawn,
     date_format(if(end_date is null or end_date = '0000-00-00', date_add(start_date, interval aprox_length day),
       date_add(end_date, interval 1 day)), '%Y-%m-%d') end_day_after,
-    max_players, complex, winner, description, auto_vt, alias_display, automod_id, parent_game_id, missing_hr
+    max_players, complex, winner, description, auto_vt, alias_display, automod_id, parent_game_id, missing_hr,
+    -- For the Moderator Controls mockups: alias, game order and vote tally settings.
+    vote_by_alias, phys_by_alias, game_order, allow_nightfall, allow_nolynch
   from Games where thread_id=?", [$thread])[0] ?? null;
 if ( ! $game ) {
   fwrite(STDERR, "No game with thread $thread\n");
@@ -55,7 +57,7 @@ $mods = array_map(fn($m) => ['name' => $m['name'], 'posts' => $posts((int) $m['i
 
 $players = [];
 foreach ( rows("select Users.id uid, name, role_name, `type`, side, result_override, death_phase, death_day, mod_comment, user_comment,
-    need_replace, player_alias, alias_color
+    game_action, ga_desc, ga_text, ga_group, need_replace, player_alias, alias_color
   from Users join Players on Users.id=Players.user_id join Roles on Players.role_id=Roles.id
   where game_id=? order by name", [$gid]) as $p ) {
   $uid = (int) $p['uid'];
@@ -80,6 +82,8 @@ foreach ( rows("select Users.id uid, name, role_name, `type`, side, result_overr
     'mod_comment' => $p['mod_comment'],
     // The player's own comment ("My Comments"; public on their page once the game is Finished).
     'user_comment' => $p['user_comment'],
+    // The Game Order Assistant's setup for this seat.
+    'orders' => ['choices' => $p['game_action'], 'description' => $p['ga_desc'] ?? '', 'own_text' => ($p['ga_text'] ?? '') !== '', 'group' => $p['ga_group'] ?? ''],
   ];
 }
 
@@ -139,6 +143,10 @@ $out = [
   // For the editing mockup's pickers: every role type, and everyone who can log in.
   'role_types' => array_column(rows("select distinct `type` from Roles order by `type`"), 'type'),
   'users' => array_column(rows("select name from Users where level != '0' order by name"), 'name'),
+  // The Game Order Assistant's choice lists: the values of Players.game_action.
+  'order_choices' => array_map(fn($v) => trim($v, "'"),
+    explode(',', preg_replace('/^enum\((.*)\)$/', '$1', (string) one("select column_type from information_schema.columns
+      where table_schema=database() and table_name='Players' and column_name='game_action'")))),
   'tiebreak' => $tiebreak,
   'last_dumped' => one("select last_dumped from Post_collect_slots where game_id=?", [$gid]),
   'tally' => $tally,

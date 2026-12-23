@@ -11,6 +11,7 @@ import ClassicTable from '@/components/ClassicTable.vue'
 import FieldEditor from '@/components/FieldEditor.vue'
 import GameDetailsTable from '@/components/GameDetailsTable.vue'
 import MockViewBar from '@/components/MockViewBar.vue'
+import ModControls from '@/components/ModControls.vue'
 import NoteCell from '@/components/NoteCell.vue'
 import SeatEditor from '@/components/SeatEditor.vue'
 import type { Column } from '@/lib/columns'
@@ -199,34 +200,7 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
       </v-col>
 
       <v-col cols="12" md="5">
-        <v-table v-if="view.showsModControls.value" class="mb-4">
-          <thead>
-            <tr><th class="text-center">Moderator Controls</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="text-center controls">
-                <div><ActionLink action="randomly assign the roles">Randomly Assign Roles</ActionLink></div>
-                <div><ActionLink action="remove this game from the Cassandra database (after you confirm)">Remove this game from the Cassandra Database</ActionLink></div>
-                <div v-if="view.status.value === 'Sign-up'"><ActionLink action="cancel this game (after you confirm)">Cancel this game</ActionLink></div>
-                <div><a :href="`/configure_physics.php?game_id=${game.id}`">Activate/Configure Physics System</a></div>
-                <template v-if="view.status.value === 'In Progress'">
-                  <div v-if="game.auto_vt === 'No'"><ActionLink action="turn the auto vote tally on">Activate Auto Vote Tally</ActionLink></div>
-                  <div v-else><ActionLink action="have Cassandra post the vote tally now">Force Vote Tally Post</ActionLink></div>
-                  <div><a :href="`/configure_chat.php?game_id=${game.id}`">Activate/Configure Game Communications System</a></div>
-                  <div v-if="data.chat_rooms"><ActionLink action="open the Game Order Assistant settings">Activate/Modify Game Order Assistant</ActionLink></div>
-                  <div>
-                    <ActionLink action="open the Missing Player Warning settings">
-                      {{ game.missing_hr ? `Missing Player Warning: ${game.missing_hr}hrs` : 'Activate Missing Player Warning System' }}
-                    </ActionLink>
-                  </div>
-                  <div><ActionLink action="open the alias settings">Activate/Modify Alias Settings</ActionLink></div>
-                </template>
-                <div><ActionLink action="open the Random Selector Tool (pick players at random)">Random Selector Tool</ActionLink></div>
-              </td>
-            </tr>
-          </tbody>
-        </v-table>
+        <ModControls v-if="view.showsModControls.value" :data="data" :view="view" :edits="edits" />
 
         <v-table v-if="view.showsMyComments.value">
           <thead>
@@ -418,9 +392,6 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
 }
 .my-comment {
   white-space: pre-line;
-}
-.controls > div {
-  padding: 1px 0;
 }
 /* The old players table: the living on white, the dead on the lavender cell colour. */
 :deep(tr.alive > td) {

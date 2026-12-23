@@ -1,5 +1,6 @@
 <!-- Mockup only: pick who is looking at the game page, and show a finished game as if it
-     were still running. Both live in the address (?as=, ?status=), so a view can be shared. -->
+     were still running or in sign-up. Both live in the address (?as=, ?status=), so a view
+     can be shared. -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -21,8 +22,8 @@ const as = computed({
   set: (v: string) => setQuery('as', v === 'player' ? null : v),
 })
 const status = computed({
-  get: () => (route.query.status === 'progress' ? 'progress' : 'real'),
-  set: (v: string) => setQuery('status', v === 'progress' ? 'progress' : null),
+  get: () => (route.query.status === 'progress' || route.query.status === 'signup' ? route.query.status : 'real'),
+  set: (v: string) => setQuery('status', v === 'real' ? null : v),
 })
 </script>
 
@@ -37,6 +38,7 @@ const status = computed({
     <v-btn-toggle v-model="status" mandatory density="compact" divided border>
       <v-btn value="real" size="small">{{ props.realStatus }}</v-btn>
       <v-btn value="progress" size="small">In Progress</v-btn>
+      <v-btn value="signup" size="small">Sign-up</v-btn>
     </v-btn-toggle>
     <span v-if="props.seat">(the player holds {{ props.seat }}'s seat)</span>
   </v-sheet>

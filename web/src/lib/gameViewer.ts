@@ -1,7 +1,8 @@
 // Mockup only: who is looking at the game page, and the rules for what they see,
 // copied from show_game_stats.php and createPlayer_table(). The address picks the
 // viewer (?as=player|mod|admin) and can show the game as if it were still running
-// (?status=progress), so the hidden-role rules can be seen on a finished game. On the
+// (?status=progress) or in sign-up (?status=signup), so the hidden-role rules and the
+// sign-up tools can be seen on a finished game. On the
 // real site the API applies these rules and sends only what the viewer may see.
 // (Logged-out visitors get the login form, as today, so there is no "logged out" view.)
 import { computed, type Ref } from 'vue'
@@ -21,7 +22,7 @@ export function useGameViewer(data: Ref<GameData | null>) {
 
   const viewer = computed<Viewer>(() => VIEWERS.find((v) => v.value === route.query.as)?.value ?? 'player')
   const status = computed<GameInfo['status'] | undefined>(() =>
-    route.query.status === 'progress' ? 'In Progress' : data.value?.game.status,
+    route.query.status === 'progress' ? 'In Progress' : route.query.status === 'signup' ? 'Sign-up' : data.value?.game.status,
   )
   const finished = computed(() => status.value === 'Finished')
   const moderator = computed(() => viewer.value === 'mod')
@@ -51,8 +52,8 @@ export function useGameViewer(data: Ref<GameData | null>) {
     seesRole,
     /** The Winner row: once Finished, or for editors. */
     showsWinner: computed(() => finished.value || edit.value),
-    /** The Moderator Controls panel: the moderator, while the game isn't Finished. */
-    showsModControls: computed(() => moderator.value && !finished.value),
+    /** The Moderator Controls panel: the moderator, while the game is neither Finished nor Canceled. */
+    showsModControls: computed(() => moderator.value && !finished.value && status.value !== 'Canceled'),
     /** "My Comments": players of the game, once it has started. */
     showsMyComments: computed(() => !!seat.value && status.value !== 'Sign-up'),
     /** The replacement column: while the game is In Progress. */

@@ -39,6 +39,14 @@ export interface GameInfo {
   alias_display: 'None' | 'Private' | 'Public'
   automod_id: number | null
   missing_hr: number | null
+  /** Alias settings: aliases also used for votes and for physics orders. */
+  vote_by_alias: 'Yes' | 'No'
+  phys_by_alias: 'Yes' | 'No'
+  /** The Game Order Assistant: 'on' once set up. */
+  game_order: string | null
+  /** Vote tally rules, set when the auto tally is turned on. */
+  allow_nightfall: 'Yes' | 'No'
+  allow_nolynch: 'Yes' | 'No'
 }
 
 export interface Poster {
@@ -66,6 +74,19 @@ export interface GamePlayer extends Poster {
   mod_comment: string | null
   /** The player's own comment (My Comments). */
   user_comment: string | null
+  /** The Game Order Assistant's setup for this seat. */
+  orders: SeatOrders
+}
+
+export interface SeatOrders {
+  /** Who the player may pick in their orders: none, alive, dead, all (Players.game_action). */
+  choices: string | null
+  /** Fits "Player: ____ Player"; commas give more than one order. */
+  description: string
+  /** The player may also type an order of their own. */
+  own_text: boolean
+  /** Players with the same group see each other's orders (wolves, masons). */
+  group: string
 }
 
 export interface Voter {
@@ -120,6 +141,8 @@ export interface GameData {
   /** For the editors' pickers: every role type ("" = none), and everyone who can log in. */
   role_types: string[]
   users: string[]
+  /** The Game Order Assistant's choice lists. */
+  order_choices: string[]
   tiebreak: Tiebreak
   last_dumped: string | null
   tally: TallyDay[]

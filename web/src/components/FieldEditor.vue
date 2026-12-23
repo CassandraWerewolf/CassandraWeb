@@ -16,8 +16,17 @@ const props = withDefaults(
     value: T
     width?: number | string
     location?: 'bottom start' | 'bottom end' | 'end' | 'start' | 'top start'
+    /** The card's title; "Change <what>" by default. */
+    title?: string
+    /** The Save button's text and colour ("Remove game" in red, for a confirm). */
+    okText?: string
+    okColor?: string
+    /** Save also works with nothing changed (a confirm, or a setting saved as it is). */
+    allowPristine?: boolean
+    /** Save works only while this says the form is ready. */
+    valid?: (value: T) => boolean
   }>(),
-  { width: 340, location: 'bottom start' },
+  { width: 340, location: 'bottom start', title: undefined, okText: 'Save', okColor: undefined, valid: undefined },
 )
 const emit = defineEmits<{ save: [value: T]; 'update:open': [open: boolean] }>()
 
@@ -82,9 +91,9 @@ function onSave(value: unknown) {
     </template>
 
     <v-card :width="width" border class="field-editor">
-      <v-card-title class="editor-title">Change {{ what }}</v-card-title>
-      <v-confirm-edit :model-value="snapshot" ok-text="Save" :disabled="pristine ? ['save'] : []" @save="onSave" @cancel="open = false">
-        <template #default="{ model, actions, isPristine }">
+      <v-card-title class="editor-title">{{ title ?? `Change ${what}` }}</v-card-title>
+      <v-confirm-edit :model-value="snapshot" hide-actions @save="onSave" @cancel="open = false">
+        <template #default="{ model, save, cancel, isPristine }">
           <ReportPristine :value="isPristine" @change="(v: boolean) => (pristine = v)" />
           <v-card-text class="pt-2 pb-0 editor-body">
             <v-defaults-provider :defaults="FORM_DEFAULTS">
@@ -93,7 +102,13 @@ function onSave(value: unknown) {
           </v-card-text>
           <v-card-actions>
             <v-spacer />
-            <component :is="actions" />
+            <!-- v-confirm-edit's own save and cancel, on buttons that can say "Remove game". -->
+            <v-btn @click="cancel">Cancel</v-btn>
+            <v-btn
+              :color="okColor"
+              :disabled="(isPristine && !allowPristine) || (valid ? !valid(model.value as T) : false)"
+              @click="save"
+            >{{ okText }}</v-btn>
           </v-card-actions>
         </template>
       </v-confirm-edit>

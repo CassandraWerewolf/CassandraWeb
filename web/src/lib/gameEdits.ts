@@ -6,7 +6,7 @@
 import type { Ref } from 'vue'
 import { useMockSaveStore } from '@/stores/mockSave'
 import type { Complexity } from './frontPage'
-import type { GameData, GameInfo, GamePlayer, Replacement } from './game'
+import type { GameData, GameInfo, GamePlayer, Replacement, SeatOrders, Tiebreak } from './game'
 
 type Status = GameInfo['status']
 
@@ -134,6 +134,35 @@ function applySeat(p: GamePlayer, f: SeatForm) {
   p.mod_comment = f.modComment
 }
 
+/** Randomly Assign Roles: the roles typed in, and the shuffle you saw before saving. */
+export interface RoleForm {
+  roles: { name: string; hidden: boolean }[]
+  /** Who gets which role, from the Shuffle button; null until shuffled (or after a role changes). */
+  shuffle: { seat: string; role: string; hidden: boolean }[] | null
+}
+
+/** Deals the roles out at random, one per seat (a Fisher-Yates shuffle). */
+export function shuffleRoles(seats: string[], roles: RoleForm['roles']): NonNullable<RoleForm['shuffle']> {
+  const deck = roles.map((r) => ({ ...r }))
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[deck[i], deck[j]] = [deck[j]!, deck[i]!]
+  }
+  return seats.map((seat, i) => ({ seat, role: deck[i]!.name, hidden: deck[i]!.hidden }))
+}
+
+export interface TallyForm {
+  tiebreak: Tiebreak
+  nightfall: boolean
+  noKill: boolean
+}
+
+export interface AliasForm {
+  display: GameInfo['alias_display']
+  votes: boolean
+  physics: boolean
+}
+
 export function useGameEdits(thread: Ref<string>, data: Ref<GameData | null>) {
   const mock = useMockSaveStore()
   const path = (rest = '') => `/api/games/${thread.value}${rest}`
@@ -210,7 +239,7 @@ export function useGameEdits(thread: Ref<string>, data: Ref<GameData | null>) {
       data.value!.players.push({
         name, posts: 0, replacements: [], last_post: null, need_replace: false, alias: null, alias_color: null,
         role_name: null, role_type: null, team: null, result_override: null, death_phase: 'Alive', death_day: null,
-        mod_comment: null, user_comment: null,
+        mod_comment: null, user_comment: null, orders: { choices: 'none', description: '', own_text: false, group: '' },
       })
       countAlive()
       mock.saved({ method: 'POST', path: path('/players'), body: { name } })
@@ -231,6 +260,49 @@ export function useGameEdits(thread: Ref<string>, data: Ref<GameData | null>) {
       countAlive()
       const seats = Object.fromEntries(Object.entries(changed).map(([name, f]) => [name, seatBody(f)]))
       put('/players', { seats })
+    },
+    // Moderator Controls.
+    assignRoles(deal: NonNullable<RoleForm['shuffle']>) {
+      for (const d of deal) {
+        const p = seat(d.seat)
+        // As the old tool: a hidden role goes in the moderator's comment, not the role name.
+        if (d.hidden) p.mod_comment = `${p.mod_comment ?? ''} ${d.role}`.trim()
+        else p.role_name = d.role
+      }
+      // The deal you saw is the one saved. (Moderators may set any seat's role by hand anyway.)
+      put('/roles', { assignments: deal })
+    },
+    deleteGame() {
+      mock.saved({ method: 'DELETE', path: path() })
+    },
+    cancelGame() {
+      game().status = 'Canceled'
+      mock.saved({ method: 'POST', path: path('/cancel') })
+    },
+    tally(f: TallyForm) {
+      const g = game()
+      g.auto_vt = f.tiebreak
+      data.value!.tiebreak = f.tiebreak
+      g.allow_nightfall = f.nightfall ? 'Yes' : 'No'
+      g.allow_nolynch = f.noKill ? 'Yes' : 'No'
+      // Cassandra then posts the tally rules in the game thread.
+      put('/vote-tally', { tiebreak: f.tiebreak, allow_nightfall: f.nightfall, allow_no_kill: f.noKill })
+    },
+    postTally() {
+      mock.saved({ method: 'POST', path: path('/vote-tally/post') })
+    },
+    missingWarning(hours: number | null) {
+      game().missing_hr = hours || null
+      put('/settings', { missing_hr: hours || 0 })
+    },
+    aliases(f: AliasForm) {
+      Object.assign(game(), { alias_display: f.display, vote_by_alias: f.votes ? 'Yes' : 'No', phys_by_alias: f.physics ? 'Yes' : 'No' })
+      put('/settings', { alias_display: f.display, vote_by_alias: f.votes, phys_by_alias: f.physics })
+    },
+    orders(seats: Record<string, SeatOrders>) {
+      for (const [name, o] of Object.entries(seats)) seat(name).orders = o
+      game().game_order = 'on'
+      put('/orders/setup', { seats })
     },
     myComment(name: string, text: string) {
       seat(name).user_comment = text
