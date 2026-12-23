@@ -483,13 +483,13 @@ DELIMITER ;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8 */ ;
-/*!50003 SET character_set_results = utf8 */ ;
-/*!50003 SET collation_connection  = utf8_general_ci */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_uca1400_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `Get_name`(gid int(11), uid int(6)) RETURNS char(50) CHARSET latin1
+CREATE DEFINER=`dbuser`@`%` FUNCTION `Get_name`(gid int(11), uid int(6)) RETURNS char(50) CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
     DETERMINISTIC
 BEGIN
  DECLARE ret char(50);
@@ -498,33 +498,7 @@ BEGIN
  END IF;
  IF (ret is null) THEN
    select name into ret from Users u where u.id=uid;
- END IF; 
- return ret;
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8 */ ;
-/*!50003 SET character_set_results = utf8 */ ;
-/*!50003 SET collation_connection  = utf8_general_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `Get_name_phys`(gid int(11), uid int(6)) RETURNS char(50) CHARSET latin1
-    DETERMINISTIC
-BEGIN
- DECLARE ret char(50);
- IF ((select phys_by_alias from Games where id=gid) = 'Yes') THEN
-   select player_alias into ret from Players_r p where p.user_id=uid and p.game_id=gid;
  END IF;
- IF (ret is null) THEN
-   select name into ret from Users u where u.id=uid;
- END IF; 
  return ret;
 END ;;
 DELIMITER ;
@@ -535,13 +509,13 @@ DELIMITER ;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8 */ ;
-/*!50003 SET character_set_results = utf8 */ ;
-/*!50003 SET collation_connection  = utf8_general_ci */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_uca1400_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `get_non_voters`(game int, game_day int) RETURNS text CHARSET latin1
+CREATE DEFINER=`dbuser`@`%` FUNCTION `get_non_voters`(game int, game_day int) RETURNS text CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
     READS SQL DATA
 begin
 declare nonvoters text;
@@ -557,9 +531,9 @@ DELIMITER ;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8 */ ;
-/*!50003 SET character_set_results = utf8 */ ;
-/*!50003 SET collation_connection  = utf8_general_ci */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_uca1400_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
@@ -578,39 +552,39 @@ DELIMITER ;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8 */ ;
-/*!50003 SET character_set_results = utf8 */ ;
-/*!50003 SET collation_connection  = utf8_general_ci */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_uca1400_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `Get_tally`(gid int(11), nday int(3), tallytype char(5), tallysource char(4)) RETURNS text CHARSET latin1
+CREATE DEFINER=`dbuser`@`%` FUNCTION `Get_tally`(gid int(11), nday int(3), tallytype char(5), tallysource char(4)) RETURNS text CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
     DETERMINISTIC
 BEGIN
  DECLARE ret text;
  DECLARE strikeBegin char(8);
  DECLARE strikeEnd char(9);
- 
- drop temporary table if exists T_Tally;              
+
+ drop temporary table if exists T_Tally;
  CREATE TEMPORARY TABLE T_Tally
    SELECT * from Tally where game_id=gid and day = nday;
-   
+
  IF tallysource = 'bgg'
  THEN
    SET strikeBegin = '[-]';
    SET strikeEnd = '[/-]';
  ELSE
    SET strikeBegin = '<strike>';
-   SET strikeEnd = '</strike>';  
+   SET strikeEnd = '</strike>';
  END IF;
- 
- IF tallytype = 'lhv' THEN  
+
+ IF tallytype = 'lhv' THEN
      SELECT CAST( GROUP_CONCAT( '[b]', votee,  '[/b] - ', total,  ' - ', vote_str,  '\n' SEPARATOR  '' ) AS CHAR ) into ret
        FROM (
          SELECT
            1 AS dummy,
            IF(votee, Get_name(game_id, votee), misc) AS votee,
-           SUM( IF( unvote, 0, 1 ) ) AS total,        
+           SUM( IF( unvote, 0, 1 ) ) AS total,
            GROUP_CONCAT( IF( unvote,
              CONCAT(strikeBegin, CONCAT(Get_name(game_id, voter), '(',vote_count,')'), strikeEnd),
              CONCAT(Get_name(game_id, voter), IF(nightfall,'*',''), '(',vote_count, ')') )
@@ -620,14 +594,14 @@ BEGIN
          GROUP BY votee
          ORDER BY total DESC , MIN( IF( unvote, NULL , vote_count ) ) ASC
        ) AS tab
-       GROUP BY dummy;  
- ELSEIF tallytype = 'lhlv' THEN  
+       GROUP BY dummy;
+ ELSEIF tallytype = 'lhlv' THEN
      SELECT CAST( GROUP_CONCAT( '[b]', votee,  '[/b] - ', total,  ' - ', vote_str,  '\n' SEPARATOR  '' ) AS CHAR ) into ret
        FROM (
          SELECT
            1 AS dummy,
            IF(votee, Get_name(game_id, votee), misc) AS votee,
-           SUM( IF( unvote, 0, 1 ) ) AS total,        
+           SUM( IF( unvote, 0, 1 ) ) AS total,
            GROUP_CONCAT( IF( unvote,
              CONCAT(strikeBegin, CONCAT(Get_name(game_id, voter), '(',vote_count,')'), strikeEnd),
              CONCAT(Get_name(game_id, voter), IF(nightfall,'*',''), '(',vote_count, ')') )
@@ -637,14 +611,14 @@ BEGIN
          GROUP BY votee
          ORDER BY total DESC , MAX( IF( unvote, NULL , vote_count ) ) ASC
        ) AS tab
-       GROUP BY dummy;  
+       GROUP BY dummy;
  ELSEIF tallytype = 'inv' THEN
      SELECT CAST( GROUP_CONCAT( '[b]', voter,  '[/b] - ', total,  ' - ', vote_str,  '\n' SEPARATOR  '' ) AS CHAR ) into ret
        FROM (
          SELECT
            1 AS dummy,
            Get_name(game_id, voter) AS voter,
-           Count(1) AS total,        
+           Count(1) AS total,
            GROUP_CONCAT( IF( unvote,
              CONCAT(strikeBegin, CONCAT(IF(votee, Get_name(game_id, votee), misc), '(',vote_count,')'), strikeEnd),
              CONCAT(IF(votee, Get_name(game_id, votee), misc), IF(nightfall,'*',''), '(',vote_count, ')') )
@@ -654,107 +628,10 @@ BEGIN
          GROUP BY voter
          ORDER BY voter ASC
        ) AS tab
-       GROUP BY dummy;        
+       GROUP BY dummy;
  END IF;
-   
+
  return ret;
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8 */ ;
-/*!50003 SET character_set_results = utf8 */ ;
-/*!50003 SET collation_connection  = utf8_general_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `LEVENSHTEIN`(s1 VARCHAR(255), s2 VARCHAR(255)) RETURNS int(11)
-    DETERMINISTIC
-BEGIN
-        DECLARE s1_len, s2_len, i, j, c, c_temp, cost INT;
-        DECLARE s1_char CHAR;
-        DECLARE cv0, cv1 VARBINARY(256);
-        SET s1_len = CHAR_LENGTH(s1), s2_len = CHAR_LENGTH(s2), cv1 = 0x00, j = 1, i = 1, c = 0;
-        IF s1 = s2 THEN
-          RETURN 0;
-        ELSEIF s1_len = 0 THEN
-          RETURN s2_len;
-        ELSEIF s2_len = 0 THEN
-          RETURN s1_len;
-        ELSE
-          WHILE j <= s2_len DO
-            SET cv1 = CONCAT(cv1, UNHEX(HEX(j))), j = j + 1;
-          END WHILE;
-          WHILE i <= s1_len DO
-            SET s1_char = SUBSTRING(s1, i, 1), c = i, cv0 = UNHEX(HEX(i)), j = 1;
-            WHILE j <= s2_len DO
-                SET c = c + 1;
-                IF s1_char = SUBSTRING(s2, j, 1) THEN SET cost = 0; ELSE SET cost = 1; END IF;
-                SET c_temp = CONV(HEX(SUBSTRING(cv1, j, 1)), 16, 10) + cost;
-                IF c > c_temp THEN SET c = c_temp; END IF;
-                SET c_temp = CONV(HEX(SUBSTRING(cv1, j+1, 1)), 16, 10) + 1;
-                IF c > c_temp THEN SET c = c_temp; END IF;
-                SET cv0 = CONCAT(cv0, UNHEX(HEX(c))), j = j + 1;
-            END WHILE;
-            SET cv1 = cv0, i = i + 1;
-          END WHILE;
-        END IF;
-        RETURN c;
-      END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8 */ ;
-/*!50003 SET character_set_results = utf8 */ ;
-/*!50003 SET collation_connection  = utf8_general_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `split`(input TEXT,  delimiter VARCHAR(10), trim_type int, col int) RETURNS varchar(255) CHARSET latin1
-    DETERMINISTIC
-BEGIN
-  
-  
-  
-  
-  
-  DECLARE cur_position INT DEFAULT 1 ;
-  DECLARE remainder TEXT;
-  DECLARE cur_string VARCHAR(1000);
-  DECLARE result_string VARCHAR(1000);
-  DECLARE delimiter_length TINYINT UNSIGNED;
-  DECLARE loop_count TINYINT UNSIGNED;
-  SET loop_count=0;
-  SET remainder = input;
-  SET delimiter_length = CHAR_LENGTH(delimiter);
-  WHILE CHAR_LENGTH(remainder) > 0 AND cur_position > 0 AND loop_count<col DO
-    SET cur_position = INSTR(remainder, delimiter);
-    IF cur_position = 0 THEN
-      SET cur_string = remainder;
-    ELSE
-      SET cur_string = LEFT(remainder, cur_position - 1);
-    END IF;
-    SET result_string=cur_string;
-    SET remainder = SUBSTRING(remainder, cur_position + delimiter_length);
-    SET loop_count=loop_count+1;
-  END WHILE;
-  CASE trim_type
-    WHEN 1 THEN RETURN TRIM(BOTH ' ' FROM result_string);
-    WHEN 2 THEN RETURN TRIM(LEADING ' ' FROM result_string);
-    WHEN 3 THEN RETURN TRIM(TRAILING ' ' FROM result_string);
-    ELSE RETURN result_string;
-  END CASE;
-  RETURN result_string;
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
