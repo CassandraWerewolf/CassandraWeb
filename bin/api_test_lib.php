@@ -59,7 +59,7 @@ function login_as(int $uid): string {
   $selector = bin2hex(random_bytes(8));
   $validator = bin2hex(random_bytes(32));
   db_query("insert into Remember_tokens (user_id, selector, validator_hash, persistent, expires, created)
-            values (?, ?, ?, 0, now() + interval ? second, now())", [$uid, $selector, hash('sha256', $validator), TEST_LOGIN_SECONDS]);
+            values (?, unhex(?), unhex(?), 0, now() + interval ? second, now())", [$uid, $selector, hash('sha256', $validator), TEST_LOGIN_SECONDS]);
   return "$selector.$validator";
 }
 

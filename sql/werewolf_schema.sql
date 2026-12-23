@@ -13,7 +13,8 @@
 -- Tables below name no character set, so they take the database's. Text is
 -- utf8mb4 with the collation utf8mb4_uca1400_ai_ci (rebuild migration 02);
 -- TEXT columns are MEDIUMTEXT, which holds as many characters as latin1 TEXT
--- did. Remember_tokens and Auth_attempts.kind stay ascii.
+-- did. No column is ASCII: login tokens are bytes and Auth_attempts.kind an
+-- ENUM since rebuild migration 18.
 ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci;
 
 -- Foreign keys (rebuild migration 16): every reference between tables has
@@ -86,7 +87,7 @@ CREATE TABLE `AM_template` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Auth_attempts` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `kind` varchar(16) CHARACTER SET ascii NOT NULL,
+  `kind` enum('signup','password_sent','login_fail') NOT NULL,
   `name` varchar(50) DEFAULT NULL,
   `ip` varbinary(16) DEFAULT NULL,
   `created` datetime NOT NULL DEFAULT current_timestamp(),
@@ -771,8 +772,8 @@ CREATE TABLE `Posts` (
 CREATE TABLE `Remember_tokens` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(10) unsigned NOT NULL,
-  `selector` char(16) NOT NULL,
-  `validator_hash` char(64) NOT NULL,
+  `selector` binary(8) NOT NULL,
+  `validator_hash` binary(32) NOT NULL,
   `persistent` tinyint(1) NOT NULL DEFAULT 0,
   `expires` datetime NOT NULL,
   `created` datetime NOT NULL DEFAULT current_timestamp(),
@@ -781,7 +782,7 @@ CREATE TABLE `Remember_tokens` (
   KEY `user_id` (`user_id`),
   KEY `expires` (`expires`),
   CONSTRAINT `fk_Remember_tokens_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=ascii;
+) ENGINE=InnoDB;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --

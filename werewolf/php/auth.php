@@ -8,6 +8,8 @@
 // How a browser stays logged in (no PHP session; this is the site's only cookie):
 //   - The __Host-cassy_auth cookie holds "selector.validator" (random). Remember_tokens
 //     keeps the selector and a SHA-256 hash of the validator, never the validator.
+//     The cookie carries them as hex; the table stores the bytes (BINARY(8) and
+//     BINARY(32), rebuild migration 18), so the queries convert with unhex()/hex().
 //     The __Host- prefix makes browsers accept it only over HTTPS, for this exact
 //     host, on path /, so another subdomain can't set or overwrite it.
 //   - Every page load looks the token up, so logging out or changing your password
@@ -211,7 +213,7 @@ function auth_login(int $uid, bool $persistent): void {
 function auth_logout(): void {
   $selector = AuthState::$selector ?? auth_cookie_parts()[0];
   if ( is_string($selector) ) {
-    db_query("delete from Remember_tokens where selector = ?", [$selector]);
+    db_query("delete from Remember_tokens where selector = unhex(?)", [$selector]);
   }
   auth_set_cookie('', time() - 3600);
   auth_clear_legacy_cookies();
@@ -233,7 +235,7 @@ function auth_revoke_all(int $uid): void {
 function auth_password_changed(int $uid): void {
   $persistent = false;
   if ( AuthState::$selector !== null ) {
-    $result = db_query("select persistent from Remember_tokens where selector = ?", [AuthState::$selector]);
+    $result = db_query("select persistent from Remember_tokens where selector = unhex(?)", [AuthState::$selector]);
     $row = $result instanceof mysqli_result ? mysqli_fetch_assoc($result) : null;
     $persistent = $row && $row['persistent'] == 1;
   }
@@ -304,7 +306,7 @@ function auth_issue_token(int $uid, bool $persistent): string {
   $days = $persistent ? AUTH_PERSISTENT_DAYS : AUTH_SESSION_DAYS;
   db_query(
     "insert into Remember_tokens (user_id, selector, validator_hash, persistent, expires, created)
-     values (?, ?, ?, ?, now() + interval ? day, now())",
+     values (?, unhex(?), unhex(?), ?, now() + interval ? day, now())",
     [$uid, $selector, hash('sha256', $validator), $persistent ? 1 : 0, $days],
   );
   auth_set_cookie($selector . '.' . $validator, $persistent ? time() + 86400 * AUTH_PERSISTENT_DAYS : 0);
@@ -320,9 +322,9 @@ function auth_issue_token(int $uid, bool $persistent): string {
  */
 function auth_user_for_selector(string $selector, ?string $validator = null): ?array {
   $result = db_query(
-    "select u.id, u.name, u.level, t.validator_hash
+    "select u.id, u.name, u.level, lower(hex(t.validator_hash)) validator_hash
        from Remember_tokens t join Users u on u.id = t.user_id
-      where t.selector = ? and t.expires > now()",
+      where t.selector = unhex(?) and t.expires > now()",
     [$selector],
   );
   $row = $result instanceof mysqli_result ? mysqli_fetch_assoc($result) : null;
