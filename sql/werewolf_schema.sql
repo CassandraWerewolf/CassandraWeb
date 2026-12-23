@@ -319,7 +319,7 @@ CREATE TABLE `Games` (
   `aprox_length` int(11) DEFAULT NULL,
   `max_players` int(11) DEFAULT NULL,
   `player_list_id` int(11) DEFAULT NULL,
-  `complex` enum('','Newbie','Low','Medium','High','Extreme','Kima') NOT NULL,
+  `complex` enum('Newbie','Low','Medium','High','Extreme','Kima') NOT NULL DEFAULT 'Medium',
   `phase` enum('day','night') NOT NULL DEFAULT 'night',
   `day` int(11) NOT NULL DEFAULT '0',
   `game_order` enum('off','on') NOT NULL DEFAULT 'off',
