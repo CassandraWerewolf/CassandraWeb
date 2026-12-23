@@ -36,6 +36,9 @@ $game = rows("select id, number, title, thread_id, status, phase, day, deadline_
     -- For the calendar links, as google_calendar_functions.php: an all-day event from the
     -- start to the day after the end (or start + aprox_length days while there is no end).
     date_format(start_date, '%Y-%m-%d') start_day,
+    -- The raw values the editing mockup's forms start from.
+    date_format(end_date, '%Y-%m-%d') end_day, date_format(start_date, '%H:%i') start_time,
+    time_format(lynch_time, '%H:%i') dusk, time_format(na_deadline, '%H:%i') dawn,
     date_format(if(end_date is null or end_date = '0000-00-00', date_add(start_date, interval aprox_length day),
       date_add(end_date, interval 1 day)), '%Y-%m-%d') end_day_after,
     max_players, complex, winner, description, auto_vt, alias_display, automod_id, parent_game_id, missing_hr
@@ -51,7 +54,7 @@ $mods = array_map(fn($m) => ['name' => $m['name'], 'posts' => $posts((int) $m['i
   rows("select Users.id, name from Users join Moderators on Users.id=Moderators.user_id where game_id=? order by name", [$gid]));
 
 $players = [];
-foreach ( rows("select Users.id uid, name, role_name, `type`, side, result_override, death_phase, death_day, mod_comment,
+foreach ( rows("select Users.id uid, name, role_name, `type`, side, result_override, death_phase, death_day, mod_comment, user_comment,
     need_replace, player_alias, alias_color
   from Users join Players on Users.id=Players.user_id join Roles on Players.role_id=Roles.id
   where game_id=? order by name", [$gid]) as $p ) {
@@ -75,6 +78,8 @@ foreach ( rows("select Users.id uid, name, role_name, `type`, side, result_overr
     'death_phase' => $p['death_phase'],
     'death_day' => $p['death_day'],
     'mod_comment' => $p['mod_comment'],
+    // The player's own comment ("My Comments"; public on their page once the game is Finished).
+    'user_comment' => $p['user_comment'],
   ];
 }
 
@@ -131,6 +136,9 @@ $out = [
       and Posts.user_id not in (select user_id from Players where game_id=?)
       and Posts.user_id not in (select user_id from Moderators where game_id=?)
       and Posts.user_id not in (select replace_id from Replacements where game_id=?) order by name", [$gid, $gid, $gid, $gid])),
+  // For the editing mockup's pickers: every role type, and everyone who can log in.
+  'role_types' => array_column(rows("select distinct `type` from Roles order by `type`"), 'type'),
+  'users' => array_column(rows("select name from Users where level != '0' order by name"), 'name'),
   'tiebreak' => $tiebreak,
   'last_dumped' => one("select last_dumped from Post_collect_slots where game_id=?", [$gid]),
   'tally' => $tally,

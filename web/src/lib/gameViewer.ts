@@ -59,3 +59,5 @@ export function useGameViewer(data: Ref<GameData | null>) {
     showsReplaceColumn: computed(() => status.value === 'In Progress'),
   }
 }
+
+export type GameViewer = ReturnType<typeof useGameViewer>

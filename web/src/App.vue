@@ -3,6 +3,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import MockActionDialog from '@/components/MockActionDialog.vue'
+import MockSaveSnackbar from '@/components/MockSaveSnackbar.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import SiteMenu from '@/components/SiteMenu.vue'
 
@@ -28,6 +29,7 @@ watch(showBanner, (shown) => {
     </v-main>
     <SiteFooter />
     <MockActionDialog />
+    <MockSaveSnackbar />
   </v-app>
 </template>
 

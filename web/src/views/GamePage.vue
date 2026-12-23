@@ -3,17 +3,19 @@
      thread, the players table, Wolfy Awards, and non-players who posted. What each
      viewer sees follows the old rules (lib/gameViewer.ts). -->
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { mdiTableEdit } from '@mdi/js'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import ActionLink from '@/components/ActionLink.vue'
-import CalendarLinks from '@/components/CalendarLinks.vue'
 import ClassicTable from '@/components/ClassicTable.vue'
-import EditButton from '@/components/EditButton.vue'
+import FieldEditor from '@/components/FieldEditor.vue'
+import GameDetailsTable from '@/components/GameDetailsTable.vue'
 import MockViewBar from '@/components/MockViewBar.vue'
 import NoteCell from '@/components/NoteCell.vue'
-import type { CalendarGame } from '@/lib/calendar'
+import SeatEditor from '@/components/SeatEditor.vue'
 import type { Column } from '@/lib/columns'
 import { articleUrl, playerUrl, postsUrl, type GamePlayer, type Replacement } from '@/lib/game'
+import { seatForm, useGameEdits, type SeatForm } from '@/lib/gameEdits'
 import { useGameViewer } from '@/lib/gameViewer'
 import { useGameStore } from '@/stores/game'
 import { useNotesStore } from '@/stores/notes'
@@ -28,6 +30,7 @@ const game = computed(() => data.value?.game ?? null)
 const view = useGameViewer(data)
 const user = useUserStore()
 const notes = useNotesStore()
+const edits = useGameEdits(thread, data)
 
 watchEffect(() => {
   if (game.value) document.title = game.value.title
@@ -39,20 +42,6 @@ function gameLink(path: string, extra: Record<string, string> = {}) {
   for (const key of ['as', 'status']) if (typeof route.query[key] === 'string') query[key] = route.query[key] as string
   return { path: `/game/${thread.value}${path}`, query }
 }
-
-const dates = computed(() => {
-  const g = game.value
-  if (!g) return ''
-  if (view.status.value === 'Sign-up' && g.swf === 'Yes') return 'Starts When Full'
-  return `${g.start ?? '?'} to ${g.end ?? '?'}`
-})
-
-/** The game's dates for the calendar links; none until it has real dates (not "Starts When Full"). */
-const calendarGame = computed<CalendarGame | null>(() => {
-  const g = game.value
-  if (!g?.start_day || !g.end_day_after || dates.value === 'Starts When Full') return null
-  return { title: g.title, thread_id: g.thread_id, start_day: g.start_day, end_day_after: g.end_day_after }
-})
 
 /** One row of the players table: what this viewer may see of a seat. */
 interface PlayerRow {
@@ -131,6 +120,50 @@ const playerColumns = computed<Column<PlayerRow>[]>(() => [
     : []),
 ])
 
+/** The seat whose editor is open: its row is highlighted. */
+const editingSeat = ref<string | null>(null)
+const seatOf = (name: string) => data.value!.players.find((p) => p.name === name)!
+
+/** Who can still be added: everyone who can log in, less the players and moderators. */
+const newPlayers = computed(() => {
+  const d = data.value
+  if (!d) return []
+  const taken = new Set([...d.players.map((p) => p.name), ...d.moderators.map((m) => m.name)])
+  return d.users.filter((u) => u && !taken.has(u))
+})
+
+/** Your own comment ("My Comments"), on the seat you hold. */
+const myComment = computed(() => (view.seat.value ? (seatOf(view.seat.value).user_comment ?? '') : ''))
+
+// "Edit all seats": the players table's cells become inputs, with one Save for every change.
+const bulk = ref(false)
+const drafts = ref<Record<string, SeatForm>>({})
+watch(bulk, (on) => {
+  drafts.value = on ? Object.fromEntries((data.value?.players ?? []).map((p) => [p.name, seatForm(p)])) : {}
+})
+const changedSeats = computed(() => {
+  const out: Record<string, SeatForm> = {}
+  for (const p of data.value?.players ?? []) {
+    const d = drafts.value[p.name]
+    if (d && JSON.stringify(d) !== JSON.stringify(seatForm(p))) out[p.name] = d
+  }
+  return out
+})
+const changedCount = computed(() => Object.keys(changedSeats.value).length)
+function saveSeats() {
+  edits.seats(changedSeats.value)
+  bulk.value = false
+}
+const roleTypes = computed(() => (data.value?.role_types ?? []).map((t) => ({ value: t, title: t || 'None' })))
+const DEATHS = [
+  { value: '', title: 'Alive' },
+  { value: 'Day', title: 'Day' },
+  { value: 'Night', title: 'Night' },
+]
+// The inputs inside the table's cells: no frame, no room for messages, so the rows stay short.
+const cell = { variant: 'underlined', density: 'compact', hideDetails: true, singleLine: true } as const
+const BULK_DEFAULTS = { VTextField: cell, VSelect: cell, VNumberInput: { ...cell, controlVariant: 'hidden' } }
+
 const nonPlayerColumns: Column<{ id: string; name: string; posts: number }>[] = [
   { key: 'name', title: 'Player', shown: true, locked: true },
   { key: 'posts', title: 'Posts', shown: true, align: 'end' },
@@ -145,103 +178,24 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
   <template v-if="data && game">
     <v-alert type="info" variant="tonal" density="compact" class="mb-3" closable>
       Mockup for approval: game {{ game.number }} from the dev VM (its copy of the site is from December 16). Pick who is
-      looking below. Edit buttons and action links say what they would do and change nothing; links to other pages go to the
-      old addresses unless they're part of this mockup (tally and vote log).
+      looking below. The pencils open editors: a save changes this page until you reload and says what the real site
+      would send. Action links say what they would do and change nothing; links to other pages go to the old addresses
+      unless they're part of this mockup (tally and vote log).
     </v-alert>
     <MockViewBar :seat="view.seat.value" :real-status="game.status" />
 
     <h1 class="mb-3">
       <template v-if="game.number">{{ game.number }}) </template>{{ game.title }}
-      <EditButton v-if="view.edit.value" what="the title" />
+      <FieldEditor v-if="view.edit.value" what="the title" :value="game.title" width="420" @save="edits.title">
+        <template #default="{ model }">
+          <v-text-field v-model="model.value" label="Title" :rules="[(v: string) => !!v.trim() || 'A game needs a title']" autofocus />
+        </template>
+      </FieldEditor>
     </h1>
 
     <v-row>
       <v-col cols="12" md="7">
-        <!-- The game's details: a two-column v-table of labels and values, as the old forum_table. -->
-        <v-table class="details">
-          <tbody>
-            <tr>
-              <th>Moderator <EditButton v-if="view.edit.value" what="the moderators" /></th>
-              <td>
-                <template v-for="(m, i) in data.moderators" :key="m.name">
-                  <template v-if="i">, </template>
-                  <a :href="playerUrl(m.name)">{{ m.name }}</a>{{ ' ' }}<a :href="postsUrl(thread, m.name)">({{ m.posts }} posts)</a>
-                </template>
-              </td>
-            </tr>
-            <tr v-if="!data.parent">
-              <th>Dates <EditButton v-if="view.edit.value" what="the dates" /></th>
-              <td>
-                <div class="d-flex align-center flex-wrap ga-2">
-                  {{ dates }}
-                  <v-spacer />
-                  <CalendarLinks v-if="calendarGame" :game="calendarGame" />
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <th>Status <EditButton v-if="view.edit.value" what="the status" /></th>
-              <td>
-                {{ view.status.value }} - {{ game.phase }} {{ game.day }}
-                <template v-if="data.parent">
-                  of <router-link :to="`/game/${data.parent.thread_id}`">{{ data.parent.title }}</router-link>
-                </template>
-              </td>
-            </tr>
-            <tr>
-              <th>Speed <EditButton v-if="view.edit.value" what="the speed" /></th>
-              <td>{{ game.deadline_speed }}</td>
-            </tr>
-            <tr>
-              <th>Deadlines <EditButton v-if="view.edit.value" what="the deadlines" /></th>
-              <td v-if="game.deadline_speed === 'Standard'">
-                <div v-if="game.lynch_time">Dusk: {{ game.lynch_time }} BGG</div>
-                <div v-if="game.na_deadline">Dawn: {{ game.na_deadline }} BGG</div>
-              </td>
-              <td v-else>
-                <div>Day Length: {{ game.day_length }}</div>
-                <div>Night Length: {{ game.night_length }}</div>
-              </td>
-            </tr>
-            <tr v-if="data.game_days">
-              <th>Game Days</th>
-              <td>{{ data.game_days }}</td>
-            </tr>
-            <tr v-if="view.status.value === 'Sign-up'">
-              <th>Max Players <EditButton v-if="view.edit.value" what="the most players" /></th>
-              <td>{{ game.max_players }}</td>
-            </tr>
-            <tr v-if="!data.parent">
-              <th>Complexity <EditButton v-if="view.edit.value" what="the complexity" /></th>
-              <td>
-                <template v-if="game.complex">
-                  <img :src="`/images/${game.complex}_small.png`" :alt="game.complex" class="mr-1" />{{ game.complex }}
-                </template>
-              </td>
-            </tr>
-            <tr v-if="!data.parent && view.showsWinner.value">
-              <th>Winner <EditButton v-if="view.edit.value" what="the winner" /></th>
-              <td>{{ game.winner }}</td>
-            </tr>
-            <tr v-if="view.edit.value">
-              <th>BGG Thread id <EditButton what="the BGG thread" /></th>
-              <td>{{ game.thread_id }}</td>
-            </tr>
-            <tr v-if="!data.parent && (data.sub_threads.length || view.edit.value)">
-              <th>Sub-Threads <EditButton v-if="view.edit.value" what="the sub-threads" /></th>
-              <td>
-                <div v-for="s in data.sub_threads" :key="s.thread_id">
-                  <router-link :to="`/game/${s.thread_id}`">{{ s.title }}</router-link>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <th>Description <EditButton v-if="view.edit.value" what="the description" /></th>
-              <!-- Shown as text: the old page printed it as raw HTML (see the inventory). -->
-              <td class="description">{{ game.description }}</td>
-            </tr>
-          </tbody>
-        </v-table>
+        <GameDetailsTable :data="data" :view="view" :thread="thread" :edits="edits" />
       </v-col>
 
       <v-col cols="12" md="5">
@@ -276,7 +230,16 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
 
         <v-table v-if="view.showsMyComments.value">
           <thead>
-            <tr><th class="text-center">My Comments <EditButton what="your comment" /></th></tr>
+            <tr>
+              <th class="text-center">
+                My Comments
+                <FieldEditor what="your comment" :value="myComment" width="420" location="bottom end" @save="(t) => edits.myComment(view.seat.value!, t)">
+                  <template #default="{ model }">
+                    <v-textarea v-model="model.value" label="Your comment on this game" rows="3" auto-grow max-rows="10" counter autofocus />
+                  </template>
+                </FieldEditor>
+              </th>
+            </tr>
           </thead>
           <tbody>
             <tr>
@@ -285,7 +248,7 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
                 <a :href="`${playerUrl(view.seat.value!)}/games_played`">your game page</a> after the game is finished.
               </td>
             </tr>
-            <tr><td>&nbsp;</td></tr>
+            <tr><td class="my-comment">{{ myComment || '&nbsp;' }}</td></tr>
           </tbody>
         </v-table>
       </v-col>
@@ -312,22 +275,53 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
 
     <v-row>
       <v-col cols="12" :md="data.wolfy_awards.length ? 9 : 12">
+        <v-defaults-provider :defaults="bulk ? BULK_DEFAULTS : {}">
         <ClassicTable
           id="game.players"
           :game="thread"
           title="Players"
           :columns="playerColumns"
           :rows="playerRows"
-          :row-props="(r) => ({ class: r.alive ? 'alive' : '' })"
+          :row-props="(r) => ({ class: [r.alive ? 'alive' : '', r.name === editingSeat ? 'editing' : ''] })"
           empty="No players yet."
           class="mb-4"
         >
           <template #title>
             Players ({{ view.status.value === 'Sign-up' ? `${data.players.length}/${game.max_players}` : `${data.players_alive}/${data.players.length}` }}){{ ' ' }}<a :href="`/game/${thread}/${view.edit.value ? 'all' : 'users'}`">({{ data.total_posts }} posts)</a>
-            <EditButton v-if="view.edit.value" what="the player list (add a player)" />
+            <FieldEditor v-if="view.edit.value && !bulk" what="the player list" :value="null as string | null" @save="(n) => n && edits.addPlayer(n)">
+              <template #default="{ model }">
+                <v-autocomplete v-model="model.value" :items="newPlayers" label="Add a player" autofocus />
+              </template>
+            </FieldEditor>
+            <v-btn v-if="view.edit.value && !bulk" size="x-small" variant="outlined" :prepend-icon="mdiTableEdit" class="bulk-button ml-3" @click="bulk = true">Edit all seats</v-btn>
           </template>
 
-          <template #item.edit="{ item }"><EditButton :what="`${item.name}'s seat`" /></template>
+          <template #item.edit="{ item }">
+            <SeatEditor v-if="!bulk" :data="data" :player="seatOf(item.name)" :edits="edits" @update:open="(o) => (editingSeat = o ? item.name : null)" />
+          </template>
+
+          <template v-if="bulk" #item.roleName="{ item }">
+            <v-text-field v-model="drafts[item.name]!.roleName" :aria-label="`${item.name}'s role name`" min-width="120" />
+          </template>
+          <template v-if="bulk" #item.roleType="{ item }">
+            <v-select v-model="drafts[item.name]!.roleType" :items="roleTypes" :aria-label="`${item.name}'s role type`" min-width="110" />
+          </template>
+          <template v-if="bulk" #item.alias="{ item }">
+            <v-text-field v-model="drafts[item.name]!.alias" :aria-label="`${item.name}'s alias`" min-width="100" />
+          </template>
+          <template v-if="bulk" #item.death="{ item }">
+            <div class="d-flex ga-1">
+              <v-select v-model="drafts[item.name]!.deathPhase" :items="DEATHS" :aria-label="`${item.name}: died`" min-width="78" />
+              <v-number-input
+                v-model="drafts[item.name]!.deathDay"
+                :min="0"
+                :disabled="!drafts[item.name]!.deathPhase"
+                :aria-label="`${item.name}: died on day`"
+                min-width="36"
+                max-width="44"
+              />
+            </div>
+          </template>
 
           <template #item.repl="{ item }">
             <ActionLink v-if="item.needReplace" :action="`sign you up to replace ${item.name} (after you confirm)`" title="Click to Replace this Player">
@@ -356,10 +350,29 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
           <template #item.note="{ item }"><NoteCell :thread="thread" :seat="item.name" /></template>
 
           <template #item.team="{ item }">
-            {{ item.team }}
-            <b v-if="item.override" :title="`The moderator recorded a ${item.override === 'Won' ? 'win' : 'loss'} for this player`">({{ item.override }})</b>
+            <div v-if="bulk" class="d-flex ga-1">
+              <v-select v-model="drafts[item.name]!.team" :items="['Good', 'Evil', 'Other']" :aria-label="`${item.name}'s team`" min-width="72" />
+              <v-select
+                :model-value="drafts[item.name]!.result ?? ''"
+                :items="[{ value: '', title: 'Team\'s' }, 'Won', 'Lost']"
+                :aria-label="`${item.name}'s result`"
+                min-width="72"
+                @update:model-value="(r: string) => (drafts[item.name]!.result = (r || null) as 'Won' | 'Lost' | null)"
+              />
+            </div>
+            <template v-else>{{ item.team }}
+            <b v-if="item.override" :title="`The moderator recorded a ${item.override === 'Won' ? 'win' : 'loss'} for this player`">({{ item.override }})</b></template>
           </template>
         </ClassicTable>
+        </v-defaults-provider>
+
+        <!-- "Edit all seats": one Save for the whole table, kept in view at the bottom of the window. -->
+        <v-sheet v-if="bulk" border elevation="6" class="bulk-bar d-flex align-center ga-2 pa-2 mb-4">
+          {{ changedCount ? `${changedCount} seat${changedCount === 1 ? '' : 's'} changed` : 'No changes yet' }}
+          <v-spacer />
+          <v-btn @click="bulk = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!changedCount" @click="saveSeats">Save all</v-btn>
+        </v-sheet>
       </v-col>
 
       <v-col v-if="data.wolfy_awards.length" cols="12" md="3">
@@ -392,13 +405,18 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
 </template>
 
 <style scoped>
-.details th {
-  text-align: left;
-  vertical-align: top;
-  white-space: nowrap;
-  width: 1%;
+/* "Edit all seats", in the players table's title line. */
+.bulk-button {
+  vertical-align: middle;
+  font-weight: normal;
+  background: #ffffff;
 }
-.description {
+.bulk-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+.my-comment {
   white-space: pre-line;
 }
 .controls > div {
@@ -407,5 +425,9 @@ const nonPlayers = computed(() => (data.value?.non_players ?? []).map((p) => ({ 
 /* The old players table: the living on white, the dead on the lavender cell colour. */
 :deep(tr.alive > td) {
   background: #ffffff !important;
+}
+/* The seat whose editor is open. */
+:deep(tr.editing > td) {
+  background: #fff6c8 !important;
 }
 </style>

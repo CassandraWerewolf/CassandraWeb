@@ -60,7 +60,8 @@ provideResize({
 const headerSlots = computed(() =>
   props.resizable ? props.headers.filter((h) => h.key && h.resizable !== false).map((h) => `header.${h.key}` as const) : [],
 )
-const passSlots = computed(() => Object.keys(slots).filter((name) => !headerSlots.value.includes(name as `header.${string}`)))
+// Read at render time, not in a computed: slots aren't reactive, and a parent may add one later.
+const passSlots = () => Object.keys(slots).filter((name) => !headerSlots.value.includes(name as `header.${string}`))
 
 /** The multi-sort number Vuetify shows by a sorted header (1 = sorted first). */
 function sortRank(sortBy: readonly { key: string }[], key: string | null) {
@@ -75,7 +76,7 @@ function sortRank(sortBy: readonly { key: string }[], key: string | null) {
     :class="{ 'v-data-table--resizable': resizable, 'v-data-table--resized': sized, 'v-data-table--measuring': measuring }"
     :style="sized ? { '--v-data-table-resized-width': `${totalWidth}px` } : undefined"
   >
-    <template v-for="name in passSlots" :key="name" #[name]="slotProps">
+    <template v-for="name in passSlots()" :key="name" #[name]="slotProps">
       <slot :name="name" v-bind="slotProps ?? {}" />
     </template>
 

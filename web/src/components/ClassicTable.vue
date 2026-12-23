@@ -41,8 +41,9 @@ const ownLayout = computed({
   set: (on: boolean) => tables.setOwnLayout(props.id, props.game!, on),
 })
 
-/** The cell slots to hand on to the v-data-table. */
-const cellSlots = computed(() => Object.keys(slots).filter((name) => name.startsWith('item.')) as `item.${string}`[])
+/** The cell slots to hand on to the v-data-table. Read at render time, not in a computed:
+ *  slots aren't reactive, and a parent may add one later (as "Edit all seats" does). */
+const cellSlots = () => Object.keys(slots).filter((name) => name.startsWith('item.')) as `item.${string}`[]
 
 function shown(c: Column<R>) {
   return c.locked || tables.isColumnShown(layout.value, c.key, c.shown)
@@ -125,7 +126,7 @@ const rowAttrs = computed(() => (props.rowProps ? ({ item }: { item: R }) => pro
       :row-props="rowAttrs"
       :search="search"
     >
-      <template v-for="name in cellSlots" :key="name" #[name]="cell">
+      <template v-for="name in cellSlots()" :key="name" #[name]="cell">
         <slot :name="name" v-bind="cell" />
       </template>
     </ResizableDataTable>

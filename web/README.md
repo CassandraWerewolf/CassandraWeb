@@ -65,7 +65,11 @@ mobile/. Re-check when a new `vue-tsc` ships.
   can show a finished game as if it were running (`?status=progress`), so the rules for
   hidden roles can be seen. On the real site the API sends each viewer only what they
   may see.
-- Edit buttons and action links open "Not in the mockup", saying what they would do.
+- The game page's editors (`FieldEditor`, `GameDetailsTable`, `SeatEditor`, "Edit all
+  seats") change the loaded game until you reload, and a snackbar shows the request the
+  real site would send (`src/lib/gameEdits.ts`, `src/stores/mockSave.ts`). Nothing is sent.
+- Action links, and the comment pencils on the player pages, open "Not in the mockup",
+  saying what they would do.
 - The player pages' "Mockup view" bar shows them as the player themself or as someone
   else (`?as=self|other`; without it, your own page is Beowulf's).
 - Player notes (the players table's Notes column) are kept in this browser

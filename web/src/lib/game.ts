@@ -25,6 +25,11 @@ export interface GameInfo {
   start_day: string | null
   /** The day after the game ends, or start + its usual length while it has no end (calendar links). */
   end_day_after: string | null
+  /** Raw values the editors start from: "2026-09-04", "20:37" (start time, fast games), "14:00", "15:00". */
+  end_day: string | null
+  start_time: string | null
+  dusk: string | null
+  dawn: string | null
   swf: 'Yes' | 'No' | null
   max_players: number | null
   complex: Complexity | null
@@ -59,6 +64,8 @@ export interface GamePlayer extends Poster {
   death_phase: string | null
   death_day: number | null
   mod_comment: string | null
+  /** The player's own comment (My Comments). */
+  user_comment: string | null
 }
 
 export interface Voter {
@@ -110,6 +117,9 @@ export interface GameData {
   chat_rooms: number
   wolfy_awards: { award: string; year: number; award_post: number }[]
   non_players: Poster[]
+  /** For the editors' pickers: every role type ("" = none), and everyone who can log in. */
+  role_types: string[]
+  users: string[]
   tiebreak: Tiebreak
   last_dumped: string | null
   tally: TallyDay[]
