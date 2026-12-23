@@ -299,43 +299,43 @@ The new routes drop `.php` (`/api/me.php` → `/api/me`) and keep every JSON sha
 
 | Id | Measured | What it does | Permissions | Side effects | New home | Status |
 |---|---|---|---|---|---|---|
-| `function:Get_name` |  |  |  |  |  | todo |
-| `function:Get_name_phys` |  |  |  |  |  | todo |
-| `function:Get_tally` |  |  |  |  |  | todo |
-| `function:LEVENSHTEIN` |  |  |  |  |  | todo |
-| `function:get_non_voters` |  |  |  |  |  | todo |
-| `function:get_non_voters_count` |  |  |  |  |  | todo |
-| `function:split` |  |  |  |  |  | todo |
-| `trigger:Chat_rooms_bd` |  |  |  |  |  | todo |
-| `trigger:Chat_rooms_bu` |  |  |  |  |  | todo |
-| `trigger:Chat_users_bi` |  |  |  |  |  | todo |
-| `trigger:Chat_users_bu` |  |  |  |  |  | todo |
-| `trigger:Games_ai` |  |  |  |  |  | todo |
-| `trigger:Games_au` |  |  |  |  |  | todo |
-| `trigger:Games_bd` |  |  |  |  |  | todo |
-| `trigger:Games_bu` |  |  |  |  |  | todo |
-| `trigger:Moderators_ai` |  |  |  |  |  | todo |
-| `trigger:Players_ad` |  |  |  |  |  | todo |
-| `trigger:Replacements_ai` |  |  |  |  |  | todo |
-| `trigger:Votes_bi` |  |  |  |  |  | todo |
-| `view:Moderators_active` |  |  |  |  |  | todo |
-| `view:Players_active` |  |  |  |  |  | todo |
-| `view:Players_all` |  |  |  |  |  | todo |
-| `view:Players_r` |  |  |  |  |  | todo |
-| `view:Players_result` |  |  |  |  |  | todo |
-| `view:Tally_display_inverted` |  |  |  |  |  | todo |
-| `view:Tally_display_lhlv` |  |  |  |  |  | todo |
-| `view:Tally_display_lhv` |  |  |  |  |  | todo |
-| `view:Tally_votes` |  |  |  |  |  | todo |
-| `view:Users_game_all` |  |  |  |  |  | todo |
-| `view:Users_game_ranks` |  |  |  |  |  | todo |
-| `view:Users_game_totals` |  |  |  |  |  | todo |
-| `view:Users_modded_ranks` |  |  |  |  |  | todo |
-| `view:Users_modded_totals` |  |  |  |  |  | todo |
-| `view:Users_result_count` |  |  |  |  |  | todo |
-| `view:Users_result_side_count` |  |  |  |  |  | todo |
-| `view:Users_series_result` |  |  |  |  |  | todo |
-| `view:Votes_log` |  |  |  |  |  | todo |
+| `function:Get_name` | 12 lines; used by `Get_tally`, `get_non_voters` | A player's name in a game: their alias when the game votes by alias, else their user name. | n/a (DB) | None | Kept while the tally functions remain; the TypeScript tally uses the same rule (`server/lib/tally` `voteName()`), then dropped after the tally parity check. | described |
+| `function:Get_name_phys` | 12 lines; unused | Like `Get_name`, for physics (`phys_by_alias`). Nothing calls it. | n/a (DB) | None | Dropped. | described |
+| `function:Get_tally` | 74 lines; `get_tally.pl`, `get_tally_inverted.pl` | Builds the tally post text (lhv, lhlv or inverted; BGG `[-]` strikes or HTML `<strike>`) through a temporary table. | n/a (DB) | Temporary table | Ported to `server/lib/tally` (TypeScript text from procedure `tally_rows`); dropped after the parity harness shows identical posts for every stored game. | described |
+| `function:LEVENSHTEIN` | 33 lines; unused | Edit distance between two strings. Nothing calls it (the scanner uses trigrams in Perl). | n/a (DB) | None | Dropped. | described |
+| `function:get_non_voters` | 7 lines; tally scripts, tally pages, `show_game_votes.php` | Comma list of living players who haven't voted on a day (alias-aware). | n/a (DB) | None | Part of procedure `tally_rows` (non-voters as rows, joined into text by the caller). | described |
+| `function:get_non_voters_count` | 6 lines; `game_function_sub.pl` | How many living players haven't voted on a day (automod's checks). | n/a (DB) | None | Procedure `tally_non_voter_count` (automod job). | described |
+| `function:split` | 35 lines; unused | The Nth piece of a delimited string. No SQL calls it (the `split` in the Perl is Perl's own). | n/a (DB) | None | Dropped. | described |
+| `trigger:Chat_rooms_bd` | Before delete on `Chat_rooms` | Deletes the room's members and messages. | n/a (DB) | `Chat_users`, `Chat_messages` delete | Moves into procedure `chat_room_delete` (same deletes, one transaction); trigger dropped. | described |
+| `trigger:Chat_rooms_bu` | Before update on `Chat_rooms` | When `max_post` changes, adjusts `remaining_post` by the difference; when `remaining_post` changes, locks the room at 0 and unlocks it above 0 (unless Secure). | n/a (DB) | Sets `remaining_post`, `lock` | Moves into procedures `chat_room_update`, `chat_post`, `chat_room_reset` (shared helper `chat_room_apply_limit`); trigger dropped. | described |
+| `trigger:Chat_users_bi` | Before insert on `Chat_users` | Gives user 0 (Cassandra's system posts) the colour #0000CC. | n/a (DB) | Sets `color` | Moves into procedure `chat_member_insert`; trigger dropped. | described |
+| `trigger:Chat_users_bu` | Before update on `Chat_users` | Same post-limit and lock rule as `Chat_rooms_bu`, per member; keeps user 0's colour. | n/a (DB) | Sets `remaining_post`, `lock`, `color` | Moves into procedures `chat_member_update`, `chat_post`, `chat_member_reset`; trigger dropped. | described |
+| `trigger:Games_ai` | After insert on `Games` | A game inserted In Progress, or a sub-thread of one, takes a free `Post_collect_slots` row (20 slots, 2 in use in the VM data). | n/a (DB) | `Post_collect_slots` update | Dropped with the slots: the new collector picks every In Progress game and its sub-threads directly (a 21st running game would get no slot today). `last_dumped` moves to a `Games` column. | described |
+| `trigger:Games_au` | After update on `Games` | Sign-up → In Progress: takes collector slots for the game and its sub-threads; In Progress → Finished: frees them. | n/a (DB) | `Post_collect_slots` updates | Dropped with the slots (as `Games_ai`). | described |
+| `trigger:Games_bd` | Before delete on `Games` | Deletes the game's moderators, players, replacements, posts, votes, tally and chat rooms, and frees its slot. | n/a (DB) | Deletes in 7 tables | Moves into procedure `game_delete` (one transaction); trigger dropped. | described |
+| `trigger:Games_bu` | Before update on `Games` | On start: numbers the game (max + 1) and sets `start_date`; on finish: sets `end_date`; at dawn: resets chat post limits and locks if dawn reset is on, and clears `ga_lock` for all players. | n/a (DB) | Sets `number`, dates; `Chat_rooms`, `Chat_users`, `Players` updates | Moves into procedures `game_status_set` (numbering, dates) and `game_phase_set` (dawn resets); trigger dropped. | described |
+| `trigger:Moderators_ai` | After insert on `Moderators` | Adds a new moderator to every chat room of the game they aren't in. | n/a (DB) | `Chat_users` insert | Moves into procedure `moderator_add`; trigger dropped. | described |
+| `trigger:Players_ad` | After delete on `Players` | Deletes the removed player's replacement rows. | n/a (DB) | `Replacements` delete | Moves into procedure `player_remove`; trigger dropped. | described |
+| `trigger:Replacements_ai` | After insert on `Replacements` | Hands the seat to the replacement: moves the previous holder's votes and tally rows, and in each chat room either moves the membership and messages (secret rooms) or copies the membership. | n/a (DB) | `Tally`, `Votes`, `Chat_users`, `Chat_messages` updates/inserts | Moves into procedure `player_replace` (one transaction, same order); trigger dropped. Tested with the replacement-chain cases from issue #12. | described |
+| `trigger:Votes_bi` | Before insert on `Votes` | Keeps `Tally` in step with each valid vote: a new vote adds a row (or replaces the voter's current vote unless it was a nightfall vote), an unvote strikes the current one, a nightfall vote marks it; sets `Games.updated_tally`. | n/a (DB) | `Tally` inserts/updates; `Games.updated_tally` | Moves into procedure `votes_insert` (the collector's only way to add votes); trigger dropped. The parity harness compares `Tally` after replaying every stored game. | described |
+| `view:Moderators_active` | `show_active.php` | Names of users moderating an In Progress game. | n/a (DB) | None | Procedure `players_active` (players and moderators in one call), for `/active`. | described |
+| `view:Players_active` | `show_active.php` | Names of users playing (or replacing) in an In Progress game. | n/a (DB) | None | Procedure `players_active`. | described |
+| `view:Players_all` | 20 files + 11 stored stats | Every seat holder of every game: original players not replaced, plus each replacement (with the original's id, alias and colour). | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3). | described |
+| `view:Players_r` | 6 files | Each seat's current holder with the seat's death phase/day and alias (tally, orders, scanner). | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3). | described |
+| `view:Players_result` | `show_user_games_played.php`, `insert_votes_db.pl`; via the count views | Won, Lost, Other or Unknown per player per game, honouring `result_override` (issue #14). | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3). | described |
+| `view:Tally_display_inverted` | `show_game_tally_inverted.php`, `get_tally_inverted.pl` | Inverted tally rows: for each voter, the players they voted for with strikes and nightfall marks. | n/a (DB) | None | Procedure `tally_rows` (inverted); the text is built in `server/lib/tally`. View dropped after parity. | described |
+| `view:Tally_display_lhlv` | `api/games.php`; stats 039, 040 | Tally rows per votee (latest vote last) with the voters' list. | n/a (DB) | None | Procedure `tally_rows`; the two stats move to their own procedures. View dropped after parity. | described |
+| `view:Tally_display_lhv` | unused | Like `Tally_display_lhlv` in another order. Nothing reads it. | n/a (DB) | None | Dropped. | described |
+| `view:Tally_votes` | `api/games.php`; under the tally views | Tally rows with voter and votee names and Yes/No flags. | n/a (DB) | None | Folded into procedure `tally_rows`; dropped after parity. | described |
+| `view:Users_game_all` | 6 files | Every user's link to a game as player, moderator or replacement. | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3). | described |
+| `view:Users_game_ranks` | 3 files; stats 006, 028 | Games-played ranking (`RANK()`). | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3); read by procedure `ranks_played`. | described |
+| `view:Users_game_totals` | under `Users_game_ranks`; stats 019, 020 | Games played per user (numbered games, In Progress or Finished). | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3). | described |
+| `view:Users_modded_ranks` | 3 files; stat 007 | Games-moderated ranking. | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3); read by procedure `ranks_moderated`. | described |
+| `view:Users_modded_totals` | under `Users_modded_ranks` | Games moderated per user; leaves out user 306 (Cassandra Project, the automod account: 343 games) by a hard-coded id. | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3); Cassandra's account is found by a named setting (`CASSANDRA_USER_ID`) instead of a literal. | described |
+| `view:Users_result_count` | `show_user_games_played.php`; stats 009, 010 | Each user's Won/Lost/Other/Unknown counts and a Won+Lost total. | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3). | described |
+| `view:Users_result_side_count` | `show_user_games_played.php`; stats 013, 014, 034, 035, 038 | The same counts split by side. | n/a (DB) | None | Kept as a view (read by procedures), recreated in utf8mb4 without the `_latin1` literals (phase 3). | described |
+| `view:Users_series_result` | unused (no code, no stat) | Each player's side and the winner in games that belong to a series (1 series, 10 games). | n/a (DB) | None | Kept for the planned game-series feature (series were kept on purpose in December); recreated in utf8mb4. | described |
+| `view:Votes_log` | `show_game_votes.php`, `_json`, `_xml`; `vote_table` | Every vote with names, post time, valid and edited flags. | n/a (DB) | None | Procedure `game_votes` (for `GET /api/games/:thread/votes` and VoteViewer); view dropped. | described |
 
 ## Remote calls (php/remote_call.php)
 
