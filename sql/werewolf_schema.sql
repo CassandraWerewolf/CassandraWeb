@@ -197,7 +197,7 @@ CREATE TABLE `Chat_rooms` (
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
   `max_post` int(11) DEFAULT NULL,
   `remaining_post` int(11) DEFAULT NULL,
-  `created` datetime NOT NULL,
+  `created` datetime DEFAULT NULL,
   `monitor` int(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `Chat_room_game_id_idx` (`game_id`)
@@ -307,7 +307,7 @@ CREATE TABLE `Game_series` (
 CREATE TABLE `Games` (
   `id` int(4) unsigned NOT NULL AUTO_INCREMENT,
   `number` int(4) DEFAULT NULL,
-  `start_date` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `start_date` datetime DEFAULT NULL,
   `end_date` datetime DEFAULT NULL,
   `title` varchar(200) NOT NULL DEFAULT '',
   `status` enum('Finished','In Progress','Sign-up','Scheduled','Sub-Thread','Unknown','Canceled') NOT NULL DEFAULT 'In Progress',
@@ -340,7 +340,7 @@ CREATE TABLE `Games` (
   `auto_deadline` time DEFAULT NULL COMMENT 'if this is set dawn and dusk will be automatically posted by cassy.  This time is the mimimum length that day should last on day1 and if there is a delay posting a deadline.',
   `automod_id` int(11) DEFAULT NULL,
   `automod_state` varchar(50) DEFAULT NULL,
-  `automod_phase_change` datetime NOT NULL,
+  `automod_phase_change` datetime DEFAULT NULL,
   `automod_nextdeadline` datetime DEFAULT NULL COMMENT 'used by any game with auto dawn/dusk selected to indicate when the next one should be posted.',
   `automod_weekend` tinyint(1) DEFAULT NULL,
   `automod_running` datetime DEFAULT NULL,
@@ -556,7 +556,7 @@ CREATE TABLE `Players` (
   `ga_lock` smallint(1) DEFAULT NULL,
   `mod_comment` mediumtext,
   `user_comment` mediumtext,
-  `update_time` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00' ON UPDATE CURRENT_TIMESTAMP,
+  `update_time` timestamp NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   `death_phase` enum('','Alive','Day','Night') DEFAULT NULL,
   `death_day` smallint(2) DEFAULT NULL,
   `need_replace` tinyint(1) DEFAULT NULL,
@@ -661,7 +661,7 @@ CREATE TABLE `Posts` (
   `article_id` int(10) NOT NULL DEFAULT '0',
   `game_id` int(4) unsigned NOT NULL DEFAULT '0',
   `user_id` int(3) unsigned NOT NULL DEFAULT '0',
-  `time_stamp` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `time_stamp` datetime NOT NULL,
   `text` mediumtext NOT NULL,
   `num_edits` int(3) NOT NULL DEFAULT '0',
   PRIMARY KEY (`article_id`),
@@ -1100,7 +1100,7 @@ CREATE TABLE `Wotw` (
   `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(3) unsigned NOT NULL,
   `num` int(3) NOT NULL,
-  `start_date` date NOT NULL,
+  `start_date` date DEFAULT NULL,
   `thread_id` int(11) NOT NULL,
   PRIMARY KEY (`id`)
 );
