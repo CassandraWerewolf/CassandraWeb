@@ -8,9 +8,10 @@
 // not in real mode, so a test that changes data can't run on real data.
 //
 // The five login accounts get a random password for the run (never printed)
-// and are unlocked; afterwards they are locked again with the hash 'invalid',
-// as rebuild migration 19 left them. The root connection comes from the
-// CASSY_DB_* variables (src/db/admin-connection.ts).
+// and are unlocked; afterwards each gets back exactly what it had before (its
+// password hash and lock), so passwords set for the development API survive a
+// run. The root connection comes from the CASSY_DB_* variables
+// (src/db/admin-connection.ts).
 
 import { randomBytes } from 'node:crypto';
 import mysql, { type RowDataPacket } from 'mysql2/promise';
@@ -55,13 +56,21 @@ export default async function setup(project: TestProject): Promise<() => Promise
     throw new Error('CASSY_TEST_MODE=real, but this database has the test data loaded. Nothing was changed.');
   }
 
-  const [found] = await root.query<RowDataPacket[]>('SELECT User, Host FROM mysql.global_priv WHERE User IN (?)', [
-    DB_ACCOUNTS.map((a) => `cassy_${a}`),
-  ]);
+  // What each account has now, to put back afterwards: plugin, password hash, lock.
+  const [found] = await root.query<RowDataPacket[]>(
+    `SELECT User, Host, JSON_VALUE(Priv, '$.plugin') AS plugin,
+            JSON_VALUE(Priv, '$.authentication_string') AS hash,
+            JSON_VALUE(Priv, '$.account_locked') = 1 AS locked
+       FROM mysql.global_priv WHERE User IN (?)`,
+    [DB_ACCOUNTS.map((a) => `cassy_${a}`)],
+  );
   const accounts = DB_ACCOUNTS.map((a) => {
     const rows = found.filter((r) => r.User === `cassy_${a}`);
-    if (rows.length !== 1) throw new Error(`Expected one cassy_${a} account, found ${rows.length} (rebuild migration 19).`);
-    return { account: a, user: `cassy_${a}`, host: String(rows[0]?.Host) };
+    const row = rows[0];
+    if (rows.length !== 1 || !row) throw new Error(`Expected one cassy_${a} account, found ${rows.length} (rebuild migration 19).`);
+    const plugin = String(row.plugin ?? 'mysql_native_password');
+    if (!/^[a-z0-9_]+$/.test(plugin)) throw new Error(`cassy_${a}: unexpected authentication plugin`);
+    return { account: a, user: `cassy_${a}`, host: String(row.Host), plugin, hash: String(row.hash ?? ''), locked: Number(row.locked) === 1 };
   });
 
   const passwords = {} as Record<DbAccount, string>;
@@ -80,7 +89,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
   return async () => {
     const again = await mysql.createConnection(opts);
     for (const a of accounts) {
-      await again.query("ALTER USER ?@? IDENTIFIED VIA mysql_native_password USING 'invalid' ACCOUNT LOCK", [a.user, a.host]);
+      await again.query(`ALTER USER ?@? IDENTIFIED VIA ${a.plugin} USING ? ACCOUNT ${a.locked ? 'LOCK' : 'UNLOCK'}`, [a.user, a.host, a.hash]);
     }
     await again.end();
   };

@@ -1,0 +1,87 @@
+// The API's settings, from the environment (server/.env in development, the
+// stack's environment and secrets in production). Checked once at start-up:
+// a missing or bad setting stops the API with a list of what to fix. Values,
+// passwords above all, are never printed.
+//
+//   CASSY_API_HOST            address to listen on (127.0.0.1; 0.0.0.0 in a container)
+//   CASSY_API_PORT            port (3100)
+//   CASSY_LOG_LEVEL           fatal, error, warn, info (default), debug, trace or silent
+//   CASSY_TRUST_PROXY         unset: no proxy; else the proxy's addresses (e.g. 10.0.0.0/8),
+//                             so the visitor's address comes from X-Forwarded-For
+//   CASSY_DB_HOST / CASSY_DB_PORT (127.0.0.1 / 3306) or CASSY_DB_SOCKET
+//   CASSY_DB_NAME             (werewolf)
+//   CASSY_DB_PASSWORD_GUEST, _PLAYER, _STAFF, _ADMIN
+//                             the database accounts' passwords (rebuild migration 19);
+//                             or CASSY_DB_PASSWORD_<ACCOUNT>_FILE: a file holding it
+
+import { readFileSync } from 'node:fs';
+import { z } from 'zod';
+import type { DbAccount, DbConfig } from '../db/callProc.ts';
+
+/** The accounts the API uses; cassy_jobs belongs to the jobs service. */
+export const API_ACCOUNTS = ['guest', 'player', 'staff', 'admin'] as const satisfies readonly DbAccount[];
+
+export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
+export interface ApiConfig {
+  host: string;
+  port: number;
+  logLevel: LogLevel;
+  /** false, or the addresses of the proxy in front of the API. */
+  trustProxy: false | string;
+  db: DbConfig;
+}
+
+export class ConfigError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`The API's settings have ${problems.length} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+const port = z.coerce.number().int().min(1).max(65535);
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
+  const problems: string[] = [];
+
+  const apiPort = port.safeParse(env.CASSY_API_PORT ?? 3100);
+  if (!apiPort.success) problems.push('CASSY_API_PORT must be a port number (1-65535)');
+  const dbPort = port.safeParse(env.CASSY_DB_PORT ?? 3306);
+  if (!dbPort.success) problems.push('CASSY_DB_PORT must be a port number (1-65535)');
+  const logLevel = z.enum(LOG_LEVELS).safeParse(env.CASSY_LOG_LEVEL ?? 'info');
+  if (!logLevel.success) problems.push(`CASSY_LOG_LEVEL must be one of ${LOG_LEVELS.join(', ')}`);
+
+  const passwords: Partial<Record<DbAccount, string>> = {};
+  for (const account of API_ACCOUNTS) {
+    const name = `CASSY_DB_PASSWORD_${account.toUpperCase()}`;
+    const file = env[`${name}_FILE`];
+    let value = env[name];
+    if (file) {
+      try {
+        value = readFileSync(file, 'utf8').replace(/\r?\n$/, '');
+      } catch {
+        problems.push(`${name}_FILE names a file that can't be read`);
+        continue;
+      }
+    }
+    if (!value) problems.push(`${name} (or ${name}_FILE) is missing or empty`);
+    else passwords[account] = value;
+  }
+
+  if (problems.length > 0) throw new ConfigError(problems);
+
+  const db: DbConfig = { database: env.CASSY_DB_NAME || 'werewolf', passwords };
+  if (env.CASSY_DB_SOCKET) db.socketPath = env.CASSY_DB_SOCKET;
+  else {
+    db.host = env.CASSY_DB_HOST || '127.0.0.1';
+    db.port = dbPort.data ?? 3306;
+  }
+  return {
+    host: env.CASSY_API_HOST || '127.0.0.1',
+    port: apiPort.data ?? 3100,
+    logLevel: logLevel.data ?? 'info',
+    trustProxy: env.CASSY_TRUST_PROXY ? env.CASSY_TRUST_PROXY : false,
+    db,
+  };
+}

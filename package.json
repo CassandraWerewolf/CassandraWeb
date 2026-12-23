@@ -10,6 +10,7 @@
     "node": ">=26"
   },
   "scripts": {
+    "dev:api": "npm run dev:api --workspace server",
     "db:procedures": "npm run db:procedures --workspace server --",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspace server",

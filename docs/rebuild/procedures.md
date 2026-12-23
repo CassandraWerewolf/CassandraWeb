@@ -11,7 +11,8 @@ write any table directly.
 - Groups follow the inventory: `admin`, `auth`, `automod`, `chat`, `collector`,
   `competition`, `game` (one game: page, settings, moderator tools), `games`
   (lists across games), `physics`, `players` (profiles, stats, ranks),
-  `signups`, `social`, `votes` (votes and tally).
+  `signups`, `social`, `system` (the API's own needs, such as `health_ping`),
+  `votes` (votes and tally).
 - A helper function or procedure that several procedures share lives in the
   group that owns the rule (for example `games/game_stale_reason.sql`).
 
@@ -39,7 +40,8 @@ END
   holds the table rights and can't log in; the caller only needs `EXECUTE`.
   `cassy_owner` has `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE TEMPORARY
   TABLES` and `EXECUTE` (so procedures can call helpers and functions).
-- **`READS SQL DATA` or `MODIFIES SQL DATA`**, whichever is true.
+- **`READS SQL DATA` or `MODIFIES SQL DATA`**, whichever is true (`CONTAINS SQL`
+  for one that touches no table, such as `health_ping`).
 - **The header's `Access:` line decides the grants.** The deploy step grants
   `EXECUTE` to exactly the accounts listed:
 

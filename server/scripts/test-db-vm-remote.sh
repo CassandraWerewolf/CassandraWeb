@@ -12,11 +12,12 @@ real_root_sql() {
   (cd "$HOME/cassy-test" && docker compose exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot werewolf')
 }
 
+restore_sql=''
 cleanup() {
   status=$?
-  if [ "$mode" = real ]; then
-    # Backstop: the tests' teardown locks the accounts; this does it even if they were stopped.
-    for a in $accounts; do echo "ALTER USER IF EXISTS '$a'@'%' IDENTIFIED VIA mysql_native_password USING 'invalid' ACCOUNT LOCK;"; done | real_root_sql || true
+  if [ "$mode" = real ] && [ -n "$restore_sql" ]; then
+    # Backstop: the tests' teardown puts the accounts back; this does it even if they were stopped.
+    printf '%s\n' "$restore_sql" | real_root_sql || true
   fi
   docker rm -f "$db" >/dev/null 2>&1 || true
   rm -rf "$dir"
@@ -49,6 +50,10 @@ if [ "$mode" = fixtures ]; then
   node_run /app/node_modules/.bin/tsx src/db/deploy-procedures.ts
 else
   net="$(cd "$HOME/cassy-test" && docker compose ps -q db)"
+  # The accounts' password hashes and locks as they are now, as ALTER USER statements
+  # (hashes, not passwords; kept in this shell only, never printed).
+  in_list="$(printf "'%s'," $accounts)"
+  restore_sql="$(echo "SELECT CONCAT('ALTER USER ', QUOTE(User), '@', QUOTE(Host), ' IDENTIFIED VIA ', JSON_VALUE(Priv, '\$.plugin'), ' USING ', QUOTE(JSON_VALUE(Priv, '\$.authentication_string')), IF(JSON_VALUE(Priv, '\$.account_locked') = 1, ' ACCOUNT LOCK', ' ACCOUNT UNLOCK'), ';') FROM mysql.global_priv WHERE User IN (${in_list%,});" | (cd "$HOME/cassy-test" && docker compose exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot -N -r'))"
   CASSY_DB_PASSWORD="$(cd "$HOME/cassy-test" && docker compose exec -T db printenv MARIADB_ROOT_PASSWORD)"
   export CASSY_DB_PASSWORD
   echo "checking the VM's procedures are deployed and up to date"
