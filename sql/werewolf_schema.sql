@@ -10,6 +10,12 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
+-- Tables below name no character set, so they take the database's. Text is
+-- utf8mb4 with the collation utf8mb4_uca1400_ai_ci (rebuild migration 02);
+-- TEXT columns are MEDIUMTEXT, which holds as many characters as latin1 TEXT
+-- did. Remember_tokens and Auth_attempts.kind stay ascii.
+ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci;
+
 --
 -- Table structure for table `AM_roles`
 --
@@ -22,11 +28,11 @@ CREATE TABLE `AM_roles` (
   `role_id` int(2) unsigned zerofill NOT NULL,
   `side` enum('Good','Evil','Other') NOT NULL,
   `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none',
-  `action_desc` text,
+  `action_desc` mediumtext,
   `group_name` varchar(100) DEFAULT NULL,
   `n0_knows` varchar(50) NOT NULL DEFAULT 'none',
   `n0_view` varchar(100) NOT NULL DEFAULT 'none',
-  `view_result` text,
+  `view_result` mediumtext,
   `reveal_as` varchar(50) NOT NULL DEFAULT 'role',
   `attribute` enum('','Brutal','Tough','Tinker','White Hat') NOT NULL,
   `a_hidden` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0=false, 1=true',
@@ -48,7 +54,7 @@ CREATE TABLE `AM_template` (
   `id` int(2) unsigned zerofill NOT NULL AUTO_INCREMENT,
   `owner_id` smallint(4) unsigned zerofill NOT NULL,
   `name` varchar(80) NOT NULL,
-  `description` text NOT NULL,
+  `description` mediumtext NOT NULL,
   `num_players` int(2) NOT NULL,
   `num_player_sets` varchar(50) NOT NULL DEFAULT '0',
   `role_reveal` enum('yes','no') NOT NULL DEFAULT 'yes' COMMENT 'If changed edit "expand_role_reveal" in edit_functions.php',
@@ -112,18 +118,18 @@ CREATE TABLE `Bio` (
   `rl_name` varchar(50) DEFAULT NULL COMMENT 'Real Life Name',
   `email_addr` varchar(50) DEFAULT NULL COMMENT 'E-mail Address',
   `twitter_name` varchar(50) DEFAULT NULL COMMENT 'Twitter Name',
-  `name_origin` text COMMENT 'Origin of Username',
+  `name_origin` mediumtext COMMENT 'Origin of Username',
   `b_date` date DEFAULT NULL COMMENT 'Birthday',
   `gender` enum('M','F') DEFAULT NULL COMMENT 'Gender',
   `location` varchar(200) DEFAULT NULL COMMENT 'Location',
   `time_zone` varchar(1) DEFAULT NULL COMMENT 'Time Zone',
-  `mbti` text COMMENT '<a href=''http://en.wikipedia.org/wiki/MBTI''>MBTI</a>',
-  `free_hours` text COMMENT 'Typical Hours to Play WW',
-  `job` text COMMENT 'Job',
-  `family` text COMMENT 'Family',
-  `religion` text COMMENT 'Religion',
+  `mbti` mediumtext COMMENT '<a href=''http://en.wikipedia.org/wiki/MBTI''>MBTI</a>',
+  `free_hours` mediumtext COMMENT 'Typical Hours to Play WW',
+  `job` mediumtext COMMENT 'Job',
+  `family` mediumtext COMMENT 'Family',
+  `religion` mediumtext COMMENT 'Religion',
   `max_messages` int(11) NOT NULL DEFAULT '50' COMMENT 'Max New Chat Posts (0=All)',
-  `comments` text COMMENT 'Anything Else',
+  `comments` mediumtext COMMENT 'Anything Else',
   `chat_color` varchar(7) DEFAULT '#000000' COMMENT 'Chat Color Preference',
   PRIMARY KEY (`user_id`)
 );
@@ -141,7 +147,7 @@ CREATE TABLE `CC_info` (
   `claim_time` datetime NOT NULL,
   `challenger_id` smallint(4) DEFAULT NULL,
   `type_error` enum('game','player') DEFAULT NULL,
-  `desc_error` text,
+  `desc_error` mediumtext,
   PRIMARY KEY (`game_id`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -170,7 +176,7 @@ CREATE TABLE `Chat_messages` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `room_id` int(5) NOT NULL,
   `user_id` int(3) NOT NULL,
-  `message` text NOT NULL,
+  `message` mediumtext NOT NULL,
   `post_time` datetime NOT NULL,
   PRIMARY KEY (`id`),
   KEY `Chat_messages_room_id_idx` (`room_id`,`post_time`),
@@ -230,9 +236,9 @@ CREATE TABLE `Exits` (
   `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
   `game_id` int(4) unsigned zerofill NOT NULL,
   `name` varchar(100) NOT NULL,
-  `travel_text` text,
+  `travel_text` mediumtext,
   `template_id` int(5) unsigned zerofill DEFAULT NULL,
-  `comment` text,
+  `comment` mediumtext,
   `created` datetime NOT NULL,
   PRIMARY KEY (`id`)
 );
@@ -272,7 +278,7 @@ CREATE TABLE `Game_orders` (
   `user_text` varchar(1000) NOT NULL,
   `cancel` smallint(1) DEFAULT NULL,
   `day` int(2) NOT NULL,
-  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`,`user_id`)
 );
@@ -308,7 +314,7 @@ CREATE TABLE `Games` (
   `winner` enum('','Evil','Good','Other') NOT NULL DEFAULT '',
   `thread_id` int(7) DEFAULT NULL,
   `parent_game_id` int(4) DEFAULT NULL,
-  `description` text,
+  `description` mediumtext,
   `swf` enum('Yes','No') NOT NULL DEFAULT 'No' COMMENT 'Used to specify that the game starts when full',
   `aprox_length` int(11) DEFAULT NULL,
   `max_players` int(11) DEFAULT NULL,
@@ -368,7 +374,7 @@ CREATE TABLE `Item_orders` (
   `target_id` int(5) unsigned zerofill NOT NULL,
   `target_type` enum('user','loc') NOT NULL,
   `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
-  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`)
 );
@@ -384,7 +390,7 @@ CREATE TABLE `Item_templates` (
   `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
   `game_id` int(4) unsigned zerofill NOT NULL,
   `name` varchar(100) NOT NULL,
-  `description` text CHARACTER SET latin1 COLLATE latin1_spanish_ci,
+  `description` mediumtext,
   `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal',
   `mobility` enum('fixed','heavy','mobile','nonphys') NOT NULL DEFAULT 'nonphys',
   `room_id` int(6) DEFAULT NULL,
@@ -408,7 +414,7 @@ CREATE TABLE `Items` (
   `name` varchar(100) NOT NULL,
   `owner_ref_id` int(5) unsigned zerofill DEFAULT NULL,
   `owner_type` enum('user','loc') NOT NULL DEFAULT 'user',
-  `description` text,
+  `description` mediumtext,
   `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal',
   `mobility` enum('fixed','heavy','mobile','nonphys') NOT NULL DEFAULT 'nonphys',
   `room_id` int(6) DEFAULT NULL,
@@ -444,8 +450,8 @@ CREATE TABLE `Locations` (
   `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
   `game_id` int(4) unsigned zerofill NOT NULL,
   `name` varchar(60) NOT NULL,
-  `description` text,
-  `comment` text,
+  `description` mediumtext,
+  `comment` mediumtext,
   `subgame_id` int(4) unsigned zerofill DEFAULT NULL,
   `room_id` int(5) unsigned zerofill DEFAULT NULL,
   `created` datetime NOT NULL,
@@ -463,7 +469,7 @@ CREATE TABLE `Locations` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Misc_users` (
   `user_id` int(3) unsigned zerofill NOT NULL,
-  `google_calendar` text,
+  `google_calendar` mediumtext,
   PRIMARY KEY (`user_id`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -477,7 +483,7 @@ CREATE TABLE `Misc_users` (
 CREATE TABLE `Moderators` (
   `user_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
   `game_id` int(4) unsigned zerofill NOT NULL DEFAULT '0000',
-  `comment` text,
+  `comment` mediumtext,
   PRIMARY KEY (`user_id`,`game_id`),
   KEY `game_id_idx` (`game_id`)
 );
@@ -506,7 +512,7 @@ CREATE TABLE `Move_orders` (
   `game_id` int(4) unsigned zerofill NOT NULL,
   `exit_id` int(5) unsigned zerofill NOT NULL,
   `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
-  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`)
 );
@@ -544,13 +550,13 @@ CREATE TABLE `Players` (
   `side` enum('Good','Evil','Other') DEFAULT NULL,
   `result_override` enum('Won','Lost') DEFAULT NULL,
   `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none',
-  `ga_desc` text,
+  `ga_desc` mediumtext,
   `ga_text` enum('','on') NOT NULL DEFAULT '',
   `ga_group` varchar(50) DEFAULT NULL,
   `ga_lock` smallint(1) DEFAULT NULL,
-  `mod_comment` text,
-  `user_comment` text,
-  `update_time` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `mod_comment` mediumtext,
+  `user_comment` mediumtext,
+  `update_time` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00' ON UPDATE CURRENT_TIMESTAMP,
   `death_phase` enum('','Alive','Day','Night') DEFAULT NULL,
   `death_day` smallint(2) DEFAULT NULL,
   `need_replace` tinyint(1) DEFAULT NULL,
@@ -656,7 +662,7 @@ CREATE TABLE `Posts` (
   `game_id` int(4) unsigned zerofill NOT NULL DEFAULT '0000',
   `user_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
   `time_stamp` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `text` text NOT NULL,
+  `text` mediumtext NOT NULL,
   `num_edits` int(3) NOT NULL DEFAULT '0',
   PRIMARY KEY (`article_id`),
   KEY `group_user_idx` (`game_id`,`user_id`)
@@ -699,7 +705,7 @@ CREATE TABLE `Replacements` (
   `period` enum('Day','Night') NOT NULL DEFAULT 'Day',
   `number` int(11) NOT NULL DEFAULT '0',
   `replaced_at` datetime(6) DEFAULT current_timestamp(6),
-  `rep_comment` text,
+  `rep_comment` mediumtext,
   PRIMARY KEY (`id`),
   KEY `replacements_replace_id_idx` (`replace_id`),
   KEY `replace_game_idx` (`game_id`,`replace_id`),
@@ -760,7 +766,7 @@ CREATE TABLE `Social_users` (
 CREATE TABLE `Stats` (
   `id` int(3) unsigned zerofill NOT NULL AUTO_INCREMENT,
   `title` varchar(100) NOT NULL DEFAULT 'Untitled',
-  `sql` text NOT NULL,
+  `sql` mediumtext NOT NULL,
   PRIMARY KEY (`id`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -1013,7 +1019,7 @@ CREATE TABLE `Votes` (
   `voter` int(11) NOT NULL,
   `votee` int(11) DEFAULT NULL,
   `type` varchar(20) NOT NULL,
-  `misc` text,
+  `misc` mediumtext,
   `valid` tinyint(1) NOT NULL DEFAULT '1',
   `edited` tinyint(1) NOT NULL,
   PRIMARY KEY (`id`),
