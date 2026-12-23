@@ -24,7 +24,7 @@ ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `AM_roles` (
   `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
-  `template_id` int(2) NOT NULL,
+  `template_id` int(10) unsigned NOT NULL,
   `role_id` int(2) unsigned NOT NULL,
   `side` enum('Good','Evil','Other') NOT NULL,
   `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none',
@@ -52,7 +52,7 @@ CREATE TABLE `AM_roles` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `AM_template` (
   `id` int(2) unsigned NOT NULL AUTO_INCREMENT,
-  `owner_id` smallint(4) unsigned NOT NULL,
+  `owner_id` int(10) unsigned NOT NULL,
   `name` varchar(80) NOT NULL,
   `description` mediumtext NOT NULL,
   `num_players` int(2) NOT NULL,
@@ -94,7 +94,7 @@ CREATE TABLE `Auth_attempts` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Auto_dusk` (
-  `game_id` smallint(4) unsigned NOT NULL,
+  `game_id` int(10) unsigned NOT NULL,
   `mon` tinyint(1) NOT NULL DEFAULT '0',
   `tue` tinyint(1) NOT NULL DEFAULT '0',
   `wed` tinyint(1) NOT NULL DEFAULT '0',
@@ -142,10 +142,10 @@ CREATE TABLE `Bio` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `CC_info` (
-  `game_id` smallint(4) unsigned NOT NULL,
-  `user_id` smallint(3) unsigned NOT NULL,
+  `game_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL,
   `claim_time` datetime NOT NULL DEFAULT current_timestamp(),
-  `challenger_id` smallint(4) DEFAULT NULL,
+  `challenger_id` int(10) unsigned DEFAULT NULL,
   `type_error` enum('game','player') DEFAULT NULL,
   `desc_error` mediumtext,
   PRIMARY KEY (`game_id`)
@@ -159,7 +159,7 @@ CREATE TABLE `CC_info` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `CC_players` (
-  `user_id` smallint(4) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL,
   `team` varchar(50) NOT NULL,
   PRIMARY KEY (`user_id`)
 );
@@ -174,8 +174,8 @@ CREATE TABLE `CC_players` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Chat_messages` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `room_id` int(5) NOT NULL,
-  `user_id` int(3) NOT NULL,
+  `room_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL,
   `message` mediumtext NOT NULL,
   `post_time` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
@@ -253,7 +253,7 @@ CREATE TABLE `Exits` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Game_day_log` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `game_id` int(11) NOT NULL,
+  `game_id` int(10) unsigned NOT NULL,
   `phase` enum('day','night') NOT NULL DEFAULT 'night',
   `day` int(11) NOT NULL DEFAULT '0',
   `change_time` datetime NOT NULL DEFAULT current_timestamp(),
@@ -271,10 +271,10 @@ CREATE TABLE `Game_day_log` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Game_orders` (
   `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(3) NOT NULL,
-  `game_id` int(4) NOT NULL,
+  `user_id` int(10) unsigned NOT NULL,
+  `game_id` int(10) unsigned NOT NULL,
   `desc` varchar(100) NOT NULL,
-  `target_id` int(3) DEFAULT NULL,
+  `target_id` int(10) unsigned DEFAULT NULL,
   `user_text` varchar(1000) NOT NULL,
   `cancel` smallint(1) DEFAULT NULL,
   `day` int(2) NOT NULL,
@@ -313,7 +313,7 @@ CREATE TABLE `Games` (
   `status` enum('Finished','In Progress','Sign-up','Scheduled','Sub-Thread','Unknown','Canceled') NOT NULL DEFAULT 'In Progress',
   `winner` enum('','Evil','Good','Other') NOT NULL DEFAULT '',
   `thread_id` int(7) DEFAULT NULL,
-  `parent_game_id` int(4) DEFAULT NULL,
+  `parent_game_id` int(10) unsigned DEFAULT NULL,
   `description` mediumtext,
   `swf` enum('Yes','No') NOT NULL DEFAULT 'No' COMMENT 'Used to specify that the game starts when full',
   `aprox_length` int(11) DEFAULT NULL,
@@ -338,7 +338,7 @@ CREATE TABLE `Games` (
   `day_length` time DEFAULT NULL,
   `night_length` time DEFAULT NULL,
   `auto_deadline` time DEFAULT NULL COMMENT 'if this is set dawn and dusk will be automatically posted by cassy.  This time is the mimimum length that day should last on day1 and if there is a delay posting a deadline.',
-  `automod_id` int(11) DEFAULT NULL,
+  `automod_id` int(10) unsigned DEFAULT NULL,
   `automod_state` varchar(50) DEFAULT NULL,
   `automod_phase_change` datetime DEFAULT NULL,
   `automod_nextdeadline` datetime DEFAULT NULL COMMENT 'used by any game with auto dawn/dusk selected to indicate when the next one should be posted.',
@@ -348,7 +348,7 @@ CREATE TABLE `Games` (
   `phys_move_limit` tinyint(3) unsigned DEFAULT NULL,
   `phys_item_limit` tinyint(3) unsigned DEFAULT NULL,
   `phys_reset_moves` enum('none','dawn','dusk') NOT NULL DEFAULT 'none',
-  `series_id` int(5) DEFAULT NULL,
+  `series_id` int(10) unsigned DEFAULT NULL,
   `stale_notice_at` datetime DEFAULT NULL,
   `full_since` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -393,7 +393,7 @@ CREATE TABLE `Item_templates` (
   `description` mediumtext,
   `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal',
   `mobility` enum('fixed','heavy','mobile','nonphys') NOT NULL DEFAULT 'nonphys',
-  `room_id` int(6) DEFAULT NULL,
+  `room_id` int(10) unsigned DEFAULT NULL,
   `room_alias` varchar(50) DEFAULT NULL,
   `room_color` varchar(7) DEFAULT '#000000',
   PRIMARY KEY (`id`),
@@ -417,7 +417,7 @@ CREATE TABLE `Items` (
   `description` mediumtext,
   `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal',
   `mobility` enum('fixed','heavy','mobile','nonphys') NOT NULL DEFAULT 'nonphys',
-  `room_id` int(6) DEFAULT NULL,
+  `room_id` int(10) unsigned DEFAULT NULL,
   `room_alias` varchar(50) DEFAULT NULL,
   `room_color` varchar(7) DEFAULT '#000000',
   `created` datetime NOT NULL DEFAULT current_timestamp(),
@@ -560,8 +560,8 @@ CREATE TABLE `Players` (
   `death_phase` enum('','Alive','Day','Night') DEFAULT NULL,
   `death_day` smallint(2) DEFAULT NULL,
   `need_replace` tinyint(1) DEFAULT NULL,
-  `automod_role_id` smallint(4) DEFAULT NULL,
-  `automod_promoted_id` smallint(4) DEFAULT NULL,
+  `automod_role_id` int(10) unsigned DEFAULT NULL,
+  `automod_promoted_id` int(10) unsigned DEFAULT NULL,
   `need_to_confirm` tinyint(4) DEFAULT NULL,
   `tough_lives` tinyint(1) NOT NULL DEFAULT '0',
   `player_alias` varchar(50) DEFAULT NULL,
@@ -751,7 +751,7 @@ CREATE TABLE `Social_sites` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Social_users` (
   `site_id` smallint(4) unsigned NOT NULL,
-  `user_id` smallint(4) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL,
   `user_info` varchar(200) NOT NULL,
   PRIMARY KEY (`site_id`,`user_id`)
 );
@@ -779,10 +779,10 @@ CREATE TABLE `Stats` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Tally` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `game_id` int(11) NOT NULL,
+  `game_id` int(10) unsigned NOT NULL,
   `day` int(11) NOT NULL,
-  `votee` int(11) DEFAULT NULL,
-  `voter` int(11) NOT NULL,
+  `votee` int(10) unsigned DEFAULT NULL,
+  `voter` int(10) unsigned NOT NULL,
   `vote_article` int(11) NOT NULL,
   `vote_count` int(11) NOT NULL,
   `unvote` tinyint(1) NOT NULL DEFAULT '0',
@@ -1013,11 +1013,11 @@ SET character_set_client = @saved_cs_client;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Votes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `game_id` int(11) NOT NULL,
+  `game_id` int(10) unsigned NOT NULL,
   `article_id` int(11) NOT NULL,
   `day` int(11) NOT NULL,
-  `voter` int(11) NOT NULL,
-  `votee` int(11) DEFAULT NULL,
+  `voter` int(10) unsigned NOT NULL,
+  `votee` int(10) unsigned DEFAULT NULL,
   `type` varchar(20) NOT NULL,
   `misc` mediumtext,
   `valid` tinyint(1) NOT NULL DEFAULT '1',
