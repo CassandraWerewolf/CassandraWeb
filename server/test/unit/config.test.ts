@@ -12,6 +12,8 @@ const PASSWORDS = {
   CASSY_DB_PASSWORD_ADMIN: 'pw-admin',
 };
 
+const KEY = Buffer.alloc(32, 7).toString('base64');
+
 function problemsOf(env: NodeJS.ProcessEnv): string[] {
   try {
     loadConfig(env);
@@ -82,6 +84,26 @@ describe('loadConfig', () => {
       expect(problemsOf({ ...PASSWORDS, CASSY_DB_PASSWORD_STAFF_FILE: join(dir, 'missing') })).toEqual([
         "CASSY_DB_PASSWORD_STAFF_FILE names a file that can't be read",
       ]);
+    });
+
+    it('reads the BGG cookie key from a file', () => {
+      const file = join(dir, 'cookie-key');
+      writeFileSync(file, `${KEY}\n`);
+      expect(loadConfig({ ...PASSWORDS, CASSY_COOKIE_KEY_FILE: file }).bggCookieKey).toEqual(Buffer.alloc(32, 7));
+      expect(problemsOf({ ...PASSWORDS, CASSY_COOKIE_KEY_FILE: join(dir, 'missing') })).toEqual([
+        "CASSY_COOKIE_KEY_FILE names a file that can't be read",
+      ]);
+    });
+  });
+
+  describe('the "Remember BGG password" key', () => {
+    it('is read when it is 32 bytes of base64', () => {
+      expect(loadConfig({ ...PASSWORDS, CASSY_COOKIE_KEY: KEY }).bggCookieKey).toEqual(Buffer.alloc(32, 7));
+    });
+
+    it('is optional: missing or wrong, the feature is off and the API still starts', () => {
+      expect(loadConfig({ ...PASSWORDS }).bggCookieKey).toBeNull();
+      expect(loadConfig({ ...PASSWORDS, CASSY_COOKIE_KEY: 'c2hvcnQ=' }).bggCookieKey).toBeNull();
     });
   });
 });

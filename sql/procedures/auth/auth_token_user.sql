@@ -1,0 +1,28 @@
+-- auth_token_user: who a login cookie belongs to, on every request.
+--
+-- Access: guest
+-- Called by: server/src/auth/login.ts (the auth hook) (inventory: werewolf/php/auth.php)
+-- Parameters: p_selector (8 bytes), p_validator_hash (SHA-256 of the cookie's
+--   validator, 32 bytes)
+-- Returns: id, name, level; no row when the token is unknown, expired,
+--   revoked or the validator doesn't match
+-- Errors: none
+--
+-- The validator hash is compared here, so stored hashes never leave the
+-- database. Resolving who is asking comes before any level is known, so it
+-- runs as guest.
+
+CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_token_user`(
+  p_selector binary(8),
+  p_validator_hash binary(32)
+)
+  READS SQL DATA
+  SQL SECURITY DEFINER
+BEGIN
+  SELECT u.id, u.name, u.level
+    FROM Remember_tokens t
+    JOIN Users u ON u.id = t.user_id
+   WHERE t.selector = p_selector
+     AND t.validator_hash = p_validator_hash
+     AND t.expires > NOW();
+END

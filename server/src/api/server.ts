@@ -18,6 +18,9 @@ try {
 
 configureDb(config.db);
 const app = buildApp(config);
+if (config.bggCookieKey === null) {
+  app.log.warn('CASSY_COOKIE_KEY is missing or not 32 bytes of base64: "Remember BGG password" is off.');
+}
 
 // Stop cleanly: finish the requests in flight, then close the database pools.
 let stopping = false;

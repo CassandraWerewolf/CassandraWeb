@@ -78,6 +78,11 @@ END
   checks are the database's second line for those rules.
 - A level check reads `Users.level` for `p_user_id`: a number, 0 Blocked,
   1 Admin, 2 Staff, 3 Player (table `User_levels`, rebuild migration 17).
+- **The `auth` group is the exception.** It works out who is asking, before
+  any level is known, so logging in, looking up a login cookie and logging
+  out run as `guest`. `auth_user_by_id` takes the id from the old
+  `cassy_uid` cookie, which the password then proves. Stored hashes compare
+  byte for byte (`CAST(… AS BINARY)`): the column's collation ignores case.
 
 ## Errors
 

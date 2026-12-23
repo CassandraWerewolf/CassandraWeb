@@ -13,9 +13,13 @@
 //   CASSY_DB_PASSWORD_GUEST, _PLAYER, _STAFF, _ADMIN
 //                             the database accounts' passwords (rebuild migration 19);
 //                             or CASSY_DB_PASSWORD_<ACCOUNT>_FILE: a file holding it
+//   CASSY_COOKIE_KEY          optional: 32 bytes as base64, the key of the "Remember BGG
+//                             password" cookie; or CASSY_COOKIE_KEY_FILE. Missing or not
+//                             32 bytes: that feature is off, with a warning at start-up
 
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { parseCookieKey } from '../auth/bggCookie.ts';
 import type { DbAccount, DbConfig } from '../db/callProc.ts';
 
 /** The accounts the API uses; cassy_jobs belongs to the jobs service. */
@@ -31,6 +35,8 @@ export interface ApiConfig {
   /** false, or the addresses of the proxy in front of the API. */
   trustProxy: false | string;
   db: DbConfig;
+  /** The "Remember BGG password" key, or null: that feature is off. */
+  bggCookieKey: Buffer | null;
 }
 
 export class ConfigError extends Error {
@@ -69,6 +75,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     else passwords[account] = value;
   }
 
+  let cookieKeyText = env.CASSY_COOKIE_KEY;
+  if (env.CASSY_COOKIE_KEY_FILE) {
+    try {
+      cookieKeyText = readFileSync(env.CASSY_COOKIE_KEY_FILE, 'utf8');
+    } catch {
+      problems.push("CASSY_COOKIE_KEY_FILE names a file that can't be read");
+    }
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   const db: DbConfig = { database: env.CASSY_DB_NAME || 'werewolf', passwords };
@@ -83,5 +98,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     logLevel: logLevel.data ?? 'info',
     trustProxy: env.CASSY_TRUST_PROXY ? env.CASSY_TRUST_PROXY : false,
     db,
+    bggCookieKey: parseCookieKey(cookieKeyText),
   };
 }

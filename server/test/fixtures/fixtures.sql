@@ -9,6 +9,7 @@
 -- Games 10-40: game_delete (test/db/game_delete.test.ts).
 -- Games 101-131: every rule of games_signups and game_stale_reason; dates
 -- are relative to NOW(), so the expected results don't age.
+-- Users 900-906: logging in (test/db/auth.test.ts).
 
 SET @skip_triggers = 1;
 
@@ -93,3 +94,12 @@ INSERT INTO Moderators (user_id, game_id) VALUES
  (2,101),(2,102),(2,103),(2,104),(2,105),(2,106),(2,108),(7,111),(8,111),(2,112),(2,113),(2,114),(2,116),
  (2,121),(2,122),(2,123),(2,124),(2,125),(2,127),(8,128),(7,128),(2,129),(2,130),(2,131);
 INSERT INTO Players (user_id, game_id) VALUES (3,121),(6,121),(3,122),(6,122),(3,123),(6,123),(3,125),(3,128),(3,130),(3,105);
+
+-- ---------------------------------------------------------------------------
+-- Logging in: one user per stored password format. test/db/auth.test.ts sets
+-- their hashes (made by PHP: test/fixtures/php-auth-reference.json) before
+-- every test.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES
+ (900,'LoginY',3),(901,'LoginWrapped',3),(902,'LoginMd5',3),(903,'LoginCost10',3),
+ (904,'LoginNone',3),(905,'LoginBlocked',0),(906,'LoginPlaceholder',3);
