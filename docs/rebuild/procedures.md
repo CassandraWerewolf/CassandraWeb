@@ -1,0 +1,141 @@
+# Stored procedures: layout and conventions
+
+The rebuilt site reaches the database only through stored procedures. Node
+never builds SQL: `server/db/callProc` sends one prepared `CALL name(?, …)`
+per request, and the database accounts may run procedures but can't read or
+write any table directly.
+
+## Where they live
+
+- One routine per file: `sql/procedures/<group>/<name>.sql`, file name = routine name.
+- Groups follow the inventory: `admin`, `auth`, `automod`, `chat`, `collector`,
+  `competition`, `game` (one game: page, settings, moderator tools), `games`
+  (lists across games), `physics`, `players` (profiles, stats, ranks),
+  `signups`, `social`, `votes` (votes and tally).
+- A helper function or procedure that several procedures share lives in the
+  group that owns the rule (for example `games/game_stale_reason.sql`).
+
+## Each file
+
+```sql
+-- games_signups: the front page's sign-up lists.
+--
+-- Access: guest, player, staff, admin
+-- Called by: GET /api/front (inventory: werewolf/src/Games/Games.php)
+-- Parameters: none
+-- Returns: one row per game; see the column list below.
+-- Errors: none
+
+CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `games_signups`()
+  READS SQL DATA
+  SQL SECURITY DEFINER
+BEGIN
+  …
+END
+```
+
+- **`CREATE OR REPLACE`**, so the deploy step can re-run a file safely.
+- **`DEFINER = cassy_owner@localhost`, `SQL SECURITY DEFINER`.** `cassy_owner`
+  holds the table rights and can't log in; the caller only needs `EXECUTE`.
+  `cassy_owner` has `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE TEMPORARY
+  TABLES` and `EXECUTE` (so procedures can call helpers and functions).
+- **`READS SQL DATA` or `MODIFIES SQL DATA`**, whichever is true.
+- **The header's `Access:` line decides the grants.** The deploy step grants
+  `EXECUTE` to exactly the accounts listed:
+
+  | Account | Who |
+  |---|---|
+  | `guest` | logged out, and level 0 (blocked) |
+  | `player` | level 3 |
+  | `staff` | level 2 |
+  | `admin` | level 1 |
+  | `jobs` | the jobs service |
+  | `none` | a helper: only other procedures call it |
+
+  A higher level isn't implied: list every account that may call it.
+- The file holds nothing but the header and the one `CREATE` statement (no
+  `DELIMITER`; the deploy step sends the statement as it is).
+
+## Names
+
+- `snake_case`; the subject first, then the action: `game_delete`,
+  `game_open_signup`, `chat_post`. A list across many rows uses the plural:
+  `games_signups`, `games_moderated_by`.
+- Parameters start with `p_`, local variables with `v_`.
+- Result columns are named as the API sends them (`snake_case`).
+
+## Who is asking
+
+- A procedure that depends on who is asking takes `p_user_id`: the logged-in
+  user's id, as the auth hook resolved it from the session. Never an id the
+  browser sent.
+- **Procedures that change a game check the game's rules themselves** (moderator
+  of this game, player in it, its status and phase, alive or dead), even though
+  Node checked them first. The database accounts separate levels; they can't
+  separate "moderator of game 5040" from "moderator of game 4899", so these
+  checks are the database's second line for those rules.
+- A level check reads `Users.level` for `p_user_id`: a number, 0 Blocked,
+  1 Admin, 2 Staff, 3 Player (table `User_levels`, rebuild migration 17).
+
+## Errors
+
+- An expected refusal is `SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '<code>'`,
+  where the code is short `snake_case` (`game_not_found`, `not_allowed`,
+  `game_started`). Node turns each code into an HTTP status and a message;
+  the header's `Errors:` line lists the codes a procedure can raise.
+- A foreign-key refusal (MariaDB errors 1451 and 1452) means a procedure missed
+  a related row; Node answers 409 and logs it as a bug.
+
+## Writes
+
+```sql
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+  SELECT … FOR UPDATE;      -- lock the rows the checks read
+  IF … THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_allowed'; END IF;
+  …                          -- the changes, children before parents
+  COMMIT;
+END
+```
+
+- One transaction per call: either everything happens or nothing does.
+- The checks run inside the transaction, on rows locked with `FOR UPDATE`, so
+  nothing can change between the check and the write.
+- Deletes say what they remove: every child row is deleted (or its reference
+  cleared) explicitly, children before parents. Nothing relies on the old
+  delete triggers, which stay only for the old site and hand edits.
+- Helpers (`Access: none`) never start or end a transaction; their caller does.
+- A helper that works on a set of rows (`game_delete_rows`: a game and its
+  sub-threads) reads it from a temporary table its caller fills and drops; the
+  header names the table. MariaDB can't open a temporary table twice in one
+  statement, so each statement names it once.
+- When rows of the set point at each other (a game's item template opening a
+  sub-thread's chat room), delete the whole set table by table, not one parent
+  at a time.
+
+## Results
+
+- One result set per procedure, unless the header says otherwise.
+- Values come raw and typed: numbers, `datetime`, `time`, `enum` text. The UI
+  formats them; no `DATE_FORMAT`.
+- Times are stored in US Central ("BGG time", the database's time zone). The
+  procedures return them as stored; `callProc` converts every `datetime` to a
+  UTC ISO string in one place, so no endpoint does it on its own.
+- A list inside a row (a game's moderators, say) is one JSON array column built
+  with `JSON_ARRAYAGG(… ORDER BY …)`; the procedure's zod schema parses it.
+- Never `SELECT *`: name every column, so a new table column doesn't change an
+  API response.
+- No dynamic SQL (`PREPARE`/`EXECUTE`).
+
+## Tests
+
+Every procedure has a test in the `server/` test suite (phase 3, step 4) that
+calls it on the VM's copy of the real data as the accounts in its `Access:`
+line, and checks that the other accounts are refused. A write test creates its
+own rows and removes them.

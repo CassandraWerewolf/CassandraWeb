@@ -1,0 +1,87 @@
+-- game_delete_rows: delete a set of games (a game and its sub-threads) and
+-- every row that belongs to them.
+--
+-- Access: none
+-- Called by: game_delete, inside its transaction. The caller fills the
+--   temporary table games_to_delete (id, depth: 0 for the game, 1 for its
+--   sub-threads, 2 for theirs) and drops it afterwards.
+-- Parameters: none (the set comes from games_to_delete)
+-- Returns: nothing
+-- Errors: none of its own; a foreign-key refusal (1451) if a row of another
+--   game still points at one of these (a player of another game standing in
+--   one of their locations, say), which rolls back the caller's whole delete.
+--
+-- The whole set goes table by table, children before parents, so a link
+-- between games of the set (a game's item template opening a sub-thread's
+-- chat room) never blocks a step; the Games rows go last, deepest first. The
+-- old delete triggers (Games_bd, Chat_rooms_bd, Players_ad) still fire but find
+-- nothing left. Another game's location that opens into one of these games
+-- (Locations.subgame_id) loses that link.
+--
+-- Each statement names games_to_delete once: MariaDB can't open a temporary
+-- table twice in one statement.
+
+CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_delete_rows`()
+  MODIFIES SQL DATA
+  SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_id int unsigned;
+  DECLARE v_done tinyint DEFAULT 0;
+  DECLARE c_games CURSOR FOR SELECT id FROM games_to_delete ORDER BY depth DESC, id;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+
+  -- Orders (they point at items, exits and players).
+  DELETE FROM Item_orders WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Move_orders WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Game_orders WHERE game_id IN (SELECT id FROM games_to_delete);
+
+  -- Seats (players point at locations, chat rooms and automod roles).
+  DELETE FROM Replacements WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Players WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Moderators WHERE game_id IN (SELECT id FROM games_to_delete);
+
+  -- The physics world: items, exit links, exits, locations, item templates.
+  DELETE FROM Items WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE le FROM Loc_exits le JOIN Locations l ON l.id = le.loc_from_id
+   WHERE l.game_id IN (SELECT id FROM games_to_delete);
+  DELETE le FROM Loc_exits le JOIN Locations l ON l.id = le.loc_to_id
+   WHERE l.game_id IN (SELECT id FROM games_to_delete);
+  DELETE le FROM Loc_exits le JOIN Exits e ON e.id = le.exit_id
+   WHERE e.game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Exits WHERE game_id IN (SELECT id FROM games_to_delete);
+  UPDATE Locations SET subgame_id = NULL WHERE subgame_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Locations WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Item_templates WHERE game_id IN (SELECT id FROM games_to_delete);
+
+  -- Settings, physics runs, competition and award rows.
+  DELETE FROM Auto_dusk WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Physics_processing WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM CC_info WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Wolfy_games WHERE game_id IN (SELECT id FROM games_to_delete);
+
+  -- The threads: day log and votes point at posts, so they go first.
+  DELETE FROM Game_day_log WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Votes WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Tally WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Posts WHERE game_id IN (SELECT id FROM games_to_delete);
+  UPDATE Post_collect_slots SET game_id = NULL, last_dumped = NULL
+   WHERE game_id IN (SELECT id FROM games_to_delete);
+
+  -- Chat: members and messages, then the rooms.
+  DELETE cu FROM Chat_users cu JOIN Chat_rooms r ON r.id = cu.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE cm FROM Chat_messages cm JOIN Chat_rooms r ON r.id = cm.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Chat_rooms WHERE game_id IN (SELECT id FROM games_to_delete);
+
+  -- The games themselves, sub-threads before their parents.
+  OPEN c_games;
+  each_game: LOOP
+    FETCH c_games INTO v_id;
+    IF v_done THEN
+      LEAVE each_game;
+    END IF;
+    DELETE FROM Games WHERE id = v_id;
+  END LOOP;
+  CLOSE c_games;
+END
