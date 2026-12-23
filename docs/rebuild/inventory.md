@@ -341,56 +341,56 @@ The new routes drop `.php` (`/api/me.php` → `/api/me`) and keep every JSON sha
 
 | Id | Measured | What it does | Permissions | Side effects | New home | Status |
 |---|---|---|---|---|---|---|
-| `rpc:broadcast_form` |  |  |  |  |  | todo |
-| `rpc:calcTime` |  |  |  |  |  | todo |
-| `rpc:change_dawn_reset` |  |  |  |  |  | todo |
-| `rpc:clear_editSpace` |  |  |  |  |  | todo |
-| `rpc:delete_chat_room` |  |  |  |  |  | todo |
-| `rpc:delete_exit` |  |  |  |  |  | todo |
-| `rpc:delete_item` |  |  |  |  |  | todo |
-| `rpc:delete_item_temp` |  |  |  |  |  | todo |
-| `rpc:delete_loc` |  |  |  |  |  | todo |
-| `rpc:display_add_dialog` |  |  |  |  |  | todo |
-| `rpc:display_add_exits` |  |  |  |  |  | todo |
-| `rpc:display_add_item_temps` |  |  |  |  |  | todo |
-| `rpc:display_add_items` |  |  |  |  |  | todo |
-| `rpc:display_add_locs` |  |  |  |  |  | todo |
-| `rpc:display_add_players` |  |  |  |  |  | todo |
-| `rpc:display_all` |  |  |  |  |  | todo |
-| `rpc:display_chat` |  |  |  |  |  | todo |
-| `rpc:display_chat_room` |  |  |  |  |  | todo |
-| `rpc:display_edit_dialog` |  |  |  |  |  | todo |
-| `rpc:display_edit_exits` |  |  |  |  |  | todo |
-| `rpc:display_edit_item_temps` |  |  |  |  |  | todo |
-| `rpc:display_edit_items` |  |  |  |  |  | todo |
-| `rpc:display_edit_locs` |  |  |  |  |  | todo |
-| `rpc:display_edit_players` |  |  |  |  |  | todo |
-| `rpc:display_eye_dialog` |  |  |  |  |  | todo |
-| `rpc:display_goa` |  |  |  |  |  | todo |
-| `rpc:display_physics_tabs` |  |  |  |  |  | todo |
-| `rpc:display_tabs` |  |  |  |  |  | todo |
-| `rpc:edit_dialog` |  |  |  |  |  | todo |
-| `rpc:eye_player` |  |  |  |  |  | todo |
-| `rpc:getGame` |  |  |  |  |  | todo |
-| `rpc:getPlayer` |  |  |  |  |  | todo |
-| `rpc:get_stat` |  |  |  |  |  | todo |
-| `rpc:list_chat_rooms` |  |  |  |  |  | todo |
-| `rpc:list_exits` |  |  |  |  |  | todo |
-| `rpc:list_item_temps` |  |  |  |  |  | todo |
-| `rpc:list_items` |  |  |  |  |  | todo |
-| `rpc:list_locs` |  |  |  |  |  | todo |
-| `rpc:list_players` |  |  |  |  |  | todo |
-| `rpc:lock_player` |  |  |  |  |  | todo |
-| `rpc:lock_room` |  |  |  |  |  | todo |
-| `rpc:reset_room` |  |  |  |  |  | todo |
-| `rpc:reset_user` |  |  |  |  |  | todo |
-| `rpc:room_edit_form` |  |  |  |  |  | todo |
-| `rpc:room_list` |  |  |  |  |  | todo |
-| `rpc:show_physics_tab` |  |  |  |  |  | todo |
-| `rpc:show_tab` |  |  |  |  |  | todo |
-| `rpc:timezone_chart` |  |  |  |  |  | todo |
-| `rpc:update_comment` |  |  |  |  |  | todo |
-| `rpc:vote_table` |  |  |  |  |  | todo |
+| `rpc:broadcast_form` | game_chat_functions.php:115, 22 lines; game_chat.js | The moderator's form to post one message to many rooms. | Editor of the game (arg 0) | None (the form posts to the page) | Vue dialog → `POST /api/games/:id/chat/broadcast` → procedure `chat_post` per room, in one transaction. | described |
+| `rpc:calcTime` | timezone_functions.php:125, 24 lines; timezone_functions.php | Converts a deadline time from one zone to the others for the time zone chart. | Anyone logged in | None | Dropped: `shared/time` converts in the browser (planned with `timezone_functions.php`). | described |
+| `rpc:change_dawn_reset` | configure_chat_functions.php:30, 12 lines; configure_chat.js, configure_physics.js | Turns the game's dawn reset of post limits on or off (toggle). | Editor of the game (arg 0) | `Games` update | `PUT /api/games/:id/chat/dawn-reset` (explicit value) → procedure `chat_dawn_reset`. | described |
+| `rpc:clear_editSpace` | edit_game_functions.php:775, players/edit_profile_functions.php:21; 4 lines each; no remote caller | Prints the "click something to edit" help text in the edit panel of the game page and the profile page. The pages call it directly; no script calls it remotely. | Anyone logged in (`$public`) | None | Dropped: static text in the Vue edit panels. Removed from the map. | described |
+| `rpc:delete_chat_room` | configure_chat_functions.php:221, 4 lines; configure_chat.js | Deletes a chat room. | Editor of the room's game | `Chat_rooms` delete | `DELETE /api/games/:id/chat/rooms/:room` → procedure `chat_room_delete`. | described |
+| `rpc:delete_exit` | configure_physics_functions.php:193, 6 lines; configure_physics.js | Deletes an exit and its location links. | Editor of the exit's game | `Exits`, `Loc_exits` delete | `DELETE /api/games/:id/physics/exits/:exit` → procedure `physics_exit_delete`. | described |
+| `rpc:delete_item` | configure_physics_functions.php:200, 4 lines; configure_physics.js | Deletes an item. | Editor of the item's game | `Items` delete | `DELETE /api/games/:id/physics/items/:item` → procedure `physics_item_delete`. | described |
+| `rpc:delete_item_temp` | configure_physics_functions.php:205, 8 lines; configure_physics.js | Deletes an item template, its items, and clears it as a key on exits. | Editor of the template's game | `Item_templates`, `Items` delete; `Exits` update | `DELETE /api/games/:id/physics/templates/:temp` → procedure `physics_template_delete` (one transaction). | described |
+| `rpc:delete_loc` | configure_physics_functions.php:184, 8 lines; configure_physics.js | Deletes a physics location and its exit links. | Editor of the location's game | `Locations`, `Loc_exits` delete | `DELETE /api/games/:id/physics/locations/:loc` → procedure `physics_location_delete`. | described |
+| `rpc:display_add_dialog` | configure_chat_functions.php:488, 40 lines; configure_chat.js, game_chat.js | The add-room dialog (name, members, aliases, colours, limits). | Editor of the game (arg 0) | None (the dialog posts to the page) | Vue dialog → `POST /api/games/:id/chat/rooms`. | described |
+| `rpc:display_add_exits` | configure_physics_functions.php:1369, 43 lines; configure_physics.js | Add-exit form. | Editor of the game (arg 0) | None (posts to the page) | Vue dialog → `POST /api/games/:id/physics/exits`. | described |
+| `rpc:display_add_item_temps` | configure_physics_functions.php:1308, 29 lines; configure_physics.js | Add-template form. | Editor of the game (arg 0) | None (posts to the page) | Vue dialog → `POST /api/games/:id/physics/templates`. | described |
+| `rpc:display_add_items` | configure_physics_functions.php:1253, 54 lines; configure_physics.js | Add-item form. | Editor of the game (arg 0) | None (posts to the page) | Vue dialog → `POST /api/games/:id/physics/items`. | described |
+| `rpc:display_add_locs` | configure_physics_functions.php:1338, 30 lines; configure_physics.js | Add-location form. | Editor of the game (arg 0) | None (posts to the page) | Vue dialog → `POST /api/games/:id/physics/locations`. | described |
+| `rpc:display_add_players` | configure_physics_functions.php:1413, 3 lines; configure_physics.js | Empty: returns `""` (unfinished feature). | Editor of the game (arg 0) | None | Dropped. | described |
+| `rpc:display_all` | game_chat_functions.php:48, 18 lines; game_chat.php | HTML of every chat message in every room of a game, in order (the archive view). | Logged in, and the game is Finished or the caller edits it | None | `GET /api/games/:id/chat/archive` → procedure `chat_game_archive`, same rule (aliases kept, no avatars). | described |
+| `rpc:display_chat` | game_chat_functions.php:19, 27 lines; game_chat.php | HTML of one chat room's messages; while the game is In Progress, only the player's read window (`chat_read_window`). | Can read the room (`can_read_chat_room`); the rule replaces the status and user with the real ones | None | `GET /api/chat/rooms/:id/messages` (already planned for mobile). | described |
+| `rpc:display_chat_room` | game_chat_functions.php:534, 49 lines; game_chat.js | HTML of the chat room panel: header, messages, the post box and the post limit. | Can read the room; user arg becomes the caller | None | Web chat components on `GET /api/chat/rooms` + messages (shared with mobile). | described |
+| `rpc:display_edit_dialog` | configure_chat_functions.php:529, 62 lines; configure_chat.js | The edit-room dialog. | Editor of game arg 0, and room arg 1 belongs to it | None | Vue dialog → `PUT /api/games/:id/chat/rooms/:room`. | described |
+| `rpc:display_edit_exits` | configure_physics_functions.php:1515, 44 lines; configure_physics.js | Edit-exit form. | Editor of game arg 0, and the exit belongs to it | None (posts to the page) | Vue dialog → `PUT /api/games/:id/physics/exits/:exit`. | described |
+| `rpc:display_edit_item_temps` | configure_physics_functions.php:1480, 34 lines; configure_physics.js | Edit-template form. | Editor of game arg 0, and the template belongs to it | None (posts to the page) | Vue dialog → `PUT /api/games/:id/physics/templates/:temp`. | described |
+| `rpc:display_edit_items` | configure_physics_functions.php:1425, 54 lines; configure_physics.js | Edit-item form. | Editor of game arg 0, and the item belongs to it | None (posts to the page) | Vue dialog → `PUT /api/games/:id/physics/items/:item`. | described |
+| `rpc:display_edit_locs` | configure_physics_functions.php:1560, 55 lines; configure_physics.js | Edit-location form. | Editor of game arg 0, and the location belongs to it | None (posts to the page) | Vue dialog → `PUT /api/games/:id/physics/locations/:loc`. | described |
+| `rpc:display_edit_players` | configure_physics_functions.php:1616, 3 lines; configure_physics.js | Empty: returns `""`, like `display_add_players`. | Editor of the game (arg 0) | None | Dropped. | described |
+| `rpc:display_eye_dialog` | configure_chat_functions.php:592, 28 lines; configure_chat.js, configure_physics.js | The dialog to edit a member's viewing times (open and close) by hand. | Editor of game arg 0, and room arg 1 belongs to it | None | Vue dialog → `PUT /api/games/:id/chat/rooms/:room/members/:user/view` with both times. | described |
+| `rpc:display_goa` | game_order_assistant.php:42, 39 lines; game_chat.js | The Game Order Assistant activation form for a game. | Editor of the game (arg 0) | None (posts to the page) | Vue dialog → `GET`/`PUT /api/games/:id/orders/setup` (planned with `game_order_assistant.php`). | described |
+| `rpc:display_physics_tabs` | configure_physics_functions.php:24, 16 lines; configure_physics.js | The physics page's tab bar (static). | Anyone logged in | None | Dropped: Vuetify `v-tabs`. | described |
+| `rpc:display_tabs` | game_chat_functions.php:68, 16 lines; game_chat.js | The chat page's tab bar (hides tab 4 when `$mod` is false; the browser sends `$mod`, but tab 4's content is checked in `show_tab`). | Anyone logged in | None | Dropped: Vuetify `v-tabs`; the moderator tab shown from `/api/games/:thread` permissions. | described |
+| `rpc:edit_dialog` | players/show_user_games_modded.php:142, players/show_user_games_played.php:291, show_game_stats.php:614; 12–22 lines | The comment edit box: a moderator's comment on a game, or a player's comment on their seat. Three versions; which runs depends on the page. | Moderator version: user arg becomes the caller; the other two use the caller already | None | Dropped: Vue inline edit; text loaded with the page's data. | described |
+| `rpc:eye_player` | configure_chat_functions.php:77, 20 lines; configure_chat.js, configure_physics.js | Opens or closes a member's view of the room (toggle): closing sets `close` to now; opening sets `open` to now and clears `close`. Members only see messages inside their open window. | Editor of the room's game | `Chat_users.open`, `close` update | `PUT /api/games/:id/chat/rooms/:room/members/:user/view` (explicit open or closed) → procedure `chat_member_eye`. | described |
+| `rpc:getGame` | autocomplete_functions.php:21, 17 lines; autocomplete.php | Game-title search for the menu's search box. | Anyone, even logged out | None | `GET /api/search/games?q=` (public, rate limited) → procedure `search_games`. | described |
+| `rpc:getPlayer` | autocomplete_functions.php:5, 15 lines; autocomplete.php | Player-name search for the menu's search box. | Anyone, even logged out (used on `show_active.php` and `show_ranks.php`) | None | `GET /api/search/players?q=` (public, rate limited) → procedure `search_players`. | described |
+| `rpc:get_stat` | stats/index.php:127, 43 lines; stats/index.php | One Fun Statistic as a table (10, 25, 50 or All rows since PR #185). | Anyone logged in | None (each call runs a 0.4–0.9 s query) | `GET /api/stats/:id?top=` (planned with `stats/index.php`; results worked out ahead of time by jobs). | described |
+| `rpc:list_chat_rooms` | configure_chat_functions.php:376, 19 lines; configure_chat.js, configure_physics.js | The chat configuration table: rooms, members, locks, eyes and post limits. | Editor of the game (arg 0) | None | `GET /api/games/:id/chat/rooms?config=1` → procedure `chat_rooms_config`. | described |
+| `rpc:list_exits` | configure_physics_functions.php:1712, 25 lines; configure_physics.js | Table of the game's exits. | Editor of the game (arg 0) | None | `GET /api/games/:id/physics/exits` → procedure `physics_exits`. | described |
+| `rpc:list_item_temps` | configure_physics_functions.php:1668, 43 lines; configure_physics.js | Table of the game's item templates. | Editor of the game (arg 0) | None | `GET /api/games/:id/physics/templates` → procedure `physics_templates`. | described |
+| `rpc:list_items` | configure_physics_functions.php:1619, 47 lines; configure_physics.js | Table of the game's items and where they are. | Editor of the game (arg 0) | None | `GET /api/games/:id/physics/items` → procedure `physics_items`. | described |
+| `rpc:list_locs` | configure_physics_functions.php:1738, 18 lines; configure_physics.js | Table of the game's locations. | Editor of the game (arg 0) | None | `GET /api/games/:id/physics/locations` → procedure `physics_locations`. | described |
+| `rpc:list_players` | game_chat_functions.php:584, 13 lines; game_chat.js | The room's member list, optionally with who is online. | Can read the room; user arg becomes the caller | None | Part of `GET /api/chat/rooms` (members, aliases kept). | described |
+| `rpc:lock_player` | configure_chat_functions.php:60, 16 lines; configure_chat.js, configure_physics.js | Locks or unlocks one member of a room (toggle). | Editor of the room's game | `Chat_users.lock` update | `PUT /api/games/:id/chat/rooms/:room/members/:user/lock` → procedure `chat_member_lock`. | described |
+| `rpc:lock_room` | configure_chat_functions.php:43, 16 lines; configure_chat.js, configure_physics.js | Locks or unlocks a room (toggle). | Editor of the room's game | `Chat_rooms.lock` update | `PUT /api/games/:id/chat/rooms/:room/lock` (explicit true/false, not a toggle) → procedure `chat_room_lock`. | described |
+| `rpc:reset_room` | configure_chat_functions.php:98, 6 lines; configure_chat.js, configure_physics.js | Resets a room's remaining posts to its maximum. | Editor of the room's game | `Chat_rooms.remaining_post` update | `POST /api/games/:id/chat/rooms/:room/reset` → procedure `chat_room_reset`. | described |
+| `rpc:reset_user` | configure_chat_functions.php:106, 6 lines; configure_chat.js, configure_physics.js | Resets one member's remaining posts to their maximum. | Editor of the room's game | `Chat_users.remaining_post` update | `POST /api/games/:id/chat/rooms/:room/members/:user/reset` → procedure `chat_member_reset`. | described |
+| `rpc:room_edit_form` | game_chat_functions.php:138, 11 lines; game_chat.js | The moderator's quick edit form for a room from the chat page. | Editor of game arg 0, and room arg 1 belongs to that game | None | Vue dialog → `PUT /api/games/:id/chat/rooms/:room`. | described |
+| `rpc:room_list` | game_chat_functions.php:598, 11 lines; game_chat.js | Links to the caller's rooms in a game (room switcher). | Player or moderator of the game; user arg becomes the caller | None | `GET /api/chat/rooms` filtered by game in the client store. | described |
+| `rpc:show_physics_tab` | configure_physics_functions.php:40, 65 lines; configure_physics.js | One tab of the physics setup page: Admin, Locations, Exits, Players, Items, Templates. | Editor of game arg 2; user arg becomes the caller | None | Dropped: Vue tabs, each on its `/api/games/:id/physics/*` endpoint. | described |
+| `rpc:show_tab` | game_chat_functions.php:84, 20 lines; game_chat.js | One tab of the chat page: Chat Room List, Game Orders, Format Options, Moderator Controls (tab 4). | Player or moderator of the game; tab 4 needs editor; user arg becomes the caller | None | Dropped: Vue tabs; each tab's data comes from its own endpoint (chat, orders, moderator). | described |
+| `rpc:timezone_chart` | timezone_functions.php:21, 69 lines; timezone_functions.php | The time zone chart: the game's deadlines in each player's zone. | Anyone logged in | None | `GET /api/games/:id/timezones` + `shared/time` (planned with `timezone_functions.php`). | described |
+| `rpc:update_comment` | players/show_user_games_modded.php:154, players/show_user_games_played.php:315, show_game_stats.php:630; 8–10 lines | Saves the comment from `edit_dialog` (cleaned with `safe_html`). The moderator version updates `Moderators.comment` for the caller; the others go through `set_own_game_comment` (`Players.user_comment`, or `Replacements.rep_comment` for a replacement's seat). | Moderator version: user arg becomes the caller; the others use the caller | `Moderators.comment`, `Players.user_comment` or `Replacements.rep_comment` update | `PUT /api/games/:id/moderator-comment` and `PUT /api/games/:id/seats/:original/comment` (own only, planned with those pages). | described |
+| `rpc:vote_table` | show_game_votes.php:95, 46 lines; show_game_votes.php | The vote log table for a game, all players or one, by day, with links to the BGG posts. | Anyone logged in | None | `GET /api/games/:thread/votes?player=` (planned with `show_game_votes.php`). | described |
 
 ## Old URLs (rewrites, redirects, aliases)
 
