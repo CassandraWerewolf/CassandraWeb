@@ -825,6 +825,21 @@ CREATE TABLE `Roles` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `Schema_procedures`
+-- (the procedure deploy step's record; rebuild migration 20)
+--
+
+CREATE TABLE `Schema_procedures` (
+  `name` varchar(64) NOT NULL,
+  `kind` enum('PROCEDURE','FUNCTION') NOT NULL,
+  `path` varchar(255) NOT NULL,
+  `sha256` binary(32) NOT NULL,
+  `deployed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`name`),
+  UNIQUE KEY `path` (`path`)
+) COMMENT='Routines installed from sql/procedures/; rebuild migration 20';
+
+--
 -- Table structure for table `Social_sites`
 --
 

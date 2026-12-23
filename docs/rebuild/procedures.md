@@ -158,6 +158,46 @@ dump runs that file too.
   `p_user_id` to a procedure its account may call. The permission tests and the
   game-rule checks inside procedures cover that.
 
+## Deploying
+
+`npm run db:procedures` (from the repo root; the script is
+`server/src/db/deploy-procedures.ts`) installs the files and sets the grants.
+It runs as root for now, like the migrations.
+
+1. **Checks every file first** and stops with nothing changed if any breaks a
+   rule above: one `CREATE OR REPLACE`, `DEFINER = cassy_owner@localhost`,
+   `SQL SECURITY DEFINER`, routine name = file name, a valid `Access:` line, no
+   `DELIMITER`, no dynamic SQL, no executable comments (`/*! … */`), no name
+   used twice. It also refuses to replace a routine of the same name that
+   doesn't run as `cassy_owner` (the old site's routines are never touched).
+2. **Re-creates only what changed:** a routine whose `CREATE` statement's
+   SHA-256 differs from its row in `Schema_procedures` (rebuild migration 20),
+   or that is missing from the database. The header isn't part of the
+   checksum, so an `Access:` change alters grants without a re-create. A
+   routine that changes kind (procedure ↔ function) is dropped and created.
+3. **Makes every routine's grants match its `Access:` line:** `EXECUTE` for
+   exactly the listed accounts, nothing else for anyone (grants added or
+   removed by hand are put back). Re-creating a routine keeps its grants.
+4. **Orphans:** a routine running as `cassy_owner` with no file is listed and
+   kept; `--drop-orphans` drops it.
+
+Options: `--check` reports what would change and changes nothing (exit 1 if
+anything would); `--dir <path>` reads another folder (tests). Exit codes:
+0 done, 1 out of date (`--check`) or stopped part-way (running it again is
+safe), 2 bad files or setup (nothing changed). Two runs at once: the second
+stops (a `GET_LOCK`).
+
+Connection, from the environment: `CASSY_DB_HOST` (127.0.0.1), `CASSY_DB_PORT`
+(3306) or `CASSY_DB_SOCKET`, `CASSY_DB_USER` (root), `CASSY_DB_PASSWORD` or
+`CASSY_DB_PASSWORD_FILE`, `CASSY_DB_NAME` (werewolf). The password is never
+printed. Against the VM's database from a Mac: open a tunnel in one window
+(`ssh -N -L 3307:127.0.0.1:3306 todd@172.16.69.50`), then
+`CASSY_DB_PORT=3307 CASSY_DB_PASSWORD='…' npm run db:procedures -- --check`.
+
+Phase 9 decides how it reaches the database once root only accepts
+`localhost` (recommended: the database's local socket on a shared volume,
+rather than a deploy account with root-like rights).
+
 ## Tests
 
 Every procedure has a test in the `server/` test suite (phase 3, step 4) that

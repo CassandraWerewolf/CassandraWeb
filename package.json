@@ -1,0 +1,16 @@
+{
+  "name": "cassandra",
+  "private": true,
+  "description": "npm workspaces for the rebuilt site. web/ and mobile/ join in later phases.",
+  "type": "module",
+  "workspaces": [
+    "server"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "db:procedures": "npm run db:procedures --workspace server --",
+    "typecheck": "npm run typecheck --workspaces"
+  }
+}
