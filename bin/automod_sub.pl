@@ -673,7 +673,7 @@ sub count_for_parity($) {
       $num_wolves++; 
     } else {
       $num_nonw++;
-      if ( $role_info->{'role_id'} eq "05" ) { $num_hunters++; }
+      if ( $role_info->{'role_id'} == 5 ) { $num_hunters++; }  # Roles.id 5: Hunter
     }
   } 
 

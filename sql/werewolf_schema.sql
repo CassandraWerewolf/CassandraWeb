@@ -23,9 +23,9 @@ ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `AM_roles` (
-  `id` int(3) unsigned zerofill NOT NULL AUTO_INCREMENT,
+  `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
   `template_id` int(2) NOT NULL,
-  `role_id` int(2) unsigned zerofill NOT NULL,
+  `role_id` int(2) unsigned NOT NULL,
   `side` enum('Good','Evil','Other') NOT NULL,
   `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none',
   `action_desc` mediumtext,
@@ -51,8 +51,8 @@ CREATE TABLE `AM_roles` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `AM_template` (
-  `id` int(2) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `owner_id` smallint(4) unsigned zerofill NOT NULL,
+  `id` int(2) unsigned NOT NULL AUTO_INCREMENT,
+  `owner_id` smallint(4) unsigned NOT NULL,
   `name` varchar(80) NOT NULL,
   `description` mediumtext NOT NULL,
   `num_players` int(2) NOT NULL,
@@ -94,7 +94,7 @@ CREATE TABLE `Auth_attempts` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Auto_dusk` (
-  `game_id` smallint(4) unsigned zerofill NOT NULL,
+  `game_id` smallint(4) unsigned NOT NULL,
   `mon` tinyint(1) NOT NULL DEFAULT '0',
   `tue` tinyint(1) NOT NULL DEFAULT '0',
   `wed` tinyint(1) NOT NULL DEFAULT '0',
@@ -113,7 +113,7 @@ CREATE TABLE `Auto_dusk` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Bio` (
-  `user_id` int(3) unsigned zerofill NOT NULL,
+  `user_id` int(3) unsigned NOT NULL,
   `avatar` varchar(60) DEFAULT NULL COMMENT 'BGG Avatar',
   `rl_name` varchar(50) DEFAULT NULL COMMENT 'Real Life Name',
   `email_addr` varchar(50) DEFAULT NULL COMMENT 'E-mail Address',
@@ -142,8 +142,8 @@ CREATE TABLE `Bio` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `CC_info` (
-  `game_id` smallint(4) unsigned zerofill NOT NULL,
-  `user_id` smallint(3) unsigned zerofill NOT NULL,
+  `game_id` smallint(4) unsigned NOT NULL,
+  `user_id` smallint(3) unsigned NOT NULL,
   `claim_time` datetime NOT NULL,
   `challenger_id` smallint(4) DEFAULT NULL,
   `type_error` enum('game','player') DEFAULT NULL,
@@ -159,7 +159,7 @@ CREATE TABLE `CC_info` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `CC_players` (
-  `user_id` smallint(4) unsigned zerofill NOT NULL,
+  `user_id` smallint(4) unsigned NOT NULL,
   `team` varchar(50) NOT NULL,
   PRIMARY KEY (`user_id`)
 );
@@ -191,8 +191,8 @@ CREATE TABLE `Chat_messages` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Chat_rooms` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned zerofill NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
+  `game_id` int(4) unsigned NOT NULL,
   `name` varchar(100) NOT NULL,
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
   `max_post` int(11) DEFAULT NULL,
@@ -211,8 +211,8 @@ CREATE TABLE `Chat_rooms` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Chat_users` (
-  `room_id` int(5) unsigned zerofill NOT NULL,
-  `user_id` int(3) unsigned zerofill NOT NULL,
+  `room_id` int(5) unsigned NOT NULL,
+  `user_id` int(3) unsigned NOT NULL,
   `alias` varchar(50) DEFAULT NULL,
   `secret` enum('on','') DEFAULT NULL,
   `last_view` datetime NOT NULL,
@@ -233,11 +233,11 @@ CREATE TABLE `Chat_users` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Exits` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned zerofill NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
+  `game_id` int(4) unsigned NOT NULL,
   `name` varchar(100) NOT NULL,
   `travel_text` mediumtext,
-  `template_id` int(5) unsigned zerofill DEFAULT NULL,
+  `template_id` int(5) unsigned DEFAULT NULL,
   `comment` mediumtext,
   `created` datetime NOT NULL,
   PRIMARY KEY (`id`)
@@ -270,7 +270,7 @@ CREATE TABLE `Game_day_log` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Game_orders` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(3) NOT NULL,
   `game_id` int(4) NOT NULL,
   `desc` varchar(100) NOT NULL,
@@ -291,7 +291,7 @@ CREATE TABLE `Game_orders` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Game_series` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(50) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)
@@ -305,7 +305,7 @@ CREATE TABLE `Game_series` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Games` (
-  `id` int(4) unsigned zerofill NOT NULL AUTO_INCREMENT,
+  `id` int(4) unsigned NOT NULL AUTO_INCREMENT,
   `number` int(4) DEFAULT NULL,
   `start_date` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
   `end_date` datetime DEFAULT NULL,
@@ -367,11 +367,11 @@ CREATE TABLE `Games` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Item_orders` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `user_id` int(5) unsigned zerofill NOT NULL,
-  `game_id` int(5) unsigned zerofill NOT NULL,
-  `item_id` int(5) unsigned zerofill NOT NULL,
-  `target_id` int(5) unsigned zerofill NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(5) unsigned NOT NULL,
+  `game_id` int(5) unsigned NOT NULL,
+  `item_id` int(5) unsigned NOT NULL,
+  `target_id` int(5) unsigned NOT NULL,
   `target_type` enum('user','loc') NOT NULL,
   `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
   `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -387,8 +387,8 @@ CREATE TABLE `Item_orders` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Item_templates` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned zerofill NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
+  `game_id` int(4) unsigned NOT NULL,
   `name` varchar(100) NOT NULL,
   `description` mediumtext,
   `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal',
@@ -408,11 +408,11 @@ CREATE TABLE `Item_templates` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Items` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `template_id` int(5) unsigned zerofill NOT NULL,
-  `game_id` int(4) unsigned zerofill NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
+  `template_id` int(5) unsigned NOT NULL,
+  `game_id` int(4) unsigned NOT NULL,
   `name` varchar(100) NOT NULL,
-  `owner_ref_id` int(5) unsigned zerofill DEFAULT NULL,
+  `owner_ref_id` int(5) unsigned DEFAULT NULL,
   `owner_type` enum('user','loc') NOT NULL DEFAULT 'user',
   `description` mediumtext,
   `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal',
@@ -432,9 +432,9 @@ CREATE TABLE `Items` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Loc_exits` (
-  `loc_from_id` int(5) unsigned zerofill NOT NULL,
-  `loc_to_id` int(5) unsigned zerofill NOT NULL,
-  `exit_id` int(5) unsigned zerofill NOT NULL,
+  `loc_from_id` int(5) unsigned NOT NULL,
+  `loc_to_id` int(5) unsigned NOT NULL,
+  `exit_id` int(5) unsigned NOT NULL,
   PRIMARY KEY (`loc_from_id`,`exit_id`),
   KEY `exit_id` (`exit_id`)
 );
@@ -447,13 +447,13 @@ CREATE TABLE `Loc_exits` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Locations` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned zerofill NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
+  `game_id` int(4) unsigned NOT NULL,
   `name` varchar(60) NOT NULL,
   `description` mediumtext,
   `comment` mediumtext,
-  `subgame_id` int(4) unsigned zerofill DEFAULT NULL,
-  `room_id` int(5) unsigned zerofill DEFAULT NULL,
+  `subgame_id` int(4) unsigned DEFAULT NULL,
+  `room_id` int(5) unsigned DEFAULT NULL,
   `created` datetime NOT NULL,
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
   `visibility` enum('None','Search','Full') NOT NULL DEFAULT 'Full',
@@ -468,7 +468,7 @@ CREATE TABLE `Locations` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Misc_users` (
-  `user_id` int(3) unsigned zerofill NOT NULL,
+  `user_id` int(3) unsigned NOT NULL,
   `google_calendar` mediumtext,
   PRIMARY KEY (`user_id`)
 );
@@ -481,8 +481,8 @@ CREATE TABLE `Misc_users` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Moderators` (
-  `user_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
-  `game_id` int(4) unsigned zerofill NOT NULL DEFAULT '0000',
+  `user_id` int(3) unsigned NOT NULL DEFAULT '0',
+  `game_id` int(4) unsigned NOT NULL DEFAULT '0',
   `comment` mediumtext,
   PRIMARY KEY (`user_id`,`game_id`),
   KEY `game_id_idx` (`game_id`)
@@ -507,10 +507,10 @@ SET character_set_client = @saved_cs_client;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Move_orders` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `user_id` int(4) unsigned zerofill NOT NULL,
-  `game_id` int(4) unsigned zerofill NOT NULL,
-  `exit_id` int(5) unsigned zerofill NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(4) unsigned NOT NULL,
+  `game_id` int(4) unsigned NOT NULL,
+  `exit_id` int(5) unsigned NOT NULL,
   `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
   `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -525,8 +525,8 @@ CREATE TABLE `Move_orders` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Physics_processing` (
-  `id` int(5) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned zerofill NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
+  `game_id` int(4) unsigned NOT NULL,
   `type` enum('item','movement') NOT NULL,
   `frequency` enum('7daily','5daily','hourly','2hourly','30mins','15mins','immediate') NOT NULL,
   `minute` tinyint(2) unsigned NOT NULL,
@@ -543,10 +543,10 @@ CREATE TABLE `Physics_processing` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Players` (
-  `user_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
-  `game_id` int(4) unsigned zerofill NOT NULL DEFAULT '0000',
+  `user_id` int(3) unsigned NOT NULL DEFAULT '0',
+  `game_id` int(4) unsigned NOT NULL DEFAULT '0',
   `role_name` varchar(100) DEFAULT NULL,
-  `role_id` int(2) unsigned zerofill NOT NULL DEFAULT '01',
+  `role_id` int(2) unsigned NOT NULL DEFAULT '1',
   `side` enum('Good','Evil','Other') DEFAULT NULL,
   `result_override` enum('Won','Lost') DEFAULT NULL,
   `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none',
@@ -566,8 +566,8 @@ CREATE TABLE `Players` (
   `tough_lives` tinyint(1) NOT NULL DEFAULT '0',
   `player_alias` varchar(50) DEFAULT NULL,
   `alias_color` varchar(7) NOT NULL DEFAULT '#000000',
-  `loc_id` int(5) unsigned zerofill DEFAULT NULL,
-  `modchat_id` int(5) unsigned zerofill DEFAULT NULL,
+  `loc_id` int(5) unsigned DEFAULT NULL,
+  `modchat_id` int(5) unsigned DEFAULT NULL,
   `phys_move_limit` smallint(4) unsigned DEFAULT NULL,
   `phys_item_limit` int(4) unsigned DEFAULT NULL,
   `phys_moves` smallint(5) unsigned NOT NULL DEFAULT '0',
@@ -659,8 +659,8 @@ CREATE TABLE `Post_collect_slots` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Posts` (
   `article_id` int(10) NOT NULL DEFAULT '0',
-  `game_id` int(4) unsigned zerofill NOT NULL DEFAULT '0000',
-  `user_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
+  `game_id` int(4) unsigned NOT NULL DEFAULT '0',
+  `user_id` int(3) unsigned NOT NULL DEFAULT '0',
   `time_stamp` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
   `text` mediumtext NOT NULL,
   `num_edits` int(3) NOT NULL DEFAULT '0',
@@ -699,9 +699,9 @@ CREATE TABLE `Remember_tokens` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Replacements` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
-  `game_id` int(4) unsigned zerofill NOT NULL DEFAULT '0000',
-  `replace_id` int(3) unsigned zerofill NOT NULL DEFAULT '000',
+  `user_id` int(3) unsigned NOT NULL DEFAULT '0',
+  `game_id` int(4) unsigned NOT NULL DEFAULT '0',
+  `replace_id` int(3) unsigned NOT NULL DEFAULT '0',
   `period` enum('Day','Night') NOT NULL DEFAULT 'Day',
   `number` int(11) NOT NULL DEFAULT '0',
   `replaced_at` datetime(6) DEFAULT current_timestamp(6),
@@ -720,7 +720,7 @@ CREATE TABLE `Replacements` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Roles` (
-  `id` int(2) unsigned zerofill NOT NULL AUTO_INCREMENT,
+  `id` int(2) unsigned NOT NULL AUTO_INCREMENT,
   `type` varchar(50) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`)
 );
@@ -733,7 +733,7 @@ CREATE TABLE `Roles` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Social_sites` (
-  `id` smallint(4) unsigned zerofill NOT NULL AUTO_INCREMENT,
+  `id` smallint(4) unsigned NOT NULL AUTO_INCREMENT,
   `site_name` varchar(200) NOT NULL,
   `url` varchar(200) DEFAULT NULL,
   `category` enum('Chatting','Gaming','Social Media','Personal','Other') NOT NULL,
@@ -750,8 +750,8 @@ CREATE TABLE `Social_sites` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Social_users` (
-  `site_id` smallint(4) unsigned zerofill NOT NULL,
-  `user_id` smallint(4) unsigned zerofill NOT NULL,
+  `site_id` smallint(4) unsigned NOT NULL,
+  `user_id` smallint(4) unsigned NOT NULL,
   `user_info` varchar(200) NOT NULL,
   PRIMARY KEY (`site_id`,`user_id`)
 );
@@ -764,7 +764,7 @@ CREATE TABLE `Social_users` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Stats` (
-  `id` int(3) unsigned zerofill NOT NULL AUTO_INCREMENT,
+  `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(100) NOT NULL DEFAULT 'Untitled',
   `sql` mediumtext NOT NULL,
   PRIMARY KEY (`id`)
@@ -886,7 +886,7 @@ CREATE TABLE `Timezones` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Users` (
-  `id` int(3) unsigned zerofill NOT NULL AUTO_INCREMENT,
+  `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(50) NOT NULL DEFAULT '',
   `password` varchar(255) NOT NULL DEFAULT 'none',
   `level` enum('0','1','2','3') NOT NULL DEFAULT '3',
@@ -1054,7 +1054,7 @@ SET character_set_client = @saved_cs_client;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Wolfy_awards` (
-  `id` int(2) unsigned zerofill NOT NULL AUTO_INCREMENT,
+  `id` int(2) unsigned NOT NULL AUTO_INCREMENT,
   `award` varchar(50) NOT NULL,
   PRIMARY KEY (`id`)
 );
@@ -1067,8 +1067,8 @@ CREATE TABLE `Wolfy_awards` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Wolfy_games` (
-  `award_id` int(2) unsigned zerofill NOT NULL,
-  `game_id` int(3) unsigned zerofill NOT NULL,
+  `award_id` int(2) unsigned NOT NULL,
+  `game_id` int(3) unsigned NOT NULL,
   `year` int(4) NOT NULL,
   `award_post` int(10) NOT NULL,
   PRIMARY KEY (`award_id`,`game_id`,`year`)
@@ -1082,8 +1082,8 @@ CREATE TABLE `Wolfy_games` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Wolfy_players` (
-  `award_id` int(2) unsigned zerofill NOT NULL,
-  `user_id` int(3) unsigned zerofill NOT NULL,
+  `award_id` int(2) unsigned NOT NULL,
+  `user_id` int(3) unsigned NOT NULL,
   `year` int(4) NOT NULL,
   `award_post` int(10) NOT NULL,
   PRIMARY KEY (`award_id`,`user_id`,`year`)
@@ -1097,8 +1097,8 @@ CREATE TABLE `Wolfy_players` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Wotw` (
-  `id` int(3) unsigned zerofill NOT NULL AUTO_INCREMENT,
-  `user_id` int(3) unsigned zerofill NOT NULL,
+  `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(3) unsigned NOT NULL,
   `num` int(3) NOT NULL,
   `start_date` date NOT NULL,
   `thread_id` int(11) NOT NULL,
