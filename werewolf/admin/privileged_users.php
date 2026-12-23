@@ -9,7 +9,10 @@ dbConnect();
 include_once "../menu.php";
 
 $site = "";
-$sql = "select id, name, level from Users where level < 4 order by level, name";
+// Every account that isn't a plain player (levels 0-2). Users.level was an enum
+// of the strings '0'-'3' until rebuild migration 17, so "level < 4" compared its
+// position (1-4) and meant the same thing.
+$sql = "select id, name, level from Users where level < 3 order by level, name";
 $result = mysql_query($sql);
 ?>
 <html>

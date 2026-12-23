@@ -985,6 +985,20 @@ CREATE TABLE `Timezones` (
 
 
 --
+-- Table structure for table `User_levels`
+-- (the names of Users.level; rebuild migration 17. Its rows are part of the
+-- structure, so they are here rather than in the data dump.)
+--
+
+CREATE TABLE `User_levels` (
+  `id` tinyint(3) unsigned NOT NULL,
+  `name` varchar(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) COMMENT='User levels (Users.level); rebuild migration 17';
+INSERT INTO `User_levels` (`id`, `name`) VALUES (0,'Blocked'),(1,'Admin'),(2,'Staff'),(3,'Player');
+
+--
 -- Table structure for table `Users`
 --
 
@@ -994,9 +1008,11 @@ CREATE TABLE `Users` (
   `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(50) NOT NULL DEFAULT '',
   `password` varchar(255) NOT NULL DEFAULT 'none',
-  `level` enum('0','1','2','3') NOT NULL DEFAULT '3',
+  `level` tinyint(3) unsigned NOT NULL DEFAULT 3,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `name` (`name`)
+  UNIQUE KEY `name` (`name`),
+  KEY `fk_Users_level` (`level`),
+  CONSTRAINT `fk_Users_level` FOREIGN KEY (`level`) REFERENCES `User_levels` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 

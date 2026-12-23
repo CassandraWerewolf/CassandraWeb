@@ -10,8 +10,8 @@
 // CASSY_ROOT: the site's code (default /var/www/html). CASSY_URL: where it is
 // served (default https://localhost; the VM's certificate isn't checked).
 //
-// Users.level is an enum of the strings '0'-'3': compare it with strings
-// (level = 0 compares the enum's position, not its value).
+// Users.level is a number, 0-3 (rebuild migration 17; it was an enum of the
+// strings '0'-'3', where level = 0 compared the enum's position).
 
 $root = getenv('CASSY_ROOT') ?: '/var/www/html';
 $base = rtrim(getenv('CASSY_URL') ?: 'https://localhost', '/');
