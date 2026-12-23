@@ -16,52 +16,9 @@ import { AUTH_COOKIE, newToken, parseAuthCookie, selectorBytes, type Token, vali
 import { callProc } from '../../src/db/callProc.ts';
 import { php } from '../support/php-reference.ts';
 import { rootQuery, useCallProc, withFixtures } from './helpers.ts';
+import { attempts, failures, IP1, IP2, IP3, PW, resetLoginUsers, storedHash, tokensOf, U, YEAR } from './login-users.ts';
 
 useCallProc();
-
-const U = { y: 900, wrapped: 901, md5: 902, cost10: 903, none: 904, blocked: 905, placeholder: 906 } as const;
-const HASHES: Record<number, string> = {
-  [U.y]: php.bcrypt_y.hash,
-  [U.wrapped]: php.wrapped.hash,
-  [U.md5]: php.md5.hash,
-  [U.cost10]: php.cost10.hash,
-  [U.none]: 'none',
-  [U.blocked]: php.bcrypt_y.hash,
-  [U.placeholder]: php.placeholders.long,
-};
-const PW = php.bcrypt_y.password;
-const IP1 = '192.0.2.1';
-const IP2 = '192.0.2.2';
-const IP3 = '2001:db8::3';
-const YEAR = 365 * 86_400;
-
-async function storedHash(id: number): Promise<string> {
-  const [row] = await rootQuery<{ password: string }>('SELECT password FROM Users WHERE id = ?', [id]);
-  return row!.password;
-}
-
-async function tokensOf(id: number): Promise<{ persistent: number; days: number; selector: string }[]> {
-  return rootQuery(
-    `SELECT persistent, CAST(ROUND(TIMESTAMPDIFF(SECOND, NOW(), expires) / 86400) AS SIGNED) AS days, LOWER(HEX(selector)) AS selector
-       FROM Remember_tokens WHERE user_id = ? ORDER BY id`,
-    [id],
-  );
-}
-
-async function attempts(): Promise<{ kind: string; name: string | null; ip: string | null }[]> {
-  return rootQuery('SELECT kind, name, INET6_NTOA(ip) AS ip FROM Auth_attempts ORDER BY id');
-}
-
-/** Adds `count` failed logins, `minutesAgo` minutes old. */
-async function failures(count: number, name: string | null, ip: string | ((i: number) => string) | null, minutesAgo = 0): Promise<void> {
-  for (let i = 0; i < count; i++) {
-    const address = typeof ip === 'function' ? ip(i) : ip;
-    await rootQuery(
-      "INSERT INTO Auth_attempts (kind, name, ip, created) VALUES ('login_fail', ?, INET6_ATON(?), NOW() - INTERVAL ? MINUTE)",
-      [name, address, minutesAgo],
-    );
-  }
-}
 
 function cookieOf(result: LoginResult): string {
   if (result.status !== 'ok') throw new Error(`expected a login, got ${result.status}`);
@@ -73,13 +30,7 @@ async function login(name: string, password: string, remember = true, ip: string
 }
 
 describe.runIf(withFixtures)('logging in (auth procedures)', () => {
-  beforeEach(async () => {
-    await rootQuery('DELETE FROM Auth_attempts');
-    await rootQuery('DELETE FROM Remember_tokens WHERE user_id BETWEEN 900 AND 909');
-    for (const [id, hash] of Object.entries(HASHES)) {
-      await rootQuery('UPDATE Users SET password = ?, level = ? WHERE id = ?', [hash, Number(id) === U.blocked ? 0 : 3, Number(id)]);
-    }
-  });
+  beforeEach(resetLoginUsers);
 
   describe('the login form', () => {
     it('logs a bcrypt user in; "Permanent Login" keeps the token a year', async () => {

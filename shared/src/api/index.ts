@@ -1,0 +1,5 @@
+// The API's request and answer shapes, shared by the server (which checks
+// requests with them), the web site and the mobile app (which use their
+// types). One file per endpoint group.
+export * from './errors.ts';
+export * from './auth.ts';

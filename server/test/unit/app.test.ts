@@ -3,6 +3,7 @@ import { Writable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/api/app.ts';
 import type { callProc } from '../../src/db/callProc.ts';
+import { fakeAuth } from '../support/fake-auth.ts';
 
 function appWith(fake: (name: string) => Promise<unknown[]>) {
   const lines: string[] = [];
@@ -14,7 +15,7 @@ function appWith(fake: (name: string) => Promise<unknown[]>) {
   });
   const app = buildApp(
     { logLevel: 'info', trustProxy: false, logStream },
-    { callProc: ((_account: string, name: string) => fake(name)) as typeof callProc },
+    { callProc: ((_account: string, name: string) => fake(name)) as typeof callProc, auth: fakeAuth() },
   );
   return { app, lines };
 }

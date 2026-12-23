@@ -4,6 +4,7 @@
   "description": "npm workspaces for the rebuilt site. web/ and mobile/ join in later phases.",
   "type": "module",
   "workspaces": [
+    "shared",
     "server"
   ],
   "engines": {

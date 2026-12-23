@@ -255,11 +255,20 @@ export function clearLegacyCookies(cookies: RequestCookies): CookieChange[] {
 
 // --- Logging out ------------------------------------------------------------------
 
-/** Logs this browser out: its token, its cookies (new and old) and its saved BGG password. */
-export async function logout(cookies: RequestCookies): Promise<CookieChange[]> {
-  const token = parseAuthCookie(cookies[AUTH_COOKIE]);
-  if (token) await callProc('guest', 'auth_token_delete', [selectorBytes(token), validatorHash(token)]);
+/**
+ * Logs this browser out: its token, its cookies (new and old) and its saved
+ * BGG password. `current` is the token the request was resolved with (it may
+ * have been issued just now, from the old cookies); else the cookie's.
+ */
+export async function logout(cookies: RequestCookies, current: Token | null = null): Promise<CookieChange[]> {
+  const token = current ?? parseAuthCookie(cookies[AUTH_COOKIE]);
+  if (token) await deleteToken(token);
   return [deleteAuthCookie(), ...clearLegacyCookies(cookies), ...bggForgetPassword(cookies)];
+}
+
+/** Deletes one login token (logging in again replaces the browser's old one). */
+export async function deleteToken(token: Token): Promise<void> {
+  await callProc('guest', 'auth_token_delete', [selectorBytes(token), validatorHash(token)]);
 }
 
 // --- A logged-in user's own password -----------------------------------------------

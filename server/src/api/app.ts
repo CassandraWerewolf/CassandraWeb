@@ -1,13 +1,22 @@
 // The API as a Fastify app, without listening: server.ts starts it, and the
 // tests drive it with app.inject() (no network).
 //
-// Every answer is JSON. Errors are {"error": "<code>", "message": "<for people>"}.
-// The request log (stdout, JSON) has the method, address, status and time;
-// never a cookie, a token or a password.
+// Every answer is JSON, never cached (Cache-Control: no-store). Errors are
+// {"error": "<code>", "message": "<for people>"}. Every /api request goes
+// through the auth hook (session.ts) first. The request log (stdout, JSON) has
+// the method, address, status, time and user id; never a cookie, a token or
+// a password.
 
+import cookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { attemptLogin, deleteToken, logout, resolveSession } from '../auth/login.ts';
 import { callProc as realCallProc } from '../db/callProc.ts';
 import type { LogLevel } from './config.ts';
+import { apiError } from './errors.ts';
+import { authRoutes } from './routes/auth.ts';
+import { addSessionHook, type AuthLib, type RequestAuth } from './session.ts';
+
+export { apiError } from './errors.ts';
 
 export interface AppOptions {
   logLevel: LogLevel;
@@ -16,19 +25,26 @@ export interface AppOptions {
   logStream?: NodeJS.WritableStream;
 }
 
+/** What the app calls; tests replace parts. */
 export interface AppDeps {
   callProc: typeof realCallProc;
+  auth: AuthLib;
 }
 
-/** The error body every endpoint uses. */
-export function apiError(error: string, message: string): { error: string; message: string } {
-  return { error, message };
-}
+const realAuth: AuthLib = { resolveSession, attemptLogin, logout, deleteToken };
 
-export function buildApp(options: AppOptions, deps: AppDeps = { callProc: realCallProc }): FastifyInstance {
+export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}): FastifyInstance {
+  const deps: AppDeps = { callProc: realCallProc, auth: realAuth, ...overrides };
   const app = Fastify({
     logger: {
       level: options.logLevel,
+      serializers: {
+        // The finished-request line: its status, and who asked (an id only).
+        res: (reply: { statusCode: number; request?: { auth?: RequestAuth | null } }) => ({
+          statusCode: reply.statusCode,
+          ...(reply.request?.auth?.user ? { uid: reply.request.auth.user.id } : {}),
+        }),
+      },
       // Belt and braces: the default request log has no headers, but nothing that
       // logs a request or reply in full may print these.
       redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
@@ -37,6 +53,16 @@ export function buildApp(options: AppOptions, deps: AppDeps = { callProc: realCa
     trustProxy: options.trustProxy,
     // Ids from the browser stay short; nothing big is posted to this API.
     bodyLimit: 1_048_576,
+  });
+
+  // Cookies are read raw: the login code decodes the old site's cookies itself
+  // (src/auth/cookies.ts). The plugin hands parseOptions to the cookie parser,
+  // though its types call them serialize options; a test checks the raw reading.
+  const rawCookies = { decode: (value: string) => value } as unknown as cookie.CookieSerializeOptions;
+  void app.register(cookie, { parseOptions: rawCookies });
+
+  app.addHook('onSend', async (_req, reply) => {
+    if (!reply.hasHeader('cache-control')) void reply.header('Cache-Control', 'no-store');
   });
 
   app.setNotFoundHandler((_req, reply) => {
@@ -57,6 +83,9 @@ export function buildApp(options: AppOptions, deps: AppDeps = { callProc: realCa
 
   void app.register(
     async (api) => {
+      addSessionHook(api, deps.auth);
+      authRoutes(api, deps.auth);
+
       // Health check for Docker, the deploy smoke test and uptime monitoring:
       // the API is up and its database answers.
       api.get('/health', async (req, reply) => {

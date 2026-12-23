@@ -23,6 +23,34 @@ The API runs on your Mac and uses the VM's database through an SSH tunnel.
 A missing or bad setting stops the API with a list of what to fix (names
 only, never values).
 
+## Logging in
+
+| Request | Answer |
+|---|---|
+| `POST /api/login` `{"name", "password", "remember"}` | the user `{id, name, level}` and the login cookie; 401 `bad_credentials`, 403 `blocked`, 429 `throttled` (with `Retry-After`) |
+| `POST /api/logout` | 204; also when already logged out |
+| `GET /api/me` | the user, or 401 `logged_out` / `blocked` |
+
+Every request but GET needs the header `X-Cassy-Request: 1` (the site's own
+JavaScript sends it) and must not come from another site
+(`src/api/csrf.ts`). Shapes: `shared/src/api/auth.ts`. Every `/api` request
+goes through the auth hook first (`src/api/session.ts`): it works out who is
+asking, picks the database account from their level, and applies the route's
+`login` or `maxLevel` rule.
+
+Trying it with `curl` (the cookie jar keeps the login cookie between commands):
+
+```
+read -rs "PW?Password: "; echo
+curl -s -c /tmp/cassy-jar -H 'X-Cassy-Request: 1' -H 'Content-Type: application/json' \
+  --data "$(jq -n --arg p "$PW" '{name: "Beowulf", password: $p, remember: false}')" \
+  http://127.0.0.1:3100/api/login; unset PW; echo
+curl -s -b /tmp/cassy-jar http://127.0.0.1:3100/api/me; echo
+curl -s -b /tmp/cassy-jar -c /tmp/cassy-jar -X POST -H 'X-Cassy-Request: 1' -o /dev/null -w '%{http_code}\n' \
+  http://127.0.0.1:3100/api/logout
+rm -f /tmp/cassy-jar
+```
+
 ## Tests
 
 | Command | What |

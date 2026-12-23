@@ -22,7 +22,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 
 echo "copying the working tree to $vm:~/cassy-db-test"
 COPYFILE_DISABLE=1 tar -C "$root" -czf - --no-mac-metadata --no-xattrs --exclude node_modules --exclude .DS_Store --exclude '.env' --exclude '.env.*' \
-  package.json package-lock.json server sql/werewolf_schema.sql sql/werewolf_routines.sql sql/werewolf_accounts.sql sql/procedures \
+  package.json package-lock.json shared server sql/werewolf_schema.sql sql/werewolf_routines.sql sql/werewolf_accounts.sql sql/procedures \
   | "${ssh_cmd[@]}" 'rm -rf ~/cassy-db-test && mkdir ~/cassy-db-test && tar -C ~/cassy-db-test -xzf -'
 
 # Run the copied script (not piped in: a command on the VM could read the rest of it from stdin).

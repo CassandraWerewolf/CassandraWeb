@@ -1,0 +1,16 @@
+{
+  "name": "cassy-shared",
+  "private": true,
+  "version": "0.1.0",
+  "description": "What the server, the web site and the mobile app share: the API's request and answer shapes (zod), from which their types come.",
+  "type": "module",
+  "exports": {
+    "./api": "./src/api/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}
