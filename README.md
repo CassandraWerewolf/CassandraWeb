@@ -29,8 +29,9 @@ games, chat, game actions and sign-ups. It isn't linked from the site yet.
 | `docker-compose.yml` | Local development setup. |
 | `docker-compose.prod.yml` | Production stack. Portainer holds the copy production actually runs (see [deploy/README.md](deploy/README.md)). |
 
-The stack is PHP 8.5 on Apache with MariaDB 12.3. The code was written for MySQL 5.6, so the
-database runs in non-strict SQL mode to keep that older behavior.
+The stack is PHP 8.5 on Apache with MariaDB 12.3. The database runs on MariaDB's own defaults
+(strict SQL mode, utf8mb4); the rebuild migrations in `sql/migrations/` moved it off the old
+MySQL 5.6 settings the code was written for.
 
 ## Running it locally
 
