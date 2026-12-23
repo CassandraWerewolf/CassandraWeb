@@ -79,7 +79,7 @@ CREATE TABLE `Auth_attempts` (
   `kind` varchar(16) CHARACTER SET ascii NOT NULL,
   `name` varchar(50) DEFAULT NULL,
   `ip` varbinary(16) DEFAULT NULL,
-  `created` datetime NOT NULL,
+  `created` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `kind_name` (`kind`,`name`,`created`),
   KEY `kind_ip` (`kind`,`ip`,`created`),
@@ -144,7 +144,7 @@ CREATE TABLE `Bio` (
 CREATE TABLE `CC_info` (
   `game_id` smallint(4) unsigned NOT NULL,
   `user_id` smallint(3) unsigned NOT NULL,
-  `claim_time` datetime NOT NULL,
+  `claim_time` datetime NOT NULL DEFAULT current_timestamp(),
   `challenger_id` smallint(4) DEFAULT NULL,
   `type_error` enum('game','player') DEFAULT NULL,
   `desc_error` mediumtext,
@@ -177,7 +177,7 @@ CREATE TABLE `Chat_messages` (
   `room_id` int(5) NOT NULL,
   `user_id` int(3) NOT NULL,
   `message` mediumtext NOT NULL,
-  `post_time` datetime NOT NULL,
+  `post_time` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `Chat_messages_room_id_idx` (`room_id`,`post_time`),
   KEY `Chat_messages_user_id_idx` (`user_id`)
@@ -197,7 +197,7 @@ CREATE TABLE `Chat_rooms` (
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
   `max_post` int(11) DEFAULT NULL,
   `remaining_post` int(11) DEFAULT NULL,
-  `created` datetime DEFAULT NULL,
+  `created` datetime NOT NULL DEFAULT current_timestamp(),
   `monitor` int(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `Chat_room_game_id_idx` (`game_id`)
@@ -215,12 +215,12 @@ CREATE TABLE `Chat_users` (
   `user_id` int(3) unsigned NOT NULL,
   `alias` varchar(50) DEFAULT NULL,
   `secret` enum('on','') DEFAULT NULL,
-  `last_view` datetime NOT NULL,
+  `last_view` datetime NOT NULL DEFAULT current_timestamp(),
   `color` varchar(7) NOT NULL DEFAULT '#000000',
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
   `max_post` int(11) DEFAULT NULL,
   `remaining_post` int(11) DEFAULT NULL,
-  `open` datetime NOT NULL,
+  `open` datetime NOT NULL DEFAULT current_timestamp(),
   `close` datetime DEFAULT NULL,
   PRIMARY KEY (`user_id`,`room_id`)
 );
@@ -239,7 +239,7 @@ CREATE TABLE `Exits` (
   `travel_text` mediumtext,
   `template_id` int(5) unsigned DEFAULT NULL,
   `comment` mediumtext,
-  `created` datetime NOT NULL,
+  `created` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -256,7 +256,7 @@ CREATE TABLE `Game_day_log` (
   `game_id` int(11) NOT NULL,
   `phase` enum('day','night') NOT NULL DEFAULT 'night',
   `day` int(11) NOT NULL DEFAULT '0',
-  `change_time` datetime NOT NULL,
+  `change_time` datetime NOT NULL DEFAULT current_timestamp(),
   `article_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `game_phase_day` (`game_id`,`phase`,`day`)
@@ -420,7 +420,7 @@ CREATE TABLE `Items` (
   `room_id` int(6) DEFAULT NULL,
   `room_alias` varchar(50) DEFAULT NULL,
   `room_color` varchar(7) DEFAULT '#000000',
-  `created` datetime NOT NULL,
+  `created` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`)
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -454,7 +454,7 @@ CREATE TABLE `Locations` (
   `comment` mediumtext,
   `subgame_id` int(4) unsigned DEFAULT NULL,
   `room_id` int(5) unsigned DEFAULT NULL,
-  `created` datetime NOT NULL,
+  `created` datetime NOT NULL DEFAULT current_timestamp(),
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
   `visibility` enum('None','Search','Full') NOT NULL DEFAULT 'Full',
   PRIMARY KEY (`id`)
@@ -556,7 +556,7 @@ CREATE TABLE `Players` (
   `ga_lock` smallint(1) DEFAULT NULL,
   `mod_comment` mediumtext,
   `user_comment` mediumtext,
-  `update_time` timestamp NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  `update_time` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `death_phase` enum('','Alive','Day','Night') DEFAULT NULL,
   `death_day` smallint(2) DEFAULT NULL,
   `need_replace` tinyint(1) DEFAULT NULL,
@@ -683,7 +683,7 @@ CREATE TABLE `Remember_tokens` (
   `validator_hash` char(64) NOT NULL,
   `persistent` tinyint(1) NOT NULL DEFAULT 0,
   `expires` datetime NOT NULL,
-  `created` datetime NOT NULL,
+  `created` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `selector` (`selector`),
   KEY `user_id` (`user_id`),
