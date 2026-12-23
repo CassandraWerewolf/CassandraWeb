@@ -17,7 +17,8 @@ The API runs on your Mac and uses the VM's database through an SSH tunnel.
 3. In another: `npm run dev:api`. It restarts on every change.
 4. Check it: `curl http://127.0.0.1:3100/api/health`, or through the web dev
    server (`cd web && npm run dev`), which sends `/api` on to it:
-   `curl http://127.0.0.1:5180/api/health`.
+   `curl http://localhost:5180/api/health` (the web dev server answers on
+   `localhost` only, not `127.0.0.1`).
 
 A missing or bad setting stops the API with a list of what to fix (names
 only, never values).
