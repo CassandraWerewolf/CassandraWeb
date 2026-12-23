@@ -11,3 +11,6 @@ node_modules
 /mobile/dist/
 # Local secrets for docker compose (e.g. CASSY_COOKIE_KEY); never committed
 .env
+# Desktop web app (web/): build output, and the real-data snapshot for mockups
+/web/dist/
+/web/public/mock/*.json

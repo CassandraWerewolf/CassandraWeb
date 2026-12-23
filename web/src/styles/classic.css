@@ -1,0 +1,79 @@
+/* The classic look on top of Vuetify. Vuetify's own styles sit in CSS layers, so these
+   plain rules win without !important. Sizes and colours come from the old site's CSS
+   (werewolf/assets/css/bgg.css and layout/*.css). */
+
+/* Not on html: Vuetify sizes its parts in rem, so the root size stays the browser's 16 px. */
+body,
+.v-application {
+  font-family: Verdana, Helvetica, Arial, sans-serif;
+  font-size: 12px;
+}
+
+/* Links: blue, navy once visited, red and underlined on hover (bgg.css). */
+a:link { color: #0000ff; text-decoration: none; }
+a:visited { color: #000088; text-decoration: none; }
+a:hover { color: red; text-decoration: underline; }
+
+/* Tables: the old .forum_table. */
+.classic-table {
+  --v-table-header-height: 22px;
+  --v-table-row-height: 22px;
+  font-size: 12px;
+  border: 1px solid #8888ff;
+}
+.classic-table > .v-table__wrapper > table > thead > tr > th {
+  background: rgb(var(--v-theme-table-head));
+  font-weight: bold;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+/* A header follows its column: Vuetify's align classes set that. But every sortable
+   header keeps room for its arrow (16 px, hidden until sorted), which pushes a centred
+   title left; the same room on the left puts it back in the middle. */
+.classic-table > .v-table__wrapper > table > thead > tr > th.v-data-table-column--align-center {
+  padding-left: 22px;
+}
+/* The one exception: "#" is centred over right-aligned numbers, as on the old site. */
+.classic-table > .v-table__wrapper > table > thead > tr > th.header-center {
+  text-align: center;
+  padding-left: 22px;
+}
+.classic-table > .v-table__wrapper > table > tbody > tr > td {
+  background: rgb(var(--v-theme-table-cell));
+  padding: 2px 6px;
+}
+.classic-table img {
+  vertical-align: middle;
+}
+
+/* A front-page panel: the table's title bar, in the header colour, title centred (the
+   column picker sits at the right edge, out of its way). */
+.panel-title {
+  background: rgb(var(--v-theme-table-head));
+  border: 1px solid #8888ff;
+  border-bottom: 0;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 26px;
+  position: relative;
+}
+
+/* Sort arrows and the multi-sort number, small enough that a sorted header stays the
+   same height as the classic 22 px rows (Vuetify's are 18 px and 20 px). */
+.classic-table .v-data-table-header__sort-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+.classic-table .v-data-table-header__sort-badge {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  font-size: 10px;
+  margin-inline-start: 2px;
+}
