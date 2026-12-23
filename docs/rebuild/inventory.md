@@ -17,56 +17,56 @@ Every SQL statement becomes a stored procedure. Every link that acts or carries 
 
 | Id | Measured | What it does | Permissions | Side effects | New home | Status |
 |---|---|---|---|---|---|---|
-| `bin/.gitignore` | 2 lines, ~0 SQL |  |  |  |  | todo |
-| `bin/api_test_lib.php` | 112 lines, ~2 SQL; login |  |  |  |  | todo |
-| `bin/automod.pl` | 446 lines, ~15 SQL; BGG, GeekMail |  |  |  |  | todo |
-| `bin/automod_sub.pl` | 816 lines, ~45 SQL |  |  |  |  | todo |
-| `bin/avatars.php` | 99 lines, ~3 SQL; files |  |  |  |  | todo |
-| `bin/bad_names.txt` | 23 lines, ~0 SQL |  |  |  |  | todo |
-| `bin/bgg/authenticate.pl` | 42 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/bgg/check_bgg_user.pl` | 24 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/bgg/create_thread.pl` | 41 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/bgg/edit_article.pl` | 41 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/bgg/reply_thread.pl` | 40 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/bgg/retrieve_articles.pl` | 32 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/bgg/retrieve_thread.pl` | 32 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/bgg/send_geekmail.pl` | 48 lines, ~0 SQL; BGG, GeekMail |  |  |  |  | todo |
-| `bin/check_cassy_username_on_bgg.pl` | 30 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/collect_posts_fast.sh` | 73 lines, ~7 SQL |  |  |  |  | todo |
-| `bin/create_cookie.pl` | 32 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/delete_bogus_usernames.sh` | 23 lines, ~2 SQL |  |  |  |  | todo |
-| `bin/delete_users.sh` | 23 lines, ~2 SQL |  |  |  |  | todo |
-| `bin/force_scan.sh` | 10 lines, ~1 SQL |  |  |  |  | todo |
-| `bin/game_function_sub.pl` | 525 lines, ~26 SQL; BGG, GeekMail |  |  |  |  | todo |
-| `bin/get_bgg_username.pl` | 32 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/get_names.sh` | 25 lines, ~2 SQL |  |  |  |  | todo |
-| `bin/get_tally.pl` | 76 lines, ~5 SQL |  |  |  |  | todo |
-| `bin/get_tally_inverted.pl` | 46 lines, ~4 SQL |  |  |  |  | todo |
-| `bin/get_thread.py` | 156 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/init_votes.sh` | 22 lines, ~7 SQL |  |  |  |  | todo |
-| `bin/insert_votes_db.pl` | 108 lines, ~13 SQL |  |  |  |  | todo |
-| `bin/post_thread_cookie.pl` | 71 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/post_thread_pipe.pl` | 24 lines, ~0 SQL |  |  |  |  | todo |
+| `bin/.gitignore` | 2 lines, ~0 SQL | Ignores `db_errors.txt`, an old script's error log. | n/a | None | Dropped. | described |
+| `bin/api_test_lib.php` | 112 lines, ~2 SQL; login | Shared helpers for the mobile API tests: temporary logins for real users in the VM, HTTPS calls, cleanup of test logins. | VM only (CLI) | `Remember_tokens` rows made and deleted | Vitest helper in `server/test/` (test logins through `/api/login`, cleanup after each suite). | described |
+| `bin/automod.pl` | 446 lines, ~15 SQL; BGG, GeekMail | Automod: for each automod game not Finished, starts it when due (roles, night 0 views), changes phases at the deadlines, processes night actions, checks win conditions, and posts as Cassandra and in chat. Not running now (commented out of the scripts loop). Logs in through BGG's old HTML login form and, through `game_function_sub.pl`, a long-gone Cassandra server at a hard-coded IP, so it can't run as it is. | n/a (job) | `Games`, `Players`, `Chat_*`, `Game_orders`… updates; BGG posts and GeekMail as Cassandra | `server/jobs/automod` (TypeScript), with BGG through `server/lib/bgg` (API login, no HTML forms). Parity tests replay stored automod games (phase 6). | described |
+| `bin/automod_sub.pl` | 816 lines, ~45 SQL | Automod's rules (816 lines): statuses, role assignment and views, night action order, blocks and protection, tough/brutal kills, reveals, promotions, parity count, dead chat, timestamps. | n/a (job) | As `automod.pl` | `server/jobs/automod/rules` (one module per rule group, each with unit tests from the Perl's behaviour). | described |
+| `bin/avatars.php` | 99 lines, ~3 SQL; files | Daily: refreshes active players' BGG avatars (skips unchanged ids) and sweeps files no Bio names; dry run unless `--apply`. | n/a (job; CLI only) | Avatar files in the `avatars` volume; `Bio` updates; BGG requests | `server/jobs/avatars` (daily task in the jobs scheduler), same volume and rules; ported with `werewolf/php/avatar.php`. | described |
+| `bin/bad_names.txt` | 23 lines, ~0 SQL | A list of 23 user names (spam sign-ups), input for `delete_users.sh`. | n/a | None | Dropped (one-off clean-up, done). | described |
+| `bin/bgg/authenticate.pl` | 42 lines, ~0 SQL; BGG | Logs in to BGG's login API and prints the `geekauth` token. | n/a (called by PHP and scripts) | BGG login | `server/lib/bgg` `login()` (fetch, exact User-Agent; token kept in memory per job). | described |
+| `bin/bgg/check_bgg_user.pl` | 24 lines, ~0 SQL; BGG | Does a BGG user exist? Scrapes the profile page's HTML (used by `edit_game.php` when a moderator adds a player who has no site account). | n/a | BGG request | `server/lib/bgg` `userExists()` using the XML API (`/xmlapi2/user`) instead of page HTML. | described |
+| `bin/bgg/create_thread.pl` | 41 lines, ~0 SQL; BGG | Starts a new BGG thread, logging in through the HTML login form (used by `automod/new.php`; that form no longer exists). | n/a | BGG post | `server/lib/bgg` `createThread()` on the JSON article API (login through `login()`). | described |
+| `bin/bgg/edit_article.pl` | 41 lines, ~0 SQL; BGG | Edits a BGG post with a geekauth token (Cassandra's sign-up player list, and its "canceled" notice). | n/a | BGG edit | `server/lib/bgg` `editArticle()`. | described |
+| `bin/bgg/reply_thread.pl` | 40 lines, ~0 SQL; BGG | Replies in a BGG thread with a geekauth token. | n/a | BGG post | `server/lib/bgg` `reply()`. | described |
+| `bin/bgg/retrieve_articles.pl` | 32 lines, ~0 SQL; BGG | Fetches a thread's posts as JSON from the article API. | n/a | BGG request | `server/lib/bgg` `threadArticles()`. | described |
+| `bin/bgg/retrieve_thread.pl` | 32 lines, ~0 SQL; BGG | Fetches one post as JSON from the article API. | n/a | BGG request | `server/lib/bgg` `article()`. | described |
+| `bin/bgg/send_geekmail.pl` | 48 lines, ~0 SQL; BGG, GeekMail | Sends a GeekMail (as Cassandra or as a player with their stored BGG password), optionally saving a copy. | n/a | BGG GeekMail | `server/lib/bgg` `sendGeekmail()`; the player's password comes from the v2 cookie (Node crypto). | described |
+| `bin/check_cassy_username_on_bgg.pl` | 30 lines, ~0 SQL; BGG | Does a site user name exist on BGG? Scrapes the profile page; used by `delete_bogus_usernames.sh`. | n/a (manual) | BGG request | Dropped (one-off maintenance). | described |
+| `bin/collect_posts_fast.sh` | 73 lines, ~7 SQL | The collector round: picks games due (never collected, Fast games, 5+ minutes since the last collection, or from 30 minutes before to 5 minutes after the day-kill time), fetches new posts (`get_thread.py`), scans votes, inserts them, and when the tally changed posts it (normal + inverted) as Cassandra in the thread. | n/a (job) | `Posts`, `Votes`, `Games`, `Post_collect_slots` writes; BGG tally replies | `server/jobs/collector`: one TypeScript round with the same selection rule, BGG through `server/lib/bgg`, all DB work through procedures; heartbeat after each round as today. | described |
+| `bin/create_cookie.pl` | 32 lines, ~0 SQL; BGG | Logs in through BGG's HTML form and saves a cookie file for `post_thread_cookie.pl`. The form no longer exists. | n/a (manual) | Cookie file | Dropped (replaced by `server/lib/bgg` `login()`). | described |
+| `bin/delete_bogus_usernames.sh` | 23 lines, ~2 SQL | Lists site users not found on BGG (the delete line is commented out). | n/a (manual) | None (BGG requests) | Dropped (one-off maintenance). | described |
+| `bin/delete_users.sh` | 23 lines, ~2 SQL | Deletes the users named in a file who never posted (builds SQL from the names). | n/a (manual, admin) | `Users` delete | Dropped (one-off clean-up, done). | described |
+| `bin/force_scan.sh` | 10 lines, ~1 SQL | Makes the collector rescan a game from the start (clears `last_dumped`). | n/a (manual, admin) | `Post_collect_slots` update | Jobs CLI command `rescan <game>` → procedure `collector_rescan`. | described |
+| `bin/game_function_sub.pl` | 525 lines, ~26 SQL; BGG, GeekMail | Shared by automod: deadline and phase-length maths, phase-change messages, activity checks, nightfall endings, player lookups; also logs in to BGG and to the old Cassandra server (hard-coded IP) on load. | n/a (job) | BGG and site logins; GeekMail for inactive players | `server/lib/deadlines` (already ported once to `werewolf/php/game_deadlines.php`; one TypeScript copy for api and jobs) + `server/jobs/automod`. | described |
+| `bin/get_bgg_username.pl` | 32 lines, ~0 SQL; BGG | Finds a user's exact BGG name from the profile page; used by `get_names.sh`. | n/a (manual) | BGG request | Dropped (one-off maintenance). | described |
+| `bin/get_names.sh` | 25 lines, ~2 SQL | Lists site users whose BGG name differs in case or is missing. | n/a (manual) | None (BGG requests) | Dropped (one-off maintenance). | described |
+| `bin/get_tally.pl` | 76 lines, ~5 SQL | Prints the tally post for a game's current day (`Get_tally` function, normal type), with non-voters and deadlines. | n/a (job) | None | `server/jobs/collector` tally text (`server/lib/tally`), shared with the web tally display; procedure `tally_rows`. | described |
+| `bin/get_tally_inverted.pl` | 46 lines, ~4 SQL | Prints the inverted tally (who each player voted for) for the tally post. | n/a (job) | None | `server/jobs/collector` tally text, inverted view (`server/lib/tally`). | described |
+| `bin/get_thread.py` | 156 lines, ~0 SQL; BGG | Fetches a thread's posts after an article id from BGG's XML API (`/xmlapi2/thread`, bearer token when `BGG_API_TOKEN` is set) and inserts them into `Posts`. | n/a (job) | `Posts` insert; BGG request | `server/jobs/collector` `fetchThread()` via `server/lib/bgg` (XML API, same token) → procedure `posts_insert`. | described |
+| `bin/init_votes.sh` | 22 lines, ~7 SQL | Resets a game's collected data: deletes its posts, votes, tally and day log, sets it to night 0, clears deaths, and rescans. Used by `test_game_day_log.php`. | n/a (manual, admin) | `Posts`, `Votes`, `Tally`, `Game_day_log` delete; `Games`, `Players` update | Jobs CLI command `reset-votes <game>` → procedure `collector_reset_game` (one transaction). | described |
+| `bin/insert_votes_db.pl` | 108 lines, ~13 SQL | Reads the scanner's output and writes votes, phase changes (dawn/dusk), deaths and the day log; resets physics moves at a phase change. | n/a (job) | `Votes`, `Games`, `Players`, `Game_day_log` writes | `server/jobs/collector` `applyScan()` → procedures `votes_insert`, `game_phase_set`, `player_death_set`, `game_day_log_add`. | described |
+| `bin/post_thread_cookie.pl` | 71 lines, ~0 SQL; BGG | Posts, replies or edits on BGG with a saved cookie file (automod's old way to post). The cookie login no longer works. | n/a (job) | BGG posts | Dropped (replaced by `server/lib/bgg`). | described |
+| `bin/post_thread_pipe.pl` | 24 lines, ~0 SQL | Logs in (`authenticate.pl`) and replies in a thread with the text on stdin (the tally post). | n/a (job) | BGG reply | `server/lib/bgg` `reply()`. | described |
 | `bin/rebuild-inventory-check.mjs` | rebuild tool | Checks this inventory: every file, DB object, remote call and old URL has a row, and no row names something gone. `--skeleton` prints rows for what's missing. | CI and developers | none | Stays for the rebuild; removed with this inventory after the merge | built |
-| `bin/run_automod.sh` | 16 lines, ~0 SQL |  |  |  |  | todo |
-| `bin/run_collect_posts.sh` | 25 lines, ~0 SQL |  |  |  |  | todo |
-| `bin/scan_posts_for_votes.pl` | 372 lines, ~10 SQL |  |  |  |  | todo |
-| `bin/short.txt` | 44 lines, ~0 SQL |  |  |  |  | todo |
-| `bin/stale_games.php` | 291 lines, ~9 SQL; BGG, GeekMail, files |  |  |  |  | todo |
-| `bin/test_api.sh` | 201 lines, ~4 SQL |  |  |  |  | todo |
-| `bin/test_api_chat.php` | 377 lines, ~30 SQL; login |  |  |  |  | todo |
-| `bin/test_api_chat_phases.php` | 121 lines, ~14 SQL |  |  |  |  | todo |
-| `bin/test_api_chat_write.php` | 229 lines, ~29 SQL; login, BGG |  |  |  |  | todo |
-| `bin/test_api_game_actions.php` | 417 lines, ~33 SQL; login |  |  |  |  | todo |
-| `bin/test_avatar.php` | 69 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/test_chat_markup.php` | 80 lines, ~0 SQL |  |  |  |  | todo |
-| `bin/test_close_game.php` | 124 lines, ~17 SQL |  |  |  |  | todo |
-| `bin/test_game_day_log.php` | 141 lines, ~13 SQL |  |  |  |  | todo |
-| `bin/test_game_deadlines.php` | 69 lines, ~0 SQL |  |  |  |  | todo |
-| `bin/test_login_limit.php` | 154 lines, ~15 SQL; login |  |  |  |  | todo |
-| `bin/test_password_rules.php` | 105 lines, ~11 SQL; login |  |  |  |  | todo |
-| `bin/test_safe_html.php` | 93 lines, ~0 SQL; BGG |  |  |  |  | todo |
-| `bin/wrap_md5_passwords.php` | 81 lines, ~2 SQL |  |  |  |  | todo |
+| `bin/run_automod.sh` | 16 lines, ~0 SQL | Runs `automod.pl` with a lock file. Commented out of the scripts loop. | n/a (job) | Lock file | Dropped: the jobs scheduler runs automod as one task (one jobs instance, no lock file). | described |
+| `bin/run_collect_posts.sh` | 25 lines, ~0 SQL | Runs one collector round with a lock file and start/finish log lines (the scripts loop calls it every minute). | n/a (job) | Lock file | Dropped: the jobs scheduler runs the collector round, then the heartbeat, every minute. | described |
+| `bin/scan_posts_for_votes.pl` | 372 lines, ~10 SQL | The vote scanner: reads new posts, drops quotes, finds moderator actions (dawn, dusk, deaths) and `[b][vote NAME][/b]`/unvotes, matches names fuzzily (`String::Trigram`, nicknames from `short.txt`, aliases), and handles replaced seats and edited posts. | n/a (job) | None (prints for `insert_votes_db.pl`) | `server/jobs/collector` `scanPosts()` (TypeScript; a trigram match library or a small port). Parity harness: rescan every stored game with Perl and TypeScript and diff (phase 6). | described |
+| `bin/short.txt` | 44 lines, ~0 SQL | 44 vote nicknames (`pds` → PolkaDotSox …) for the scanner. | n/a | None | Table `Vote_nicknames` (seeded from this file), read by the scanner through a procedure. **Recommended**: an admin page to edit it. | described |
+| `bin/stale_games.php` | 291 lines, ~9 SQL; BGG, GeekMail, files | Daily: fills in `full_since`, forgets fixed warnings, cancels games still stale after the grace days, warns moderators of newly stale games by GeekMail (issue #91). | n/a (job; CLI only) | `Games` updates/cancels; GeekMail as Cassandra; stamp file | `server/jobs/staleGames` (daily task), rules shared with the front page via `server/lib/stale`; same GeekMail text. | described |
+| `bin/test_api.sh` | 201 lines, ~4 SQL | Checks the mobile JSON API against a running site (login, every endpoint, blocked user, logout). | VM only | Test logins | Vitest API suite (`server/test/api`), run in CI against a test database and in the VM against real data. | described |
+| `bin/test_api_chat.php` | 377 lines, ~30 SQL; login | The chat API's permission matrix and leak check, with real users in the VM. | VM only | Test logins | Vitest suite `chat-read` (same matrix). | described |
+| `bin/test_api_chat_phases.php` | 121 lines, ~14 SQL | The Day/Night labels API, with a temporary day log in a real game. | VM only | Temporary `Game_day_log` rows | Vitest suite `chat-phases`. | described |
+| `bin/test_api_chat_write.php` | 229 lines, ~29 SQL; login, BGG | The chat write API's permission matrix (send, mark read), with temporary rooms in real games. | VM only | Temporary rooms and messages | Vitest suite `chat-write`. | described |
+| `bin/test_api_game_actions.php` | 417 lines, ~33 SQL; login | Game orders through the mobile API and the main site's form, with borrowed seats. | VM only | Temporary orders | Vitest suite `orders`. | described |
+| `bin/test_avatar.php` | 69 lines, ~0 SQL; BGG | Unit checks of the avatar helpers (URLs, allowed links, BGG ids, WebP). | VM only | None | Vitest unit tests for `server/lib/avatar`. | described |
+| `bin/test_chat_markup.php` | 80 lines, ~0 SQL | Unit checks of chat markup (bold, italic, underline, strike, line breaks). | VM only | None | Vitest unit tests for `shared/chatFormat` (one implementation for web and mobile). | described |
+| `bin/test_close_game.php` | 124 lines, ~17 SQL | An admin closing an abandoned game, and the refusals for others. | VM only | Temporary game state, restored | Vitest suite `close-game`. | described |
+| `bin/test_game_day_log.php` | 141 lines, ~13 SQL | Replays a finished game's dawns and dusks through the real scanner and inserter and checks `Game_day_log`. | VM only | Resets and rescans one game (restored) | Part of the collector parity harness (phase 6). | described |
+| `bin/test_game_deadlines.php` | 69 lines, ~0 SQL | Unit checks of `game_next_deadline()` with fixed dates. | VM only | None | Vitest unit tests for `server/lib/deadlines` (same cases). | described |
+| `bin/test_login_limit.php` | 154 lines, ~15 SQL; login | The failed-login limit through the API, the login form and the remember cookie. | VM only | Throwaway user and `Auth_attempts` rows | Vitest suite `login-limit` (central login). | described |
+| `bin/test_password_rules.php` | 105 lines, ~11 SQL; login | Password rules and the change-password page. | VM only | Throwaway user | Vitest suite `password-rules`. | described |
+| `bin/test_safe_html.php` | 93 lines, ~0 SQL; BGG | `safe_html()` against attacks and normal formatting. | VM only | None | Vitest unit tests for the server's HTML cleaner (descriptions and comments keep the same allowed tags). | described |
+| `bin/wrap_md5_passwords.php` | 81 lines, ~2 SQL | One-off: wrapped every plain MD5 password hash in bcrypt (`md5bcrypt$`). Already run: the VM's copy of the data has no plain MD5 hashes left (21 still wrapped). | n/a (CLI only) | `Users.password` updates | Dropped (done); `server/auth` still reads `md5bcrypt$` and upgrades on login. | described |
 
 ## Web server config (php/)
 
