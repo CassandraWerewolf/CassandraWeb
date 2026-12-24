@@ -14,6 +14,6 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `game_is_full`(p_
   READS SQL DATA
   SQL SECURITY DEFINER
 BEGIN
-  RETURN COALESCE((SELECT (SELECT COUNT(*) FROM Players p WHERE p.game_id = g.id) >= g.max_players
+  RETURN COALESCE((SELECT (SELECT COUNT(*) FROM Seats s WHERE s.game_id = g.id) >= g.max_players
                      FROM Games g WHERE g.id = p_game_id), 0);
 END

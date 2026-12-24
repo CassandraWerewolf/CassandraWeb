@@ -195,6 +195,7 @@ CREATE TABLE `Chat_messages` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `room_id` int(10) unsigned NOT NULL,
   `user_id` int(10) unsigned NOT NULL,
+  `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat it was posted from; NULL from a moderator, someone else or Cassandra',
   `client_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Made by the app; a resend with the same id returns the first copy',
   `kind` enum('message','order','notice','broadcast') NOT NULL DEFAULT 'message',
   `message` mediumtext NOT NULL,
@@ -212,6 +213,7 @@ CREATE TABLE `Chat_messages` (
   KEY `Chat_messages_room_id_idx` (`room_id`,`post_time`),
   KEY `Chat_messages_user_id_idx` (`user_id`),
   KEY `Chat_messages_flow` (`room_id`,`thread_root_id`,`id`),
+  KEY `fk_Chat_messages_seat_id` (`seat_id`),
   KEY `fk_Chat_messages_thread` (`thread_root_id`,`room_id`,`is_reply`),
   KEY `fk_Chat_messages_reply_to` (`reply_to_id`,`room_id`),
   KEY `fk_Chat_messages_hidden_by` (`hidden_by`),
@@ -220,6 +222,7 @@ CREATE TABLE `Chat_messages` (
   CONSTRAINT `fk_Chat_messages_thread` FOREIGN KEY (`thread_root_id`, `room_id`, `is_reply`) REFERENCES `Chat_messages` (`id`, `room_id`, `is_root`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Chat_messages_reply_to` FOREIGN KEY (`reply_to_id`, `room_id`) REFERENCES `Chat_messages` (`id`, `room_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Chat_messages_hidden_by` FOREIGN KEY (`hidden_by`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_messages_seat_id` FOREIGN KEY (`seat_id`) REFERENCES `Seats` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_Chat_messages_hidden` CHECK ((`hidden_by` is null) = (`hidden_at` is null))
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -245,13 +248,20 @@ CREATE TABLE `Chat_message_edits` (
 --
 
 CREATE TABLE `Chat_mentions` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `message_id` int(10) unsigned NOT NULL,
-  `user_id` int(10) unsigned NOT NULL,
-  PRIMARY KEY (`message_id`,`user_id`),
+  `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'A mentioned seat: whoever holds it is told',
+  `user_id` int(10) unsigned DEFAULT NULL COMMENT 'A mentioned person (a moderator or someone else in the room)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `Chat_mentions_seat` (`message_id`,`seat_id`),
+  UNIQUE KEY `Chat_mentions_user` (`message_id`,`user_id`),
+  KEY `fk_Chat_mentions_seat_id` (`seat_id`),
   KEY `fk_Chat_mentions_user_id` (`user_id`),
+  CONSTRAINT `chk_Chat_mentions_one` CHECK ((`seat_id` is null) <> (`user_id` is null)),
   CONSTRAINT `fk_Chat_mentions_message_id` FOREIGN KEY (`message_id`) REFERENCES `Chat_messages` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_mentions_seat_id` FOREIGN KEY (`seat_id`) REFERENCES `Seats` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Chat_mentions_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) COMMENT='Who each chat message mentions; rebuild migration 21';
+) COMMENT='The seat or person each chat message mentions; rebuild migration 21';
 
 --
 -- Table structure for table `Chat_reactions`
@@ -260,15 +270,33 @@ CREATE TABLE `Chat_mentions` (
 
 CREATE TABLE `Chat_reactions` (
   `message_id` int(10) unsigned NOT NULL,
-  `user_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL COMMENT 'Who reacted',
+  `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat they reacted from (shown under the room''s name for it); NULL from a moderator or someone else',
   `emoji` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Compared byte for byte: emoji that a collation would call equal stay apart',
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`message_id`,`user_id`,`emoji`),
   KEY `fk_Chat_reactions_user_id` (`user_id`),
+  KEY `fk_Chat_reactions_seat_id` (`seat_id`),
   CONSTRAINT `fk_Chat_reactions_message_id` FOREIGN KEY (`message_id`) REFERENCES `Chat_messages` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Chat_reactions_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_Chat_reactions_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_reactions_seat_id` FOREIGN KEY (`seat_id`) REFERENCES `Seats` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) COMMENT='Emoji reactions to chat messages; rebuild migration 21';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `Chat_reads`
+-- (how far each person has read each room; rebuild migration 21)
+--
+
+CREATE TABLE `Chat_reads` (
+  `user_id` int(10) unsigned NOT NULL,
+  `room_id` int(10) unsigned NOT NULL,
+  `last_read_id` int(10) unsigned NOT NULL COMMENT 'The newest main-flow message read',
+  PRIMARY KEY (`user_id`,`room_id`),
+  KEY `fk_Chat_reads_last_read_id` (`last_read_id`,`room_id`),
+  CONSTRAINT `fk_Chat_reads_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_reads_last_read_id` FOREIGN KEY (`last_read_id`, `room_id`) REFERENCES `Chat_messages` (`id`, `room_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='How far each person has read each chat room (rebuild migration 21); no row: nothing yet';
 
 --
 -- Table structure for table `Chat_rooms`
@@ -298,25 +326,30 @@ CREATE TABLE `Chat_rooms` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Chat_users` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `room_id` int(5) unsigned NOT NULL,
-  `user_id` int(3) unsigned NOT NULL,
+  `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat this place belongs to (whoever holds it); NULL for a person''s own place',
+  `user_id` int(3) unsigned DEFAULT NULL COMMENT 'The person this place belongs to; NULL for a seat''s place',
   `alias` varchar(50) DEFAULT NULL,
   `secret` enum('on','') DEFAULT NULL,
   `last_view` datetime NOT NULL DEFAULT current_timestamp(),
-  `last_read_id` int(10) unsigned DEFAULT NULL COMMENT 'The newest main-flow message read; NULL: none',
   `color` varchar(7) NOT NULL DEFAULT '#000000',
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
   `max_post` int(11) DEFAULT NULL,
   `remaining_post` int(11) DEFAULT NULL,
   `open` datetime NOT NULL DEFAULT current_timestamp(),
   `close` datetime DEFAULT NULL,
-  PRIMARY KEY (`user_id`,`room_id`),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `Chat_users_room_seat` (`room_id`,`seat_id`),
+  UNIQUE KEY `Chat_users_room_user` (`room_id`,`user_id`),
   KEY `fk_Chat_users_room_id` (`room_id`),
-  KEY `fk_Chat_users_last_read_id` (`last_read_id`,`room_id`),
+  KEY `fk_Chat_users_user_id` (`user_id`),
+  KEY `fk_Chat_users_seat_id` (`seat_id`),
   CONSTRAINT `fk_Chat_users_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Chat_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Chat_users_last_read_id` FOREIGN KEY (`last_read_id`, `room_id`) REFERENCES `Chat_messages` (`id`, `room_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+  CONSTRAINT `fk_Chat_users_seat_id` FOREIGN KEY (`seat_id`) REFERENCES `Seats` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Chat_users_place` CHECK ((`seat_id` is null) <> (`user_id` is null))
+) COMMENT='Chat room places: a seat''s (whoever holds it) or a person''s; rebuild migration 21';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -703,56 +736,29 @@ CREATE TABLE `Physics_processing` (
 
 --
 -- Table structure for table `Players`
+-- (who holds each seat; rebuild migration 21)
 --
 
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Players` (
-  `user_id` int(3) unsigned NOT NULL DEFAULT '0',
-  `game_id` int(4) unsigned NOT NULL DEFAULT '0',
-  `role_name` varchar(100) DEFAULT NULL,
-  `role_id` int(2) unsigned NOT NULL DEFAULT '1',
-  `side` enum('Good','Evil','Other') DEFAULT NULL,
-  `result_override` enum('Won','Lost') DEFAULT NULL,
-  `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none',
-  `ga_desc` mediumtext,
-  `ga_text` enum('','on') NOT NULL DEFAULT '',
-  `ga_group` varchar(50) DEFAULT NULL,
-  `ga_lock` smallint(1) DEFAULT NULL,
-  `mod_comment` mediumtext,
-  `user_comment` mediumtext,
-  `update_time` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `death_phase` enum('','Alive','Day','Night') DEFAULT NULL,
-  `death_day` smallint(2) DEFAULT NULL,
-  `need_replace` tinyint(1) DEFAULT NULL,
-  `automod_role_id` int(10) unsigned DEFAULT NULL,
-  `automod_promoted_id` int(10) unsigned DEFAULT NULL,
-  `need_to_confirm` tinyint(4) DEFAULT NULL,
-  `tough_lives` tinyint(1) NOT NULL DEFAULT '0',
-  `player_alias` varchar(50) DEFAULT NULL,
-  `alias_color` varchar(7) NOT NULL DEFAULT '#000000',
-  `loc_id` int(5) unsigned DEFAULT NULL,
-  `modchat_id` int(5) unsigned DEFAULT NULL,
-  `phys_move_limit` smallint(4) unsigned DEFAULT NULL,
-  `phys_item_limit` int(4) unsigned DEFAULT NULL,
-  `phys_moves` smallint(5) unsigned NOT NULL DEFAULT '0',
-  PRIMARY KEY (`user_id`,`game_id`),
-  KEY `game_id_idx` (`game_id`),
-  KEY `side` (`side`),
-  KEY `player_alias` (`player_alias`),
-  KEY `loc_id` (`loc_id`),
-  KEY `fk_Players_automod_promoted_id` (`automod_promoted_id`),
-  KEY `fk_Players_automod_role_id` (`automod_role_id`),
-  KEY `fk_Players_modchat_id` (`modchat_id`),
-  KEY `fk_Players_role_id` (`role_id`),
-  CONSTRAINT `fk_Players_automod_promoted_id` FOREIGN KEY (`automod_promoted_id`) REFERENCES `AM_roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Players_automod_role_id` FOREIGN KEY (`automod_role_id`) REFERENCES `AM_roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Players_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Players_loc_id` FOREIGN KEY (`loc_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Players_modchat_id` FOREIGN KEY (`modchat_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Players_role_id` FOREIGN KEY (`role_id`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `seat_id` int(10) unsigned NOT NULL,
+  `game_id` int(10) unsigned NOT NULL COMMENT 'The seat''s game (fk_Players_seat keeps them equal)',
+  `user_id` int(10) unsigned NOT NULL,
+  `holder_number` tinyint(3) unsigned NOT NULL COMMENT '1: who signed up for the seat; 2 and on: the replacements, in order',
+  `period` enum('Day','Night') DEFAULT NULL COMMENT 'For a replacement: the day or night they took the seat',
+  `number` int(11) DEFAULT NULL COMMENT 'For a replacement: the number of that day or night',
+  `started_at` datetime(6) DEFAULT NULL COMMENT 'For a replacement: when they took the seat (not recorded for old ones)',
+  `comment` mediumtext DEFAULT NULL COMMENT 'For a replacement: the moderator''s note',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `Players_seat_holder` (`seat_id`,`holder_number`),
+  KEY `Players_game_user` (`game_id`,`user_id`),
+  KEY `fk_Players_seat` (`seat_id`,`game_id`),
+  KEY `fk_Players_user_id` (`user_id`),
+  CONSTRAINT `fk_Players_seat` FOREIGN KEY (`seat_id`, `game_id`) REFERENCES `Seats` (`id`, `game_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Players_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Who holds each seat (rebuild migration 21): the first player, then each replacement in order';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -874,32 +880,6 @@ CREATE TABLE `Remember_tokens` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `Replacements`
---
-
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `Replacements` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(3) unsigned NOT NULL DEFAULT '0',
-  `game_id` int(4) unsigned NOT NULL DEFAULT '0',
-  `replace_id` int(3) unsigned NOT NULL DEFAULT '0',
-  `period` enum('Day','Night') NOT NULL DEFAULT 'Day',
-  `number` int(11) NOT NULL DEFAULT '0',
-  `replaced_at` datetime(6) DEFAULT current_timestamp(6),
-  `rep_comment` mediumtext,
-  PRIMARY KEY (`id`),
-  KEY `replacements_replace_id_idx` (`replace_id`),
-  KEY `replace_game_idx` (`game_id`,`replace_id`),
-  KEY `replace_seat_idx` (`game_id`,`user_id`),
-  KEY `fk_Replacements_user_id` (`user_id`),
-  CONSTRAINT `fk_Replacements_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Replacements_replace_id` FOREIGN KEY (`replace_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Replacements_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
 -- Table structure for table `Roles`
 --
 
@@ -926,6 +906,61 @@ CREATE TABLE `Schema_procedures` (
   PRIMARY KEY (`name`),
   UNIQUE KEY `path` (`path`)
 ) COMMENT='Routines installed from sql/procedures/; rebuild migration 20';
+
+--
+-- Table structure for table `Seats`
+-- (the places in a game; was Players until rebuild migration 21)
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `Seats` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `game_id` int(4) unsigned NOT NULL DEFAULT '0',
+  `role_name` varchar(100) DEFAULT NULL,
+  `role_id` int(2) unsigned NOT NULL DEFAULT '1',
+  `side` enum('Good','Evil','Other') DEFAULT NULL,
+  `result_override` enum('Won','Lost') DEFAULT NULL,
+  `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none',
+  `ga_desc` mediumtext,
+  `ga_text` enum('','on') NOT NULL DEFAULT '',
+  `ga_group` varchar(50) DEFAULT NULL,
+  `ga_lock` smallint(1) DEFAULT NULL,
+  `mod_comment` mediumtext,
+  `user_comment` mediumtext,
+  `update_time` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `death_phase` enum('','Alive','Day','Night') DEFAULT NULL,
+  `death_day` smallint(2) DEFAULT NULL,
+  `need_replace` tinyint(1) DEFAULT NULL,
+  `automod_role_id` int(10) unsigned DEFAULT NULL,
+  `automod_promoted_id` int(10) unsigned DEFAULT NULL,
+  `need_to_confirm` tinyint(4) DEFAULT NULL,
+  `tough_lives` tinyint(1) NOT NULL DEFAULT '0',
+  `player_alias` varchar(50) DEFAULT NULL,
+  `alias_color` varchar(7) NOT NULL DEFAULT '#000000',
+  `loc_id` int(5) unsigned DEFAULT NULL,
+  `modchat_id` int(5) unsigned DEFAULT NULL,
+  `phys_move_limit` smallint(4) unsigned DEFAULT NULL,
+  `phys_item_limit` int(4) unsigned DEFAULT NULL,
+  `phys_moves` smallint(5) unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `Seats_id_game` (`id`,`game_id`),
+  KEY `game_id_idx` (`game_id`),
+  KEY `side` (`side`),
+  KEY `player_alias` (`player_alias`),
+  KEY `loc_id` (`loc_id`),
+  KEY `fk_Seats_automod_promoted_id` (`automod_promoted_id`),
+  KEY `fk_Seats_automod_role_id` (`automod_role_id`),
+  KEY `fk_Seats_modchat_id` (`modchat_id`),
+  KEY `fk_Seats_role_id` (`role_id`),
+  CONSTRAINT `fk_Seats_automod_promoted_id` FOREIGN KEY (`automod_promoted_id`) REFERENCES `AM_roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Seats_automod_role_id` FOREIGN KEY (`automod_role_id`) REFERENCES `AM_roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Seats_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Seats_loc_id` FOREIGN KEY (`loc_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Seats_modchat_id` FOREIGN KEY (`modchat_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Seats_role_id` FOREIGN KEY (`role_id`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='The places in a game (rebuild migration 21; was Players). Who holds each: Players';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `Social_sites`
@@ -1396,7 +1431,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Players_all` AS select `p`.`game_id` AS `game_id`,`p`.`user_id` AS `user_id`,'player' AS `type`,`p`.`user_id` AS `original_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from `Players` `p` where !exists(select 1 from `Replacements` `r` where `r`.`game_id` = `p`.`game_id` and `r`.`user_id` = `p`.`user_id` limit 1) union select `r`.`game_id` AS `game_id`,`r`.`replace_id` AS `replace_id`,'replacement' AS `replacement`,`r`.`user_id` AS `user_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from (`Replacements` `r` join `Players` `p` on(`p`.`game_id` = `r`.`game_id` and `p`.`user_id` = `r`.`user_id`)) where !exists(select 1 from `Replacements` `later` where `later`.`game_id` = `r`.`game_id` and `later`.`user_id` = `r`.`user_id` and `later`.`id` > `r`.`id` limit 1) union select `r`.`game_id` AS `game_id`,`r`.`replace_id` AS `replace_id`,'replaced' AS `replaced`,`r`.`user_id` AS `user_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from (`Replacements` `r` join `Players` `p` on(`p`.`game_id` = `r`.`game_id` and `p`.`user_id` = `r`.`user_id`)) where exists(select 1 from `Replacements` `later` where `later`.`game_id` = `r`.`game_id` and `later`.`user_id` = `r`.`user_id` and `later`.`id` > `r`.`id` limit 1) union select `r`.`game_id` AS `game_id`,`r`.`user_id` AS `user_id`,'replaced' AS `replaced`,`r`.`user_id` AS `user_id`,`p`.`player_alias` AS `player_alias`,`p`.`alias_color` AS `alias_color` from (`Replacements` `r` join `Players` `p` on(`p`.`game_id` = `r`.`game_id` and `p`.`user_id` = `r`.`user_id`)) order by `game_id`,`user_id` */;
+/*!50001 VIEW `Players_all` AS SELECT DISTINCT p.game_id AS game_id, p.user_id AS user_id, CASE WHEN EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number) THEN 'replaced' WHEN p.holder_number = 1 THEN 'player' ELSE 'replacement' END AS type, f.user_id AS original_id, s.player_alias AS player_alias, s.alias_color AS alias_color FROM Players p JOIN Seats s ON s.id = p.seat_id JOIN Players f ON f.seat_id = p.seat_id AND f.holder_number = 1 ORDER BY game_id, user_id */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -1415,7 +1450,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Players_r` AS (select `p`.`game_id` AS `game_id`,`p`.`user_id` AS `user_id`,`p`.`death_phase` AS `death_phase`,`p`.`death_day` AS `death_day`,`p`.`player_alias` AS `player_alias` from `Players` `p` where !exists(select 1 from `Replacements` `r` where `r`.`game_id` = `p`.`game_id` and `r`.`user_id` = `p`.`user_id` limit 1)) union (select `r`.`game_id` AS `game_id`,`r`.`replace_id` AS `replace_id`,`p`.`death_phase` AS `death_phase`,`p`.`death_day` AS `death_day`,`p`.`player_alias` AS `player_alias` from (`Replacements` `r` join `Players` `p` on(`p`.`game_id` = `r`.`game_id` and `p`.`user_id` = `r`.`user_id`)) where !exists(select 1 from `Replacements` `later` where `later`.`game_id` = `r`.`game_id` and `later`.`user_id` = `r`.`user_id` and `later`.`id` > `r`.`id` limit 1)) order by `game_id`,`user_id` */;
+/*!50001 VIEW `Players_r` AS SELECT DISTINCT p.game_id AS game_id, p.user_id AS user_id, s.death_phase AS death_phase, s.death_day AS death_day, s.player_alias AS player_alias FROM Players p JOIN Seats s ON s.id = p.seat_id WHERE NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number) ORDER BY game_id, user_id */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -1433,7 +1468,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Players_result` AS select `g`.`id` AS `game_id`,`pa`.`user_id` AS `user_id`,`pa`.`original_id` AS `original_id`,case when `p`.`result_override` is not null then `p`.`result_override` when `g`.`winner` = '' or `p`.`side` = '' or `p`.`side` is null then 'Unknown' when `g`.`winner` = 'Other' then 'Other' when `g`.`winner` = `p`.`side` then 'Won' else 'Lost' end AS `result` from (((`Games` `g` join `Players_all` `pa` on(`pa`.`game_id` = `g`.`id`)) join `Players` `p` on(`p`.`game_id` = `pa`.`game_id` and `p`.`user_id` = `pa`.`original_id`)) join `Users` `u` on(`u`.`id` = `pa`.`user_id`)) where `g`.`number` is not null and `g`.`number` <> 0 order by `g`.`id`,`pa`.`user_id` */;
+/*!50001 VIEW `Players_result` AS SELECT g.id AS game_id, pa.user_id AS user_id, pa.original_id AS original_id, CASE WHEN s.result_override IS NOT NULL THEN s.result_override WHEN g.winner = '' OR s.side = '' OR s.side IS NULL THEN 'Unknown' WHEN g.winner = 'Other' THEN 'Other' WHEN g.winner = s.side THEN 'Won' ELSE 'Lost' END AS result FROM Games g JOIN Players_all pa ON pa.game_id = g.id JOIN Players f ON f.game_id = pa.game_id AND f.user_id = pa.original_id AND f.holder_number = 1 JOIN Seats s ON s.id = f.seat_id JOIN Users u ON u.id = pa.user_id WHERE g.number IS NOT NULL AND g.number <> 0 ORDER BY g.id, pa.user_id */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -1523,7 +1558,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_game_all` AS select `Players`.`game_id` AS `game_id`,`Players`.`user_id` AS `user_id`,'player' AS `type` from `Players` union select `Moderators`.`game_id` AS `game_id`,`Moderators`.`user_id` AS `user_id`,'moderator' AS `type` from `Moderators` union select `Replacements`.`game_id` AS `game_id`,`Replacements`.`replace_id` AS `user_id`,'replacement' AS `type` from `Replacements` order by `game_id`,`user_id` */;
+/*!50001 VIEW `Users_game_all` AS SELECT p.game_id AS game_id, p.user_id AS user_id, IF(p.holder_number = 1, 'player', 'replacement') AS type FROM Players p UNION SELECT m.game_id, m.user_id, 'moderator' FROM Moderators m ORDER BY game_id, user_id */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -1631,7 +1666,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_result_side_count` AS (select `Players_result`.`user_id` AS `user_id`,`Players_result`.`result` AS `result`,`Players`.`side` AS `side`,count(0) AS `count` from (`Players_result` join `Players`) where `Players_result`.`original_id` = `Players`.`user_id` and `Players_result`.`game_id` = `Players`.`game_id` and `Players_result`.`result` <> 'Unknown' group by `Players_result`.`result`,`Players`.`side`,`Players_result`.`user_id`) union (select `Players_result`.`user_id` AS `user_id`,'Total' AS `result`,`Players`.`side` AS `side`,count(0) AS `count( * )` from (`Players_result` join `Players`) where `Players_result`.`original_id` = `Players`.`user_id` and `Players_result`.`game_id` = `Players`.`game_id` and `Players_result`.`result` <> 'Unknown' and (`Players_result`.`result` = 'Won' or `Players_result`.`result` = 'Lost') group by `Players`.`side`,`Players_result`.`user_id`) order by `user_id`,`side`,`result` = 'Unknown',`result` = 'Other',`result` = 'Lost',`result` = 'Won' */;
+/*!50001 VIEW `Users_result_side_count` AS (SELECT pr.user_id AS user_id, pr.result AS result, s.side AS side, COUNT(0) AS count FROM Players_result pr JOIN Players f ON f.game_id = pr.game_id AND f.user_id = pr.original_id AND f.holder_number = 1 JOIN Seats s ON s.id = f.seat_id WHERE pr.result <> 'Unknown' GROUP BY pr.result, s.side, pr.user_id) UNION (SELECT pr.user_id, 'Total', s.side, COUNT(0) FROM Players_result pr JOIN Players f ON f.game_id = pr.game_id AND f.user_id = pr.original_id AND f.holder_number = 1 JOIN Seats s ON s.id = f.seat_id WHERE pr.result <> 'Unknown' AND (pr.result = 'Won' OR pr.result = 'Lost') GROUP BY s.side, pr.user_id) ORDER BY user_id, side, result = 'Unknown', result = 'Other', result = 'Lost', result = 'Won' */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -1649,7 +1684,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_series_result` AS select `g`.`series_id` AS `series_id`,`p`.`user_id` AS `user_id`,`po`.`side` AS `side`,`g`.`winner` AS `winner` from ((`Players_all` `p` join `Players` `po`) join `Games` `g`) where `g`.`series_id` is not null and `g`.`status` = 'Finished' and `p`.`game_id` = `g`.`id` and `po`.`user_id` = `p`.`original_id` and `po`.`game_id` = `p`.`game_id` */;
+/*!50001 VIEW `Users_series_result` AS SELECT g.series_id AS series_id, pa.user_id AS user_id, s.side AS side, g.winner AS winner FROM Players_all pa JOIN Games g ON g.id = pa.game_id JOIN Players f ON f.game_id = pa.game_id AND f.user_id = pa.original_id AND f.holder_number = 1 JOIN Seats s ON s.id = f.seat_id WHERE g.series_id IS NOT NULL AND g.status = 'Finished' */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;

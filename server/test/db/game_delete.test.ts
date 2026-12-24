@@ -44,6 +44,7 @@ describe.runIf(withFixtures)('game_delete', () => {
   it('lets an admin delete a game they don\'t moderate', async () => {
     expect(await callProc('admin', 'game_delete', [USER.admin, 40])).toEqual([{ games_deleted: 1 }]);
     expect(await count('SELECT COUNT(*) FROM Games WHERE id = 40')).toBe(0);
+    expect(await count('SELECT COUNT(*) FROM Seats WHERE game_id = 40')).toBe(0);
     expect(await count('SELECT COUNT(*) FROM Players WHERE game_id = 40')).toBe(0);
   });
 
@@ -54,14 +55,15 @@ describe.runIf(withFixtures)('game_delete', () => {
       games: 'SELECT COUNT(*) FROM Games WHERE id IN (10, 11, 12)',
       players: 'SELECT COUNT(*) FROM Players WHERE game_id IN (10, 11, 12)',
       moderators: 'SELECT COUNT(*) FROM Moderators WHERE game_id IN (10, 11, 12)',
-      replacements: 'SELECT COUNT(*) FROM Replacements WHERE game_id IN (10, 11, 12)',
+      seats: 'SELECT COUNT(*) FROM Seats WHERE game_id IN (10, 11, 12)',
       chat_rooms: 'SELECT COUNT(*) FROM Chat_rooms WHERE game_id IN (10, 11, 12)',
       chat_members: 'SELECT COUNT(*) FROM Chat_users WHERE room_id IN (100, 101)',
       chat_messages: 'SELECT COUNT(*) FROM Chat_messages WHERE room_id IN (100, 101)',
       chat_thread_reads: 'SELECT COUNT(*) FROM Chat_thread_reads WHERE room_id IN (100, 101)',
-      chat_edits: 'SELECT COUNT(*) FROM Chat_message_edits WHERE message_id BETWEEN 1001 AND 1004',
-      chat_reactions: 'SELECT COUNT(*) FROM Chat_reactions WHERE message_id BETWEEN 1001 AND 1004',
-      chat_mentions: 'SELECT COUNT(*) FROM Chat_mentions WHERE message_id BETWEEN 1001 AND 1004',
+      chat_reads: 'SELECT COUNT(*) FROM Chat_reads WHERE room_id IN (100, 101)',
+      chat_edits: 'SELECT COUNT(*) FROM Chat_message_edits WHERE message_id BETWEEN 1101 AND 1104',
+      chat_reactions: 'SELECT COUNT(*) FROM Chat_reactions WHERE message_id BETWEEN 1101 AND 1104',
+      chat_mentions: 'SELECT COUNT(*) FROM Chat_mentions WHERE message_id BETWEEN 1101 AND 1104',
       locations: 'SELECT COUNT(*) FROM Locations WHERE game_id = 10',
       exits: 'SELECT COUNT(*) FROM Exits WHERE game_id = 10',
       loc_exits: 'SELECT COUNT(*) FROM Loc_exits WHERE exit_id = 250',

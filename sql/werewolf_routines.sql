@@ -59,8 +59,13 @@ BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
 begin
+       delete from Chat_thread_reads where room_id = old.id;
+       delete x from Chat_message_edits x join Chat_messages m on m.id = x.message_id where m.room_id = old.id;
+       delete x from Chat_reactions x join Chat_messages m on m.id = x.message_id where m.room_id = old.id;
+       delete x from Chat_mentions x join Chat_messages m on m.id = x.message_id where m.room_id = old.id;
+       delete from Chat_reads where room_id = old.id;
        delete from Chat_users where room_id = old.id;
-       delete from Chat_messages where room_id = old.id;
+       delete from Chat_messages where room_id = old.id order by id desc;
 end;
   END IF;
 END */;;
@@ -193,7 +198,7 @@ if(new.status = 'In Progress' and old.status = 'Sign-up') then
 elseif(new.status = 'Finished' and old.status = 'In Progress') then
     set new.end_date = (select CURRENT_TIMESTAMP);
 end if;
-							        
+
 if(new.phase = 'day' and old.phase = 'night' and new.dawn_chat_reset = 'Yes') then
     open cur;
     room_loop: loop
@@ -205,7 +210,7 @@ if(new.phase = 'day' and old.phase = 'night' and new.dawn_chat_reset = 'Yes') th
 	close cur;
 end if;
 if(new.phase = 'day' and old.phase = 'night') then
-        Update Players set ga_lock = NULL WHERE game_id = new.id;
+        Update Seats set ga_lock = NULL WHERE game_id = new.id;
 end if;
 end;
   END IF;
@@ -280,13 +285,14 @@ BEGIN
   IF @skip_triggers IS NULL THEN
 begin
        delete from Moderators where game_id = old.id;
-       delete from Players where game_id = old.id;
-       delete from Replacements where game_id = old.id;
        update Post_collect_slots set game_id = NULL, last_dumped = NULL where game_id = old.id;
        delete from Votes where game_id = old.id;
        delete from Tally where game_id = old.id;
        delete from Posts where game_id = old.id;
+       update Seats set modchat_id = NULL where game_id = old.id;
        delete from Chat_rooms where game_id = old.id;
+       delete from Players where game_id = old.id;
+       delete from Seats where game_id = old.id;
 end;
   END IF;
 END */;;
@@ -323,96 +329,6 @@ Begin
 		END IF;
 		INSERT INTO Chat_users(user_id,room_id,open,last_view) VALUES(new.user_id,l_room_id,l_open,l_open);
 	END LOOP;	
-END;
-  END IF;
-END */;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_uca1400_ai_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Players_ad` AFTER DELETE ON `Players` FOR EACH ROW
-BEGIN
-  -- Off while this session has SET @skip_triggers = 1 (migrations).
-  IF @skip_triggers IS NULL THEN
-Begin	
-	DELETE from Replacements WHERE game_id = old.game_id AND user_id = old.user_id;
-end;
-  END IF;
-END */;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_uca1400_ai_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER Replacements_ai
-AFTER INSERT ON Replacements
-FOR EACH ROW
-BEGIN
-  -- Off while this session has SET @skip_triggers = 1 (migrations).
-  IF @skip_triggers IS NULL THEN
-BEGIN
-	DECLARE l_prev INT;
-	DECLARE l_room_id INT(5);
-	DECLARE l_alias VARCHAR(50);
-	DECLARE l_secret ENUM('on', '');
-	DECLARE l_last_view DATETIME;
-	DECLARE l_color VARCHAR(7);
-	DECLARE l_lock ENUM('Off', 'On', 'Secure');
-	DECLARE l_max_post INT(11);
-	DECLARE l_remaining_post INT(11);
-	DECLARE l_open DATETIME;
-	DECLARE l_close DATETIME;
-	DECLARE done BOOL DEFAULT FALSE;
-	DECLARE cur_1 CURSOR FOR SELECT u.room_id,u.alias,u.secret,u.last_view,u.color,u.lock,u.max_post,u.remaining_post,u.open,u.close from Chat_users u, Chat_rooms r where r.game_id = new.game_id and u.room_id = r.id and u.user_id = l_prev AND r.id NOT IN (SELECT cr.id FROM Chat_rooms cr, Chat_users cu WHERE cr.game_id = new.game_id AND cu.room_id = cr.id AND cu.user_id = new.replace_id);
-	DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
-
-	
-	
-	SET l_prev = COALESCE((SELECT r.replace_id FROM Replacements r
-	                        WHERE r.game_id = new.game_id AND r.user_id = new.user_id AND r.id < new.id
-	                        ORDER BY r.id DESC LIMIT 1), new.user_id);
-
-	UPDATE Tally SET votee = new.replace_id WHERE game_id=new.game_id AND votee = l_prev;
-	UPDATE Tally SET voter = new.replace_id WHERE game_id=new.game_id AND voter = l_prev;
-
-	UPDATE Votes SET votee = new.replace_id WHERE game_id=new.game_id AND votee = l_prev;
-	UPDATE Votes SET voter = new.replace_id WHERE game_id=new.game_id AND voter = l_prev;
-
-	open cur_1;
-	my_loop: LOOP
-		FETCH cur_1 INTO l_room_id,l_alias,l_secret,l_last_view,l_color,l_lock,l_max_post,l_remaining_post,l_open,l_close;
-
-		IF done THEN
-			CLOSE cur_1;
-			LEAVE my_loop;
-		END IF;
-
-		IF l_secret = 'on' THEN
-			UPDATE Chat_users u SET u.user_id = new.replace_id WHERE u.room_id= l_room_id and u.user_id = l_prev;
-			UPDATE Chat_messages m SET m.user_id = new.replace_id WHERE m.room_id = l_room_id and m.user_id = l_prev;
-		ELSE
-			INSERT INTO Chat_users(user_id,room_id, alias, secret,last_view,color,`lock`,max_post,remaining_post,open,close) VALUES(new.replace_id,l_room_id,l_alias,l_secret,l_last_view,l_color,l_lock,l_max_post,l_remaining_post,l_open,l_close);
-		END IF;
-	END LOOP;
 END;
   END IF;
 END */;;

@@ -37,13 +37,13 @@ BEGIN
 
   SELECT TRUE, g.status, parent.status, r.`lock`, cu.`lock`,
          cu.close IS NOT NULL AND cu.close < NOW(),
-         EXISTS (SELECT 1 FROM Moderators m WHERE m.user_id = cu.user_id AND m.game_id = g.id)
+         EXISTS (SELECT 1 FROM Moderators m WHERE m.user_id = p_user_id AND m.game_id = g.id)
     INTO v_found, v_status, v_parent_status, v_room_lock, v_user_lock, v_window_closed, v_is_mod
     FROM Chat_users cu
     JOIN Chat_rooms r ON r.id = cu.room_id
     JOIN Games g ON g.id = r.game_id
     LEFT JOIN Games parent ON parent.id = g.parent_game_id
-   WHERE cu.user_id = p_user_id AND cu.room_id = p_room_id;
+   WHERE cu.id = chat_place_id(p_user_id, p_room_id);
 
   IF NOT v_found THEN
     RETURN 'not_member';

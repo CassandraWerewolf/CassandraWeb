@@ -1,0 +1,29 @@
+-- chat_place_id: the room place a user has now: the place of a seat they hold
+-- (Chat_users.seat_id; the seat's current holder, rebuild migration 21), or
+-- else their own place as a person (a moderator, or someone else the
+-- moderators added). A replaced player no longer has their seat's place.
+--
+-- Access: none
+-- Called by: the chat routines and perm_can_read_chat_room
+-- Parameters: p_user_id, p_room_id
+-- Returns: Chat_users.id, or NULL (no place)
+-- Errors: none
+--
+-- Someone who holds two seats in one room (old games only) gets the first
+-- place by id.
+CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `chat_place_id`(p_user_id int unsigned, p_room_id int unsigned)
+  RETURNS int unsigned
+  NOT DETERMINISTIC
+  READS SQL DATA
+  SQL SECURITY DEFINER
+BEGIN
+  RETURN COALESCE(
+    (SELECT cu.id
+       FROM Chat_users cu
+       JOIN Players p ON p.seat_id = cu.seat_id AND p.user_id = p_user_id
+      WHERE cu.room_id = p_room_id
+        AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number)
+      ORDER BY cu.id
+      LIMIT 1),
+    (SELECT cu.id FROM Chat_users cu WHERE cu.room_id = p_room_id AND cu.user_id = p_user_id));
+END

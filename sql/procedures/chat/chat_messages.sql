@@ -10,11 +10,14 @@
 --   id (NULL: no bound); p_limit: the newest p_limit of them (NULL: all)
 -- Returns: one row per message, by id:
 --   id, post_time, message (stored as cleaned HTML)
---   sender         'me', 'cassandra' (her notices) or 'player'
---   author_name    the alias in this room, else the user name; NULL for a
---                  hidden member
---   author_color   the colour in this room ('#000000' when the author has no
---                  place in it, as for Cassandra)
+--   sender         'me' (you typed it), 'cassandra' (her notices) or 'player'
+--   author_name    the alias of the place it was posted from (the seat's
+--                  place for a line from a seat, else the author's own), else
+--                  the name of the person who typed it (Todd, 2026-12-23: a
+--                  replacement's lines show the replacement's name, the earlier
+--                  player's lines theirs); NULL for a hidden place
+--   author_color   that place's colour ('#000000' when there is none, as for
+--                  Cassandra)
 --   avatar         the author's BGG avatar file (Bio.avatar), only when they
 --                  post under their own name and aren't Cassandra: never under
 --                  an alias or hidden, where a picture would show who it is
@@ -45,12 +48,13 @@ BEGIN
   SELECT t.id, t.post_time, t.message, t.sender, t.author_name, t.author_color, t.avatar
     FROM (SELECT m.id, m.post_time, m.message,
                  CASE WHEN m.user_id = p_user_id THEN 'me' WHEN m.user_id = 306 THEN 'cassandra' ELSE 'player' END AS sender,
-                 IF(CAST(COALESCE(cu.alias, u.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(cu.alias, u.name)) AS author_name,
-                 COALESCE(cu.color, '#000000') AS author_color,
-                 IF(cu.alias IS NULL AND m.user_id <> 306, b.avatar, NULL) AS avatar
+                 IF(CAST(COALESCE(cs.alias, cp.alias, u.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(cs.alias, cp.alias, u.name)) AS author_name,
+                 COALESCE(cs.color, cp.color, '#000000') AS author_color,
+                 IF(COALESCE(cs.alias, cp.alias) IS NULL AND m.user_id <> 306, b.avatar, NULL) AS avatar
             FROM Chat_messages m
             JOIN Users u ON u.id = m.user_id
-            LEFT JOIN Chat_users cu ON cu.user_id = m.user_id AND cu.room_id = m.room_id
+            LEFT JOIN Chat_users cs ON cs.room_id = m.room_id AND cs.seat_id = m.seat_id
+            LEFT JOIN Chat_users cp ON m.seat_id IS NULL AND cp.room_id = m.room_id AND cp.user_id = m.user_id
             LEFT JOIN Bio b ON b.user_id = m.user_id
            WHERE m.room_id = p_room_id
              AND m.id > COALESCE(p_after_id, 0)

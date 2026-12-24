@@ -12,7 +12,7 @@
 -- Users 900-906: logging in (test/db/auth.test.ts).
 -- Users 950-960, games 500-505: the permission matrix (test/db/permissions.test.ts).
 -- Games 200-202: game_stale_reason's edges; 210-219: game_cancel and game_cancel_stale.
--- Users 306 (Cassandra), 970-979, games 520-523, rooms 620-629: the chat rules (test/db/chat.test.ts).
+-- Users 306 (Cassandra), 970-981, games 520-523, rooms 620-631: the chat rules (test/db/chat.test.ts).
 
 SET @skip_triggers = 1;
 
@@ -38,24 +38,27 @@ INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed,
  (40,'AdminDel','Sign-up',1040,NULL,'Standard','Yes',NOW() - INTERVAL 400 DAY,12);
 INSERT INTO Moderators (user_id, game_id) VALUES (2,10),(2,20),(2,30),(2,40);
 INSERT INTO Chat_rooms (id, game_id, name) VALUES (100,10,'P1 mod chat'),(101,11,'Team');
-INSERT INTO Chat_users (room_id, user_id) VALUES (100,3),(101,3);
-INSERT INTO Chat_messages (id, room_id, user_id, message) VALUES (1001,100,2,'hi'),(1002,101,3,'yo');
--- The new chat's rows too (rebuild migration 21): a thread reply, a quote,
--- an earlier version, a reaction, a mention and read pointers.
-INSERT INTO Chat_messages (id, room_id, user_id, message, thread_root_id, reply_to_id) VALUES
- (1003,100,3,'in a thread',1001,NULL),(1004,100,2,'quoting',NULL,1001);
-INSERT INTO Chat_thread_reads (user_id, root_id, room_id, last_read_id) VALUES (3,1001,100,1003);
-INSERT INTO Chat_message_edits (message_id, message) VALUES (1001,'hello');
-INSERT INTO Chat_reactions (message_id, user_id, emoji) VALUES (1001,3,'👍');
-INSERT INTO Chat_mentions (message_id, user_id) VALUES (1004,3);
-UPDATE Chat_users SET last_read_id = 1004 WHERE room_id = 100 AND user_id = 3;
 INSERT INTO Item_templates (id, game_id, name, room_id) VALUES (260,10,'Key',101);
 INSERT INTO Locations (id, game_id, name, room_id, subgame_id) VALUES (200,10,'Hall',100,NULL),(201,10,'Cellar',NULL,NULL),(210,20,'Gate',NULL,11),(300,30,'Trap room',NULL,NULL);
 INSERT INTO Exits (id, game_id, name, template_id) VALUES (250,10,'Stairs',260);
 INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (200,201,250);
 INSERT INTO Items (id, template_id, game_id, name, room_id) VALUES (270,260,10,'Key 1',100);
-INSERT INTO Players (user_id, game_id, modchat_id, loc_id) VALUES (3,10,100,200),(6,10,NULL,NULL),(6,20,NULL,300),(3,40,NULL,NULL);
-INSERT INTO Replacements (user_id, game_id, replace_id) VALUES (6,10,4);
+-- Seats (rebuild migration 21; seat ids here are game * 100 + n): P1's seat in
+-- 10 and 40, P2's in 10 (later held by Outsider) and 20.
+INSERT INTO Seats (id, game_id, modchat_id, loc_id) VALUES (1001,10,100,200),(1002,10,NULL,NULL),(2001,20,NULL,300),(4001,40,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (1001,10,3,1),(1002,10,6,1),(1002,10,4,2),(2001,20,6,1),(4001,40,3,1);
+-- P1's seat has places in the mod chat and the sub-thread's room; the new
+-- chat's rows too: a thread reply, a quote, an earlier version, a reaction,
+-- a mention and read pointers.
+INSERT INTO Chat_users (room_id, seat_id) VALUES (100,1001),(101,1001);
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, thread_root_id, reply_to_id) VALUES
+ (1101,100,2,NULL,'hi',NULL,NULL),(1102,101,3,1001,'yo',NULL,NULL),
+ (1103,100,3,1001,'in a thread',1101,NULL),(1104,100,2,NULL,'quoting',NULL,1101);
+INSERT INTO Chat_thread_reads (user_id, root_id, room_id, last_read_id) VALUES (3,1101,100,1103);
+INSERT INTO Chat_message_edits (message_id, message) VALUES (1101,'hello');
+INSERT INTO Chat_reactions (message_id, user_id, seat_id, emoji) VALUES (1101,3,1001,'👍');
+INSERT INTO Chat_mentions (message_id, seat_id) VALUES (1104,1001);
+INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (3,100,1104);
 INSERT INTO Item_orders (user_id, game_id, item_id, target_id, target_type) VALUES (3,10,270,201,'loc');
 INSERT INTO Move_orders (user_id, game_id, exit_id) VALUES (3,10,250);
 INSERT INTO Game_orders (user_id, game_id, `desc`, target_id, user_text, day) VALUES (3,10,'kill',6,'',0);
@@ -105,14 +108,16 @@ INSERT INTO Games (id, title, status, thread_id, deadline_speed, swf, start_date
 INSERT INTO Moderators (user_id, game_id) VALUES
  (2,101),(2,102),(2,103),(2,104),(2,105),(2,106),(2,108),(7,111),(8,111),(2,112),(2,113),(2,114),(2,116),
  (2,121),(2,122),(2,123),(2,124),(2,125),(2,127),(8,128),(7,128),(2,129),(2,130),(2,131);
-INSERT INTO Players (user_id, game_id) VALUES (3,121),(6,121),(3,122),(6,122),(3,123),(6,123),(3,125),(3,128),(3,130),(3,105);
+INSERT INTO Seats (id, game_id) VALUES (12101,121),(12102,121),(12201,122),(12202,122),(12301,123),(12302,123),(12501,125),(12801,128),(13001,130),(10501,105);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (12101,121,3,1),(12102,121,6,1),(12201,122,3,1),(12202,122,6,1),(12301,123,3,1),(12302,123,6,1),(12501,125,3,1),(12801,128,3,1),(13001,130,3,1),(10501,105,3,1);
 -- game_stale_reason's edges: exactly 3, 30 and 365 days are not stale yet.
 INSERT INTO Games (id, title, status, thread_id, deadline_speed, swf, start_date, max_players, automod_id, full_since) VALUES
  (200,'S date 3 days','Sign-up',2200,'Standard','No',NOW() - INTERVAL 3 DAY,10,NULL,NULL),
  (201,'W full 30 days','Sign-up',2201,'Standard','Yes',NOW() - INTERVAL 40 DAY,1,NULL,NOW() - INTERVAL 30 DAY),
  (202,'W open 365 days','Sign-up',2202,'Standard','Yes',NOW() - INTERVAL 365 DAY,6,NULL,NULL);
 INSERT INTO Moderators (user_id, game_id) VALUES (2,200),(2,201),(2,202);
-INSERT INTO Players (user_id, game_id) VALUES (3,201);
+INSERT INTO Seats (id, game_id) VALUES (20101,201);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (20101,201,3,1);
 
 -- ---------------------------------------------------------------------------
 -- Logging in: one user per stored password format. test/db/auth.test.ts sets
@@ -143,13 +148,14 @@ INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed,
  (504,'Perm sub running','Sub-Thread',1504,501,'Standard','No',NULL,NULL),
  (505,'Perm sub finished','Sub-Thread',1505,502,'Standard','No',NULL,NULL);
 INSERT INTO Moderators (user_id, game_id) VALUES (953,500),(953,501),(953,502),(953,503),(959,501),(960,504);
-INSERT INTO Players (user_id, game_id) VALUES
- (954,500),(955,500),(954,501),(955,501),(954,502),(955,502),(954,503),(955,503);
--- 955 was replaced by 956, and 956 later by 957 (both rows name the original seat, 955).
-INSERT INTO Replacements (user_id, game_id, replace_id) VALUES
- (955,500,956),(955,501,956),(955,502,956),(955,503,956);
-INSERT INTO Replacements (user_id, game_id, replace_id) VALUES
- (955,500,957),(955,501,957),(955,502,957),(955,503,957);
+-- In each game, seat n01 is 954's; seat n02 was 955's, then 956's, now 957's.
+INSERT INTO Seats (id, game_id) VALUES
+ (50001,500),(50002,500),(50101,501),(50102,501),(50201,502),(50202,502),(50301,503),(50302,503);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES
+ (50001,500,954,1),(50002,500,955,1),(50002,500,956,2),(50002,500,957,3),
+ (50101,501,954,1),(50102,501,955,1),(50102,501,956,2),(50102,501,957,3),
+ (50201,502,954,1),(50202,502,955,1),(50202,502,956,2),(50202,502,957,3),
+ (50301,503,954,1),(50302,503,955,1),(50302,503,956,2),(50302,503,957,3);
 INSERT INTO Chat_rooms (id, game_id, name) VALUES
  (600,501,'Perm room running'),(601,502,'Perm room finished'),(602,504,'Perm room sub'),(603,503,'Perm room canceled'),(604,501,'Perm room empty');
 INSERT INTO Chat_users (room_id, user_id) VALUES (600,958),(601,958),(602,958),(603,958);
@@ -180,7 +186,8 @@ INSERT INTO Games (id, title, status, thread_id, deadline_speed, swf, start_date
  (219,'Full stale warned','Sign-up',1219,'Standard','Yes',NOW() - INTERVAL 60 DAY,1,NOW() - INTERVAL 40 DAY,NOW() - INTERVAL 15 DAY,7219);
 INSERT INTO Moderators (user_id, game_id) VALUES (953,210),(953,211),(953,212),(953,213),(953,214),(959,211),
  (953,215),(953,216),(953,217),(953,218),(953,219);
-INSERT INTO Players (user_id, game_id) VALUES (954,219);
+INSERT INTO Seats (id, game_id) VALUES (21901,219);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (21901,219,954,1);
 
 -- ---------------------------------------------------------------------------
 -- The chat rules (test/db/chat.test.ts). Fixed times in January 2026, so the
@@ -209,8 +216,13 @@ INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed,
  (522,'Chat finished','Finished',1522,NULL,'Standard','No','2025-12-01 00:00:00',10),
  (523,'Chat sub','Sub-Thread',1523,520,'Standard','No',NULL,NULL);
 INSERT INTO Moderators (user_id, game_id) VALUES (970,520),(970,521),(970,522),(979,523);
-INSERT INTO Players (user_id, game_id) VALUES
- (972,520),(973,520),(974,520),(975,520),(976,520),(977,520),(972,521),(972,522);
+-- Seats: 52001 972, 52002 973, 52003 974, 52004 975, 52005 976, 52006 977,
+-- 52007 971 (below); 52101 972 in 521, 52201 972 in 522.
+INSERT INTO Seats (id, game_id) VALUES
+ (52001,520),(52002,520),(52003,520),(52004,520),(52005,520),(52006,520),(52101,521),(52201,522);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES
+ (52001,520,972,1),(52002,520,973,1),(52003,520,974,1),(52004,520,975,1),(52005,520,976,1),(52006,520,977,1),
+ (52101,521,972,1),(52201,522,972,1);
 INSERT INTO Chat_rooms (id, game_id, name, `lock`, max_post, remaining_post, created) VALUES
  (620,520,'Town','Off',NULL,NULL,'2026-01-01 00:00:00'),
  (621,520,'Locked room','On',NULL,NULL,'2026-01-01 00:00:00'),
@@ -221,56 +233,75 @@ INSERT INTO Chat_rooms (id, game_id, name, `lock`, max_post, remaining_post, cre
  (626,521,'Before the start','Off',NULL,NULL,'2026-01-01 00:00:00'),
  (627,522,'After the end','Off',NULL,NULL,'2025-12-01 00:00:00'),
  (628,523,'Sub room','Off',NULL,NULL,'2026-01-01 00:00:00');
-INSERT INTO Chat_users (room_id, user_id, alias, color, `lock`, max_post, remaining_post, open, close, last_view) VALUES
- (620,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (620,972,NULL,'#112233','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (620,973,'Raven','#445566','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (620,974,'<!-- invis -->','#778899','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (620,975,NULL,'#000000','On',NULL,NULL,'2026-01-01 00:00:00','2026-01-03 00:00:00','2026-01-01 00:00:00'),
- (620,976,NULL,'#000000','Off',NULL,NULL,'2026-01-02 00:00:00','2026-01-05 12:00:00','2026-01-01 00:00:00'),
- (620,977,'Twin','#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (621,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (621,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (622,970,NULL,'#000000','Off',1,1,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (622,972,NULL,'#000000','On',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (623,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (623,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (623,973,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (624,973,NULL,'#000000','Off',3,3,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (625,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (626,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (626,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
- (627,972,NULL,'#000000','Off',NULL,NULL,'2025-12-02 00:00:00',NULL,'2025-12-02 00:00:00'),
- (628,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, seat_id, user_id, alias, color, `lock`, max_post, remaining_post, open, close, last_view) VALUES
+ (620,NULL,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (620,52001,NULL,NULL,'#112233','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (620,52002,NULL,'Raven','#445566','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (620,52003,NULL,'<!-- invis -->','#778899','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (620,52004,NULL,NULL,'#000000','On',NULL,NULL,'2026-01-01 00:00:00','2026-01-03 00:00:00','2026-01-01 00:00:00'),
+ (620,52005,NULL,NULL,'#000000','Off',NULL,NULL,'2026-01-02 00:00:00','2026-01-05 12:00:00','2026-01-01 00:00:00'),
+ (620,52006,NULL,'Twin','#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (621,NULL,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (621,52001,NULL,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (622,NULL,970,NULL,'#000000','Off',1,1,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (622,52001,NULL,NULL,'#000000','On',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (623,NULL,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (623,52001,NULL,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (623,52002,NULL,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (624,52002,NULL,NULL,'#000000','Off',3,3,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (625,52001,NULL,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (626,NULL,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (626,52101,NULL,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (627,52201,NULL,NULL,'#000000','Off',NULL,NULL,'2025-12-02 00:00:00',NULL,'2025-12-02 00:00:00'),
+ (628,52001,NULL,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00');
 -- A second member under the alias 'Twin' (old games could have two).
 INSERT INTO Users (id, name, level) VALUES (971,'ChatTwinB',3);
-INSERT INTO Players (user_id, game_id) VALUES (971,520);
-INSERT INTO Chat_users (room_id, user_id, alias, color, open, last_view) VALUES (620,971,'Twin','#000000','2026-01-01 00:00:00','2026-01-01 00:00:00');
-INSERT INTO Chat_messages (id, room_id, user_id, message, post_time) VALUES
- (6201,620,972,'first, at the open second','2026-01-01 00:00:00'),
- (6202,620,973,'from Raven, at 976''s open second','2026-01-02 00:00:00'),
- (6203,620,974,'from the hidden member','2026-01-03 00:00:00'),
- (6204,620,306,'a notice from Cassandra','2026-01-04 00:00:00'),
- (6205,620,970,'the moderator, at 976''s close second','2026-01-05 12:00:00'),
- (6206,620,972,'after 976''s window closed','2026-01-05 12:00:01'),
- (6271,627,972,'before 972''s window','2025-12-01 12:00:00'),
- (6272,627,972,'inside 972''s window','2025-12-02 12:00:00'),
- (6273,627,970,'later','2025-12-04 12:00:00');
+INSERT INTO Seats (id, game_id) VALUES (52007,520);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (52007,520,971,1);
+INSERT INTO Chat_users (room_id, seat_id, alias, color, open, last_view) VALUES (620,52007,'Twin','#000000','2026-01-01 00:00:00','2026-01-01 00:00:00');
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VALUES
+ (6201,620,972,52001,'first, at the open second','2026-01-01 00:00:00'),
+ (6202,620,973,52002,'from Raven, at 976''s open second','2026-01-02 00:00:00'),
+ (6203,620,974,52003,'from the hidden member','2026-01-03 00:00:00'),
+ (6204,620,306,NULL,'a notice from Cassandra','2026-01-04 00:00:00'),
+ (6205,620,970,NULL,'the moderator, at 976''s close second','2026-01-05 12:00:00'),
+ (6206,620,972,52001,'after 976''s window closed','2026-01-05 12:00:01'),
+ (6271,627,972,52201,'before 972''s window','2025-12-01 12:00:00'),
+ (6272,627,972,52201,'inside 972''s window','2025-12-02 12:00:00'),
+ (6273,627,970,NULL,'later','2025-12-04 12:00:00');
 -- Read pointers (rebuild migration 21): 972 has read to 6203 in Town (3
 -- unread); 970 has read everything; 973 and 976 nothing yet.
-UPDATE Chat_users SET last_read_id = 6203 WHERE room_id = 620 AND user_id = 972;
-UPDATE Chat_users SET last_read_id = 6206 WHERE room_id = 620 AND user_id = 970;
+INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (972,620,6203),(970,620,6206);
 -- Room 629, Threads: 6291 starts a thread with replies 6292 and 6293; 6294 is
 -- in the main flow. 972 is in the thread and has read the room to 6291 and
 -- the thread to 6292.
 INSERT INTO Chat_rooms (id, game_id, name, created) VALUES (629,520,'Threads','2026-01-01 00:00:00');
-INSERT INTO Chat_users (room_id, user_id, open, last_view) VALUES
- (629,970,'2026-01-01 00:00:00','2026-01-01 00:00:00'),(629,972,'2026-01-01 00:00:00','2026-01-01 00:00:00'),
- (629,973,'2026-01-01 00:00:00','2026-01-01 00:00:00');
-INSERT INTO Chat_messages (id, room_id, user_id, message, post_time, thread_root_id) VALUES
- (6291,629,972,'a thread starts','2026-01-02 00:00:00',NULL),
- (6292,629,973,'first reply','2026-01-02 01:00:00',6291),
- (6293,629,970,'second reply','2026-01-02 02:00:00',6291),
- (6294,629,973,'back in the main flow','2026-01-02 03:00:00',NULL);
-UPDATE Chat_users SET last_read_id = 6291 WHERE room_id = 629 AND user_id = 972;
+INSERT INTO Chat_users (room_id, seat_id, user_id, open, last_view) VALUES
+ (629,NULL,970,'2026-01-01 00:00:00','2026-01-01 00:00:00'),(629,52001,NULL,'2026-01-01 00:00:00','2026-01-01 00:00:00'),
+ (629,52002,NULL,'2026-01-01 00:00:00','2026-01-01 00:00:00');
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time, thread_root_id) VALUES
+ (6291,629,972,52001,'a thread starts','2026-01-02 00:00:00',NULL),
+ (6292,629,973,52002,'first reply','2026-01-02 01:00:00',6291),
+ (6293,629,970,NULL,'second reply','2026-01-02 02:00:00',6291),
+ (6294,629,973,52002,'back in the main flow','2026-01-02 03:00:00',NULL);
+INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (972,629,6291);
 INSERT INTO Chat_thread_reads (user_id, root_id, room_id, last_read_id) VALUES (972,6291,629,6292);
+-- A replaced seat (rebuild migration 21): seat 52008 was ChatFirst's (980),
+-- now ChatReplacement's (981); each posted one line from it. Room 630
+-- 'Replaced' shows real names; room 631 'Masked' shows the seat as 'Wolf 1'.
+INSERT INTO Users (id, name, level) VALUES (980,'ChatFirst',3),(981,'ChatReplacement',3);
+INSERT INTO Bio (user_id, avatar) VALUES (980,'980_avatar.png');
+INSERT INTO Seats (id, game_id) VALUES (52008,520);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
+ (52008,520,980,1,NULL,NULL),(52008,520,981,2,'Day',2);
+INSERT INTO Chat_rooms (id, game_id, name, created) VALUES
+ (630,520,'Replaced','2026-01-01 00:00:00'),(631,520,'Masked','2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, seat_id, alias, color, open, last_view) VALUES
+ (630,52008,NULL,'#224466','2026-01-01 00:00:00','2026-01-01 00:00:00'),
+ (631,52008,'Wolf 1','#664422','2026-01-01 00:00:00','2026-01-01 00:00:00');
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VALUES
+ (6301,630,980,52008,'from the first player','2026-01-02 00:00:00'),
+ (6302,630,981,52008,'from the replacement','2026-01-03 00:00:00'),
+ (6311,631,980,52008,'the wolf, first','2026-01-02 00:00:00'),
+ (6312,631,981,52008,'the wolf, later','2026-01-03 00:00:00');
+INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (980,630,6301);

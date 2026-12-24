@@ -1,12 +1,15 @@
--- perm_is_player_of: whether a user holds a seat of the given kinds in a
--- game or its parent (Players_all types: player, replacement, replaced).
+-- perm_is_player_of: whether a user holds (or held) a seat in a game or its
+-- parent. Holding means being the seat's current player: its first player
+-- with no replacement yet, or its latest replacement (Players, rebuild
+-- migration 21; the same answer as Players_all's player, replacement and
+-- replaced kinds before).
 --
 -- Access: none
 -- Called by: perm_is_participant, perm_is_current_player
 --   (inventory: werewolf/php/permissions.php, perm_is_player_of)
 -- Parameters: p_user_id; p_game_id; p_with_parent: also the game's parent
 --   (a sub-thread's players are those of the main game); p_with_replaced:
---   count players who were replaced
+--   also count players who were replaced
 -- Returns: 1 or 0
 -- Errors: none
 
@@ -23,10 +26,11 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_is_player_o
 BEGIN
   RETURN EXISTS (
     SELECT 1
-      FROM Players_all pa
-     WHERE pa.user_id = p_user_id
-       AND (pa.type IN ('player', 'replacement') OR (p_with_replaced AND pa.type = 'replaced'))
-       AND (pa.game_id = p_game_id
-            OR (p_with_parent AND pa.game_id = (SELECT g.parent_game_id FROM Games g WHERE g.id = p_game_id)))
+      FROM Players p
+     WHERE p.user_id = p_user_id
+       AND (p.game_id = p_game_id
+            OR (p_with_parent AND p.game_id = (SELECT g.parent_game_id FROM Games g WHERE g.id = p_game_id)))
+       AND (p_with_replaced
+            OR NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number))
   );
 END

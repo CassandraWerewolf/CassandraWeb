@@ -14,7 +14,7 @@
 -- The whole set goes table by table, children before parents, so a link
 -- between games of the set (a game's item template opening a sub-thread's
 -- chat room) never blocks a step; the Games rows go last, deepest first. The
--- old delete triggers (Games_bd, Chat_rooms_bd, Players_ad) still fire but find
+-- old delete triggers (Games_bd, Chat_rooms_bd) still fire but find
 -- nothing left. Another game's location that opens into one of these games
 -- (Locations.subgame_id) loses that link.
 --
@@ -35,9 +35,30 @@ BEGIN
   DELETE FROM Move_orders WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Game_orders WHERE game_id IN (SELECT id FROM games_to_delete);
 
-  -- Seats (players point at locations, chat rooms and automod roles).
-  DELETE FROM Replacements WHERE game_id IN (SELECT id FROM games_to_delete);
+  -- Chat, before the seats (places and lines point at seats): what hangs off
+  -- messages, read pointers, places, then the messages newest first (a reply
+  -- or quote points at an earlier message). The rooms go after the seats (a
+  -- seat points at its mod chat room).
+  DELETE x FROM Chat_thread_reads x JOIN Chat_rooms r ON r.id = x.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE x FROM Chat_message_edits x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE x FROM Chat_reactions x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE x FROM Chat_mentions x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE x FROM Chat_reads x JOIN Chat_rooms r ON r.id = x.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE cu FROM Chat_users cu JOIN Chat_rooms r ON r.id = cu.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Chat_messages
+   WHERE room_id IN (SELECT r.id FROM Chat_rooms r WHERE r.game_id IN (SELECT id FROM games_to_delete))
+   ORDER BY id DESC;
+
+  -- Seats: who held them, then the seats (they point at locations, chat
+  -- rooms and automod roles).
   DELETE FROM Players WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Seats WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Moderators WHERE game_id IN (SELECT id FROM games_to_delete);
 
   -- The physics world: items, exit links, exits, locations, item templates.
@@ -67,22 +88,7 @@ BEGIN
   UPDATE Post_collect_slots SET game_id = NULL, last_dumped = NULL
    WHERE game_id IN (SELECT id FROM games_to_delete);
 
-  -- Chat: what hangs off messages, members (their read pointers point at
-  -- messages), the messages newest first (a reply or quote points at an
-  -- earlier message), then the rooms.
-  DELETE x FROM Chat_thread_reads x JOIN Chat_rooms r ON r.id = x.room_id
-   WHERE r.game_id IN (SELECT id FROM games_to_delete);
-  DELETE x FROM Chat_message_edits x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
-   WHERE r.game_id IN (SELECT id FROM games_to_delete);
-  DELETE x FROM Chat_reactions x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
-   WHERE r.game_id IN (SELECT id FROM games_to_delete);
-  DELETE x FROM Chat_mentions x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
-   WHERE r.game_id IN (SELECT id FROM games_to_delete);
-  DELETE cu FROM Chat_users cu JOIN Chat_rooms r ON r.id = cu.room_id
-   WHERE r.game_id IN (SELECT id FROM games_to_delete);
-  DELETE FROM Chat_messages
-   WHERE room_id IN (SELECT r.id FROM Chat_rooms r WHERE r.game_id IN (SELECT id FROM games_to_delete))
-   ORDER BY id DESC;
+  -- The chat rooms.
   DELETE FROM Chat_rooms WHERE game_id IN (SELECT id FROM games_to_delete);
 
   -- The games themselves, sub-threads before their parents.

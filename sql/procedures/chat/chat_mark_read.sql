@@ -12,7 +12,8 @@
 --
 -- The pointer only moves forward, to the newest main-flow message inside your
 -- read window that is at or before p_up_to_id; a window that has closed caps
--- it at its close, as the old chat did. Thread replies have their own
+-- it at its close, as the old chat did. The pointer is yours (Chat_reads), so
+-- a replacement starts from their own, not the earlier player's. Thread replies have their own
 -- pointers (chat_thread_mark_read).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_mark_read`(IN p_user_id int unsigned, IN p_room_id int unsigned, IN p_up_to_id int unsigned)
   MODIFIES SQL DATA
@@ -24,6 +25,7 @@ BEGIN
   DECLARE v_from datetime;
   DECLARE v_until datetime;
   DECLARE v_target int unsigned;
+  DECLARE v_last int unsigned;
 
   CALL chat_read_window(p_user_id, p_room_id, v_game_id, v_readable, v_member, v_from, v_until);
   IF NOT v_readable THEN
@@ -37,19 +39,18 @@ BEGIN
                        AND (v_from IS NULL OR m.post_time >= v_from)
                        AND (v_until IS NULL OR m.post_time <= v_until));
     IF v_target IS NOT NULL THEN
-      UPDATE Chat_users SET last_read_id = v_target
-       WHERE room_id = p_room_id AND user_id = p_user_id
-         AND (last_read_id IS NULL OR last_read_id < v_target);
+      INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (p_user_id, p_room_id, v_target)
+        ON DUPLICATE KEY UPDATE last_read_id = GREATEST(last_read_id, VALUES(last_read_id));
     END IF;
   END IF;
 
-  SELECT cu.last_read_id,
-         IF(cu.user_id IS NULL, NULL,
+  SET v_last = (SELECT rd.last_read_id FROM Chat_reads rd WHERE rd.user_id = p_user_id AND rd.room_id = p_room_id);
+  SELECT IF(v_member, v_last, NULL) AS last_read_id,
+         IF(v_member,
             (SELECT COUNT(*) FROM Chat_messages m
               WHERE m.room_id = p_room_id AND m.thread_root_id IS NULL
-                AND m.id > COALESCE(cu.last_read_id, 0)
+                AND m.id > COALESCE(v_last, 0)
                 AND (v_from IS NULL OR m.post_time >= v_from)
-                AND (v_until IS NULL OR m.post_time <= v_until))) AS unread_count
-    FROM (SELECT 1) one
-    LEFT JOIN Chat_users cu ON cu.room_id = p_room_id AND cu.user_id = p_user_id AND v_member;
+                AND (v_until IS NULL OR m.post_time <= v_until)),
+            NULL) AS unread_count;
 END

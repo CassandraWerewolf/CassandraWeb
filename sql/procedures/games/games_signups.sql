@@ -42,7 +42,7 @@ BEGIN
              g.id, g.thread_id, g.title, g.complex, g.swf, g.start_date,
              g.lynch_time, g.na_deadline, g.day_length, g.night_length,
              g.automod_id IS NOT NULL AS automod,
-             (SELECT COUNT(*) FROM Players p WHERE p.game_id = g.id) AS num_players,
+             (SELECT COUNT(*) FROM Seats s WHERE s.game_id = g.id) AS num_players,
              g.max_players,
              (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', u.id, 'name', u.name) ORDER BY u.name)
                 FROM Moderators m JOIN Users u ON u.id = m.user_id

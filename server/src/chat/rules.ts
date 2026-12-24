@@ -40,7 +40,7 @@ const RoomRow = z.object({
   last_message_at: time.nullable(),
 });
 
-const MemberRow = z.object({ name: z.string(), color: z.string(), mine: flag });
+const MemberRow = z.object({ name: z.string(), color: z.string(), mine: flag, replacing: z.string().nullable() });
 
 const MessageRow = z.object({
   id: z.number(),
@@ -90,6 +90,8 @@ export interface ChatMember {
   name: string;
   color: string;
   mine: boolean;
+  /** A seat under no alias whose first player was replaced: that player's name ("Bob (replacing Alice)"). */
+  replacing: string | null;
 }
 
 export interface ChatMessageRow {

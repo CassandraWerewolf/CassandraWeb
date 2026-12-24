@@ -9,9 +9,10 @@
 -- Errors: not_allowed (no such game, or you may not use its chat)
 --
 -- For each room of this very game (not its sub-threads, as before) where you
--- have a place: the room's pointer and the pointer of every thread you're in
--- move to the newest message inside your read window. Changed on purpose: the
--- old version marked rooms read up to now even after your window had closed.
+-- have a place (your own, or your seat's): your read pointer (Chat_reads) and
+-- the pointer of every thread you're in move to the newest message inside
+-- your read window. Changed on purpose: the old version marked rooms read up
+-- to now even after your window had closed.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_mark_all_read`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
@@ -30,22 +31,30 @@ BEGIN
   -- Once Finished, members read the whole room (chat_read_window).
   SET v_finished = perm_effective_status(p_game_id) <=> 'Finished';
 
+  -- Each room of the game where you have a place (yours, or your seat's) and
+  -- may read: the newest main-flow message inside your window.
+  DROP TEMPORARY TABLE IF EXISTS chat_mark_all;
+  CREATE TEMPORARY TABLE chat_mark_all ENGINE=MEMORY AS
+  SELECT x.room_id, x.newest
+    FROM (SELECT r.id AS room_id,
+                 (SELECT MAX(m.id) FROM Chat_messages m
+                   WHERE m.room_id = r.id AND m.thread_root_id IS NULL
+                     AND (v_finished OR (m.post_time >= cu.open AND m.post_time <= COALESCE(cu.close, NOW())))) AS newest
+            FROM Chat_rooms r
+            JOIN Chat_users cu ON cu.id = chat_place_id(p_user_id, r.id)
+           WHERE r.game_id = p_game_id AND perm_can_read_chat_room(p_user_id, r.id)) x
+    LEFT JOIN Chat_reads rd ON rd.user_id = p_user_id AND rd.room_id = x.room_id
+   WHERE x.newest > COALESCE(rd.last_read_id, 0);
+  SET v_rooms = (SELECT COUNT(*) FROM chat_mark_all);
+
   START TRANSACTION;
-  UPDATE Chat_users cu
-    JOIN Chat_rooms r ON r.id = cu.room_id
-     SET cu.last_read_id = (SELECT MAX(m.id) FROM Chat_messages m
-                             WHERE m.room_id = cu.room_id AND m.thread_root_id IS NULL
-                               AND (v_finished OR (m.post_time >= cu.open AND m.post_time <= COALESCE(cu.close, NOW()))))
-   WHERE cu.user_id = p_user_id AND r.game_id = p_game_id
-     AND perm_can_read_chat_room(p_user_id, cu.room_id)
-     AND COALESCE(cu.last_read_id, 0) < COALESCE((SELECT MAX(m.id) FROM Chat_messages m
-                             WHERE m.room_id = cu.room_id AND m.thread_root_id IS NULL
-                               AND (v_finished OR (m.post_time >= cu.open AND m.post_time <= COALESCE(cu.close, NOW())))), 0);
-  SET v_rooms = ROW_COUNT();
+  INSERT INTO Chat_reads (user_id, room_id, last_read_id)
+  SELECT p_user_id, a.room_id, a.newest FROM chat_mark_all a
+      ON DUPLICATE KEY UPDATE last_read_id = GREATEST(last_read_id, VALUES(last_read_id));
 
   UPDATE Chat_thread_reads tr
     JOIN Chat_rooms r ON r.id = tr.room_id
-    JOIN Chat_users cu ON cu.room_id = tr.room_id AND cu.user_id = tr.user_id
+    JOIN Chat_users cu ON cu.id = chat_place_id(p_user_id, tr.room_id)
      SET tr.last_read_id = (SELECT MAX(m.id) FROM Chat_messages m
                              WHERE m.thread_root_id = tr.root_id AND m.room_id = tr.room_id
                                AND (v_finished OR (m.post_time >= cu.open AND m.post_time <= COALESCE(cu.close, NOW()))))
@@ -54,5 +63,6 @@ BEGIN
                              WHERE m.thread_root_id = tr.root_id AND m.room_id = tr.room_id
                                AND (v_finished OR (m.post_time >= cu.open AND m.post_time <= COALESCE(cu.close, NOW())))), 0);
   COMMIT;
+  DROP TEMPORARY TABLE chat_mark_all;
   SELECT v_rooms AS rooms;
 END

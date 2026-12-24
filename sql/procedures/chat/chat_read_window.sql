@@ -8,7 +8,8 @@
 --   p_game_id   the room's game (0: no such room)
 --   p_readable  1 when the user may read the room: the game's chat
 --               (perm_can_use_game_chat) and the room (perm_can_read_chat_room)
---   p_member    1 when the user has a place in the room
+--   p_member    1 when the user has a place in the room (their own, or the
+--               place of a seat they hold: chat_place_id)
 --   p_from      read messages posted at or after this time; NULL: from the start
 --   p_until     and at or before this time; NULL: no end (the whole room).
 --               A member whose window hasn't closed reads up to NOW().
@@ -44,7 +45,7 @@ body: BEGIN
   SET p_member = TRUE;
   SELECT cu.open, cu.close INTO v_open, v_close
     FROM Chat_users cu
-   WHERE cu.user_id = p_user_id AND cu.room_id = p_room_id;
+   WHERE cu.id = chat_place_id(p_user_id, p_room_id);
   IF p_member AND NOT (perm_effective_status(p_game_id) <=> 'Finished') THEN
     SET p_from = v_open;
     SET p_until = COALESCE(v_close, NOW());

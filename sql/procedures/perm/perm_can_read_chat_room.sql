@@ -1,4 +1,5 @@
--- perm_can_read_chat_room: may this user read the chat room? Its members and
+-- perm_can_read_chat_room: may this user read the chat room? Its members (a
+-- place of their own, or the place of a seat they hold: chat_place_id) and
 -- the game's editors may; once the game is Finished, anyone logged in may.
 --
 -- Access: none
@@ -25,5 +26,5 @@ BEGIN
   IF perm_effective_status(v_game_id) <=> 'Finished' OR perm_can_edit_game(p_user_id, v_game_id) THEN
     RETURN 1;
   END IF;
-  RETURN EXISTS (SELECT 1 FROM Chat_users cu WHERE cu.room_id = p_room_id AND cu.user_id = p_user_id);
+  RETURN chat_place_id(p_user_id, p_room_id) IS NOT NULL;
 END

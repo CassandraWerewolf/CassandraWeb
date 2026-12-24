@@ -1,7 +1,7 @@
 // The chat rules (sql/procedures/chat/, through src/chat/rules.ts): who may
 // read a room and through which window, why someone can't post, the members a
 // viewer is shown, the messages they read, and posting with post limits.
-// Test data: users 306 and 970-979, games 520-523, rooms 620-629 (fixtures.sql).
+// Test data: users 306 and 970-981, games 520-523, rooms 620-631 (fixtures.sql).
 // The reads run first; the posts at the end change data: test data only.
 import { describe, expect, it } from 'vitest';
 import { accountFor, type RequestAuth } from '../../src/api/session.ts';
@@ -31,6 +31,8 @@ const U = {
   twinA: 977,
   outsider: 978,
   subMod: 979,
+  first: 980,
+  replacement: 981,
 } as const;
 
 const as = (id: number, level: 1 | 2 | 3 = 3): RequestAuth => {
@@ -51,9 +53,11 @@ describe.runIf(withFixtures)('chat: the room list and one room (chat_rooms_view)
     const rooms = await chatRoomList(as(U.mod));
     expect(rooms.map((r) => [r.roomId, r.member])).toEqual([
       [621, true],
+      [631, false],
       [625, false],
       [624, false],
       [622, true],
+      [630, false],
       [623, true],
       [629, true],
       [620, true],
@@ -142,12 +146,12 @@ describe.runIf(withFixtures)('chat: unread counts and the latest message (chat_r
 describe.runIf(withFixtures)('chat: the members you are shown (chat_members)', () => {
   it('leaves out hidden members and members who left; no online mark; mine by id', async () => {
     expect(await chatMembers(as(U.player), 620)).toEqual([
-      { name: 'ChatClosed', color: '#000000', mine: false },
-      { name: 'ChatMod', color: '#000000', mine: false },
-      { name: 'ChatPlayer', color: '#112233', mine: true },
-      { name: 'Raven', color: '#445566', mine: false },
-      { name: 'Twin', color: '#000000', mine: false },
-      { name: 'Twin', color: '#000000', mine: false },
+      { name: 'ChatClosed', color: '#000000', mine: false, replacing: null },
+      { name: 'ChatMod', color: '#000000', mine: false, replacing: null },
+      { name: 'ChatPlayer', color: '#112233', mine: true, replacing: null },
+      { name: 'Raven', color: '#445566', mine: false, replacing: null },
+      { name: 'Twin', color: '#000000', mine: false, replacing: null },
+      { name: 'Twin', color: '#000000', mine: false, replacing: null },
     ]);
   });
 
@@ -252,8 +256,11 @@ describe.runIf(withFixtures)('chat: posting (chat_post)', () => {
   const remaining = async (room: number, user: number) => {
     const [r] = await rootQuery<{ room_left: number | null; room_lock: string; place_left: number | null }>(
       `SELECT r.remaining_post AS room_left, r.\`lock\` AS room_lock, cu.remaining_post AS place_left
-         FROM Chat_rooms r LEFT JOIN Chat_users cu ON cu.room_id = r.id AND cu.user_id = ? WHERE r.id = ?`,
-      [user, room],
+         FROM Chat_rooms r
+         LEFT JOIN Chat_users cu ON cu.room_id = r.id
+              AND (cu.user_id = ? OR cu.seat_id IN (SELECT p.seat_id FROM Players p WHERE p.user_id = ? AND p.game_id = r.game_id))
+        WHERE r.id = ?`,
+      [user, user, room],
     );
     return r;
   };
@@ -382,6 +389,60 @@ describe.runIf(withFixtures)('chat: the shape the database enforces', () => {
   });
 
   it('refuses a read pointer at a message in another room', async () => {
-    expect(await errnoOf(rootQuery('UPDATE Chat_users SET last_read_id = 6291 WHERE room_id = 620 AND user_id = 973'))).toBe(1452);
+    expect(await errnoOf(rootQuery('INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (977, 620, 6291)'))).toBe(1452);
+  });
+
+  it('refuses a place that is both a seat and a person, or neither, and a second place for one seat', async () => {
+    const place = (seat: number | null, user: number | null) =>
+      rootQuery('INSERT INTO Chat_users (room_id, seat_id, user_id) VALUES (625, ?, ?)', [seat, user]);
+    expect(await errnoOf(place(52002, 973))).toBe(4025);
+    expect(await errnoOf(place(null, null))).toBe(4025);
+    expect(await errnoOf(rootQuery('INSERT INTO Chat_users (room_id, seat_id) VALUES (620, 52001)'))).toBe(1062);
+  });
+
+  it("refuses a player whose game isn't their seat's, and a mention of both a seat and a person", async () => {
+    expect(await errnoOf(rootQuery('INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (52001, 521, 978, 9)'))).toBe(1452);
+    expect(await errnoOf(rootQuery('INSERT INTO Chat_mentions (message_id, seat_id, user_id) VALUES (6201, 52001, 972)'))).toBe(4025);
+  });
+});
+
+// Seats (rebuild migration 21): a room place belongs to the seat, so the
+// replacement has it and the replaced player doesn't; each line keeps the seat
+// it came from and the person who typed it.
+describe.runIf(withFixtures)('chat: seats and replacements', () => {
+  it('gives the place to whoever holds the seat now', async () => {
+    expect(await chatRoom(as(U.replacement), 630)).toMatchObject({ member: true, myAlias: null, unreadCount: 2 });
+    await expect(chatRoom(as(U.first), 630)).rejects.toEqual(refused('chat_rooms_view', 'not_allowed'));
+    expect((await chatRoomList(as(U.replacement))).map((r) => r.roomId)).toEqual([631, 630]);
+    expect(await chatRoomList(as(U.first))).toEqual([]);
+  });
+
+  it('names each line after who typed it, or the seat\'s alias where there is one', async () => {
+    const plain = await chatMessages(as(U.replacement), 630);
+    expect(plain.map((m) => [m.id, m.sender, m.authorName, m.avatar])).toEqual([
+      [6301, 'player', 'ChatFirst', '980_avatar.png'],
+      [6302, 'me', 'ChatReplacement', null],
+    ]);
+    const masked = await chatMessages(as(U.replacement), 631);
+    expect(masked.map((m) => [m.id, m.sender, m.authorName, m.authorColor, m.avatar])).toEqual([
+      [6311, 'player', 'Wolf 1', '#664422', null],
+      [6312, 'me', 'Wolf 1', '#664422', null],
+    ]);
+  });
+
+  it('shows "replacing" under a real name only, never under an alias', async () => {
+    expect(await chatMembers(as(U.replacement), 630)).toEqual([
+      { name: 'ChatReplacement', color: '#224466', mine: true, replacing: 'ChatFirst' },
+    ]);
+    expect(await chatMembers(as(U.mod), 631)).toEqual([{ name: 'Wolf 1', color: '#664422', mine: false, replacing: null }]);
+  });
+
+  it('records the seat and the typist on a new line, and keeps read pointers per person', async () => {
+    const id = await chatPost(as(U.replacement), 631, 'still the wolf');
+    const [row] = await rootQuery<{ seat_id: number; user_id: number }>('SELECT seat_id, user_id FROM Chat_messages WHERE id = ?', [id]);
+    expect(row).toEqual({ seat_id: 52008, user_id: U.replacement });
+    expect(await chatRoom(as(U.replacement), 631)).toMatchObject({ lastReadId: id, unreadCount: 0 });
+    const [first] = await rootQuery<{ last_read_id: number }>('SELECT last_read_id FROM Chat_reads WHERE user_id = ? AND room_id = 630', [U.first]);
+    expect(first?.last_read_id).toBe(6301);
   });
 });
