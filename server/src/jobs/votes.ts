@@ -35,14 +35,18 @@ export interface VoteScanOptions extends ScanOptions {
    */
   aliveIsLiving: boolean;
   /**
-   * A [killed] in a sub-thread (a game with no number, or status
-   * 'Sub-Thread') is saved on the seat the person holds in the sub-thread.
-   * Off in both sets: the Perl never saved one (it found the seat through
-   * the view Players_result, which leaves unnumbered games out), and where
-   * such a death belongs is still Todd's call (2026-12-24). Off, the death
-   * is dropped; night orders are still aimed at the victim, as in the Perl.
+   * Whether a [killed] in a sub-thread (a game with no number, or status
+   * 'Sub-Thread') is saved, on the seat the person holds in the sub-thread:
+   *   'never'     dropped in every sub-thread (new games, until Todd decides
+   *               where such a death belongs; 2026-12-24)
+   *   'numbered'  the Perl: saved only in a game with a number (it found the
+   *               seat through the view Players_result, which leaves
+   *               unnumbered games out; 13 old vote-counter sub-threads have
+   *               a number)
+   *   'always'    saved in every sub-thread
+   * A dropped death still aims night orders at the victim, as in the Perl.
    */
-  subThreadDeaths: boolean;
+  subThreadDeaths: 'never' | 'numbered' | 'always';
   /**
    * Save a vote's valid and edited fields as the old database did (no strict
    * mode): text becomes its leading number, or 0; a missing one makes the
@@ -55,7 +59,7 @@ export const NEW_VOTE_SCAN: Readonly<VoteScanOptions> = {
   ...NEW_SCAN,
   fixComma: true,
   aliveIsLiving: true,
-  subThreadDeaths: false,
+  subThreadDeaths: 'never',
   looseValues: false,
 };
 
@@ -63,7 +67,7 @@ export const PERL_VOTE_SCAN: Readonly<VoteScanOptions> = {
   ...PERL_SCAN,
   fixComma: false,
   aliveIsLiving: false,
-  subThreadDeaths: false,
+  subThreadDeaths: 'numbered',
   looseValues: true,
 };
 
@@ -223,7 +227,8 @@ export function writesJson(
         out.push({ kind: w.kind, votee: w.votee });
         break;
       case 'death':
-        if (!options.subThreadDeaths && isSubThread(game)) break;
+        if (!game.number && options.subThreadDeaths !== 'always') break;
+        if (options.subThreadDeaths === 'never' && isSubThread(game)) break;
         out.push({ kind: w.kind, votee: w.votee, death_phase: w.deathPhase, death_day: w.deathDay });
         break;
       case 'vote': {

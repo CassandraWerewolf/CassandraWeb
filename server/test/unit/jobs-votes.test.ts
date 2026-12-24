@@ -65,11 +65,15 @@ describe('writesJson', () => {
     expect(JSON.parse(writesJson([death], PERL_VOTE_SCAN, main))).toHaveLength(1);
   });
 
-  it('a death in a sub-thread is dropped unless subThreadDeaths is on; text values are a bug', () => {
-    expect(JSON.parse(writesJson([death], NEW_VOTE_SCAN, main))).toHaveLength(1);
-    expect(JSON.parse(writesJson([death], NEW_VOTE_SCAN, sub))).toEqual([]);
-    expect(JSON.parse(writesJson([death], NEW_VOTE_SCAN, { number: 12, status: 'Sub-Thread' }))).toEqual([]);
-    expect(JSON.parse(writesJson([death], { ...NEW_VOTE_SCAN, subThreadDeaths: true }, sub))).toHaveLength(1);
+  it('a death in a sub-thread follows subThreadDeaths; text values are a bug', () => {
+    const numberedSub = { number: 12, status: 'Sub-Thread' };
+    const saved = (opts: typeof NEW_VOTE_SCAN, game: { number: number | null; status: string }) =>
+      (JSON.parse(writesJson([death], opts, game)) as unknown[]).length;
+    expect(saved(NEW_VOTE_SCAN, main)).toBe(1);
+    expect([saved(NEW_VOTE_SCAN, sub), saved(NEW_VOTE_SCAN, numberedSub)]).toEqual([0, 0]); // 'never'
+    expect([saved(PERL_VOTE_SCAN, sub), saved(PERL_VOTE_SCAN, numberedSub)]).toEqual([0, 1]); // 'numbered'
+    const always = { ...NEW_VOTE_SCAN, subThreadDeaths: 'always' as const };
+    expect([saved(always, sub), saved(always, numberedSub)]).toEqual([1, 1]);
     expect(() => writesJson([vote('1', 0)], NEW_VOTE_SCAN, main)).toThrow(/must be numbers/);
   });
 });
