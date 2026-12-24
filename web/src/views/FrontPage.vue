@@ -1,4 +1,4 @@
-<!-- The front page: game counts, the filter, and the panels in two columns (in progress
+<!-- The front page: the filter, and the panels in two columns (in progress
      and recently ended on the left, sign-ups on the right, as today). Panels, columns,
      sorting and filters are the player's own choice (Customize, the column pickers,
      the filter bar). -->
@@ -21,14 +21,6 @@ const customizing = ref(false)
 onMounted(() => {
   if (!games.data) games.load()
 })
-
-const COUNTS = [
-  { key: 'all', title: 'Total', type: 'all' },
-  { key: 'evil', title: 'Won by Evil', type: 'evil' },
-  { key: 'good', title: 'Won by Good', type: 'good' },
-  { key: 'other', title: 'Other type of game', type: 'other' },
-  { key: 'in_progress', title: 'In Progress', type: 'in_progress' },
-] as const
 
 // A panel's rows after the filter. The complexity filter applies only to panels that
 // have a Complexity column (the sign-ups): games in progress don't carry one.
@@ -62,27 +54,14 @@ const snapshotDate = computed(() => (games.data ? new Date(games.data.exported_a
     old addresses, which this mockup doesn't serve. Your layout, column and filter choices are kept in this browser.
   </v-alert>
 
+  <!-- The game counts (Total, won by each side, other, in progress) moved to the Fun Stats
+       page, under its title (Todd, 2026-12-24). -->
   <h1 class="text-center mb-3">BGG Werewolf Stats</h1>
 
   <v-alert v-if="games.error" type="error" density="compact" class="mb-4">{{ games.error }}</v-alert>
   <v-progress-linear v-else-if="games.loading" indeterminate color="primary" class="mb-4" />
 
   <template v-if="games.data">
-    <v-table class="counts mx-auto mb-6">
-      <thead>
-        <tr>
-          <th v-for="c in COUNTS" :key="c.key" class="text-center">{{ c.title }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td v-for="c in COUNTS" :key="c.key" class="text-center">
-            <a :href="`/show_games.php?type=${c.type}`">{{ games.data.stats[c.key] }}</a>
-          </td>
-        </tr>
-      </tbody>
-    </v-table>
-
     <FilterBar>
       <v-btn :prepend-icon="mdiCog" size="small" @click="customizing = true">Customize</v-btn>
     </FilterBar>
@@ -104,9 +83,3 @@ const snapshotDate = computed(() => (games.data ? new Date(games.data.exported_a
 
   <CustomizeDialog v-model="customizing" />
 </template>
-
-<style scoped>
-.counts {
-  width: auto;
-}
-</style>

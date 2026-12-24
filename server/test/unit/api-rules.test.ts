@@ -61,6 +61,19 @@ const ENDPOINTS: [string, string][] = [
   ['GET', '/api/games/5/timezones'],
   ['GET', '/api/timezones'],
   ['GET', '/api/games/5/chat/rooms'],
+  ['GET', '/api/players/by-name/Someone'],
+  ['GET', '/api/players/5'],
+  ['GET', '/api/players/5/games-played'],
+  ['GET', '/api/players/5/games-moderated'],
+  ['GET', '/api/players/5/played-with'],
+  ['GET', '/api/players/5/profile'],
+  ['PUT', '/api/me/profile'],
+  ['PUT', '/api/me/password'],
+  ['PUT', '/api/games/5/comment'],
+  ['PUT', '/api/games/5/moderator-comment'],
+  ['GET', '/api/wolfys'],
+  ['GET', '/api/wotw'],
+  ['POST', '/api/wotw'],
 ];
 
 const call = (a: ReturnType<typeof app>, method: string, url: string, who?: string, payload?: unknown) =>

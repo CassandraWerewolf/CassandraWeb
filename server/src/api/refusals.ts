@@ -74,6 +74,19 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   game_started: { status: 409, message: 'The game has started, so it can only be canceled.' },
   not_in_signup: { status: 409, message: 'Only a game in Sign-up can be canceled.' },
 
+  // Players and their pages (sql/procedures/players/, step 5.4a).
+  player_not_found: { status: 404, message: "There's no player by that name." },
+  game_in_signup: { status: 409, message: "The game hasn't started yet: comments open once it has." },
+  not_your_game: { status: 403, message: 'You can only comment on games you played in.' },
+  seat_required: { status: 400, message: 'You held two seats in this game: say which one the comment is for.' },
+  not_moderator: { status: 403, message: 'You can only comment on games you moderated.' },
+  bad_time_zone: { status: 400, message: "That isn't one of the time zones." },
+  bad_color: { status: 400, message: 'A chat colour is # and six hex digits, like #3366cc.' },
+  bad_birthday: { status: 400, message: "That birthday can't be right." },
+  bad_number: { status: 400, message: "That number can't be below 0." },
+  bad_gender: { status: 400, message: 'Choose M, F or nothing.' },
+  bad_week: { status: 400, message: 'The week number and the thread id must be 1 or more.' },
+
   // Avatars: a name that isn't ours or isn't yours (the API never sends one).
   bad_file: { status: 400, message: "That isn't one of your avatar files." },
 

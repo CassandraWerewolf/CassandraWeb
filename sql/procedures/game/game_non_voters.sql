@@ -1,8 +1,8 @@
 -- game_non_voters: who wasn't voting, for each day the game has votes.
 --
--- Access: player, staff, admin
+-- Access: player, staff, admin, jobs
 -- Called by: GET /api/games/:id/votes (server/src/api/routes/game.ts); the
---   tally (phase 6)
+--   tally (server/src/votes/tally.ts, the jobs service's tally post)
 --   (inventory: function get_non_voters)
 -- Parameters: p_game_id
 -- Returns: one row per day and person, by day then name: day, user_id,

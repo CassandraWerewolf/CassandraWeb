@@ -7,3 +7,4 @@ export * from './orders.ts';
 export * from './me.ts';
 export * from './games.ts';
 export * from './game.ts';
+export * from './players.ts';
