@@ -33,6 +33,11 @@ const RoomRow = z.object({
   post_limit_scope: z.enum(['room', 'you']).nullable(),
   post_limit_max: z.number().nullable(),
   post_limit_remaining: z.coerce.number().nullable(),
+  last_read_id: z.number().nullable(),
+  unread_count: z.coerce.number().nullable(),
+  thread_unread_count: z.coerce.number().nullable(),
+  last_message_id: z.number().nullable(),
+  last_message_at: time.nullable(),
 });
 
 const MemberRow = z.object({ name: z.string(), color: z.string(), mine: flag });
@@ -70,6 +75,15 @@ export interface ChatRoomView {
   masked: boolean;
   cannotPostReason: CannotPostReason | null;
   postLimit: PostLimit | null;
+  /** Your read pointer: the newest main-flow message you've read. Null: none, or no place in the room. */
+  lastReadId: number | null;
+  /** Main-flow messages after it inside your read window; null with no place in the room. */
+  unreadCount: number | null;
+  /** Unread replies in the threads you're in; null with no place in the room. */
+  threadUnreadCount: number | null;
+  /** The newest main-flow message you may read. */
+  lastMessageId: number | null;
+  lastMessageAt: string | null;
 }
 
 export interface ChatMember {
@@ -109,6 +123,11 @@ function toRoom(row: unknown): ChatRoomView {
       r.post_limit_scope === null
         ? null
         : { scope: r.post_limit_scope, max: r.post_limit_max ?? 0, remaining: r.post_limit_remaining ?? 0 },
+    lastReadId: r.last_read_id,
+    unreadCount: r.unread_count,
+    threadUnreadCount: r.thread_unread_count,
+    lastMessageId: r.last_message_id,
+    lastMessageAt: r.last_message_at,
   };
 }
 
@@ -168,4 +187,33 @@ export async function chatMessages(auth: RequestAuth, roomId: number, range: Mes
 export async function chatPost(auth: RequestAuth, roomId: number, html: string): Promise<number> {
   const rows = await callProc(auth.account, 'chat_post', [requireUser(auth), roomId, html]);
   return z.object({ message_id: z.number() }).parse(rows[0]).message_id;
+}
+
+const ReadRow = z.object({ last_read_id: z.number().nullable(), unread_count: z.coerce.number().nullable() });
+
+export interface ReadState {
+  /** Null when you have no place in the room (or aren't in the thread): nothing changed. */
+  lastReadId: number | null;
+  unreadCount: number | null;
+}
+
+function toReadState(row: unknown): ReadState {
+  const r = ReadRow.parse(row);
+  return { lastReadId: r.last_read_id, unreadCount: r.unread_count };
+}
+
+/** Moves your read pointer in a room forward to `upToId` (null: everything you may read). */
+export async function chatMarkRead(auth: RequestAuth, roomId: number, upToId: number | null = null): Promise<ReadState> {
+  return toReadState((await callProc(auth.account, 'chat_mark_read', [requireUser(auth), roomId, upToId]))[0]);
+}
+
+/** Moves your read pointer in a thread forward; reading a thread doesn't join you to it. */
+export async function chatThreadMarkRead(auth: RequestAuth, rootId: number, upToId: number | null = null): Promise<ReadState> {
+  return toReadState((await callProc(auth.account, 'chat_thread_mark_read', [requireUser(auth), rootId, upToId]))[0]);
+}
+
+/** Marks every room of a game read, threads included; returns how many rooms moved. */
+export async function chatMarkAllRead(auth: RequestAuth, gameId: number): Promise<number> {
+  const rows = await callProc(auth.account, 'chat_mark_all_read', [requireUser(auth), gameId]);
+  return z.object({ rooms: z.coerce.number() }).parse(rows[0]).rooms;
 }

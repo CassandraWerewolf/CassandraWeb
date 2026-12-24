@@ -19,13 +19,21 @@
 --   cannot_post_reason   NULL, or chat_post_refusal's code
 --   post_limit_scope     'room' (the room's limit), 'you' (yours) or NULL (none)
 --   post_limit_max, post_limit_remaining (never below 0)
+--   last_read_id         your read pointer (the newest main-flow message you've
+--                        read); NULL when you have no place in the room or
+--                        haven't read any
+--   unread_count         main-flow messages after it, inside your read window
+--                        (thread replies don't count here); NULL with no place
+--   thread_unread_count  replies you haven't read in the threads you're in;
+--                        NULL with no place
+--   last_message_id, last_message_at  the newest main-flow message you may
+--                        read; NULL when there is none
 -- Errors: not_allowed (one room: it doesn't exist, or you may not read it;
 --   the same answer for both)
 --
 -- The chat list: rooms you have a place in, plus every room of a game you
 -- moderate, in games In Progress (and sub-threads whose main game is), each
--- one you may read (chat_read_window's rule). Unread counts and the last
--- message come with the read pointers (step 4.5c-2).
+-- one you may read (chat_read_window's rule).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_rooms_view`(IN p_user_id int unsigned, IN p_room_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
@@ -43,29 +51,54 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT r.id AS room_id, r.game_id, g.title AS game_title, r.name AS room_name,
-         cu.user_id IS NOT NULL AS member,
-         IF(cu.user_id IS NOT NULL AND NOT (perm_effective_status(r.game_id) <=> 'Finished'), cu.open, NULL) AS reads_from,
-         IF(cu.user_id IS NOT NULL AND NOT (perm_effective_status(r.game_id) <=> 'Finished'), cu.close, NULL) AS reads_until,
-         IF(cu.alias IS NULL OR CAST(cu.alias AS BINARY) IN ('', '<!-- invis -->'), NULL, cu.alias) AS my_alias,
-         CAST(cu.alias AS BINARY) <=> '<!-- invis -->' AS hidden,
-         EXISTS (SELECT 1 FROM Chat_users a
-                  WHERE a.room_id = r.id AND COALESCE(a.alias, '') NOT IN ('', '<!-- invis -->')) AS masked,
-         chat_post_refusal(p_user_id, r.id) AS cannot_post_reason,
-         CASE WHEN r.max_post IS NOT NULL THEN 'room' WHEN cu.max_post IS NOT NULL THEN 'you' END AS post_limit_scope,
-         COALESCE(r.max_post, cu.max_post) AS post_limit_max,
-         CASE WHEN r.max_post IS NOT NULL THEN GREATEST(0, COALESCE(r.remaining_post, 0))
-              WHEN cu.max_post IS NOT NULL THEN GREATEST(0, COALESCE(cu.remaining_post, 0)) END AS post_limit_remaining
-    FROM Chat_rooms r
-    JOIN Games g ON g.id = r.game_id
-    LEFT JOIN Games parent ON parent.id = g.parent_game_id
-    LEFT JOIN Chat_users cu ON cu.room_id = r.id AND cu.user_id = p_user_id
-   WHERE (r.id = p_room_id)
-      OR (p_room_id IS NULL
-          AND (cu.user_id IS NOT NULL
-               OR EXISTS (SELECT 1 FROM Moderators m WHERE m.game_id = r.game_id AND m.user_id = p_user_id))
-          AND (g.status = 'In Progress' OR (g.status = 'Sub-Thread' AND parent.status = 'In Progress'))
-          AND perm_can_use_game_chat(p_user_id, r.game_id)
-          AND perm_can_read_chat_room(p_user_id, r.id))
-   ORDER BY r.game_id, r.name, r.id;
+  SELECT v.room_id, v.game_id, v.game_title, v.room_name, v.member, v.reads_from, v.reads_until,
+         v.my_alias, v.hidden, v.masked, v.cannot_post_reason,
+         v.post_limit_scope, v.post_limit_max, v.post_limit_remaining,
+         v.last_read_id,
+         IF(v.member, (SELECT COUNT(*) FROM Chat_messages m
+                        WHERE m.room_id = v.room_id AND m.thread_root_id IS NULL
+                          AND m.id > COALESCE(v.last_read_id, 0)
+                          AND (v.reads_from IS NULL OR m.post_time >= v.reads_from)
+                          AND m.post_time <= COALESCE(v.reads_until, IF(v.reads_from IS NULL, CAST('9999-12-31 23:59:59' AS DATETIME), NOW()))), NULL) AS unread_count,
+         IF(v.member, (SELECT COUNT(*) FROM Chat_thread_reads tr
+                         JOIN Chat_messages m ON m.thread_root_id = tr.root_id AND m.room_id = tr.room_id
+                        WHERE tr.user_id = p_user_id AND tr.room_id = v.room_id
+                          AND m.id > COALESCE(tr.last_read_id, 0)
+                          AND (v.reads_from IS NULL OR m.post_time >= v.reads_from)
+                          AND m.post_time <= COALESCE(v.reads_until, IF(v.reads_from IS NULL, CAST('9999-12-31 23:59:59' AS DATETIME), NOW()))), NULL) AS thread_unread_count,
+         lm.id AS last_message_id, lm.post_time AS last_message_at
+    FROM (
+      SELECT r.id AS room_id, r.game_id, g.title AS game_title, r.name AS room_name,
+             cu.user_id IS NOT NULL AS member,
+             IF(cu.user_id IS NOT NULL AND NOT (perm_effective_status(r.game_id) <=> 'Finished'), cu.open, NULL) AS reads_from,
+             IF(cu.user_id IS NOT NULL AND NOT (perm_effective_status(r.game_id) <=> 'Finished'), cu.close, NULL) AS reads_until,
+             IF(cu.alias IS NULL OR CAST(cu.alias AS BINARY) IN ('', '<!-- invis -->'), NULL, cu.alias) AS my_alias,
+             CAST(cu.alias AS BINARY) <=> '<!-- invis -->' AS hidden,
+             EXISTS (SELECT 1 FROM Chat_users a
+                      WHERE a.room_id = r.id AND COALESCE(a.alias, '') NOT IN ('', '<!-- invis -->')) AS masked,
+             chat_post_refusal(p_user_id, r.id) AS cannot_post_reason,
+             CASE WHEN r.max_post IS NOT NULL THEN 'room' WHEN cu.max_post IS NOT NULL THEN 'you' END AS post_limit_scope,
+             COALESCE(r.max_post, cu.max_post) AS post_limit_max,
+             CASE WHEN r.max_post IS NOT NULL THEN GREATEST(0, COALESCE(r.remaining_post, 0))
+                  WHEN cu.max_post IS NOT NULL THEN GREATEST(0, COALESCE(cu.remaining_post, 0)) END AS post_limit_remaining,
+             cu.last_read_id
+        FROM Chat_rooms r
+        JOIN Games g ON g.id = r.game_id
+        LEFT JOIN Games parent ON parent.id = g.parent_game_id
+        LEFT JOIN Chat_users cu ON cu.room_id = r.id AND cu.user_id = p_user_id
+       WHERE (r.id = p_room_id)
+          OR (p_room_id IS NULL
+              AND (cu.user_id IS NOT NULL
+                   OR EXISTS (SELECT 1 FROM Moderators m WHERE m.game_id = r.game_id AND m.user_id = p_user_id))
+              AND (g.status = 'In Progress' OR (g.status = 'Sub-Thread' AND parent.status = 'In Progress'))
+              AND perm_can_use_game_chat(p_user_id, r.game_id)
+              AND perm_can_read_chat_room(p_user_id, r.id))
+    ) v
+    LEFT JOIN Chat_messages lm ON lm.id = (
+      SELECT m.id FROM Chat_messages m
+       WHERE m.room_id = v.room_id AND m.thread_root_id IS NULL
+         AND (v.reads_from IS NULL OR m.post_time >= v.reads_from)
+         AND m.post_time <= COALESCE(v.reads_until, IF(v.reads_from IS NULL, CAST('9999-12-31 23:59:59' AS DATETIME), NOW()))
+       ORDER BY m.id DESC LIMIT 1)
+   ORDER BY v.game_id, v.room_name, v.room_id;
 END

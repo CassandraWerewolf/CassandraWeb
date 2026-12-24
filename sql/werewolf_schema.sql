@@ -195,14 +195,79 @@ CREATE TABLE `Chat_messages` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `room_id` int(10) unsigned NOT NULL,
   `user_id` int(10) unsigned NOT NULL,
+  `client_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Made by the app; a resend with the same id returns the first copy',
+  `kind` enum('message','order','notice','broadcast') NOT NULL DEFAULT 'message',
   `message` mediumtext NOT NULL,
   `post_time` datetime NOT NULL DEFAULT current_timestamp(),
+  `reply_to_id` int(10) unsigned DEFAULT NULL COMMENT 'A quoted message in the same room',
+  `thread_root_id` int(10) unsigned DEFAULT NULL COMMENT 'The thread this reply belongs to; NULL in the main flow',
+  `edited_at` datetime DEFAULT NULL,
+  `hidden_by` int(10) unsigned DEFAULT NULL COMMENT 'The moderator who hid it',
+  `hidden_at` datetime DEFAULT NULL,
+  `is_root` tinyint(3) unsigned GENERATED ALWAYS AS (if(`thread_root_id` is null,1,NULL)) STORED COMMENT '1 in the main flow (for fk_Chat_messages_thread)',
+  `is_reply` tinyint(3) unsigned GENERATED ALWAYS AS (if(`thread_root_id` is null,NULL,1)) STORED COMMENT '1 for a thread reply (for fk_Chat_messages_thread)',
   PRIMARY KEY (`id`),
+  UNIQUE KEY `Chat_messages_client_id` (`user_id`,`client_id`),
+  UNIQUE KEY `Chat_messages_id_room_root` (`id`,`room_id`,`is_root`),
   KEY `Chat_messages_room_id_idx` (`room_id`,`post_time`),
   KEY `Chat_messages_user_id_idx` (`user_id`),
+  KEY `Chat_messages_flow` (`room_id`,`thread_root_id`,`id`),
+  KEY `fk_Chat_messages_thread` (`thread_root_id`,`room_id`,`is_reply`),
+  KEY `fk_Chat_messages_reply_to` (`reply_to_id`,`room_id`),
+  KEY `fk_Chat_messages_hidden_by` (`hidden_by`),
   CONSTRAINT `fk_Chat_messages_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Chat_messages_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_Chat_messages_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_messages_thread` FOREIGN KEY (`thread_root_id`, `room_id`, `is_reply`) REFERENCES `Chat_messages` (`id`, `room_id`, `is_root`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_messages_reply_to` FOREIGN KEY (`reply_to_id`, `room_id`) REFERENCES `Chat_messages` (`id`, `room_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_messages_hidden_by` FOREIGN KEY (`hidden_by`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Chat_messages_hidden` CHECK ((`hidden_by` is null) = (`hidden_at` is null))
 );
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `Chat_message_edits`
+-- (earlier versions of edited messages; rebuild migration 21)
+--
+
+CREATE TABLE `Chat_message_edits` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `message_id` int(10) unsigned NOT NULL,
+  `message` mediumtext NOT NULL COMMENT 'The text before this edit',
+  `replaced_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `fk_Chat_message_edits_message_id` (`message_id`,`id`),
+  CONSTRAINT `fk_Chat_message_edits_message_id` FOREIGN KEY (`message_id`) REFERENCES `Chat_messages` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='Earlier versions of edited chat messages; rebuild migration 21';
+
+--
+-- Table structure for table `Chat_mentions`
+-- (rebuild migration 21)
+--
+
+CREATE TABLE `Chat_mentions` (
+  `message_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`message_id`,`user_id`),
+  KEY `fk_Chat_mentions_user_id` (`user_id`),
+  CONSTRAINT `fk_Chat_mentions_message_id` FOREIGN KEY (`message_id`) REFERENCES `Chat_messages` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_mentions_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='Who each chat message mentions; rebuild migration 21';
+
+--
+-- Table structure for table `Chat_reactions`
+-- (rebuild migration 21)
+--
+
+CREATE TABLE `Chat_reactions` (
+  `message_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL,
+  `emoji` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Compared byte for byte: emoji that a collation would call equal stay apart',
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`message_id`,`user_id`,`emoji`),
+  KEY `fk_Chat_reactions_user_id` (`user_id`),
+  CONSTRAINT `fk_Chat_reactions_message_id` FOREIGN KEY (`message_id`) REFERENCES `Chat_messages` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_reactions_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='Emoji reactions to chat messages; rebuild migration 21';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -238,6 +303,7 @@ CREATE TABLE `Chat_users` (
   `alias` varchar(50) DEFAULT NULL,
   `secret` enum('on','') DEFAULT NULL,
   `last_view` datetime NOT NULL DEFAULT current_timestamp(),
+  `last_read_id` int(10) unsigned DEFAULT NULL COMMENT 'The newest main-flow message read; NULL: none',
   `color` varchar(7) NOT NULL DEFAULT '#000000',
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
   `max_post` int(11) DEFAULT NULL,
@@ -246,10 +312,32 @@ CREATE TABLE `Chat_users` (
   `close` datetime DEFAULT NULL,
   PRIMARY KEY (`user_id`,`room_id`),
   KEY `fk_Chat_users_room_id` (`room_id`),
+  KEY `fk_Chat_users_last_read_id` (`last_read_id`,`room_id`),
   CONSTRAINT `fk_Chat_users_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Chat_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_Chat_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_users_last_read_id` FOREIGN KEY (`last_read_id`, `room_id`) REFERENCES `Chat_messages` (`id`, `room_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `Chat_thread_reads`
+-- (rebuild migration 21)
+--
+
+CREATE TABLE `Chat_thread_reads` (
+  `user_id` int(10) unsigned NOT NULL,
+  `root_id` int(10) unsigned NOT NULL COMMENT 'The message that starts the thread',
+  `room_id` int(10) unsigned NOT NULL,
+  `is_root` tinyint(3) unsigned GENERATED ALWAYS AS (1) STORED COMMENT 'For the key to the root (it must be in the main flow)',
+  `last_read_id` int(10) unsigned DEFAULT NULL COMMENT 'The newest reply read; NULL: none',
+  `joined_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`user_id`,`root_id`),
+  KEY `fk_Chat_thread_reads_root` (`root_id`,`room_id`,`is_root`),
+  KEY `fk_Chat_thread_reads_last_read_id` (`last_read_id`,`room_id`),
+  CONSTRAINT `fk_Chat_thread_reads_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_thread_reads_root` FOREIGN KEY (`root_id`, `room_id`, `is_root`) REFERENCES `Chat_messages` (`id`, `room_id`, `is_root`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Chat_thread_reads_last_read_id` FOREIGN KEY (`last_read_id`, `room_id`) REFERENCES `Chat_messages` (`id`, `room_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='The chat threads each user is in, and how far they have read; rebuild migration 21';
 
 --
 -- Table structure for table `Exits`

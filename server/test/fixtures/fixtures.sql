@@ -12,7 +12,7 @@
 -- Users 900-906: logging in (test/db/auth.test.ts).
 -- Users 950-960, games 500-505: the permission matrix (test/db/permissions.test.ts).
 -- Games 200-202: game_stale_reason's edges; 210-219: game_cancel and game_cancel_stale.
--- Users 306 (Cassandra), 970-979, games 520-523, rooms 620-628: the chat rules (test/db/chat.test.ts).
+-- Users 306 (Cassandra), 970-979, games 520-523, rooms 620-629: the chat rules (test/db/chat.test.ts).
 
 SET @skip_triggers = 1;
 
@@ -39,7 +39,16 @@ INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed,
 INSERT INTO Moderators (user_id, game_id) VALUES (2,10),(2,20),(2,30),(2,40);
 INSERT INTO Chat_rooms (id, game_id, name) VALUES (100,10,'P1 mod chat'),(101,11,'Team');
 INSERT INTO Chat_users (room_id, user_id) VALUES (100,3),(101,3);
-INSERT INTO Chat_messages (room_id, user_id, message) VALUES (100,2,'hi'),(101,3,'yo');
+INSERT INTO Chat_messages (id, room_id, user_id, message) VALUES (1001,100,2,'hi'),(1002,101,3,'yo');
+-- The new chat's rows too (rebuild migration 21): a thread reply, a quote,
+-- an earlier version, a reaction, a mention and read pointers.
+INSERT INTO Chat_messages (id, room_id, user_id, message, thread_root_id, reply_to_id) VALUES
+ (1003,100,3,'in a thread',1001,NULL),(1004,100,2,'quoting',NULL,1001);
+INSERT INTO Chat_thread_reads (user_id, root_id, room_id, last_read_id) VALUES (3,1001,100,1003);
+INSERT INTO Chat_message_edits (message_id, message) VALUES (1001,'hello');
+INSERT INTO Chat_reactions (message_id, user_id, emoji) VALUES (1001,3,'👍');
+INSERT INTO Chat_mentions (message_id, user_id) VALUES (1004,3);
+UPDATE Chat_users SET last_read_id = 1004 WHERE room_id = 100 AND user_id = 3;
 INSERT INTO Item_templates (id, game_id, name, room_id) VALUES (260,10,'Key',101);
 INSERT INTO Locations (id, game_id, name, room_id, subgame_id) VALUES (200,10,'Hall',100,NULL),(201,10,'Cellar',NULL,NULL),(210,20,'Gate',NULL,11),(300,30,'Trap room',NULL,NULL);
 INSERT INTO Exits (id, game_id, name, template_id) VALUES (250,10,'Stairs',260);
@@ -187,7 +196,8 @@ INSERT INTO Players (user_id, game_id) VALUES (954,219);
 --   622 972's place locked (and the moderator's own limit 1, which posts
 --   never count down), 623 room limit 2 with 1 left, 624 973's own
 --   limit 3, 625 972 only (the moderator isn't a member), 626 in Sign-up,
---   627 in the Finished game, 628 in the sub-thread.
+--   627 in the Finished game, 628 in the sub-thread, 629 a thread (rebuild
+--   migration 21).
 -- ---------------------------------------------------------------------------
 INSERT INTO Users (id, name, level) VALUES (306,'Cassandra Project',3),
  (970,'ChatMod',3),(972,'ChatPlayer',3),(973,'ChatRaven',3),(974,'ChatHidden',3),(975,'ChatGone',3),
@@ -246,3 +256,21 @@ INSERT INTO Chat_messages (id, room_id, user_id, message, post_time) VALUES
  (6271,627,972,'before 972''s window','2025-12-01 12:00:00'),
  (6272,627,972,'inside 972''s window','2025-12-02 12:00:00'),
  (6273,627,970,'later','2025-12-04 12:00:00');
+-- Read pointers (rebuild migration 21): 972 has read to 6203 in Town (3
+-- unread); 970 has read everything; 973 and 976 nothing yet.
+UPDATE Chat_users SET last_read_id = 6203 WHERE room_id = 620 AND user_id = 972;
+UPDATE Chat_users SET last_read_id = 6206 WHERE room_id = 620 AND user_id = 970;
+-- Room 629, Threads: 6291 starts a thread with replies 6292 and 6293; 6294 is
+-- in the main flow. 972 is in the thread and has read the room to 6291 and
+-- the thread to 6292.
+INSERT INTO Chat_rooms (id, game_id, name, created) VALUES (629,520,'Threads','2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, user_id, open, last_view) VALUES
+ (629,970,'2026-01-01 00:00:00','2026-01-01 00:00:00'),(629,972,'2026-01-01 00:00:00','2026-01-01 00:00:00'),
+ (629,973,'2026-01-01 00:00:00','2026-01-01 00:00:00');
+INSERT INTO Chat_messages (id, room_id, user_id, message, post_time, thread_root_id) VALUES
+ (6291,629,972,'a thread starts','2026-01-02 00:00:00',NULL),
+ (6292,629,973,'first reply','2026-01-02 01:00:00',6291),
+ (6293,629,970,'second reply','2026-01-02 02:00:00',6291),
+ (6294,629,973,'back in the main flow','2026-01-02 03:00:00',NULL);
+UPDATE Chat_users SET last_read_id = 6291 WHERE room_id = 629 AND user_id = 972;
+INSERT INTO Chat_thread_reads (user_id, root_id, room_id, last_read_id) VALUES (972,6291,629,6292);

@@ -1,13 +1,22 @@
 // The chat rules (sql/procedures/chat/, through src/chat/rules.ts): who may
 // read a room and through which window, why someone can't post, the members a
 // viewer is shown, the messages they read, and posting with post limits.
-// Test data: users 306 and 970-979, games 520-523, rooms 620-628 (fixtures.sql).
+// Test data: users 306 and 970-979, games 520-523, rooms 620-629 (fixtures.sql).
 // The reads run first; the posts at the end change data: test data only.
 import { describe, expect, it } from 'vitest';
 import { accountFor, type RequestAuth } from '../../src/api/session.ts';
-import { chatMembers, chatMessages, chatPost, chatRoom, chatRoomList } from '../../src/chat/rules.ts';
+import {
+  chatMarkAllRead,
+  chatMarkRead,
+  chatMembers,
+  chatMessages,
+  chatPost,
+  chatRoom,
+  chatRoomList,
+  chatThreadMarkRead,
+} from '../../src/chat/rules.ts';
 import { ProcRefusal } from '../../src/db/callProc.ts';
-import { rootQuery, useCallProc, withFixtures } from './helpers.ts';
+import { errnoOf, rootQuery, useCallProc, withFixtures } from './helpers.ts';
 
 useCallProc();
 
@@ -35,7 +44,7 @@ const ids = (rows: { id: number }[]) => rows.map((r) => r.id);
 describe.runIf(withFixtures)('chat: the room list and one room (chat_rooms_view)', () => {
   it("lists a player's rooms in running games, sub-threads included, by game then name", async () => {
     const rooms = await chatRoomList(as(U.player));
-    expect(rooms.map((r) => r.roomId)).toEqual([621, 625, 622, 623, 620, 628]);
+    expect(rooms.map((r) => r.roomId)).toEqual([621, 625, 622, 623, 629, 620, 628]);
   });
 
   it("lists every room of a moderator's running game, member or not; not Sign-up or Finished games", async () => {
@@ -46,6 +55,7 @@ describe.runIf(withFixtures)('chat: the room list and one room (chat_rooms_view)
       [624, false],
       [622, true],
       [623, true],
+      [629, true],
       [620, true],
     ]);
   });
@@ -101,6 +111,31 @@ describe.runIf(withFixtures)('chat: the room list and one room (chat_rooms_view)
   it("refuses a room you may not read the same way as one that doesn't exist", async () => {
     await expect(chatRoom(as(U.outsider), 620)).rejects.toEqual(refused('chat_rooms_view', 'not_allowed'));
     await expect(chatRoom(as(U.player), 999_999)).rejects.toEqual(refused('chat_rooms_view', 'not_allowed'));
+  });
+});
+
+describe.runIf(withFixtures)('chat: unread counts and the latest message (chat_rooms_view)', () => {
+  it('counts main-flow messages after your read pointer, inside your read window', async () => {
+    expect(await chatRoom(as(U.player), 620)).toMatchObject({ lastReadId: 6203, unreadCount: 3, threadUnreadCount: 0 });
+    expect(await chatRoom(as(U.mod), 620)).toMatchObject({ lastReadId: 6206, unreadCount: 0 });
+    expect(await chatRoom(as(U.raven), 620)).toMatchObject({ lastReadId: null, unreadCount: 6 });
+    expect(await chatRoom(as(U.closed), 620)).toMatchObject({ lastReadId: null, unreadCount: 4 });
+  });
+
+  it('has no unread counts for someone without a place in the room', async () => {
+    expect(await chatRoom(as(U.mod), 625)).toMatchObject({ lastReadId: null, unreadCount: null, threadUnreadCount: null });
+  });
+
+  it("leaves thread replies out of the room's count, and counts the threads you're in apart", async () => {
+    expect(await chatRoom(as(U.player), 629)).toMatchObject({ unreadCount: 1, threadUnreadCount: 1 });
+    expect(await chatRoom(as(U.raven), 629)).toMatchObject({ unreadCount: 2, threadUnreadCount: 0 });
+  });
+
+  it('gives the newest main-flow message you may read', async () => {
+    expect(await chatRoom(as(U.player), 620)).toMatchObject({ lastMessageId: 6206, lastMessageAt: '2026-01-05T18:00:01Z' });
+    expect(await chatRoom(as(U.closed), 620)).toMatchObject({ lastMessageId: 6205 });
+    expect(await chatRoom(as(U.player), 629)).toMatchObject({ lastMessageId: 6294 });
+    expect(await chatRoom(as(U.mod), 625)).toMatchObject({ lastMessageId: null, lastMessageAt: null });
   });
 });
 
@@ -261,5 +296,92 @@ describe.runIf(withFixtures)('chat: posting (chat_post)', () => {
     const failed = results.find((r) => r.status === 'rejected');
     expect(failed?.reason).toEqual(postRefusal('room_locked'));
     expect(await remaining(623, U.player)).toMatchObject({ room_left: 0, room_lock: 'On' });
+  });
+});
+
+describe.runIf(withFixtures)('chat: marking read', () => {
+  it('posting marks the room read up to your own message', async () => {
+    const id = await chatPost(as(U.player), 628, 'read me');
+    expect(await chatRoom(as(U.player), 628)).toMatchObject({ lastReadId: id, unreadCount: 0 });
+  });
+
+  it('moves the pointer forward as you read, never back', async () => {
+    expect(await chatMarkRead(as(U.player), 620, 6204)).toEqual({ lastReadId: 6204, unreadCount: 2 });
+    expect(await chatMarkRead(as(U.player), 620, 6202)).toEqual({ lastReadId: 6204, unreadCount: 2 });
+    expect(await chatMarkRead(as(U.player), 620)).toEqual({ lastReadId: 6206, unreadCount: 0 });
+  });
+
+  it('stops at the close of your read window', async () => {
+    expect(await chatMarkRead(as(U.closed), 620)).toEqual({ lastReadId: 6205, unreadCount: 0 });
+  });
+
+  it("changes nothing for someone without a place in the room, and refuses a room you can't read", async () => {
+    expect(await chatMarkRead(as(U.mod), 625)).toEqual({ lastReadId: null, unreadCount: null });
+    await expect(chatMarkRead(as(U.outsider), 620)).rejects.toEqual(refused('chat_mark_read', 'not_allowed'));
+  });
+
+  it("marks a thread read for someone in it; reading a thread doesn't join you", async () => {
+    expect(await chatThreadMarkRead(as(U.player), 6291)).toEqual({ lastReadId: 6293, unreadCount: 0 });
+    expect(await chatThreadMarkRead(as(U.raven), 6291)).toEqual({ lastReadId: null, unreadCount: null });
+    expect(await chatRoom(as(U.player), 629)).toMatchObject({ threadUnreadCount: 0 });
+  });
+
+  it('refuses a reply as a thread, and a message in a room you may not read', async () => {
+    await expect(chatThreadMarkRead(as(U.player), 6292)).rejects.toEqual(refused('chat_thread_mark_read', 'not_a_thread'));
+    await expect(chatThreadMarkRead(as(U.outsider), 6291)).rejects.toEqual(refused('chat_thread_mark_read', 'not_allowed'));
+    await expect(chatThreadMarkRead(as(U.player), 999_999)).rejects.toEqual(refused('chat_thread_mark_read', 'not_allowed'));
+  });
+
+  it("marks every room of a game read at once, and refuses a game whose chat you can't use", async () => {
+    // Raven has places in Town, Room limit, Own limit and Threads; earlier tests' posts
+    // may already have marked some read, so count the ones with something unread first.
+    const ravenRooms = [620, 623, 624, 629];
+    const unread = [];
+    for (const room of ravenRooms) {
+      if (((await chatRoom(as(U.raven), room)).unreadCount ?? 0) > 0) unread.push(room);
+    }
+    expect(unread).toContain(620);
+    expect(unread).toContain(629);
+    expect(await chatMarkAllRead(as(U.raven), 520)).toBe(unread.length);
+    for (const room of ravenRooms) {
+      expect((await chatRoom(as(U.raven), room)).unreadCount).toBe(0);
+    }
+    expect(await chatMarkAllRead(as(U.raven), 520)).toBe(0);
+    await expect(chatMarkAllRead(as(U.outsider), 520)).rejects.toEqual(refused('chat_mark_all_read', 'not_allowed'));
+  });
+});
+
+// The database itself keeps threads one level deep and inside one room
+// (rebuild migration 21), whatever a procedure does. 1452: a foreign key
+// refused the row; 1451: other rows depend on it; 4025: a CHECK rule refused it.
+describe.runIf(withFixtures)('chat: the shape the database enforces', () => {
+  const insert = (room: number, root: number | null, quote: number | null = null) =>
+    rootQuery('INSERT INTO Chat_messages (room_id, user_id, message, thread_root_id, reply_to_id) VALUES (?, 972, ?, ?, ?)', [
+      room,
+      'refused',
+      root,
+      quote,
+    ]);
+
+  it('refuses a reply to a thread reply (no nested threads)', async () => {
+    expect(await errnoOf(insert(629, 6292))).toBe(1452);
+  });
+
+  it('refuses a thread reply or a quote across rooms', async () => {
+    expect(await errnoOf(insert(620, 6291))).toBe(1452);
+    expect(await errnoOf(insert(620, null, 6291))).toBe(1452);
+  });
+
+  it('refuses turning a message with replies into a reply', async () => {
+    expect(await errnoOf(rootQuery('UPDATE Chat_messages SET thread_root_id = 6294 WHERE id = 6291'))).toBe(1451);
+  });
+
+  it('refuses a thread read pointer on a reply, and a hidden message with no time', async () => {
+    expect(await errnoOf(rootQuery('INSERT INTO Chat_thread_reads (user_id, root_id, room_id) VALUES (973, 6292, 629)'))).toBe(1452);
+    expect(await errnoOf(rootQuery('UPDATE Chat_messages SET hidden_by = 970 WHERE id = 6294'))).toBe(4025);
+  });
+
+  it('refuses a read pointer at a message in another room', async () => {
+    expect(await errnoOf(rootQuery('UPDATE Chat_users SET last_read_id = 6291 WHERE room_id = 620 AND user_id = 973'))).toBe(1452);
   });
 });

@@ -67,11 +67,22 @@ BEGIN
   UPDATE Post_collect_slots SET game_id = NULL, last_dumped = NULL
    WHERE game_id IN (SELECT id FROM games_to_delete);
 
-  -- Chat: members and messages, then the rooms.
+  -- Chat: what hangs off messages, members (their read pointers point at
+  -- messages), the messages newest first (a reply or quote points at an
+  -- earlier message), then the rooms.
+  DELETE x FROM Chat_thread_reads x JOIN Chat_rooms r ON r.id = x.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE x FROM Chat_message_edits x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE x FROM Chat_reactions x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE x FROM Chat_mentions x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
   DELETE cu FROM Chat_users cu JOIN Chat_rooms r ON r.id = cu.room_id
    WHERE r.game_id IN (SELECT id FROM games_to_delete);
-  DELETE cm FROM Chat_messages cm JOIN Chat_rooms r ON r.id = cm.room_id
-   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Chat_messages
+   WHERE room_id IN (SELECT r.id FROM Chat_rooms r WHERE r.game_id IN (SELECT id FROM games_to_delete))
+   ORDER BY id DESC;
   DELETE FROM Chat_rooms WHERE game_id IN (SELECT id FROM games_to_delete);
 
   -- The games themselves, sub-threads before their parents.

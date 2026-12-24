@@ -11,6 +11,8 @@
 --   not_member, room_locked, you_locked, window_closed, game_finished,
 --   game_not_started (chat_post_refusal)
 --
+-- Posting marks the room read up to the new message (your read pointer,
+-- Chat_users.last_read_id), as the old chat marked it read after a post.
 -- Post limits count down for everyone but the game's moderators; at 0 the
 -- triggers lock the room or the poster's place. The room's row and the
 -- poster's place are locked first, so of two posts racing for the last one
@@ -63,6 +65,8 @@ BEGIN
     UPDATE Chat_rooms SET remaining_post = remaining_post - 1 WHERE id = p_room_id;
     UPDATE Chat_users SET remaining_post = remaining_post - 1 WHERE room_id = p_room_id AND user_id = p_user_id;
   END IF;
+  -- Your own post marks the room read up to it, as the old chat did.
+  UPDATE Chat_users SET last_read_id = v_message_id WHERE room_id = p_room_id AND user_id = p_user_id;
   COMMIT;
   SELECT v_message_id AS message_id;
 END
