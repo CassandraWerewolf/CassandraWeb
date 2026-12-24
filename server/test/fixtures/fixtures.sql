@@ -15,6 +15,7 @@
 -- Users 306 (Cassandra), 970-983, games 520-523, rooms 620-632: the chat rules (test/db/chat.test.ts).
 -- Users 1030-1037, games 540-551, rooms 670-672: the 5.2 lists (test/db/api-games.test.ts).
 -- Users 1040-1049: names (test/db/users-names.test.ts).
+-- Users 1050-1060, games 560-565, rooms 680-682: the game page (test/db/api-game.test.ts).
 -- RESERVED for the jobs branch (rebuild/jobs, phase 6): users, games and rooms 2000-2999
 -- (seats game * 100 + n, messages and posts room * 100 + n); its fixtures go in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -478,6 +479,79 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
  (66002,660,1012,53002,'before I left',NOW() - INTERVAL 2 HOUR),
  (66101,661,1011,53001,'a secret',NOW() - INTERVAL 1 HOUR),
  (66201,662,1011,53001,'sub hello',NOW() - INTERVAL 1 HOUR);
+
+-- ---------------------------------------------------------------------------
+-- The game page (step 5.3; test/db/api-game.test.ts). Before the 5.2 block,
+-- so the jobs branch's section at the end merges without overlap.
+--   Users: 1050 PageMod (moderates 560-564), 1051 PageA (seat 56001), 1052
+--   PageFirst, 1053 PageMiddle, 1054 PageNow (seat 56002's holders 1, 2, 3),
+--   1055 PageOut (no seat), 1056 PageStaff (level 2), 1057 PageAdmin
+--   (level 1), 1058 PageBlocked (level 0), 1059 PageGuest (posts without a
+--   seat), 1060 PageDead (seat 56003, dead day 1).
+--   Games: 560 In Progress, private aliases, votes by alias, missing-player
+--   warning 24 h, two collection slots; 561 its sub-thread; 562 Finished,
+--   public aliases, Good won, a Wolfy; 563 its sub-thread (with a seat);
+--   564 Sign-up (a seat to confirm); 565 Canceled.
+--   Posts 560001-560005 in 560 (560002 Cassandra's first tally post); rooms
+--   680 (PageA's), 681 (seat 56002's) in 560, 682 in 562.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1050,'PageMod',3),(1051,'PageA',3),(1052,'PageFirst',3),(1053,'PageMiddle',3),
+ (1054,'PageNow',3),(1055,'PageOut',3),(1056,'PageStaff',2),(1057,'PageAdmin',1),(1058,'PageBlocked',0),(1059,'PageGuest',3),
+ (1060,'PageDead',3);
+INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id, deadline_speed, swf, start_date, end_date,
+                   aprox_length, max_players, day, phase, lynch_time, na_deadline, complex, description, auto_vt,
+                   vote_by_alias, alias_display, missing_hr) VALUES
+ (560,9560,'Page running','In Progress','',1560,NULL,'Standard','No',NOW() - INTERVAL 10 DAY,NULL,30,12,1,'day','18:00:00','10:00:00',
+  'High','Rules <a href="https://example.com/r">here</a><script>alert(1)</script>','lhlv','Yes','Private',24),
+ (561,NULL,'Page wolves talk','Sub-Thread','',1561,560,'Standard','No',NULL,NULL,NULL,NULL,0,'night',NULL,NULL,'High',NULL,'No','No','None',NULL),
+ (562,9562,'Page finished','Finished','Good',1562,NULL,'Standard','No','2026-01-01 00:00:00','2026-02-01 00:00:00',NULL,12,5,'day','18:00:00','10:00:00',
+  'Medium',NULL,'No','No','Public',NULL),
+ (563,NULL,'Page finished talk','Sub-Thread','',1563,562,'Standard','No',NULL,NULL,NULL,NULL,0,'night',NULL,NULL,'Medium',NULL,'No','No','None',NULL),
+ (564,NULL,'Page signup','Sign-up','',1564,NULL,'Fast','No',NOW() + INTERVAL 3 DAY,NULL,NULL,10,0,'night',NULL,NULL,'Low',NULL,'No','No','None',NULL),
+ (565,NULL,'Page canceled','Canceled','',1565,NULL,'Standard','No',NULL,NULL,NULL,10,0,'night',NULL,NULL,'Medium',NULL,'No','No','None',NULL);
+UPDATE Games SET day_length = '01:30:00', night_length = '00:45:00' WHERE id = 564;
+INSERT INTO Auto_dusk (game_id, mon, tue, wed, thu, fri, sat, sun) VALUES (560,1,0,1,0,1,0,0);
+INSERT INTO Post_collect_slots (minute, game_id, last_dumped) VALUES (10,560,NOW() - INTERVAL 30 MINUTE),(40,560,NOW() - INTERVAL 1 HOUR);
+INSERT INTO Moderators (user_id, game_id) VALUES (1050,560),(1050,561),(1050,562),(1050,563),(1050,564);
+INSERT INTO Wolfy_games (award_id, game_id, award_post, year) VALUES (1,562,5620001,2026);
+INSERT INTO AM_roles (id, template_id, role_id, side, `attribute`) VALUES (560,1,1,'Good','');
+INSERT INTO Seats (id, game_id, role_id, role_name, side, result_override, automod_role_id, mod_comment, death_phase, death_day,
+                   need_replace, need_to_confirm, player_alias, alias_color) VALUES
+ (56001,560,1,'Seer','Good',NULL,NULL,'watch <script>x()</script>her',NULL,NULL,NULL,NULL,'Wolf One','#aa0000'),
+ (56002,560,2,'Alpha','Evil',NULL,NULL,NULL,'Alive',NULL,NULL,NULL,'Wolf Two','#000000'),
+ (56003,560,1,'Baker','Good',NULL,NULL,NULL,'Day',1,NULL,NULL,'Wolf Three','#000000'),
+ (56101,561,2,'Alpha','Evil',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'#000000'),
+ (56201,562,1,'Seer','Good','Lost',560,'good game',NULL,NULL,NULL,NULL,'Star','#000000'),
+ (56301,563,2,'Hidden','Evil',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'#000000'),
+ (56401,564,1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,NULL,'#000000');
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
+ (56001,560,1051,1,NULL,NULL),(56002,560,1052,1,NULL,NULL),(56002,560,1053,2,'Day',1),(56002,560,1054,3,'Night',1),
+ (56003,560,1060,1,NULL,NULL),(56101,561,1054,1,NULL,NULL),(56201,562,1051,1,NULL,NULL),(56301,563,1051,1,NULL,NULL),
+ (56401,564,1051,1,NULL,NULL);
+INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text) VALUES
+ (560001,560,1051,NOW() - INTERVAL 3 DAY,'hello all'),
+ (560002,560,306,NOW() - INTERVAL 50 HOUR,'The Cassandra Automatic Vote Tally System is on'),
+ (560003,560,1051,NOW() - INTERVAL 49 HOUR,'<b>[vote PageNow]</b>'),
+ (560004,560,1054,NOW() - INTERVAL 2 HOUR,'<b>[vote nightfall]</b><img src="https://media.giphy.com/x.gif">'),
+ (560005,560,1059,NOW() - INTERVAL 1 HOUR,'<p onclick="x()">just watching</p>');
+INSERT INTO Votes (game_id, article_id, day, voter, votee, type, misc, valid, edited) VALUES
+ (560,560003,1,1051,1054,'vote',NULL,1,0),
+ (560,560004,1,1054,NULL,'vote','nightfall',1,0),
+ (560,560005,1,1059,1051,'vote',NULL,0,1);
+INSERT INTO Tally (game_id, day, voter, votee, vote_article, vote_count) VALUES (560,1,1051,1054,560003,1);
+INSERT INTO Timezones (zone, GMT, description) VALUES ('R',-5,'Eastern Standard'),('S',-6,'Central Standard'),('A',1,'Central European');
+INSERT INTO Bio (user_id, time_zone) VALUES (1050,'S'),(1051,'R'),(1055,'A'),(1059,'');
+INSERT INTO Chat_rooms (id, game_id, name, `lock`, created) VALUES
+ (680,560,'Page town','Off',NOW() - INTERVAL 10 DAY),(681,560,'Page wolves','Off',NOW() - INTERVAL 10 DAY),
+ (682,562,'Page old room','Off','2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, seat_id, user_id, alias, color, open, close) VALUES
+ (680,56001,NULL,NULL,'#000000',NOW() - INTERVAL 10 DAY,NULL),
+ (681,56002,NULL,NULL,'#000000',NOW() - INTERVAL 10 DAY,NULL),
+ (682,56201,NULL,NULL,'#000000','2026-01-01 00:00:00',NULL);
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VALUES
+ (68001,680,1051,56001,'town talk',NOW() - INTERVAL 2 HOUR),
+ (68101,681,1054,56002,'wolf talk',NOW() - INTERVAL 2 HOUR),(68102,681,1054,56002,'more',NOW() - INTERVAL 1 HOUR),
+ (68201,682,1051,56201,'old talk','2026-01-10 00:00:00');
 
 -- ---------------------------------------------------------------------------
 -- The front page, game lists, sign-ups, my games, active people and search
