@@ -3,9 +3,21 @@
 // (src/games/page.ts). An unknown game answers game_not_found (404).
 
 import type { FastifyInstance } from 'fastify';
-import { GameChatRoom, GamePosts, GamePostsQuery, GameSeats, GameSummary, GameVotes, ThreadGame, TimezoneChart } from 'cassy-shared/api';
+import {
+  GameChatRoom,
+  GamePosts,
+  GamePostsQuery,
+  GameSeats,
+  GameSummary,
+  GameTally,
+  GameTallyQuery,
+  GameVotes,
+  ThreadGame,
+  TimezoneChart,
+} from 'cassy-shared/api';
 import { z } from 'zod';
 import { gameByThread, gameChatRooms, gamePosts, gameSeats, gameSummary, gameVotes, timezoneChart } from '../../games/page.ts';
+import { gameTally } from '../../games/tally.ts';
 import { answer, idParam, query } from '../shapes.ts';
 
 const login = { config: { login: true } } as const;
@@ -18,6 +30,12 @@ export function gamePageRoutes(api: FastifyInstance): void {
   api.get('/games/:id/seats', login, async (req) => answer(GameSeats, await gameSeats(req.auth, idParam(req, 'id'))));
 
   api.get('/games/:id/votes', login, async (req) => answer(GameVotes, await gameVotes(req.auth, idParam(req, 'id'))));
+
+  api.get('/games/:id/tally', login, async (req) => {
+    const game = idParam(req, 'id');
+    const q = query(req, GameTallyQuery, 'by is votee or voter.');
+    return answer(GameTally, await gameTally(req.auth, game, q.by));
+  });
 
   api.get('/games/:id/posts', login, async (req) => {
     const game = idParam(req, 'id');

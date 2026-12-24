@@ -57,6 +57,7 @@ const ENDPOINTS: [string, string][] = [
   ['GET', '/api/games/5'],
   ['GET', '/api/games/5/seats'],
   ['GET', '/api/games/5/votes'],
+  ['GET', '/api/games/5/tally?by=voter'],
   ['GET', '/api/games/5/posts'],
   ['GET', '/api/games/5/timezones'],
   ['GET', '/api/timezones'],

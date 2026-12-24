@@ -676,3 +676,25 @@ INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text, num_edits) VA
 INSERT INTO Votes (game_id, article_id, day, voter, votee, type, misc, valid, edited) VALUES (2004,200402,2,2003,2002,'vote','',1,0);
 INSERT INTO Tally (game_id, day, votee, voter, vote_article, vote_count) VALUES (2004,2,2002,2003,200402,1);
 INSERT INTO Game_day_log (game_id, phase, day, change_time, article_id) VALUES (2004,'day',2,'2026-01-02 09:00:00',200401);
+-- Users 2008-2015, game 2005: the tally (test/db/tally.test.ts): votes by
+-- alias (one alias blank, one seat handed over, one seat dead before Day 1),
+-- Day 1 and Day 2 of Tally rows.
+INSERT INTO Users (id, name, level) VALUES (2008,'Jt Ann',3),(2009,'Jt Ben',3),(2010,'Jt Cal',3),(2011,'Jt Dee',3),
+ (2012,'Jt Eve',3),(2013,'Jt Mod',3),(2014,'Jt Fay',3),(2015,'Jt Gus',3);
+INSERT INTO Games (id, number, title, status, auto_vt, phase, day, vote_by_alias, lynch_time, na_deadline) VALUES
+ (2005,2005,'Tally','Unknown','lhv','day',2,'Yes','19:00:00',NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (2013,2005);
+INSERT INTO Seats (id, game_id, death_phase, death_day, player_alias) VALUES
+ (200501,2005,NULL,NULL,'Wolfish'),(200502,2005,NULL,NULL,'  '),(200503,2005,'',NULL,'Crow'),(200504,2005,'Alive',NULL,'Dove'),
+ (200505,2005,'Night',0,'Fox'),(200506,2005,NULL,NULL,'Gull');
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number, started_at) VALUES
+ (200501,2005,2008,1,NULL,NULL,NULL),(200502,2005,2009,1,NULL,NULL,NULL),(200503,2005,2010,1,NULL,NULL,NULL),
+ (200504,2005,2011,1,NULL,NULL,NULL),(200504,2005,2012,2,'Day',1,'2026-01-02 08:00:00'),
+ (200505,2005,2014,1,NULL,NULL,NULL),(200506,2005,2015,1,NULL,NULL,NULL);
+INSERT INTO Tally (game_id, day, votee, voter, vote_article, vote_count, unvote, unvote_article, nightfall, nightfall_article, misc) VALUES
+ (2005,1,2009,2008,200501,1,1,200504,0,NULL,''),
+ (2005,1,2010,2009,200502,2,0,NULL,0,NULL,''),
+ (2005,1,2010,2012,200503,3,0,NULL,0,NULL,''),
+ (2005,1,2010,2008,200504,4,0,NULL,1,200506,''),
+ (2005,1,NULL,2010,200505,5,0,NULL,0,NULL,'nightfall'),
+ (2005,2,2008,2009,200511,1,0,NULL,0,NULL,'');
