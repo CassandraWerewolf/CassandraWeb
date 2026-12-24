@@ -9,8 +9,9 @@
 -- Returns: Chat_users.id, or NULL (no place)
 -- Errors: none
 --
--- Someone who holds two seats in one room (old games only) gets the first
--- place by id.
+-- Someone who holds two seats in one game (a dead player let back in as a
+-- replacement; Todd, 2026-12-24) gets the living seat's place, then the first
+-- by id.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `chat_place_id`(p_user_id int unsigned, p_room_id int unsigned)
   RETURNS int unsigned
   NOT DETERMINISTIC

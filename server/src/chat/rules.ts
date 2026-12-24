@@ -5,9 +5,12 @@
 // its post limits. This module calls them as the logged-in user (from the
 // auth hook, never an id the browser sent) and checks their answers' shapes.
 //
-// A refusal comes back as ProcRefusal: 'not_allowed' (no such room, or you
-// may not read it: the same answer for both, 403), 'empty_message' (400), or
-// a CannotPostReason (403 with the reason). The endpoints arrive in phase 5.
+// A refusal comes back as ProcRefusal: 'not_allowed' (no such room or
+// message, or you may not read it: the same answer for both, 403),
+// 'empty_message', 'bad_emoji' or 'client_id_used' (400), 'not_found' (a
+// message outside your read window or another flow, 404), 'message_hidden',
+// 'not_a_thread' (409), 'hidden_member' or a CannotPostReason (403 with the
+// reason). The endpoints arrive in phase 5.
 
 import { CannotPostReason, ChatSender } from 'cassy-shared/chat';
 import { z } from 'zod';
@@ -42,6 +45,15 @@ const RoomRow = z.object({
 
 const MemberRow = z.object({ name: z.string(), color: z.string(), mine: flag, replacing: z.string().nullable() });
 
+const ReactionJson = z.array(
+  z.object({ emoji: z.string(), count: z.number(), names: z.array(z.string()), mine: z.coerce.number().transform((n) => n === 1) }),
+);
+/** chat_reactions_json: a JSON array, or NULL for none. */
+const reactionsColumn = z
+  .string()
+  .nullable()
+  .transform((text) => (text === null ? [] : ReactionJson.parse(JSON.parse(text))));
+
 const MessageRow = z.object({
   id: z.number(),
   post_time: time,
@@ -50,6 +62,27 @@ const MessageRow = z.object({
   author_name: z.string().nullable(),
   author_color: z.string(),
   avatar: z.string().nullable(),
+  reply_to_id: z.number().nullable(),
+  reply_to_available: flag,
+  reply_to_author: z.string().nullable(),
+  reply_to_message: z.string().nullable(),
+  reply_count: z.coerce.number().nullable(),
+  last_reply_at: time.nullable(),
+  reactions: reactionsColumn,
+  mentions_me: flag,
+});
+
+const ThreadRow = z.object({
+  root_id: z.number(),
+  room_id: z.number(),
+  room_name: z.string(),
+  game_id: z.number(),
+  game_title: z.string(),
+  root_author: z.string().nullable(),
+  root_message: z.string(),
+  reply_count: z.coerce.number(),
+  unread_count: z.coerce.number(),
+  last_reply_at: time.nullable(),
 });
 
 export interface PostLimit {
@@ -105,6 +138,46 @@ export interface ChatMessageRow {
   authorColor: string;
   /** The BGG avatar file, only under the author's own name (never an alias). */
   avatar: string | null;
+  /** The quoted message, or null. */
+  replyTo: QuotedMessage | null;
+  /** Main flow: replies in its thread you may read (0: none). Null for a thread reply. */
+  replyCount: number | null;
+  lastReplyAt: string | null;
+  /** Oldest emoji first. */
+  reactions: ChatReaction[];
+  /** It mentions you (your place, or a seat you hold now). */
+  mentionsMe: boolean;
+}
+
+export interface QuotedMessage {
+  id: number;
+  /** False when you may not read it (outside your window, or hidden): then no author or text. */
+  available: boolean;
+  authorName: string | null;
+  /** Cleaned HTML. */
+  message: string | null;
+}
+
+export interface ChatReaction {
+  emoji: string;
+  count: number;
+  /** The names the room shows for who reacted, oldest first. */
+  names: string[];
+  mine: boolean;
+}
+
+export interface ChatThread {
+  rootId: number;
+  roomId: number;
+  roomName: string;
+  gameId: number;
+  gameTitle: string;
+  rootAuthor: string | null;
+  /** Cleaned HTML of the thread's first message. */
+  rootMessage: string;
+  replyCount: number;
+  unreadCount: number;
+  lastReplyAt: string | null;
 }
 
 function toRoom(row: unknown): ChatRoomView {
@@ -171,24 +244,91 @@ export async function chatMessages(auth: RequestAuth, roomId: number, range: Mes
     range.beforeId ?? null,
     range.limit ?? null,
   ]);
+  return rows.map(toMessage);
+}
+
+function toMessage(row: unknown): ChatMessageRow {
+  const m = MessageRow.parse(row);
+  return {
+    id: m.id,
+    postTime: m.post_time,
+    message: m.message,
+    sender: m.sender,
+    authorName: m.author_name,
+    authorColor: m.author_color,
+    avatar: m.avatar,
+    replyTo:
+      m.reply_to_id === null
+        ? null
+        : { id: m.reply_to_id, available: m.reply_to_available, authorName: m.reply_to_author, message: m.reply_to_message },
+    replyCount: m.reply_count,
+    lastReplyAt: m.last_reply_at,
+    reactions: m.reactions,
+    mentionsMe: m.mentions_me,
+  };
+}
+
+/** A thread you may read: its first message, then its replies, oldest first. */
+export async function chatThreadMessages(auth: RequestAuth, rootId: number, range: MessageRange = {}): Promise<ChatMessageRow[]> {
+  const rows = await callProc(auth.account, 'chat_thread_messages', [
+    requireUser(auth),
+    rootId,
+    range.afterId ?? null,
+    range.beforeId ?? null,
+    range.limit ?? null,
+  ]);
+  return rows.map(toMessage);
+}
+
+/** The threads you're in, in running games' rooms you may read; the most recent reply first. */
+export async function chatThreads(auth: RequestAuth): Promise<ChatThread[]> {
+  const rows = await callProc(auth.account, 'chat_threads', [requireUser(auth)]);
   return rows.map((row) => {
-    const m = MessageRow.parse(row);
+    const t = ThreadRow.parse(row);
     return {
-      id: m.id,
-      postTime: m.post_time,
-      message: m.message,
-      sender: m.sender,
-      authorName: m.author_name,
-      authorColor: m.author_color,
-      avatar: m.avatar,
+      rootId: t.root_id,
+      roomId: t.room_id,
+      roomName: t.room_name,
+      gameId: t.game_id,
+      gameTitle: t.game_title,
+      rootAuthor: t.root_author,
+      rootMessage: t.root_message,
+      replyCount: t.reply_count,
+      unreadCount: t.unread_count,
+      lastReplyAt: t.last_reply_at,
     };
   });
 }
 
-/** Posts `html` (already through chatMarkup and safeHtml); returns the new message's id. */
-export async function chatPost(auth: RequestAuth, roomId: number, html: string): Promise<number> {
-  const rows = await callProc(auth.account, 'chat_post', [requireUser(auth), roomId, html]);
+export interface PostOptions {
+  /** The app's id for this message: a resend with it returns the first copy. */
+  clientId?: string | null;
+  /** A message to quote, in the same flow. */
+  replyToId?: number | null;
+  /** The thread to reply in (its first message); omitted: the main flow. */
+  threadRootId?: number | null;
+  /** The display names mentioned (markMentions); the database keeps only the room's visible members. */
+  mentions?: readonly string[];
+}
+
+/** Posts `html` (already through chatMarkup, safeHtml and markMentions); returns the message's id. */
+export async function chatPost(auth: RequestAuth, roomId: number, html: string, options: PostOptions = {}): Promise<number> {
+  const rows = await callProc(auth.account, 'chat_post', [
+    requireUser(auth),
+    roomId,
+    html,
+    options.clientId ?? null,
+    options.replyToId ?? null,
+    options.threadRootId ?? null,
+    options.mentions && options.mentions.length > 0 ? JSON.stringify(options.mentions) : null,
+  ]);
   return z.object({ message_id: z.number() }).parse(rows[0]).message_id;
+}
+
+/** Adds your reaction (on) or takes it back; returns the message's reactions as you now see them. */
+export async function chatReact(auth: RequestAuth, messageId: number, emoji: string, on: boolean): Promise<ChatReaction[]> {
+  const rows = await callProc(auth.account, 'chat_react', [requireUser(auth), messageId, emoji, on ? 1 : 0]);
+  return z.object({ message_id: z.number(), reactions: reactionsColumn }).parse(rows[0]).reactions;
 }
 
 const ReadRow = z.object({ last_read_id: z.number().nullable(), unread_count: z.coerce.number().nullable() });

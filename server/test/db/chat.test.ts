@@ -12,8 +12,11 @@ import {
   chatMessages,
   chatPost,
   chatRoom,
+  chatReact,
   chatRoomList,
   chatThreadMarkRead,
+  chatThreadMessages,
+  chatThreads,
 } from '../../src/chat/rules.ts';
 import { ProcRefusal } from '../../src/db/callProc.ts';
 import { errnoOf, rootQuery, useCallProc, withFixtures } from './helpers.ts';
@@ -175,7 +178,16 @@ describe.runIf(withFixtures)('chat: the members you are shown (chat_members)', (
 
 describe.runIf(withFixtures)('chat: the messages you read (chat_messages)', () => {
   it('shows names under the room, no name for a hidden member, avatars only under your own name', async () => {
-    expect(await chatMessages(as(U.player), 620)).toEqual([
+    const shown = (await chatMessages(as(U.player), 620)).map(({ id, postTime, message, sender, authorName, authorColor, avatar }) => ({
+      id,
+      postTime,
+      message,
+      sender,
+      authorName,
+      authorColor,
+      avatar,
+    }));
+    expect(shown).toEqual([
       {
         id: 6201,
         postTime: '2026-01-01T06:00:00Z',
@@ -465,5 +477,165 @@ describe.runIf(withFixtures)('chat: seats and replacements', () => {
     expect(await chatRoom(as(U.replacement), 631)).toMatchObject({ lastReadId: id, unreadCount: 0 });
     const [first] = await rootQuery<{ last_read_id: number }>('SELECT last_read_id FROM Chat_reads WHERE user_id = ? AND room_id = 630', [U.first]);
     expect(first?.last_read_id).toBe(6301);
+  });
+});
+
+// Step 4.5c-2 part B (Todd, 2026-12-23 and 12-24): threads one level deep,
+// quotes, resends, mentions and reactions.
+describe.runIf(withFixtures)('chat: threads, quotes, mentions and reactions', () => {
+  const thread = (code: string) => refused('chat_thread_messages', code);
+  const post = (code: string) => refused('chat_post', code);
+  const react = (code: string) => refused('chat_react', code);
+  const threadMembers = async (root: number) =>
+    (await rootQuery<{ user_id: number }>('SELECT user_id FROM Chat_thread_reads WHERE root_id = ? ORDER BY user_id', [root])).map(
+      (r) => r.user_id,
+    );
+
+  it('shows only the main flow in a room, each first message with its reply count', async () => {
+    const rows = await chatMessages(as(U.player), 629);
+    expect(rows.map((m) => [m.id, m.replyCount, m.lastReplyAt])).toEqual([
+      [6291, 2, '2026-01-02T08:00:00Z'],
+      [6294, 0, null],
+    ]);
+  });
+
+  it('shows a thread as its first message, then its replies', async () => {
+    const rows = await chatThreadMessages(as(U.player), 6291);
+    expect(rows.map((m) => [m.id, m.replyCount])).toEqual([
+      [6291, 2],
+      [6292, null],
+      [6293, null],
+    ]);
+    await expect(chatThreadMessages(as(U.player), 6292)).rejects.toEqual(thread('not_a_thread'));
+    await expect(chatThreadMessages(as(U.outsider), 6291)).rejects.toEqual(thread('not_allowed'));
+  });
+
+  it('lists the threads you are in', async () => {
+    expect(await chatThreads(as(U.player))).toEqual([
+      expect.objectContaining({ rootId: 6291, roomName: 'Threads', rootAuthor: 'ChatPlayer', replyCount: 2, unreadCount: 0 }),
+    ]);
+    expect(await chatThreads(as(U.raven))).toEqual([]);
+  });
+
+  it("posts a reply in a thread: the replier joins it read to their reply, the room's pointer stays", async () => {
+    const [before] = await rootQuery<{ last_read_id: number | null }>('SELECT MAX(last_read_id) AS last_read_id FROM Chat_reads WHERE user_id = 973 AND room_id = 629');
+    const id = await chatPost(as(U.raven), 629, 'third reply', { threadRootId: 6291 });
+    const [row] = await rootQuery<{ thread_root_id: number }>('SELECT thread_root_id FROM Chat_messages WHERE id = ?', [id]);
+    expect(row?.thread_root_id).toBe(6291);
+    expect(await chatThreadMarkRead(as(U.raven), 6291)).toEqual({ lastReadId: id, unreadCount: 0 });
+    const [after] = await rootQuery<{ last_read_id: number | null }>('SELECT MAX(last_read_id) AS last_read_id FROM Chat_reads WHERE user_id = 973 AND room_id = 629');
+    expect(after?.last_read_id).toEqual(before?.last_read_id);
+    expect((await chatThreads(as(U.raven))).map((t) => [t.rootId, t.replyCount])).toEqual([[6291, 3]]);
+  });
+
+  it("adds the first message's author when the first reply arrives, never Cassandra", async () => {
+    expect(await threadMembers(6294)).toEqual([]);
+    await chatPost(as(U.mod), 629, 'a reply to Raven', { threadRootId: 6294 });
+    expect(await threadMembers(6294)).toEqual([970, 973]);
+    await chatPost(as(U.player), 620, 'replying to her', { threadRootId: 6204 });
+    expect(await threadMembers(6204)).toEqual([972]);
+  });
+
+  it("adds the seat's holder now, not the replaced player who wrote the first message", async () => {
+    await chatPost(as(U.replacement), 630, 'replying to the first player', { threadRootId: 6301 });
+    expect(await threadMembers(6301)).toEqual([U.replacement]);
+  });
+
+  it('refuses a reply to a reply, a thread in another room, and the database refuses a nested thread too', async () => {
+    await expect(chatPost(as(U.player), 629, 'nested', { threadRootId: 6292 })).rejects.toEqual(post('not_a_thread'));
+    await expect(chatPost(as(U.player), 629, 'elsewhere', { threadRootId: 6201 })).rejects.toEqual(post('not_found'));
+    expect(
+      await errnoOf(rootQuery("INSERT INTO Chat_messages (room_id, user_id, message, thread_root_id) VALUES (629, 972, 'nested', 6292)")),
+    ).toBe(1452);
+  });
+
+  it('quotes a message of the same flow, and shows the quote only when the reader may read it', async () => {
+    const id = await chatPost(as(U.player), 620, 'quoting Raven', { replyToId: 6202 });
+    const mine = (await chatMessages(as(U.player), 620)).find((m) => m.id === id);
+    expect(mine?.replyTo).toEqual({ id: 6202, available: true, authorName: 'Raven', message: "from Raven, at 976's open second" });
+    await expect(chatPost(as(U.player), 629, 'wrong flow', { replyToId: 6292 })).rejects.toEqual(post('not_found'));
+    expect(await chatPost(as(U.player), 629, 'quoting inside the thread', { threadRootId: 6291, replyToId: 6292 })).toBeGreaterThan(0);
+    // 976 reads 620 from 2026-01-02: a quote of the first message is shown as not available.
+    await rootQuery("INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time, reply_to_id) VALUES (6207, 620, 973, 52002, 'quoting the first', '2026-01-03 12:00:00', 6201)");
+    const seen = (await chatMessages(as(U.closed), 620)).find((m) => m.id === 6207);
+    expect(seen?.replyTo).toEqual({ id: 6201, available: false, authorName: null, message: null });
+  });
+
+  it('refuses to quote, reply to or react to a hidden message', async () => {
+    await rootQuery("INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time, hidden_by, hidden_at) VALUES (6208, 620, 973, 52002, 'hidden', '2026-01-03 13:00:00', 970, NOW())");
+    await expect(chatPost(as(U.player), 620, 'quote', { replyToId: 6208 })).rejects.toEqual(post('message_hidden'));
+    await expect(chatPost(as(U.player), 620, 'reply', { threadRootId: 6208 })).rejects.toEqual(post('message_hidden'));
+    await expect(chatReact(as(U.player), 6208, '👍', true)).rejects.toEqual(react('message_hidden'));
+  });
+
+  it('returns the first copy for a resend with the same client id, counting one post', async () => {
+    const left = async () =>
+      (await rootQuery<{ n: number }>('SELECT remaining_post AS n FROM Chat_users WHERE room_id = 624 AND seat_id = 52002'))[0]?.n;
+    const before = await left();
+    const first = await chatPost(as(U.raven), 624, 'sent once', { clientId: 'c-1' });
+    expect(await chatPost(as(U.raven), 624, 'sent once', { clientId: 'c-1' })).toBe(first);
+    expect(await left()).toBe(Number(before) - 1);
+    const [copies] = await rootQuery<{ n: number }>("SELECT COUNT(*) AS n FROM Chat_messages WHERE user_id = 973 AND client_id = 'c-1'");
+    expect(Number(copies?.n)).toBe(1);
+    await expect(chatPost(as(U.raven), 620, 'same id elsewhere', { clientId: 'c-1' })).rejects.toEqual(post('client_id_used'));
+  });
+
+  it("mentions only the room's visible members, look-alikes both, a seat as the seat", async () => {
+    const id = await chatPost(as(U.player), 620, 'hey all', {
+      mentions: ['Raven', 'Twin', 'ChatMod', '<!-- invis -->', 'ChatHidden', 'ChatGone', 'ChatPlayer', 'Nobody'],
+    });
+    const rows = await rootQuery<{ seat_id: number | null; user_id: number | null }>(
+      'SELECT seat_id, user_id FROM Chat_mentions WHERE message_id = ? ORDER BY seat_id, user_id',
+      [id],
+    );
+    expect(rows).toEqual([
+      { seat_id: null, user_id: 970 },
+      { seat_id: 52002, user_id: null },
+      { seat_id: 52006, user_id: null },
+      { seat_id: 52007, user_id: null },
+    ]);
+    for (const [viewer, mentioned] of [
+      [U.raven, true],
+      [U.twinB, true],
+      [U.mod, true],
+      [U.hidden, false],
+      [U.player, false],
+    ] as const) {
+      expect((await chatMessages(as(viewer), 620)).find((m) => m.id === id)?.mentionsMe).toBe(mentioned);
+    }
+  });
+
+  it('adds everyone mentioned in a thread reply to the thread', async () => {
+    await chatPost(as(U.player), 620, 'in the thread', { threadRootId: 6202, mentions: ['Twin'] });
+    expect(await threadMembers(6202)).toEqual([971, 972, 973, 977]);
+  });
+
+  it('reacts under the name the room shows, and takes a reaction back', async () => {
+    expect(await chatReact(as(U.raven), 6201, '👍', true)).toEqual([{ emoji: '👍', count: 1, names: ['Raven'], mine: true }]);
+    await chatReact(as(U.raven), 6201, '👍', true);
+    await rootQuery('UPDATE Chat_reactions SET created_at = created_at - INTERVAL 1 MINUTE WHERE message_id = 6201 AND user_id = 973');
+    await chatReact(as(U.player), 6201, '👍', true);
+    // Oldest first: Raven's reaction is a minute older.
+    expect(await chatReact(as(U.player), 6201, '🎉', true)).toEqual([
+      { emoji: '👍', count: 2, names: ['Raven', 'ChatPlayer'], mine: true },
+      { emoji: '🎉', count: 1, names: ['ChatPlayer'], mine: true },
+    ]);
+    expect((await chatMessages(as(U.mod), 620)).find((m) => m.id === 6201)?.reactions.map((r) => r.emoji)).toEqual(['👍', '🎉']);
+    // Taken back; what's left came in the same second, so the order is by emoji, never by who.
+    await rootQuery("UPDATE Chat_reactions SET created_at = '2026-02-01 00:00:00' WHERE message_id = 6201 AND user_id = 972");
+    expect(await chatReact(as(U.raven), 6201, '👍', false)).toEqual([
+      { emoji: '🎉', count: 1, names: ['ChatPlayer'], mine: false },
+      { emoji: '👍', count: 1, names: ['ChatPlayer'], mine: false },
+    ]);
+  });
+
+  it("refuses a reaction from a hidden member, from someone who can't post now (0 posts left too), and bad emoji", async () => {
+    await expect(chatReact(as(U.hidden), 6201, '👍', true)).rejects.toEqual(react('hidden_member'));
+    await expect(chatReact(as(U.outsider), 6201, '👍', true)).rejects.toEqual(react('not_allowed'));
+    await expect(chatReact(as(U.closed), 6201, '👍', true)).rejects.toEqual(react('not_found'));
+    await expect(chatReact(as(U.player), 6201, '', true)).rejects.toEqual(react('bad_emoji'));
+    await expect(chatReact(as(U.player), 6201, 'x'.repeat(33), true)).rejects.toEqual(react('bad_emoji'));
+    const [locked] = await rootQuery<{ id: number }>('SELECT MAX(id) AS id FROM Chat_messages WHERE room_id = 623');
+    await expect(chatReact(as(U.player), Number(locked?.id), '👍', true)).rejects.toEqual(react('room_locked'));
   });
 });
