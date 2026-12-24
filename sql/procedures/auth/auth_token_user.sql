@@ -4,7 +4,8 @@
 -- Called by: server/src/auth/login.ts (the auth hook) (inventory: werewolf/php/auth.php)
 -- Parameters: p_selector (8 bytes), p_validator_hash (SHA-256 of the cookie's
 --   validator, 32 bytes)
--- Returns: id, name, level; no row when the token is unknown, expired,
+-- Returns: id, name, level, avatar (the BGG avatar file Bio names, step
+--   4.5e, or NULL); no row when the token is unknown, expired,
 --   revoked or the validator doesn't match
 -- Errors: none
 --
@@ -19,9 +20,10 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_token_user
   READS SQL DATA
   SQL SECURITY DEFINER
 BEGIN
-  SELECT u.id, u.name, u.level
+  SELECT u.id, u.name, u.level, b.avatar
     FROM Remember_tokens t
     JOIN Users u ON u.id = t.user_id
+    LEFT JOIN Bio b ON b.user_id = u.id
    WHERE t.selector = p_selector
      AND t.validator_hash = p_validator_hash
      AND t.expires > NOW();

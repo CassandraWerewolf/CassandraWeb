@@ -35,14 +35,14 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
   describe('the login form', () => {
     it('logs a bcrypt user in; "Permanent Login" keeps the token a year', async () => {
       const r = await login('LoginY', PW, true);
-      expect(r).toMatchObject({ status: 'ok', user: { id: U.y, name: 'LoginY', level: 3 } });
+      expect(r).toMatchObject({ status: 'ok', user: { id: U.y, name: 'LoginY', level: 3, avatar: null } });
       const value = cookieOf(r);
       expect(r.status === 'ok' && r.cookies).toEqual([
         { name: AUTH_COOKIE, value, options: { path: '/', secure: true, httpOnly: true, sameSite: 'lax', maxAge: YEAR } },
       ]);
       expect(await tokensOf(U.y)).toEqual([{ persistent: 1, days: 365, selector: value.slice(0, 16) }]);
       expect(await storedHash(U.y)).toBe(php.bcrypt_y.hash);
-      expect((await resolveSession({ [AUTH_COOKIE]: value }, IP1)).user).toEqual({ id: U.y, name: 'LoginY', level: 3 });
+      expect((await resolveSession({ [AUTH_COOKIE]: value }, IP1)).user).toEqual({ id: U.y, name: 'LoginY', level: 3, avatar: null });
     });
 
     it('without it, the cookie ends with the browser and the token in 30 days', async () => {
@@ -165,7 +165,7 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
     it('keeps a user blocked after logging in identified, as level 0', async () => {
       const value = cookieOf(await login('LoginY', PW));
       await rootQuery('UPDATE Users SET level = 0 WHERE id = ?', [U.y]);
-      expect((await resolveSession({ [AUTH_COOKIE]: value }, IP1)).user).toEqual({ id: U.y, name: 'LoginY', level: 0 });
+      expect((await resolveSession({ [AUTH_COOKIE]: value }, IP1)).user).toEqual({ id: U.y, name: 'LoginY', level: 0, avatar: null });
     });
   });
 
@@ -174,7 +174,7 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
 
     it('are moved to a "Permanent Login" token once, the password decoded as PHP did', async () => {
       const s = await resolveSession({ cassy_uid: String(U.y), cassy_pwd: encodedPw, PHPSESSID: 'x' }, IP1);
-      expect(s.user).toEqual({ id: U.y, name: 'LoginY', level: 3 });
+      expect(s.user).toEqual({ id: U.y, name: 'LoginY', level: 3, avatar: null });
       expect(s.cookies.map((c) => [c.name, c.options.domain ?? '', c.options.maxAge])).toEqual([
         ['cassy_uid', '', 0],
         ['cassy_uid', 'cassandrawerewolf.com', 0],

@@ -46,6 +46,8 @@ const AuthUserRow = z.object({
   name: z.string(),
   /** 0 Blocked, 1 Admin, 2 Staff, 3 Player (User_levels). */
   level: z.literal([0, 1, 2, 3]),
+  /** The BGG avatar file Bio names (raw: show it through avatarUrl), or null. */
+  avatar: z.string().nullable().optional(),
 });
 const PasswordRow = AuthUserRow.extend({ password_hash: z.string() });
 const PersistentRow = z.object({ persistent: z.coerce.number() });

@@ -1,0 +1,25 @@
+-- avatar_refresh_list: the players whose BGG avatars the daily job checks.
+--
+-- Access: jobs
+-- Called by: the daily avatar job (phase 6; inventory: bin/avatars.php)
+-- Parameters: none
+-- Returns: one row per player, by name: id, name (their BGG name), avatar
+--   (their Bio.avatar now, or NULL)
+-- Errors: none
+--
+-- Active players, as the old job: logged in within 90 days (a login cookie
+-- made since), or in a game in Sign-up or In Progress; not blocked, not
+-- Cassandra, not a blank name. A few dozen: no need to visit the other 3,000+.
+CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `avatar_refresh_list`()
+  READS SQL DATA
+  SQL SECURITY DEFINER
+BEGIN
+  SELECT u.id, u.name, b.avatar
+    FROM Users u
+    LEFT JOIN Bio b ON b.user_id = u.id
+   WHERE u.level <> 0 AND TRIM(u.name) <> '' AND u.id <> 306
+     AND (u.id IN (SELECT t.user_id FROM Remember_tokens t WHERE t.created > NOW() - INTERVAL 90 DAY)
+          OR u.id IN (SELECT p.user_id FROM Players p JOIN Games g ON g.id = p.game_id
+                       WHERE g.status IN ('Sign-up', 'In Progress')))
+   ORDER BY u.name;
+END

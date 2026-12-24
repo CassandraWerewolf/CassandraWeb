@@ -199,7 +199,7 @@ describe.runIf(withFixtures)('chat: the messages you read (chat_messages)', () =
         sender: 'me',
         authorName: 'ChatPlayer',
         authorColor: '#112233',
-        avatar: '972_avatar.png',
+        avatar: '/avatars/972-1001.webp',
       },
       {
         id: 6202,
@@ -244,7 +244,7 @@ describe.runIf(withFixtures)('chat: the messages you read (chat_messages)', () =
         sender: 'me',
         authorName: 'ChatPlayer',
         authorColor: '#112233',
-        avatar: '972_avatar.png',
+        avatar: '/avatars/972-1001.webp',
       },
     ]);
   });
@@ -457,7 +457,7 @@ describe.runIf(withFixtures)('chat: seats and replacements', () => {
   it('names each line after who typed it, or the seat\'s alias where there is one', async () => {
     const plain = await chatMessages(as(U.replacement), 630);
     expect(plain.map((m) => [m.id, m.sender, m.authorName, m.avatar])).toEqual([
-      [6301, 'player', 'ChatFirst', '980_avatar.png'],
+      [6301, 'player', 'ChatFirst', '/avatars/980-1004.webp'],
       [6302, 'me', 'ChatReplacement', null],
     ]);
     const masked = await chatMessages(as(U.replacement), 631);

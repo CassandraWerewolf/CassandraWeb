@@ -16,6 +16,7 @@
 import { CannotPostReason, ChatSender } from 'cassy-shared/chat';
 import { z } from 'zod';
 import type { RequestAuth } from '../api/session.ts';
+import { avatarUrl } from '../avatars/names.ts';
 import { callProc } from '../db/callProc.ts';
 import { PermissionDenied } from '../permissions.ts';
 
@@ -144,7 +145,7 @@ export interface ChatMessageRow {
   /** Null for a hidden member, and for a hidden message unless you're an editor. */
   authorName: string | null;
   authorColor: string;
-  /** The BGG avatar file, only under the author's own name (never an alias). */
+  /** The BGG avatar's link (/avatars/...), only under the author's own name (never an alias). */
   avatar: string | null;
   /** A moderator hid it: show "hidden by the moderator" (editors still get the text). */
   hidden: boolean;
@@ -271,7 +272,7 @@ function toMessage(row: unknown): ChatMessageRow {
     sender: m.sender,
     authorName: m.author_name,
     authorColor: m.author_color,
-    avatar: m.avatar,
+    avatar: avatarUrl(m.avatar),
     hidden: m.hidden,
     editedAt: m.edited_at,
     versionsAvailable: m.versions_available,
@@ -452,7 +453,7 @@ export async function chatSearch(auth: RequestAuth, gameId: number, text: string
       sender: r.sender,
       authorName: r.author_name,
       authorColor: r.author_color,
-      avatar: r.avatar,
+      avatar: avatarUrl(r.avatar),
     };
   });
 }

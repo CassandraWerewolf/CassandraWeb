@@ -143,7 +143,7 @@ describe('POST /api/login', () => {
     const { app, auth, log } = appWith();
     const res = await login(app, good);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ id: 3, name: 'P1', level: 3 });
+    expect(res.json()).toEqual({ id: 3, name: 'P1', level: 3, avatar: null });
     expect(res.headers['set-cookie']).toBe(
       `${AUTH_COOKIE}=${NEW_TOKEN.selector}.${NEW_TOKEN.validator}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax`,
     );
@@ -202,7 +202,15 @@ describe('POST /api/logout and GET /api/me', () => {
 
   it('says who is logged in, or 401', async () => {
     const { app } = appWith();
-    expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: 'who=admin' } })).json()).toEqual({ id: 1, name: 'Admin', level: 1 });
+    expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: 'who=admin' } })).json()).toEqual({ id: 1, name: 'Admin', level: 1, avatar: null });
+    expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: 'who=pictured' } })).json()).toEqual({
+      id: 7,
+      name: 'Pictured',
+      level: 3,
+      avatar: '/avatars/7-135556.webp',
+    });
+    // A Bio value that isn't one of our files is never shown.
+    expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: 'who=oldAvatar' } })).json()).toMatchObject({ avatar: null });
     const out = await app.inject({ method: 'GET', url: '/api/me' });
     expect(out.statusCode).toBe(401);
     expect(out.json()).toEqual({ error: 'logged_out', message: 'Please log in.' });

@@ -10,6 +10,8 @@ export const USERS: Record<string, AuthUser> = {
   staff: { id: 5, name: 'Staff', level: 2 },
   player: { id: 3, name: 'P1', level: 3 },
   blocked: { id: 9, name: 'Blocked', level: 0 },
+  pictured: { id: 7, name: 'Pictured', level: 3, avatar: '7-135556.webp' },
+  oldAvatar: { id: 8, name: 'OldAvatar', level: 3, avatar: 'Denise.jpg' },
 };
 
 export const TOKEN: Token = { selector: '0123456789abcdef', validator: 'a'.repeat(64) };

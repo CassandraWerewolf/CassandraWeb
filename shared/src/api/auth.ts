@@ -21,5 +21,7 @@ export const Me = z.object({
   name: z.string(),
   /** 1 Admin, 2 Staff, 3 Player (a blocked user is never logged in). */
   level: z.literal([1, 2, 3]),
+  /** Your BGG avatar as a link on our site (/avatars/...), or null for none. */
+  avatar: z.string().nullable(),
 });
 export type Me = z.infer<typeof Me>;

@@ -8,11 +8,12 @@ import type { FastifyInstance } from 'fastify';
 import { LoginRequest, Me } from 'cassy-shared/api';
 import type { AuthUser } from '../../auth/login.ts';
 import { minutesText } from '../../auth/limits.ts';
+import { avatarUrl } from '../../avatars/names.ts';
 import { apiError } from '../errors.ts';
 import { accountFor, applyCookies, type AuthLib, markUser, MESSAGES } from '../session.ts';
 
 function me(user: AuthUser): Me {
-  return Me.parse({ id: user.id, name: user.name, level: user.level });
+  return Me.parse({ id: user.id, name: user.name, level: user.level, avatar: avatarUrl(user.avatar ?? null) });
 }
 
 export function authRoutes(api: FastifyInstance, auth: AuthLib): void {

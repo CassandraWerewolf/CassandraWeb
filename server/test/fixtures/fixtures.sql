@@ -209,7 +209,7 @@ INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (21901,219
 INSERT INTO Users (id, name, level) VALUES (306,'Cassandra Project',3),
  (970,'ChatMod',3),(972,'ChatPlayer',3),(973,'ChatRaven',3),(974,'ChatHidden',3),(975,'ChatGone',3),
  (976,'ChatClosed',3),(977,'ChatTwinA',3),(978,'ChatOutsider',3),(979,'ChatSubMod',3);
-INSERT INTO Bio (user_id, avatar) VALUES (306,'306_cassandra.png'),(972,'972_avatar.png'),(973,'973_avatar.png'),(974,'974_avatar.png');
+INSERT INTO Bio (user_id, avatar) VALUES (306,'306-1000.webp'),(972,'972-1001.webp'),(973,'973-1002.webp'),(974,'974-1003.webp');
 INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed, swf, start_date, max_players) VALUES
  (520,'Chat running','In Progress',1520,NULL,'Standard','No','2026-01-01 00:00:00',10),
  (521,'Chat signup','Sign-up',1521,NULL,'Standard','No',NOW() + INTERVAL 5 DAY,10),
@@ -290,7 +290,7 @@ INSERT INTO Chat_thread_reads (user_id, root_id, room_id, last_read_id) VALUES (
 -- now ChatReplacement's (981); each posted one line from it. Room 630
 -- 'Replaced' shows real names; room 631 'Masked' shows the seat as 'Wolf 1'.
 INSERT INTO Users (id, name, level) VALUES (980,'ChatFirst',3),(981,'ChatReplacement',3);
-INSERT INTO Bio (user_id, avatar) VALUES (980,'980_avatar.png');
+INSERT INTO Bio (user_id, avatar) VALUES (980,'980-1004.webp');
 INSERT INTO Seats (id, game_id) VALUES (52008,520);
 INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
  (52008,520,980,1,NULL,NULL),(52008,520,981,2,'Day',2);
@@ -373,3 +373,14 @@ INSERT INTO Game_orders (id, user_id, seat_id, game_id, `desc`, target_id, targe
  (70002,985,52401,524,'Kill',987,0,'first night',NULL,1,'2026-01-02 10:00:00'),
  (70003,986,52402,524,'Kill',989,0,'',NULL,2,'2026-01-03 11:00:00'),
  (70004,987,52403,524,'Peek',985,0,'which one',1,1,'2026-01-02 11:00:00');
+
+-- Avatars (step 4.5e; test/db/avatars.test.ts): who the daily job checks.
+-- 994 logged in lately, 995 only long ago, 996 lately but blocked; Cassandra
+-- (306) is never checked. Players of game 524 (In Progress) count too.
+INSERT INTO Users (id, name, level) VALUES (994,'AvatarRecent',3),(995,'AvatarIdle',3),(996,'AvatarBlocked',0);
+INSERT INTO Bio (user_id, avatar) VALUES (994,'994-5001.webp');
+INSERT INTO Remember_tokens (user_id, selector, validator_hash, persistent, expires, created) VALUES
+ (994, UNHEX('a400000000000001'), UNHEX(REPEAT('11',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 2 DAY),
+ (995, UNHEX('a400000000000002'), UNHEX(REPEAT('22',32)), 1, NOW() - INTERVAL 10 DAY, NOW() - INTERVAL 100 DAY),
+ (996, UNHEX('a400000000000003'), UNHEX(REPEAT('33',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 1 DAY),
+ (306, UNHEX('a400000000000004'), UNHEX(REPEAT('44',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 1 DAY);

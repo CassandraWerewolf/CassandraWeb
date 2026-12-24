@@ -16,10 +16,14 @@
 //   CASSY_COOKIE_KEY          optional: 32 bytes as base64, the key of the "Remember BGG
 //                             password" cookie; or CASSY_COOKIE_KEY_FILE. Missing or not
 //                             32 bytes: that feature is off, with a warning at start-up
+//   BGG_API_TOKEN             optional: BGG's XML API token (or BGG_API_TOKEN_FILE), for
+//                             refreshing avatars; missing: a refresh reports an error
+//   CASSY_AVATAR_DIR          the avatars folder (/var/lib/cassy-avatars, the avatars volume)
 
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { parseCookieKey } from '../auth/bggCookie.ts';
+import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
 import type { DbAccount, DbConfig } from '../db/callProc.ts';
 
 /** The accounts the API uses; cassy_jobs belongs to the jobs service. */
@@ -37,6 +41,10 @@ export interface ApiConfig {
   db: DbConfig;
   /** The "Remember BGG password" key, or null: that feature is off. */
   bggCookieKey: Buffer | null;
+  /** BGG's XML API token, or null: avatar refreshes report an error. */
+  bggToken: string | null;
+  /** The avatars folder. */
+  avatarDir: string;
 }
 
 export class ConfigError extends Error {
@@ -84,6 +92,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     }
   }
 
+  let bggToken = env.BGG_API_TOKEN?.trim() || null;
+  if (env.BGG_API_TOKEN_FILE) {
+    try {
+      bggToken = readFileSync(env.BGG_API_TOKEN_FILE, 'utf8').trim() || null;
+    } catch {
+      problems.push("BGG_API_TOKEN_FILE names a file that can't be read");
+    }
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   const db: DbConfig = { database: env.CASSY_DB_NAME || 'werewolf', passwords };
@@ -99,5 +116,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     trustProxy: env.CASSY_TRUST_PROXY ? env.CASSY_TRUST_PROXY : false,
     db,
     bggCookieKey: parseCookieKey(cookieKeyText),
+    bggToken,
+    avatarDir: env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR,
   };
 }

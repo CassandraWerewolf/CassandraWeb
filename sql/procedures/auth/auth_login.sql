@@ -9,7 +9,8 @@
 --   checked against; p_new_hash: its replacement, or NULL to keep it;
 --   p_persistent: "Permanent Login"; p_selector, p_validator_hash: the new
 --   token (8 and 32 bytes); p_ip: the visitor's IP (text)
--- Returns: id, name, level
+-- Returns: id, name, level, avatar (the BGG avatar file Bio names, step
+--   4.5e, or NULL)
 -- Errors: user_not_found; password_changed (the hash changed since it was
 --   checked); blocked (level 0); bad_hash (p_new_hash isn't a bcrypt hash)
 --
@@ -69,5 +70,6 @@ BEGIN
   CALL auth_attempts_clear('login_fail', v_name, p_ip);
   COMMIT;
 
-  SELECT p_user_id AS id, v_name AS name, v_level AS level;
+  SELECT p_user_id AS id, v_name AS name, v_level AS level,
+         (SELECT b.avatar FROM Bio b WHERE b.user_id = p_user_id) AS avatar;
 END

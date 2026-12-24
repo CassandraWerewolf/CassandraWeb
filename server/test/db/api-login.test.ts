@@ -48,13 +48,13 @@ describe.runIf(withFixtures)('the login endpoints, through real requests', () =>
     const { app: a, log } = app();
     const res = await login(a, 'loginy', PW);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ id: U.y, name: 'LoginY', level: 3 });
+    expect(res.json()).toEqual({ id: U.y, name: 'LoginY', level: 3, avatar: null });
     expect(setCookies(res)).toEqual([expect.stringMatching(new RegExp(`^${AUTH_COOKIE}=[0-9a-f]{16}\\.[0-9a-f]{64}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax$`))]);
     const cookie = `${AUTH_COOKIE}=${authCookieOf(res)}`;
 
     const who = await me(a, cookie);
     expect(who.statusCode).toBe(200);
-    expect(who.json()).toEqual({ id: U.y, name: 'LoginY', level: 3 });
+    expect(who.json()).toEqual({ id: U.y, name: 'LoginY', level: 3, avatar: null });
     expect(who.headers['x-cassy-uid']).toBe(String(U.y));
 
     const out = await a.inject({ method: 'POST', url: '/api/logout', headers: { ...JS, cookie } });
