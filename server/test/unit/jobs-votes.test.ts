@@ -45,9 +45,11 @@ describe('writesJson', () => {
     edited,
   });
   const death: Write = { kind: 'death', votee: 3, deathPhase: 'night', deathDay: 0 };
+  const main = { number: 12, status: 'In Progress' };
+  const sub = { number: null, status: 'Sub-Thread' };
 
   it('sends snake_case fields in order', () => {
-    const json = writesJson([{ kind: 'reset_moves' }, { kind: 'game_set', phase: 'day', day: 1, updatedTally: 0 }, vote(1, 0)], NEW_VOTE_SCAN, 5);
+    const json = writesJson([{ kind: 'reset_moves' }, { kind: 'game_set', phase: 'day', day: 1, updatedTally: 0 }, vote(1, 0)], NEW_VOTE_SCAN, main);
     expect(JSON.parse(json)).toEqual([
       { kind: 'reset_moves' },
       { kind: 'game_set', phase: 'day', day: 1, updated_tally: 0 },
@@ -56,16 +58,19 @@ describe('writesJson', () => {
   });
 
   it('Perl mode: loose values, a vote the old insert refused is dropped, no death without a game number', () => {
-    const json = writesJson([vote(' y', '0'), vote(null, '0'), death], PERL_VOTE_SCAN, null);
+    const json = writesJson([vote(' y', '0'), vote(null, '0'), death], PERL_VOTE_SCAN, sub);
     expect(JSON.parse(json)).toEqual([
       { kind: 'vote', article_id: 7, day: 1, voter: 2, votee: null, type: 'vote', misc: 'unknown:x', valid: 0, edited: 0 },
     ]);
-    expect(JSON.parse(writesJson([death], PERL_VOTE_SCAN, 12))).toHaveLength(1);
+    expect(JSON.parse(writesJson([death], PERL_VOTE_SCAN, main))).toHaveLength(1);
   });
 
-  it('new games: a death is saved whatever the number; text values are a bug', () => {
-    expect(JSON.parse(writesJson([death], NEW_VOTE_SCAN, null))).toHaveLength(1);
-    expect(() => writesJson([vote('1', 0)], NEW_VOTE_SCAN, 1)).toThrow(/must be numbers/);
+  it('a death in a sub-thread is dropped unless subThreadDeaths is on; text values are a bug', () => {
+    expect(JSON.parse(writesJson([death], NEW_VOTE_SCAN, main))).toHaveLength(1);
+    expect(JSON.parse(writesJson([death], NEW_VOTE_SCAN, sub))).toEqual([]);
+    expect(JSON.parse(writesJson([death], NEW_VOTE_SCAN, { number: 12, status: 'Sub-Thread' }))).toEqual([]);
+    expect(JSON.parse(writesJson([death], { ...NEW_VOTE_SCAN, subThreadDeaths: true }, sub))).toHaveLength(1);
+    expect(() => writesJson([vote('1', 0)], NEW_VOTE_SCAN, main)).toThrow(/must be numbers/);
   });
 });
 

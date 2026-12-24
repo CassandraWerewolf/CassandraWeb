@@ -30,16 +30,19 @@ export interface VoteScanOptions extends ScanOptions {
   fixComma: boolean;
   /**
    * A seat marked 'Alive' counts as living. The Perl counted only seats with
-   * no death phase, so a seat set to 'Alive' couldn't vote. Off in both sets
-   * until Todd decides.
+   * no death phase, so a seat set to 'Alive' couldn't vote. On for new games
+   * (Todd, 2026-12-24); off for the parity run.
    */
   aliveIsLiving: boolean;
   /**
-   * The Perl's quirk: a death was saved only in a game with a number (it
-   * found the seat through the view Players_result, which leaves the others
-   * out). Night orders were still aimed at the victim.
+   * A [killed] in a sub-thread (a game with no number, or status
+   * 'Sub-Thread') is saved on the seat the person holds in the sub-thread.
+   * Off in both sets: the Perl never saved one (it found the seat through
+   * the view Players_result, which leaves unnumbered games out), and where
+   * such a death belongs is still Todd's call (2026-12-24). Off, the death
+   * is dropped; night orders are still aimed at the victim, as in the Perl.
    */
-  deathNeedsNumber: boolean;
+  subThreadDeaths: boolean;
   /**
    * Save a vote's valid and edited fields as the old database did (no strict
    * mode): text becomes its leading number, or 0; a missing one makes the
@@ -51,8 +54,8 @@ export interface VoteScanOptions extends ScanOptions {
 export const NEW_VOTE_SCAN: Readonly<VoteScanOptions> = {
   ...NEW_SCAN,
   fixComma: true,
-  aliveIsLiving: false,
-  deathNeedsNumber: false,
+  aliveIsLiving: true,
+  subThreadDeaths: false,
   looseValues: false,
 };
 
@@ -60,7 +63,7 @@ export const PERL_VOTE_SCAN: Readonly<VoteScanOptions> = {
   ...PERL_SCAN,
   fixComma: false,
   aliveIsLiving: false,
-  deathNeedsNumber: true,
+  subThreadDeaths: false,
   looseValues: true,
 };
 
@@ -193,8 +196,17 @@ export function scanInput(game: GameRow, people: PersonRow[], nicknames: { nickn
   };
 }
 
+/** A sub-thread: no game number (all 83 old vote-counter games without one are sub-threads), or the status says so. */
+export function isSubThread(game: { number: number | null; status: string }): boolean {
+  return !game.number || game.status === 'Sub-Thread';
+}
+
 /** The writes as votes_scan_apply reads them (snake_case JSON); with looseValues, as the old database stored them. */
-export function writesJson(writes: readonly Write[], options: Pick<VoteScanOptions, 'looseValues' | 'deathNeedsNumber'>, gameNumber: number | null): string {
+export function writesJson(
+  writes: readonly Write[],
+  options: Pick<VoteScanOptions, 'looseValues' | 'subThreadDeaths'>,
+  game: { number: number | null; status: string },
+): string {
   const out: Record<string, unknown>[] = [];
   for (const w of writes) {
     switch (w.kind) {
@@ -211,7 +223,7 @@ export function writesJson(writes: readonly Write[], options: Pick<VoteScanOptio
         out.push({ kind: w.kind, votee: w.votee });
         break;
       case 'death':
-        if (options.deathNeedsNumber && !gameNumber) break;
+        if (!options.subThreadDeaths && isSubThread(game)) break;
         out.push({ kind: w.kind, votee: w.votee, death_phase: w.deathPhase, death_day: w.deathDay });
         break;
       case 'vote': {
@@ -285,7 +297,7 @@ export async function runVoteScan(gameId: number, run: RunVoteScanOptions = {}):
     const handed = handOff(scan.events, options.fixComma);
     writes = applyEvents({ day: game.day, phase: game.phase, physResetMoves: game.phys_reset_moves }, handed).writes;
   }
-  const json = writesJson(writes, options, game.number);
+  const json = writesJson(writes, options, game);
   const to = posts.at(-1)!.article_id;
   const [saved] = await callProc<{ phase: string; day: number; updated_tally: number; votes_scanned_to: number }>(
     account,
