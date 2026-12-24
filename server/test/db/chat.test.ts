@@ -12,8 +12,12 @@ import {
   chatMessages,
   chatPost,
   chatRoom,
+  chatEdit,
+  chatHide,
+  chatMessageVersions,
   chatReact,
   chatRoomList,
+  chatSearch,
   chatThreadMarkRead,
   chatThreadMessages,
   chatThreads,
@@ -637,5 +641,173 @@ describe.runIf(withFixtures)('chat: threads, quotes, mentions and reactions', ()
     await expect(chatReact(as(U.player), 6201, 'x'.repeat(33), true)).rejects.toEqual(react('bad_emoji'));
     const [locked] = await rootQuery<{ id: number }>('SELECT MAX(id) AS id FROM Chat_messages WHERE room_id = 623');
     await expect(chatReact(as(U.player), Number(locked?.id), '👍', true)).rejects.toEqual(react('room_locked'));
+  });
+});
+
+// Step 4.5c-2 part C (Todd, 2026-12-23 and 12-24): edits and their earlier
+// versions, hiding, and search.
+describe.runIf(withFixtures)('chat: edits, hiding and search', () => {
+  const edit = (code: string) => refused('chat_edit', code);
+  const versions = (code: string) => refused('chat_message_versions', code);
+  const hide = (code: string) => refused('chat_hide', code);
+  const search = (code: string) => refused('chat_search', code);
+  const insert = (id: number, room: number, user: number, seat: number | null, text: string, extra = '') =>
+    rootQuery(
+      `INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time${extra ? ', kind' : ''}) VALUES (?, ?, ?, ?, ?, NOW()${extra ? ', ?' : ''})`,
+      extra ? [id, room, user, seat, text, extra] : [id, room, user, seat, text],
+    );
+  const earlier = async (id: number) =>
+    (await rootQuery<{ message: string }>('SELECT message FROM Chat_message_edits WHERE message_id = ? ORDER BY id', [id])).map((r) => r.message);
+  const found = async (user: number, game: number, text: string) => ids(await chatSearch(as(user), game, text));
+
+  it('edits your own message within 5 minutes, keeping the text before; an unchanged text changes nothing', async () => {
+    const id = await chatPost(as(U.player), 620, 'first try');
+    expect(await chatEdit(as(U.player), id, 'second try')).not.toBeNull();
+    expect(await chatEdit(as(U.player), id, 'second try')).toBeNull();
+    expect(await earlier(id)).toEqual(['first try']);
+    const mine = (await chatMessages(as(U.player), 620)).find((m) => m.id === id);
+    expect([mine?.message, mine?.editedAt !== null, mine?.versionsAvailable]).toEqual(['second try', true, false]);
+    // The game's moderator sees that there are earlier versions; the game still runs, so the player doesn't.
+    expect((await chatMessages(as(U.mod), 620)).find((m) => m.id === id)?.versionsAvailable).toBe(true);
+    expect(await chatMessageVersions(as(U.mod), id)).toEqual([{ message: 'first try', replacedAt: expect.any(String) }]);
+    await expect(chatMessageVersions(as(U.player), id)).rejects.toEqual(versions('not_allowed'));
+    // An edit doesn't use a post.
+    const left = async () =>
+      (await rootQuery<{ n: number }>('SELECT remaining_post AS n FROM Chat_users WHERE room_id = 624 AND seat_id = 52002'))[0]?.n;
+    await rootQuery("UPDATE Chat_users SET remaining_post = 3, `lock` = 'Off' WHERE room_id = 624 AND seat_id = 52002");
+    const limited = await chatPost(as(U.raven), 624, 'limited');
+    const before = await left();
+    await chatEdit(as(U.raven), limited, 'limited, edited');
+    expect(await left()).toBe(before);
+  });
+
+  it("refuses someone else's message, a notice or order, a hidden one, one past 5 minutes, and an empty text", async () => {
+    await expect(chatEdit(as(U.player), 6202, 'not mine')).rejects.toEqual(edit('not_yours'));
+    await insert(6210, 620, 972, 52001, 'an order', 'order');
+    await expect(chatEdit(as(U.player), 6210, 'changed')).rejects.toEqual(edit('not_yours'));
+    await insert(6211, 620, 972, 52001, 'soon hidden');
+    await rootQuery('UPDATE Chat_messages SET hidden_by = 970, hidden_at = NOW() WHERE id = 6211');
+    await expect(chatEdit(as(U.player), 6211, 'changed')).rejects.toEqual(edit('message_hidden'));
+    await insert(6212, 620, 972, 52001, 'six minutes ago');
+    await rootQuery('UPDATE Chat_messages SET post_time = NOW() - INTERVAL 6 MINUTE WHERE id = 6212');
+    await expect(chatEdit(as(U.player), 6212, 'changed')).rejects.toEqual(edit('too_late'));
+    await expect(chatEdit(as(U.player), 6201, 'changed')).rejects.toEqual(edit('too_late'));
+    await expect(chatEdit(as(U.player), 6212, '  ')).rejects.toEqual(edit('empty_message'));
+    await expect(chatEdit(as(U.outsider), 6212, 'changed')).rejects.toEqual(edit('not_allowed'));
+    await expect(chatEdit(as(U.player), 999999, 'changed')).rejects.toEqual(edit('not_allowed'));
+  });
+
+  it("refuses an edit where you can't post now: your place locked, or no posts left after your last one", async () => {
+    await insert(6220, 622, 972, 52001, 'then my place was locked');
+    await expect(chatEdit(as(U.player), 6220, 'changed')).rejects.toEqual(edit('you_locked'));
+    await rootQuery("UPDATE Chat_users SET remaining_post = 1, `lock` = 'Off' WHERE room_id = 624 AND seat_id = 52002");
+    const last = await chatPost(as(U.raven), 624, 'my last post');
+    await expect(chatEdit(as(U.raven), last, 'changed')).rejects.toEqual(edit('you_locked'));
+  });
+
+  it('adds the mentions an edit brings, keeps the earlier ones, and adds them to the thread', async () => {
+    const id = await chatPost(as(U.player), 620, 'hello', { mentions: ['Raven'] });
+    await chatEdit(as(U.player), id, 'hello again', ['Twin']);
+    await chatEdit(as(U.player), id, 'hello once more');
+    const rows = await rootQuery<{ seat_id: number }>('SELECT seat_id FROM Chat_mentions WHERE message_id = ? ORDER BY seat_id', [id]);
+    expect(rows.map((r) => r.seat_id)).toEqual([52002, 52006, 52007]);
+    const reply = await chatPost(as(U.player), 629, 'a reply', { threadRootId: 6291 });
+    await chatEdit(as(U.player), reply, 'a reply for the moderator', ['ChatMod']);
+    const members = await rootQuery<{ user_id: number }>('SELECT user_id FROM Chat_thread_reads WHERE root_id = 6291 AND user_id = 970');
+    expect(members).toHaveLength(1);
+  });
+
+  it('shows earlier versions to everyone once the game is Finished, never of a hidden message', async () => {
+    await rootQuery("UPDATE Chat_messages SET message = 'inside, edited', edited_at = '2025-12-02 12:01:00' WHERE id = 6272");
+    await rootQuery("INSERT INTO Chat_message_edits (message_id, message, replaced_at) VALUES (6272, 'inside 972''s window', '2025-12-02 12:01:00')");
+    for (const viewer of [U.player, U.outsider, U.mod]) {
+      expect((await chatMessages(as(viewer), 627)).find((m) => m.id === 6272)?.versionsAvailable).toBe(true);
+      expect((await chatMessageVersions(as(viewer), 6272)).map((v) => v.message)).toEqual(["inside 972's window"]);
+    }
+    expect((await chatMessages(as(U.outsider), 627)).find((m) => m.id === 6271)?.versionsAvailable).toBe(false);
+    await chatHide(as(U.mod), 6272, true);
+    await expect(chatMessageVersions(as(U.outsider), 6272)).rejects.toEqual(versions('not_allowed'));
+    expect((await chatMessages(as(U.outsider), 627)).find((m) => m.id === 6272)?.versionsAvailable).toBe(false);
+    expect(await chatMessageVersions(as(U.mod), 6272)).toHaveLength(1);
+    await chatHide(as(U.mod), 6272, false);
+  });
+
+  it("hides a message's text and author from everyone but editors, its author included", async () => {
+    await insert(6213, 620, 973, 52002, 'something to hide');
+    expect(await chatHide(as(U.mod), 6213, true)).toBe(true);
+    for (const viewer of [U.raven, U.player]) {
+      const m = (await chatMessages(as(viewer), 620)).find((row) => row.id === 6213);
+      expect([m?.hidden, m?.message, m?.authorName, m?.authorColor, m?.avatar]).toEqual([true, null, null, '#000000', null]);
+    }
+    const seen = (await chatMessages(as(U.mod), 620)).find((row) => row.id === 6213);
+    expect([seen?.hidden, seen?.message, seen?.authorName]).toEqual([true, 'something to hide', 'Raven']);
+    expect(await chatHide(as(U.mod), 6213, false)).toBe(false);
+    expect((await chatMessages(as(U.raven), 620)).find((row) => row.id === 6213)?.message).toBe('something to hide');
+  });
+
+  it("lets only the game's editors hide, a Finished game's too", async () => {
+    await expect(chatHide(as(U.player), 6201, true)).rejects.toEqual(hide('not_allowed'));
+    await expect(chatHide(as(U.subMod), 6201, true)).rejects.toEqual(hide('not_allowed'));
+    await expect(chatHide(as(U.outsider), 6273, true)).rejects.toEqual(hide('not_allowed'));
+    await expect(chatHide(as(U.mod), 999999, true)).rejects.toEqual(hide('not_allowed'));
+    expect(await chatHide(as(U.mod), 6273, true)).toBe(true);
+    // Hiding again keeps who hid it first.
+    expect(await chatHide(as(U.mod), 6273, true)).toBe(true);
+    expect(await chatHide(as(U.mod), 6273, false)).toBe(false);
+  });
+
+  it("keeps a hidden first message's thread readable, without its text for non-editors", async () => {
+    await rootQuery('UPDATE Chat_messages SET hidden_by = 970, hidden_at = NOW() WHERE id = 6291');
+    const forRaven = (await chatThreads(as(U.raven))).find((t) => t.rootId === 6291);
+    expect([forRaven?.rootHidden, forRaven?.rootMessage, forRaven?.rootAuthor]).toEqual([true, null, null]);
+    const forMod = (await chatThreads(as(U.mod))).find((t) => t.rootId === 6291);
+    expect([forMod?.rootHidden, forMod?.rootMessage]).toEqual([true, 'a thread starts']);
+    expect((await chatThreadMessages(as(U.raven), 6291))[0]?.message).toBeNull();
+    await rootQuery('UPDATE Chat_messages SET hidden_by = NULL, hidden_at = NULL WHERE id = 6291');
+  });
+
+  it("lets the game's editors search any time, everyone once it is Finished", async () => {
+    await expect(chatSearch(as(U.player), 520, 'first')).rejects.toEqual(search('not_allowed'));
+    await expect(chatSearch(as(U.outsider), 520, 'first')).rejects.toEqual(search('not_allowed'));
+    await expect(chatSearch(as(U.subMod), 520, 'first')).rejects.toEqual(search('not_allowed'));
+    await expect(chatSearch(as(U.mod), 999999, 'first')).rejects.toEqual(search('not_allowed'));
+    expect(await found(U.mod, 520, 'first, at the open')).toEqual([6201]);
+    expect(await found(U.outsider, 522, "972's window")).toEqual([6271]);
+    await expect(chatSearch(as(U.mod), 520, ' x ')).rejects.toEqual(search('bad_search'));
+    await expect(chatSearch(as(U.mod), 520, 'x'.repeat(101))).rejects.toEqual(search('bad_search'));
+  });
+
+  it('covers the sub-threads, newest first, and pages', async () => {
+    await insert(6214, 620, 972, 52001, 'my seer claim');
+    await insert(6281, 628, 972, 52001, 'a seer <b>claim</b> in the sub, again');
+    // The game's moderator may not read the sub-thread's room (its moderators are its own) ...
+    expect(await found(U.mod, 520, 'seer claim')).toEqual([6214]);
+    // ... and once a moderator of it too, finds it.
+    await rootQuery('INSERT INTO Moderators (user_id, game_id) VALUES (970, 523)');
+    expect(await found(U.mod, 520, 'seer claim')).toEqual([6281, 6214]);
+    expect(ids(await chatSearch(as(U.mod), 520, 'seer claim', { limit: 1 }))).toEqual([6281]);
+    expect(ids(await chatSearch(as(U.mod), 520, 'seer claim', { beforeId: 6281 }))).toEqual([6214]);
+    // The sub-thread's own moderator searches the sub-thread only.
+    expect(await found(U.subMod, 523, 'seer claim')).toEqual([6281]);
+    const [hit] = await chatSearch(as(U.mod), 520, 'seer claim');
+    expect([hit?.roomId, hit?.roomName, hit?.threadRootId, hit?.authorName]).toEqual([628, 'Sub room', null, 'ChatPlayer']);
+  });
+
+  it('never returns a hidden message, not even to editors', async () => {
+    await insert(6215, 620, 973, 52002, 'a hidden needle');
+    await insert(6216, 620, 973, 52002, 'a shown needle');
+    await chatHide(as(U.mod), 6215, true);
+    expect(await found(U.mod, 520, 'needle')).toEqual([6216]);
+  });
+
+  it('matches the text people typed: tags left out, entities read back, % and _ taken literally, any case', async () => {
+    await insert(6217, 620, 972, 52001, '<font color="red">I am</font> 100% sure, Tom &amp; Jerry, a_b');
+    await insert(6218, 620, 972, 52001, 'I am 1000 sure, axb');
+    expect(await found(U.mod, 520, 'font')).toEqual([]);
+    expect(await found(U.mod, 520, 'i AM 100% sure')).toEqual([6217]);
+    expect(await found(U.mod, 520, '100%')).toEqual([6217]);
+    expect(await found(U.mod, 520, 'a_b')).toEqual([6217]);
+    expect(await found(U.mod, 520, 'Tom & Jerry')).toEqual([6217]);
+    expect(await found(U.mod, 520, 'amp;')).toEqual([]);
   });
 });

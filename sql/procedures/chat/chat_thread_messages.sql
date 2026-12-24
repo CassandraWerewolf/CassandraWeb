@@ -46,5 +46,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_found';
   END IF;
 
-  CALL chat_message_rows(p_user_id, v_room_id, p_root_id, v_from, v_until, p_after_id, p_before_id, p_limit);
+  CALL chat_message_rows(p_user_id, v_room_id, p_root_id, v_from, v_until,
+    perm_can_edit_game(p_user_id, v_game_id), perm_effective_status(v_game_id) <=> 'Finished',
+    p_after_id, p_before_id, p_limit);
 END

@@ -7,10 +7,11 @@
 //
 // A refusal comes back as ProcRefusal: 'not_allowed' (no such room or
 // message, or you may not read it: the same answer for both, 403),
-// 'empty_message', 'bad_emoji' or 'client_id_used' (400), 'not_found' (a
-// message outside your read window or another flow, 404), 'message_hidden',
-// 'not_a_thread' (409), 'hidden_member' or a CannotPostReason (403 with the
-// reason). The endpoints arrive in phase 5.
+// 'empty_message', 'bad_emoji', 'bad_search' or 'client_id_used' (400),
+// 'not_found' (a message outside your read window or another flow, 404),
+// 'message_hidden', 'not_a_thread', 'too_late' (409), 'not_yours',
+// 'hidden_member' or a CannotPostReason (403 with the reason). The endpoints
+// arrive in phase 5.
 
 import { CannotPostReason, ChatSender } from 'cassy-shared/chat';
 import { z } from 'zod';
@@ -57,11 +58,14 @@ const reactionsColumn = z
 const MessageRow = z.object({
   id: z.number(),
   post_time: time,
-  message: z.string(),
+  message: z.string().nullable(),
   sender: ChatSender,
   author_name: z.string().nullable(),
   author_color: z.string(),
   avatar: z.string().nullable(),
+  hidden: flag,
+  edited_at: time.nullable(),
+  versions_available: flag,
   reply_to_id: z.number().nullable(),
   reply_to_available: flag,
   reply_to_author: z.string().nullable(),
@@ -79,7 +83,8 @@ const ThreadRow = z.object({
   game_id: z.number(),
   game_title: z.string(),
   root_author: z.string().nullable(),
-  root_message: z.string(),
+  root_message: z.string().nullable(),
+  root_hidden: flag,
   reply_count: z.coerce.number(),
   unread_count: z.coerce.number(),
   last_reply_at: time.nullable(),
@@ -130,14 +135,23 @@ export interface ChatMember {
 export interface ChatMessageRow {
   id: number;
   postTime: string;
-  /** Cleaned HTML: render it with the safe renderer, never as raw HTML. */
-  message: string;
+  /**
+   * Cleaned HTML: render it with the safe renderer, never as raw HTML.
+   * Null when a moderator hid it and you aren't an editor of the game.
+   */
+  message: string | null;
   sender: ChatSender;
-  /** Null for a hidden member. */
+  /** Null for a hidden member, and for a hidden message unless you're an editor. */
   authorName: string | null;
   authorColor: string;
   /** The BGG avatar file, only under the author's own name (never an alias). */
   avatar: string | null;
+  /** A moderator hid it: show "hidden by the moderator" (editors still get the text). */
+  hidden: boolean;
+  /** When it was last edited (show "edited"); null: never. */
+  editedAt: string | null;
+  /** You may see its earlier versions (chatMessageVersions). */
+  versionsAvailable: boolean;
   /** The quoted message, or null. */
   replyTo: QuotedMessage | null;
   /** Main flow: replies in its thread you may read (0: none). Null for a thread reply. */
@@ -173,8 +187,9 @@ export interface ChatThread {
   gameId: number;
   gameTitle: string;
   rootAuthor: string | null;
-  /** Cleaned HTML of the thread's first message. */
-  rootMessage: string;
+  /** Cleaned HTML of the thread's first message; null when hidden and you aren't an editor. */
+  rootMessage: string | null;
+  rootHidden: boolean;
   replyCount: number;
   unreadCount: number;
   lastReplyAt: string | null;
@@ -257,6 +272,9 @@ function toMessage(row: unknown): ChatMessageRow {
     authorName: m.author_name,
     authorColor: m.author_color,
     avatar: m.avatar,
+    hidden: m.hidden,
+    editedAt: m.edited_at,
+    versionsAvailable: m.versions_available,
     replyTo:
       m.reply_to_id === null
         ? null
@@ -293,6 +311,7 @@ export async function chatThreads(auth: RequestAuth): Promise<ChatThread[]> {
       gameTitle: t.game_title,
       rootAuthor: t.root_author,
       rootMessage: t.root_message,
+      rootHidden: t.root_hidden,
       replyCount: t.reply_count,
       unreadCount: t.unread_count,
       lastReplyAt: t.last_reply_at,
@@ -329,6 +348,113 @@ export async function chatPost(auth: RequestAuth, roomId: number, html: string, 
 export async function chatReact(auth: RequestAuth, messageId: number, emoji: string, on: boolean): Promise<ChatReaction[]> {
   const rows = await callProc(auth.account, 'chat_react', [requireUser(auth), messageId, emoji, on ? 1 : 0]);
   return z.object({ message_id: z.number(), reactions: reactionsColumn }).parse(rows[0]).reactions;
+}
+
+/**
+ * Changes your own message's text (already through chatMarkup, safeHtml and
+ * markMentions), within 5 minutes of posting. `mentions` adds mentions, never
+ * removes earlier ones. Returns when it was edited; null: the text didn't change.
+ */
+export async function chatEdit(
+  auth: RequestAuth,
+  messageId: number,
+  html: string,
+  mentions: readonly string[] = [],
+): Promise<string | null> {
+  const rows = await callProc(auth.account, 'chat_edit', [
+    requireUser(auth),
+    messageId,
+    html,
+    mentions.length > 0 ? JSON.stringify(mentions) : null,
+  ]);
+  return z.object({ message_id: z.number(), edited_at: time.nullable() }).parse(rows[0]).edited_at;
+}
+
+export interface ChatMessageVersion {
+  /** Cleaned HTML. */
+  message: string;
+  /** When the next version replaced it. */
+  replacedAt: string;
+}
+
+/** An edited message's earlier versions, oldest first: editors, or anyone once the game is Finished (not for a hidden one). */
+export async function chatMessageVersions(auth: RequestAuth, messageId: number): Promise<ChatMessageVersion[]> {
+  const rows = await callProc(auth.account, 'chat_message_versions', [requireUser(auth), messageId]);
+  return rows.map((row) => {
+    const v = z.object({ message: z.string(), replaced_at: time }).parse(row);
+    return { message: v.message, replacedAt: v.replaced_at };
+  });
+}
+
+/** A game's editor hides a message (on) or shows it again; returns whether it is hidden now. */
+export async function chatHide(auth: RequestAuth, messageId: number, on: boolean): Promise<boolean> {
+  const rows = await callProc(auth.account, 'chat_hide', [requireUser(auth), messageId, on ? 1 : 0]);
+  return z.object({ message_id: z.number(), hidden: flag }).parse(rows[0]).hidden;
+}
+
+const SearchRow = z.object({
+  id: z.number(),
+  room_id: z.number(),
+  room_name: z.string(),
+  thread_root_id: z.number().nullable(),
+  post_time: time,
+  message: z.string(),
+  sender: ChatSender,
+  author_name: z.string().nullable(),
+  author_color: z.string(),
+  avatar: z.string().nullable(),
+});
+
+export interface ChatSearchResult {
+  id: number;
+  roomId: number;
+  roomName: string;
+  /** The thread it is in; null: the main flow. */
+  threadRootId: number | null;
+  postTime: string;
+  /** Cleaned HTML. */
+  message: string;
+  sender: ChatSender;
+  authorName: string | null;
+  authorColor: string;
+  avatar: string | null;
+}
+
+export interface SearchRange {
+  /** Only messages older than this one (the last result of the previous page). */
+  beforeId?: number | null;
+  /** Default 50, at most 100. */
+  limit?: number | null;
+}
+
+/**
+ * Searches a game's chat (its rooms and its sub-threads' rooms) for `text`,
+ * newest first: its editors any time, everyone once it is Finished. Only rooms
+ * and windows you may read; never a hidden message.
+ */
+export async function chatSearch(auth: RequestAuth, gameId: number, text: string, range: SearchRange = {}): Promise<ChatSearchResult[]> {
+  const rows = await callProc(auth.account, 'chat_search', [
+    requireUser(auth),
+    gameId,
+    text,
+    range.beforeId ?? null,
+    range.limit ?? null,
+  ]);
+  return rows.map((row) => {
+    const r = SearchRow.parse(row);
+    return {
+      id: r.id,
+      roomId: r.room_id,
+      roomName: r.room_name,
+      threadRootId: r.thread_root_id,
+      postTime: r.post_time,
+      message: r.message,
+      sender: r.sender,
+      authorName: r.author_name,
+      authorColor: r.author_color,
+      avatar: r.avatar,
+    };
+  });
 }
 
 const ReadRow = z.object({ last_read_id: z.number().nullable(), unread_count: z.coerce.number().nullable() });

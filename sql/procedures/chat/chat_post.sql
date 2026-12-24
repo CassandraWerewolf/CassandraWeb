@@ -37,10 +37,8 @@
 --     whose first message counts as part of it);
 --   - threads, one level deep: a reply's thread starts at a main-flow message
 --     (the database refuses a reply to a reply as well);
---   - mentions: each name matches only the room's visible members with that
---     exact name (hidden members and members who left never; two who look
---     the same are both mentioned); your own place and unknown names are
---     left out. A seat's place records the seat, so its holder now gets it;
+--   - mentions (chat_add_mentions): only the room's visible members with that
+--     exact name; your own place and unknown names are left out;
 --   - who is in a thread (Chat_thread_reads): whoever replies, whoever is
 --     mentioned in it, and the first message's author once a reply arrives
 --     (the seat's holder now, for a line from a seat; never Cassandra).
@@ -156,19 +154,7 @@ body: BEGIN
   END IF;
 
   -- Mentions: the room's visible members with exactly those names.
-  IF p_mentions IS NOT NULL THEN
-    INSERT IGNORE INTO Chat_mentions (message_id, seat_id, user_id)
-    SELECT DISTINCT v_message_id, cu.seat_id, cu.user_id
-      FROM JSON_TABLE(p_mentions, '$[*]' COLUMNS (name varchar(100) PATH '$')) j
-      JOIN Chat_users cu ON cu.room_id = p_room_id
-      LEFT JOIN Players h ON h.seat_id = cu.seat_id
-            AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = h.seat_id AND later.holder_number > h.holder_number)
-      JOIN Users u ON u.id = COALESCE(cu.user_id, h.user_id)
-     WHERE CAST(COALESCE(cu.alias, u.name) AS BINARY) = CAST(j.name AS BINARY)
-       AND NOT (CAST(COALESCE(cu.alias, u.name) AS BINARY) <=> '<!-- invis -->')
-       AND NOT (cu.`lock` <> 'Off' AND cu.close IS NOT NULL)
-       AND NOT (cu.id <=> v_place);
-  END IF;
+  CALL chat_add_mentions(v_message_id, p_room_id, v_place, p_thread_root_id, p_mentions);
 
   IF p_thread_root_id IS NULL THEN
     -- Your own post marks the room read up to it, as the old chat did.
@@ -178,21 +164,14 @@ body: BEGIN
     -- You're in the thread, read up to your reply.
     INSERT INTO Chat_thread_reads (user_id, root_id, room_id, last_read_id) VALUES (p_user_id, p_thread_root_id, p_room_id, v_message_id)
       ON DUPLICATE KEY UPDATE last_read_id = GREATEST(COALESCE(last_read_id, 0), VALUES(last_read_id));
-    -- The first message's author (the seat's holder now), and everyone mentioned here.
+    -- The first message's author (the seat's holder now; never Cassandra).
+    -- Everyone mentioned here joined in chat_add_mentions.
     INSERT IGNORE INTO Chat_thread_reads (user_id, root_id, room_id)
-    SELECT x.user_id, p_thread_root_id, p_room_id
-      FROM (SELECT COALESCE(h.user_id, root.user_id) AS user_id
-              FROM Chat_messages root
-              LEFT JOIN Players h ON h.seat_id = root.seat_id
-                    AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = h.seat_id AND later.holder_number > h.holder_number)
-             WHERE root.id = p_thread_root_id
-            UNION
-            SELECT COALESCE(mn.user_id, h.user_id)
-              FROM Chat_mentions mn
-              LEFT JOIN Players h ON h.seat_id = mn.seat_id
-                    AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = h.seat_id AND later.holder_number > h.holder_number)
-             WHERE mn.message_id = v_message_id) x
-     WHERE x.user_id IS NOT NULL AND x.user_id <> 306;
+    SELECT COALESCE(h.user_id, root.user_id), p_thread_root_id, p_room_id
+      FROM Chat_messages root
+      LEFT JOIN Players h ON h.seat_id = root.seat_id
+            AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = h.seat_id AND later.holder_number > h.holder_number)
+     WHERE root.id = p_thread_root_id AND COALESCE(h.user_id, root.user_id) <> 306;
   END IF;
   COMMIT;
   SELECT v_message_id AS message_id;

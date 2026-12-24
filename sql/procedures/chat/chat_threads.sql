@@ -7,7 +7,9 @@
 -- Returns: one row per thread, the most recent reply first:
 --   root_id, room_id, room_name, game_id, game_title
 --   root_author, root_message   the first message's author (as chat_messages
---                               names them) and text
+--                               names them) and text; NULL when it is hidden
+--                               and you aren't an editor of the room's game
+--   root_hidden     1 when a moderator hid the first message
 --   reply_count     replies inside your read window
 --   unread_count    of those, the ones after your thread read pointer
 --   last_reply_at   the newest of them; NULL: no reply you may read yet
@@ -60,10 +62,14 @@ BEGIN
   CLOSE c_rooms;
 
   SELECT t.root_id, t.room_id, t.room_name, t.game_id, t.game_title,
-         t.root_author, t.root_message, t.reply_count, t.unread_count, t.last_reply_at
+         IF(t.root_hidden AND NOT t.editor, NULL, t.root_author) AS root_author,
+         IF(t.root_hidden AND NOT t.editor, NULL, t.root_message) AS root_message,
+         t.root_hidden, t.reply_count, t.unread_count, t.last_reply_at
     FROM (SELECT tr.root_id, tr.room_id, r.name AS room_name, r.game_id, g.title AS game_title,
                  IF(CAST(COALESCE(cs.alias, cp.alias, u.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(cs.alias, cp.alias, u.name)) AS root_author,
                  root.message AS root_message,
+                 root.hidden_at IS NOT NULL AS root_hidden,
+                 perm_can_edit_game(p_user_id, r.game_id) AS editor,
                  (SELECT COUNT(*) FROM Chat_messages m
                    WHERE m.thread_root_id = tr.root_id AND m.room_id = tr.room_id
                      AND (w.reads_from IS NULL OR m.post_time >= w.reads_from)
