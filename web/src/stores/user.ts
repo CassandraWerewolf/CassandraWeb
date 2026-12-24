@@ -1,21 +1,125 @@
+import { defineQueryOptions, useQuery, useQueryCache } from '@pinia/colada'
+import type { LoginRequest, Me } from 'cassy-shared/api'
+import { ApiError, login as apiLogin, logout as apiLogout, me as apiMe, onLoginEnded } from 'cassy-shared/client'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+
+/** Who is logged in (GET /api/me): loaded once per visit, again when you come back to the tab. */
+export const ME_QUERY = defineQueryOptions({
+  key: ['me'],
+  query: () => apiMe(),
+  staleTime: 5 * 60_000,
+  refetchOnWindowFocus: true,
+})
+
+/** Tells this site's other open tabs that you logged in or out, so they reload too. */
+export const TAB_CHANNEL = 'cassandra.login'
 
 /**
- * Who is logged in. Mockup only: always Beowulf, at level 1 unless the address says
- * otherwise (?level=3 shows the site as an ordinary player sees it). Phase 4 replaces
- * this with the central login (/api/me).
+ * The development-only preview (?level=3 shows the site as a player sees it, for
+ * comparing pages): it can only lower the level shown, never raise it, and it
+ * changes only what this app shows; the server still checks your real level.
+ * Production builds ignore it.
+ */
+function previewLevel(): 1 | 2 | 3 | null {
+  if (!import.meta.env.DEV) return null
+  const asked = Number(new URLSearchParams(location.search).get('level'))
+  return asked === 1 || asked === 2 || asked === 3 ? asked : null
+}
+
+/**
+ * Who is logged in, and logging in and out: the one login for the whole site.
+ * After a login or logout every query on screen reloads, so the page you're on
+ * shows what you may now see.
  */
 export const useUserStore = defineStore('user', () => {
-  const asked = Number(new URLSearchParams(location.search).get('level'))
-  const name = ref('Beowulf')
-  /** 1-2 admins, 3 players, 0 blocked (as in werewolf/php/permissions.php). */
-  const level = ref([0, 1, 2, 3].includes(asked) && location.search.includes('level=') ? asked : 1)
+  const queryCache = useQueryCache()
+  const meQuery = useQuery(ME_QUERY)
+  const me = computed<Me | null>(() => meQuery.data.value ?? null)
+  const preview = previewLevel()
 
-  /** Logged in and not blocked (levels 1-3). */
-  const loggedIn = computed(() => level.value >= 1 && level.value <= 3)
+  const id = computed(() => me.value?.id ?? null)
+  const name = computed(() => me.value?.name ?? '')
+  /** Your BGG avatar's link, or null. */
+  const avatar = computed(() => me.value?.avatar ?? null)
+  /** 1 Admin, 2 Staff, 3 Player (as in werewolf/php/permissions.php); 0 when logged out. */
+  const level = computed(() => (me.value ? Math.max(me.value.level, preview ?? 0) : 0))
+  /** Logged in (levels 1-3; a blocked user is never logged in). */
+  const loggedIn = computed(() => level.value >= 1)
   /** Level 1-2 admins (permissions.php). */
   const isAdmin = computed(() => level.value === 1 || level.value === 2)
 
-  return { name, level, loggedIn, isAdmin }
+  /** The login dialog (components/LoginDialog.vue). */
+  const loginOpen = ref(false)
+  /** A message for the bottom of the page (you were blocked, your login ended, logging out failed). */
+  const notice = ref<string | null>(null)
+
+  /**
+   * Waits until we know who you are: the page check (router.ts) runs this
+   * before every page. Only the first page waits; after that `me` refreshes
+   * by itself (coming back to the tab, or once it's 5 minutes old).
+   */
+  async function ready(): Promise<void> {
+    if (meQuery.data.value !== undefined) return
+    await meQuery.refresh().catch(() => {})
+  }
+
+  /**
+   * Reloads every query but `me` (already set): the page's data, as the new
+   * user. Waits for the screen to update first, so a page that has just become
+   * "Login Required" isn't asked for its data again.
+   */
+  async function reloadPageData(): Promise<void> {
+    await nextTick()
+    await queryCache.invalidateQueries({ predicate: (entry) => entry.key[0] !== 'me' })
+  }
+
+  function setMe(user: Me | null) {
+    queryCache.setQueryData(ME_QUERY.key, user)
+  }
+
+  const tabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(TAB_CHANNEL)
+  if (tabs) {
+    tabs.onmessage = () => {
+      // Another tab logged in or out: everything here, `me` included, is out of date.
+      void queryCache.invalidateQueries()
+    }
+  }
+
+  function openLogin() {
+    loginOpen.value = true
+  }
+
+  /** Logs in. Throws ApiError with the server's message (wrong password, too many logins, blocked). */
+  async function login(request: LoginRequest): Promise<void> {
+    const user = await apiLogin(request)
+    setMe(user)
+    loginOpen.value = false
+    tabs?.postMessage('login')
+    await reloadPageData()
+  }
+
+  async function logout(): Promise<void> {
+    try {
+      await apiLogout()
+    } catch (err) {
+      notice.value = err instanceof ApiError ? err.message : String(err)
+      return
+    }
+    setMe(null)
+    tabs?.postMessage('logout')
+    await reloadPageData()
+  }
+
+  // The API said your login ended (it expired, you logged out in another
+  // browser, or you were blocked): show the site as logged out.
+  onLoginEnded((ended) => {
+    const wasLoggedIn = me.value !== null
+    setMe(null)
+    if (ended.reason === 'blocked') notice.value = ended.message
+    else if (wasLoggedIn) notice.value = 'Your login has ended. Please log in again.'
+    void reloadPageData()
+  })
+
+  return { id, name, avatar, level, loggedIn, isAdmin, loginOpen, notice, ready, openLogin, login, logout }
 })

@@ -1,6 +1,6 @@
 <!-- The menu bar at the top of every page, as on the old site: home, the BGG forum,
-     the player search (a player's stats, games, profile or social page) and the login.
-     Mockup: you're shown as logged in as Beowulf (stores/user.ts), and the links go to the old paths. -->
+     the player search (a player's stats, games, profile or social page) and the login
+     (Log In opens components/LoginDialog.vue). The search links still go to the old paths. -->
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useGamesStore } from '@/stores/games'
@@ -51,9 +51,13 @@ function go() {
     </div>
 
     <v-spacer />
-    <strong>Welcome, <a :href="`/player/${encodeURIComponent(user.name)}`">{{ user.name }}</a></strong>
-    <v-divider vertical class="mx-3" />
-    <a href="/logout.php">Log Out</a>
+    <template v-if="user.loggedIn">
+      <strong>Welcome, <a :href="`/player/${encodeURIComponent(user.name)}`">{{ user.name }}</a></strong>
+      <v-divider vertical class="mx-3" />
+      <!-- An action, so a click handler that sends POST /api/logout, not a GET link. -->
+      <a href="#" @click.prevent="user.logout()">Log Out</a>
+    </template>
+    <a v-else href="#" @click.prevent="user.openLogin()">Log In</a>
   </v-toolbar>
 </template>
 

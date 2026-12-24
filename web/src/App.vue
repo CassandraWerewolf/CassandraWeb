@@ -1,17 +1,30 @@
 <!-- The page frame: menu bar, the mobile-app announcement, the page on white in the
-     lavender page (max 1400 px wide, as the old wide pages), and the footer. -->
+     lavender page (max 1400 px wide, as the old wide pages), and the footer. The page
+     goes through PageGate (Login Required / Access Denied); the login dialog is here once. -->
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import LoginDialog from '@/components/LoginDialog.vue'
 import MockActionDialog from '@/components/MockActionDialog.vue'
 import MockSaveSnackbar from '@/components/MockSaveSnackbar.vue'
+import PageGate from '@/components/PageGate.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import SiteMenu from '@/components/SiteMenu.vue'
+import { useUserStore } from '@/stores/user'
 
 // The old site remembers a closed announcement in a cookie for a year; the mockup keeps it on this device.
 const HIDE_KEY = 'cassandra.hideMobileBanner'
 const showBanner = ref(localStorage.getItem(HIDE_KEY) !== '1')
 watch(showBanner, (shown) => {
   if (!shown) localStorage.setItem(HIDE_KEY, '1')
+})
+
+// The login's messages: blocked, the login ended, logging out failed.
+const user = useUserStore()
+const noticeShown = computed({
+  get: () => user.notice !== null,
+  set: (shown) => {
+    if (!shown) user.notice = null
+  },
 })
 </script>
 
@@ -24,12 +37,14 @@ watch(showBanner, (shown) => {
     </v-alert>
     <v-main>
       <v-sheet class="page mx-auto pa-6">
-        <router-view />
+        <PageGate />
       </v-sheet>
     </v-main>
     <SiteFooter />
     <MockActionDialog />
     <MockSaveSnackbar />
+    <LoginDialog />
+    <v-snackbar v-model="noticeShown" timeout="8000">{{ user.notice }}</v-snackbar>
   </v-app>
 </template>
 

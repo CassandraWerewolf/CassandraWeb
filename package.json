@@ -1,11 +1,12 @@
 {
   "name": "cassandra",
   "private": true,
-  "description": "npm workspaces for the rebuilt site. web/ and mobile/ join in later phases.",
+  "description": "npm workspaces for the rebuilt site. mobile/ joins in phase 8.",
   "type": "module",
   "workspaces": [
     "shared",
-    "server"
+    "server",
+    "web"
   ],
   "engines": {
     "node": ">=26"
@@ -14,7 +15,7 @@
     "dev:api": "npm run dev:api --workspace server",
     "db:procedures": "npm run db:procedures --workspace server --",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test --workspace server",
+    "test": "npm run test --workspace server && npm run test --workspace web",
     "test:db": "npm run test:db --workspace server --"
   }
 }
