@@ -257,9 +257,9 @@ describe.runIf(withFixtures)('the 5.2 lists', () => {
       expect(await players('ListB')).toEqual([]);
       expect(await players('%')).toEqual([]);
       expect(await players('istPlayer')).toEqual([]);
-      // Spaces count: names hold them.
+      // Spaces inside count (names hold them); leading ones are dropped (no name starts with one).
       expect(await players('List ')).toEqual([]);
-      expect(await players(' List')).toEqual([]);
+      expect(await players('  List_')).toEqual(['List_Under']);
     });
 
     it('players: at most 20', async () => {

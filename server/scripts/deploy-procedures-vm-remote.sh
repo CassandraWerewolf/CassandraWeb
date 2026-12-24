@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# The VM half of deploy-procedures-vm.sh: runs on the VM, in ~/cassy-proc-deploy. Don't run it by hand.
+# The VM half of deploy-procedures-vm.sh: runs on the VM, in ~/cassy-proc-deploy-<run>. Don't run it by hand.
 set -euo pipefail
-container="$1"; shift
-dir="$HOME/cassy-proc-deploy"
+run="$1"; container="$2"; shift 2
+dir="$HOME/cassy-proc-deploy-$run"
 node_image=node:26-alpine
 trap 'rm -rf "$dir"' EXIT
 

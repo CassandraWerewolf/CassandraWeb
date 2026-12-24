@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# The VM half of test-db-vm.sh: runs on the VM, in ~/cassy-db-test. Don't run it by hand.
+# The VM half of test-db-vm.sh: runs on the VM, in ~/cassy-db-test-<run>. Don't run it by hand.
 set -euo pipefail
 mode="$1"
-dir="$HOME/cassy-db-test"
-db=cassy-db-test
+run="$2"
+dir="$HOME/cassy-db-test-$run"
+db="cassy-db-test-$run"
 node_image=node:26-alpine
 mariadb_image=mariadb:12.3.4-noble
-valkey=cassy-valkey-test
+valkey="cassy-valkey-test-$run"
 valkey_image=valkey/valkey:9.2.2-alpine
 accounts="cassy_guest cassy_player cassy_staff cassy_admin cassy_jobs cassy_live"
 
@@ -26,6 +27,12 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
+
+if [ "$mode" = real ]; then
+  # Real-data runs change the shared cassy_ accounts: one at a time (waits up to 30 minutes).
+  exec 9>"$HOME/.cassy-db-test-real.lock"
+  flock -w 1800 9 || { echo "another --real run has held the lock for 30 minutes" >&2; exit 1; }
+fi
 
 node_run() {
   docker run --rm --network "container:$net" --user "$(id -u):$(id -g)" -e HOME=/tmp \

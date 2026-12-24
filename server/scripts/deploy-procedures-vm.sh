@@ -3,7 +3,8 @@
 # password never leaving the VM (npm run db:procedures -- --vm [--check|--drop-orphans]).
 #
 # Copies this working tree's server/, shared/, sql/procedures and package files
-# to ~/cassy-proc-deploy on the VM, runs the deploy there in a node:26-alpine
+# to ~/cassy-proc-deploy-<run> on the VM (each run its own folder; two deploys at
+# once: the second waits on the deploy's database lock, then stops), runs the deploy there in a node:26-alpine
 # container on the database container's network (127.0.0.1:3306), and removes
 # the copy afterwards. The password is read from the database container on the
 # VM and passed to that one container; it is never printed or sent back.
@@ -20,11 +21,12 @@ for a in "$@"; do
 done
 ssh_cmd=(ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 "$vm")
 root="$(cd "$(dirname "$0")/../.." && pwd)"
+run="$(date +%Y%m%d%H%M%S)-$RANDOM"
 
-echo "copying the procedures and the deploy tool to $vm:~/cassy-proc-deploy"
+echo "copying the procedures and the deploy tool to $vm:~/cassy-proc-deploy-$run"
 COPYFILE_DISABLE=1 tar -C "$root" -czf - --no-mac-metadata --no-xattrs --exclude node_modules --exclude .DS_Store --exclude '.env' --exclude '.env.*' \
   package.json package-lock.json web/package.json shared server sql/procedures \
-  | "${ssh_cmd[@]}" 'rm -rf ~/cassy-proc-deploy && mkdir ~/cassy-proc-deploy && tar -C ~/cassy-proc-deploy -xzf -'
+  | "${ssh_cmd[@]}" "mkdir ~/cassy-proc-deploy-$run && tar -C ~/cassy-proc-deploy-$run -xzf -"
 
 # Run the copied script (not piped in: a command on the VM could read the rest of it from stdin).
-"${ssh_cmd[@]}" "bash ~/cassy-proc-deploy/server/scripts/deploy-procedures-vm-remote.sh $(printf '%q ' "$container" "$@")" < /dev/null
+"${ssh_cmd[@]}" "bash ~/cassy-proc-deploy-$run/server/scripts/deploy-procedures-vm-remote.sh $(printf '%q ' "$run" "$container" "$@")" < /dev/null
