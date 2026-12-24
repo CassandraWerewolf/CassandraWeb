@@ -53,6 +53,14 @@ const ENDPOINTS: [string, string][] = [
   ['GET', '/api/signups'],
   ['GET', '/api/games/mine'],
   ['GET', '/api/me/games'],
+  ['GET', '/api/threads/5'],
+  ['GET', '/api/games/5'],
+  ['GET', '/api/games/5/seats'],
+  ['GET', '/api/games/5/votes'],
+  ['GET', '/api/games/5/posts'],
+  ['GET', '/api/games/5/timezones'],
+  ['GET', '/api/timezones'],
+  ['GET', '/api/games/5/chat/rooms'],
 ];
 
 const call = (a: ReturnType<typeof app>, method: string, url: string, who?: string, payload?: unknown) =>

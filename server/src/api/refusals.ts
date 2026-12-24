@@ -68,8 +68,9 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_seat: { status: 400, message: "That seat isn't in this game." },
   bad_setup: { status: 400, message: 'An action or group name is too long, or the target choice is unknown.' },
 
-  // Games (sql/procedures/game/; their endpoints come in step 5.5).
+  // Games (sql/procedures/game/; the game page is step 5.3, the changes 5.5).
   game_not_found: { status: 404, message: NOT_FOUND },
+  bad_mode: { status: 400, message: "Show everyone's posts, the players' posts or one person's." },
   game_started: { status: 409, message: 'The game has started, so it can only be canceled.' },
   not_in_signup: { status: 409, message: 'Only a game in Sign-up can be canceled.' },
 

@@ -59,21 +59,35 @@ function isElement(node: T.Node): node is T.Element {
   return defaultTreeAdapter.isElementNode(node);
 }
 
+/** Extra rules for one kind of text (BGG posts: server/src/html/postHtml.ts). */
+export interface CleanOptions {
+  /** Class names an allowed tag may keep; any other class is dropped. */
+  classes?: ReadonlySet<string>;
+  /**
+   * May this image be shown? An image that may not becomes a link to it
+   * (`linkText(src)`), so the page loads nothing from that address.
+   */
+  imageAllowed?: (src: string) => boolean;
+  linkText?: (src: string) => string;
+  /** Relative link and image addresses are made absolute against this. */
+  baseUrl?: string;
+}
+
 /**
  * Clean `text`, keeping the base tags plus `extraTags` (lower-case tag names).
  * See the notes at the top of this file.
  */
-export function safeHtml(text: string, extraTags: readonly string[] = []): string {
+export function safeHtml(text: string, extraTags: readonly string[] = [], options: CleanOptions = {}): string {
   if (!text.includes('<')) return text !== '' ? text : ' ';
   const allowed = new Set([...BASE_TAGS, ...extraTags.map(asciiLower)].filter((tag) => !NEVER_ALLOWED.has(tag)));
   const fragment = parseFragment(BODY, text, PARSE_OPTIONS);
-  clean(fragment, allowed);
+  clean(fragment, allowed, options);
   const result = serialize(fragment, PARSE_OPTIONS);
   return result !== '' ? result : ' ';
 }
 
 /** Clean the children of `parent` in place. */
-function clean(parent: T.ParentNode, allowed: ReadonlySet<string>): void {
+function clean(parent: T.ParentNode, allowed: ReadonlySet<string>, options: CleanOptions): void {
   for (const node of [...parent.childNodes]) {
     if (defaultTreeAdapter.isTextNode(node)) continue;
     if (!isElement(node)) {
@@ -88,19 +102,29 @@ function clean(parent: T.ParentNode, allowed: ReadonlySet<string>): void {
       defaultTreeAdapter.detachNode(node);
       continue;
     } else if (!allowed.has(name)) {
-      clean(node, allowed);
+      clean(node, allowed, options);
       unwrap(node);
       continue;
     }
     const keep = ['title', ...(ATTRIBUTES[name] ?? [])]; // title: hover text, on any allowed tag
+    const classes = options.classes ? keptClasses(attribute(node, 'class'), options.classes) : '';
     node.attrs = node.attrs.filter((attr) => {
       const attrName = asciiLower(attr.name);
       return keep.includes(attrName) && attributeOk(name, attrName, attr.value);
     });
+    if (classes !== '') node.attrs.push({ name: 'class', value: classes });
+    if (options.baseUrl !== undefined) absolute(node, options.baseUrl);
+    if (name === 'img' && options.imageAllowed) {
+      const src = attribute(node, 'src');
+      if (src === null || !options.imageAllowed(src)) {
+        replaceImage(node, src, options);
+        continue;
+      }
+    }
     if (name === 'a' && attribute(node, 'target') !== null) {
       node.attrs.push({ name: 'rel', value: 'noopener noreferrer' });
     }
-    clean(node, allowed);
+    clean(node, allowed, options);
   }
 }
 
@@ -145,6 +169,44 @@ export function isSafeUrl(url: string, schemes: readonly string[]): boolean {
 export function isCalendarSrc(src: string): boolean {
   const trimmed = src.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, ''); // PHP's trim()
   return /^(https?:)?\/\/(www\.google\.com\/calendar\/|calendar\.google\.com\/calendar\/)/i.test(trimmed);
+}
+
+/** The allowed names in a class attribute, space separated ('' when none). */
+function keptClasses(value: string | null, allowed: ReadonlySet<string>): string {
+  if (value === null) return '';
+  return [...new Set(value.split(/[\t\n\f\r ]+/).filter((c) => allowed.has(c)))].join(' ');
+}
+
+/** Make a kept href or src absolute against `base` (relative ones were allowed above). */
+function absolute(node: T.Element, base: string): void {
+  for (const attr of node.attrs) {
+    const name = asciiLower(attr.name);
+    if (name !== 'href' && name !== 'src') continue;
+    try {
+      attr.value = new URL(attr.value.trim(), base).href;
+    } catch {
+      attr.value = base;
+    }
+  }
+}
+
+/** An image that may not be shown: a link to it in its place (or nothing without an address). */
+function replaceImage(node: T.Element, src: string | null, options: CleanOptions): void {
+  if (src === null) {
+    defaultTreeAdapter.detachNode(node);
+    return;
+  }
+  const link = defaultTreeAdapter.createElement('a', HTML_NS as T.Element['namespaceURI'], [
+    { name: 'href', value: src },
+    { name: 'target', value: '_blank' },
+    { name: 'rel', value: 'noopener noreferrer' },
+  ]);
+  defaultTreeAdapter.insertText(link, options.linkText ? options.linkText(src) : src);
+  const parent = node.parentNode;
+  if (parent) {
+    defaultTreeAdapter.insertBefore(parent, link, node);
+    defaultTreeAdapter.detachNode(node);
+  }
 }
 
 /** The value of the first attribute named `name`, or null. */
