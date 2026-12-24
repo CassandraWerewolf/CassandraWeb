@@ -12,6 +12,7 @@
 -- Users 900-906: logging in (test/db/auth.test.ts).
 -- Users 950-960, games 500-505: the permission matrix (test/db/permissions.test.ts).
 -- Games 200-202: game_stale_reason's edges; 210-219: game_cancel and game_cancel_stale.
+-- Users 306 (Cassandra), 970-979, games 520-523, rooms 620-628: the chat rules (test/db/chat.test.ts).
 
 SET @skip_triggers = 1;
 
@@ -171,3 +172,77 @@ INSERT INTO Games (id, title, status, thread_id, deadline_speed, swf, start_date
 INSERT INTO Moderators (user_id, game_id) VALUES (953,210),(953,211),(953,212),(953,213),(953,214),(959,211),
  (953,215),(953,216),(953,217),(953,218),(953,219);
 INSERT INTO Players (user_id, game_id) VALUES (954,219);
+
+-- ---------------------------------------------------------------------------
+-- The chat rules (test/db/chat.test.ts). Fixed times in January 2026, so the
+-- read windows' edges are exact seconds.
+--   306 Cassandra (the site's own account), 970 moderator of 520-522,
+--   972 player (own name, avatar), 973 'Raven' (alias, avatar), 974 hidden
+--   ("<!-- invis -->"), 975 left room 620 (window closed, place locked),
+--   976 window 2026-01-02 00:00:00 to 2026-01-05 12:00:00 (closed, not
+--   locked), 977 'Twin' twice over (two members, one alias), 978 a player
+--   from outside, 979 moderator of sub-thread 523 only.
+--   Games: 520 In Progress, 521 Sign-up, 522 Finished, 523 sub-thread of 520.
+--   Rooms: 620 Town (most members, messages 6201-6206), 621 locked room,
+--   622 972's place locked (and the moderator's own limit 1, which posts
+--   never count down), 623 room limit 2 with 1 left, 624 973's own
+--   limit 3, 625 972 only (the moderator isn't a member), 626 in Sign-up,
+--   627 in the Finished game, 628 in the sub-thread.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (306,'Cassandra Project',3),
+ (970,'ChatMod',3),(972,'ChatPlayer',3),(973,'ChatRaven',3),(974,'ChatHidden',3),(975,'ChatGone',3),
+ (976,'ChatClosed',3),(977,'ChatTwinA',3),(978,'ChatOutsider',3),(979,'ChatSubMod',3);
+INSERT INTO Bio (user_id, avatar) VALUES (306,'306_cassandra.png'),(972,'972_avatar.png'),(973,'973_avatar.png'),(974,'974_avatar.png');
+INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed, swf, start_date, max_players) VALUES
+ (520,'Chat running','In Progress',1520,NULL,'Standard','No','2026-01-01 00:00:00',10),
+ (521,'Chat signup','Sign-up',1521,NULL,'Standard','No',NOW() + INTERVAL 5 DAY,10),
+ (522,'Chat finished','Finished',1522,NULL,'Standard','No','2025-12-01 00:00:00',10),
+ (523,'Chat sub','Sub-Thread',1523,520,'Standard','No',NULL,NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (970,520),(970,521),(970,522),(979,523);
+INSERT INTO Players (user_id, game_id) VALUES
+ (972,520),(973,520),(974,520),(975,520),(976,520),(977,520),(972,521),(972,522);
+INSERT INTO Chat_rooms (id, game_id, name, `lock`, max_post, remaining_post, created) VALUES
+ (620,520,'Town','Off',NULL,NULL,'2026-01-01 00:00:00'),
+ (621,520,'Locked room','On',NULL,NULL,'2026-01-01 00:00:00'),
+ (622,520,'Place locked','Off',NULL,NULL,'2026-01-01 00:00:00'),
+ (623,520,'Room limit','Off',2,1,'2026-01-01 00:00:00'),
+ (624,520,'Own limit','Off',NULL,NULL,'2026-01-01 00:00:00'),
+ (625,520,'Not the mod','Off',NULL,NULL,'2026-01-01 00:00:00'),
+ (626,521,'Before the start','Off',NULL,NULL,'2026-01-01 00:00:00'),
+ (627,522,'After the end','Off',NULL,NULL,'2025-12-01 00:00:00'),
+ (628,523,'Sub room','Off',NULL,NULL,'2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, user_id, alias, color, `lock`, max_post, remaining_post, open, close, last_view) VALUES
+ (620,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (620,972,NULL,'#112233','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (620,973,'Raven','#445566','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (620,974,'<!-- invis -->','#778899','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (620,975,NULL,'#000000','On',NULL,NULL,'2026-01-01 00:00:00','2026-01-03 00:00:00','2026-01-01 00:00:00'),
+ (620,976,NULL,'#000000','Off',NULL,NULL,'2026-01-02 00:00:00','2026-01-05 12:00:00','2026-01-01 00:00:00'),
+ (620,977,'Twin','#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (621,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (621,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (622,970,NULL,'#000000','Off',1,1,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (622,972,NULL,'#000000','On',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (623,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (623,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (623,973,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (624,973,NULL,'#000000','Off',3,3,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (625,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (626,970,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (626,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (627,972,NULL,'#000000','Off',NULL,NULL,'2025-12-02 00:00:00',NULL,'2025-12-02 00:00:00'),
+ (628,972,NULL,'#000000','Off',NULL,NULL,'2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00');
+-- A second member under the alias 'Twin' (old games could have two).
+INSERT INTO Users (id, name, level) VALUES (971,'ChatTwinB',3);
+INSERT INTO Players (user_id, game_id) VALUES (971,520);
+INSERT INTO Chat_users (room_id, user_id, alias, color, open, last_view) VALUES (620,971,'Twin','#000000','2026-01-01 00:00:00','2026-01-01 00:00:00');
+INSERT INTO Chat_messages (id, room_id, user_id, message, post_time) VALUES
+ (6201,620,972,'first, at the open second','2026-01-01 00:00:00'),
+ (6202,620,973,'from Raven, at 976''s open second','2026-01-02 00:00:00'),
+ (6203,620,974,'from the hidden member','2026-01-03 00:00:00'),
+ (6204,620,306,'a notice from Cassandra','2026-01-04 00:00:00'),
+ (6205,620,970,'the moderator, at 976''s close second','2026-01-05 12:00:00'),
+ (6206,620,972,'after 976''s window closed','2026-01-05 12:00:01'),
+ (6271,627,972,'before 972''s window','2025-12-01 12:00:00'),
+ (6272,627,972,'inside 972''s window','2025-12-02 12:00:00'),
+ (6273,627,970,'later','2025-12-04 12:00:00');

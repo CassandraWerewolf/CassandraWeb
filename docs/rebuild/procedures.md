@@ -120,6 +120,10 @@ END
   cleared) explicitly, children before parents. Nothing relies on the old
   delete triggers, which stay only for the old site and hand edits.
 - Helpers (`Access: none`) never start or end a transaction; their caller does.
+- A helper procedure that answers several values at once uses `OUT` parameters
+  (`chat/chat_read_window`: readable, member, the read window), so every
+  procedure that needs the rule asks the same helper. A procedure can't
+  `RETURN`: end early with a labelled block and `LEAVE`.
 - A helper that works on a set of rows (`game_delete_rows`: a game and its
   sub-threads) reads it from a temporary table its caller fills and drops; the
   header names the table. MariaDB can't open a temporary table twice in one
