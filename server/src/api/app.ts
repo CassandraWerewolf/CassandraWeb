@@ -27,6 +27,7 @@ import { refusalAnswer } from './refusals.ts';
 import { authRoutes } from './routes/auth.ts';
 import { chatRoutes } from './routes/chat.ts';
 import { type AvatarRefresher, meRoutes, realAvatarRefresher } from './routes/me.ts';
+import { gameRoutes } from './routes/games.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { BadRequest } from './shapes.ts';
 import { addSessionHook, type AuthLib, type RequestAuth } from './session.ts';
@@ -181,6 +182,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       liveRoutes(api, deps.live, deps.auth, { callProc: deps.callProc, ...options.liveRoutes });
       chatRoutes(api);
       orderRoutes(api);
+      gameRoutes(api);
       meRoutes(api, deps.refreshAvatar);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:

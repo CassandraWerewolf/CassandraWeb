@@ -7,3 +7,4 @@ export * from './live.ts';
 export * from './chat.ts';
 export * from './orders.ts';
 export * from './me.ts';
+export * from './games.ts';

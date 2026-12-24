@@ -43,6 +43,8 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   empty_message: { status: 400, message: 'There is no message to send.' },
   bad_emoji: { status: 400, message: 'A reaction is one emoji.' },
   bad_search: { status: 400, message: 'Search for 2 to 100 characters.' },
+  bad_query: { status: 400, message: 'Search for 1 to 100 characters.' },
+  bad_type: { status: 400, message: "That list doesn't exist." },
   client_id_used: { status: 409, message: 'That message was already sent.' },
   message_hidden: { status: 409, message: 'The moderator hid that message.' },
   not_a_thread: { status: 409, message: "That message can't start a thread." },

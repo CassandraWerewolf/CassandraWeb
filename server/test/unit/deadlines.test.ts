@@ -112,6 +112,9 @@ describe('a sub-thread with no times uses its parent\'s, in its own phase', () =
 describe('reading stored values', () => {
   it.each([
     ['2026-12-16 18:00:00', '2026-12-17T00:00:00Z'],
+    ['2026-12-17T00:00:00Z', '2026-12-17T00:00:00Z'],
+    ['2026-07-01T05:00:00.000Z', '2026-07-01T05:00:00Z'],
+    ['2026-13-01T00:00:00Z', null],
     ['0000-00-00 00:00:00', null],
     ['2026-02-30 10:00:00', null],
     ['', null],

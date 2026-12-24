@@ -31,7 +31,7 @@ Every error body is `{"error": "<code>", "message": "<a sentence for players>"}`
 | 403 | You can see it but may not do this: you can't post in the room (the code is the reason: `room_locked`, `window_closed`, …), it isn't yours, you hold no seat. |
 | 404 | It doesn't exist, **or you may not see it: the same answer** (Todd, 2026-12-24). Ids can't be tried one by one to learn that a room, message, thread or order log exists. |
 | 409 | The state refuses it now: too late to edit, locked, dead, hidden by the moderator; or a foreign key refused the change (`conflict`). |
-| 429 | Too many: `wait` (with `Retry-After`, in seconds), `too_many_streams`, `throttled`. |
+| 429 | Too many: `wait` (with `Retry-After`, in seconds), `too_many` (searches, with `Retry-After`), `too_many_streams`, `throttled`. |
 | 500 | A server bug; nothing about it is in the answer. A refusal code missing from `refusals.ts` ends up here and is logged. |
 | 502 | BGG couldn't be asked (`bgg_error`). |
 

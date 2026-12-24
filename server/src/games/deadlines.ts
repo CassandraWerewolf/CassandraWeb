@@ -135,8 +135,19 @@ function atTimeOfDay(day: Temporal.PlainDate, seconds: number): Temporal.ZonedDa
   return date.toZonedDateTime({ timeZone: GAME_TZ, plainTime: time });
 }
 
-/** A stored datetime ("2026-12-16 18:00:00") in GAME_TZ; null for NULL, zero or invalid dates. */
+/**
+ * A stored datetime in GAME_TZ: as the database writes it ("2026-12-16 18:00:00",
+ * Central), or as callProc hands it on ("2026-12-17T00:00:00Z", UTC); null for
+ * NULL, zero or invalid dates.
+ */
 export function storedDateTime(value: string | null): Temporal.ZonedDateTime | null {
+  if (value && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/.test(value)) {
+    try {
+      return Temporal.Instant.from(value).toZonedDateTimeISO(GAME_TZ);
+    } catch {
+      return null;
+    }
+  }
   const m = value ? /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)/.exec(value) : null;
   if (!m) return null;
   const [y, mo, d, h, mi, s] = m.slice(1).map(Number) as [number, number, number, number, number, number];

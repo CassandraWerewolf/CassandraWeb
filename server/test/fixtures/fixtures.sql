@@ -13,6 +13,7 @@
 -- Users 950-960, games 500-505: the permission matrix (test/db/permissions.test.ts).
 -- Games 200-202: game_stale_reason's edges; 210-219: game_cancel and game_cancel_stale.
 -- Users 306 (Cassandra), 970-983, games 520-523, rooms 620-632: the chat rules (test/db/chat.test.ts).
+-- Users 1030-1037, games 540-551, rooms 670-672: the 5.2 lists (test/db/api-games.test.ts).
 
 SET @skip_triggers = 1;
 
@@ -473,3 +474,64 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
  (66002,660,1012,53002,'before I left',NOW() - INTERVAL 2 HOUR),
  (66101,661,1011,53001,'a secret',NOW() - INTERVAL 1 HOUR),
  (66201,662,1011,53001,'sub hello',NOW() - INTERVAL 1 HOUR);
+
+-- ---------------------------------------------------------------------------
+-- The front page, game lists, sign-ups, my games, active people and search
+-- (step 5.2; test/db/api-games.test.ts). Fixed dates far ahead, so the
+-- recently-ended panel always starts with these.
+--   Users: 1030 ListMod (moderates 540-543, 549, 550), 1031 ListPlayer
+--   (living seats in 540, 541, 542 and 549), 1032 ListFirst (replaced out of
+--   seat 54002), 1033 ListSecond (holds 54002 now), 1034 ListDead (dead in
+--   540), 1035 ListBlocked (level 0), 1036 'List_Under', 1037 'ListPct%'.
+--   Games: 540 In Progress Fast; 541 In Progress Standard (Auto_dusk Mon-Fri,
+--   a seat needing a replacement); 542 its sub-thread; 543 In Progress with
+--   no number; 544 Evil, 545 Good, 546 Other wins; 547 Good win with a seat
+--   whose side was never set; 548 Finished with no number; 549 Sign-up;
+--   550 Scheduled; 551 Canceled.
+--   Rooms: 670 in 541 (unread for ListPlayer), 671 in sub-thread 542 (unread),
+--   672 in 540 (read to the end).
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1030,'ListMod',3),(1031,'ListPlayer',3),(1032,'ListFirst',3),
+ (1033,'ListSecond',3),(1034,'ListDead',3),(1035,'ListBlocked',0),(1036,'List_Under',3),(1037,'ListPct%',3);
+INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id, deadline_speed, swf, start_date, end_date,
+                   max_players, day, phase, lynch_time, na_deadline, day_length, night_length, complex) VALUES
+ (540,9540,'List fast running','In Progress','',1540,NULL,'Fast','No','2026-01-01 00:00:00',NULL,10,2,'day',NULL,NULL,'00:30:00','00:15:00','Low'),
+ (541,9541,'List standard running','In Progress','',1541,NULL,'Standard','No','2026-01-02 00:00:00',NULL,10,3,'night','18:00:00','10:00:00',NULL,NULL,'High'),
+ (542,NULL,'List sub talk','Sub-Thread','',1542,541,'Standard','No',NULL,NULL,NULL,0,'night',NULL,NULL,NULL,NULL,'Medium'),
+ (543,NULL,'List unnumbered','In Progress','',1543,NULL,'Standard','No','2026-01-03 00:00:00',NULL,10,1,'day','18:00:00','10:00:00',NULL,NULL,'Medium'),
+ (544,9544,'List evil win','Finished','Evil',1544,NULL,'Standard','No','2029-12-01 00:00:00','2030-01-04 00:00:00',10,5,'day','18:00:00','10:00:00',NULL,NULL,'Medium'),
+ (545,9545,'List good win','Finished','Good',1545,NULL,'Standard','No','2029-12-01 00:00:00','2030-01-03 00:00:00',10,5,'day','18:00:00','10:00:00',NULL,NULL,'Medium'),
+ (546,9546,'List other win','Finished','Other',1546,NULL,'Standard','No','2029-12-01 00:00:00','2030-01-02 00:00:00',10,5,'day','18:00:00','10:00:00',NULL,NULL,'Medium'),
+ (547,9547,'List missing info','Finished','Good',1547,NULL,'Standard','No','2029-12-01 00:00:00','2030-01-01 00:00:00',10,5,'day','18:00:00','10:00:00',NULL,NULL,'Medium'),
+ (548,NULL,'List unnumbered end','Finished','Evil',1548,NULL,'Standard','No','2029-12-01 00:00:00','2030-01-05 00:00:00',10,5,'day',NULL,NULL,NULL,NULL,'Medium'),
+ (549,NULL,'List signup','Sign-up','',1549,NULL,'Standard','No',NOW() + INTERVAL 5 DAY,NULL,12,0,'night','18:00:00','10:00:00',NULL,NULL,'Newbie'),
+ (550,NULL,'List scheduled','Scheduled','',1550,NULL,'Standard','No',NOW() + INTERVAL 40 DAY,NULL,12,0,'night',NULL,NULL,NULL,NULL,'Medium'),
+ (551,NULL,'List canceled','Canceled','',1551,NULL,'Standard','No',NULL,NULL,12,0,'night',NULL,NULL,NULL,NULL,'Medium');
+INSERT INTO Auto_dusk (game_id, mon, tue, wed, thu, fri, sat, sun) VALUES (541,1,1,1,1,1,0,0);
+INSERT INTO Moderators (user_id, game_id) VALUES (1030,540),(1030,541),(1030,542),(1030,543),(1030,544),(1030,545),
+ (1030,546),(1030,547),(1030,549),(1030,550);
+INSERT INTO Seats (id, game_id, role_id, side, death_phase, death_day, need_replace) VALUES
+ (54001,540,2,'Evil',NULL,NULL,NULL),(54002,540,1,'Good',NULL,NULL,NULL),(54003,540,1,'Good','Day',1,NULL),
+ (54101,541,1,'Good',NULL,NULL,NULL),(54102,541,1,'Good',NULL,NULL,1),
+ (54201,542,1,'Good','Alive',NULL,NULL),
+ (54401,544,2,'Evil',NULL,NULL,NULL),(54501,545,2,'Evil',NULL,NULL,NULL),(54601,546,2,'Other',NULL,NULL,NULL),
+ (54701,547,2,'Evil',NULL,NULL,NULL),(54702,547,2,NULL,NULL,NULL,NULL),
+ (54901,549,1,NULL,NULL,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
+ (54001,540,1031,1,NULL,NULL),(54002,540,1032,1,NULL,NULL),(54002,540,1033,2,'Day',1),(54003,540,1034,1,NULL,NULL),
+ (54101,541,1031,1,NULL,NULL),(54102,541,1034,1,NULL,NULL),
+ (54201,542,1031,1,NULL,NULL),
+ (54401,544,1031,1,NULL,NULL),(54501,545,1031,1,NULL,NULL),
+ (54901,549,1031,1,NULL,NULL);
+INSERT INTO Chat_rooms (id, game_id, name, `lock`, created) VALUES
+ (670,541,'List town','Off','2026-01-02 00:00:00'),(671,542,'List sub room','Off','2026-01-02 00:00:00'),
+ (672,540,'List fast room','Off','2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, seat_id, user_id, alias, color, open, close) VALUES
+ (670,54101,NULL,NULL,'#000000','2026-01-02 00:00:00',NULL),
+ (671,54201,NULL,NULL,'#000000','2026-01-02 00:00:00',NULL),
+ (672,54001,NULL,NULL,'#000000','2026-01-01 00:00:00',NULL);
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VALUES
+ (67001,670,1030,NULL,'town news',NOW() - INTERVAL 1 HOUR),
+ (67101,671,1030,NULL,'sub news',NOW() - INTERVAL 1 HOUR),
+ (67201,672,1031,54001,'all read',NOW() - INTERVAL 1 HOUR);
+INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (1031,672,67201);

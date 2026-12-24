@@ -23,7 +23,7 @@ function app(over: { live?: LiveService | null; refreshAvatar?: AvatarRefresher 
   return buildApp({ logLevel: 'silent', trustProxy: false }, { auth: fakeAuth(), live: null, ...over });
 }
 
-/** The 5.1 endpoints: [method, address]. */
+/** The endpoints that need a login (5.1, 5.2): [method, address]. */
 const ENDPOINTS: [string, string][] = [
   ['GET', '/api/chat/rooms'],
   ['GET', '/api/chat/rooms/5'],
@@ -48,6 +48,11 @@ const ENDPOINTS: [string, string][] = [
   ['GET', '/api/games/5/orders/setup'],
   ['PUT', '/api/games/5/orders/setup'],
   ['POST', '/api/me/avatar/refresh'],
+  ['GET', '/api/front/markers'],
+  ['GET', '/api/games?type=all'],
+  ['GET', '/api/signups'],
+  ['GET', '/api/games/mine'],
+  ['GET', '/api/me/games'],
 ];
 
 const call = (a: ReturnType<typeof app>, method: string, url: string, who?: string, payload?: unknown) =>
