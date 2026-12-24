@@ -5,6 +5,9 @@
 //   npm run db:procedures -- --check       only report; exit 1 if anything is out of date
 //   npm run db:procedures -- --drop-orphans  also drop routines owned by cassy_owner that have no file
 //   npm run db:procedures -- --dir <path>  read the files from another folder (tests)
+//   npm run db:procedures -- --vm          deploy to the dev VM's database, the root password
+//                                          staying on the VM (scripts/deploy-procedures-vm.sh;
+//                                          with --check or --drop-orphans too)
 //
 // Connection: the CASSY_DB_* environment variables (admin-connection.ts).
 // The password is never printed.
@@ -12,6 +15,7 @@
 // Exit codes: 0 done (or nothing to do), 1 out of date (--check) or a
 // database error part-way (re-running is safe), 2 bad files or setup: nothing changed.
 
+import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mysql, { type Connection, type RowDataPacket } from 'mysql2/promise';
@@ -232,7 +236,14 @@ async function main(): Promise<number> {
   }
 }
 
-main().then(
+/** --vm: the work happens on the VM (scripts/deploy-procedures-vm.sh), not here. */
+function onVm(args: string[]): number {
+  const script = resolve(dirname(fileURLToPath(import.meta.url)), '../../scripts/deploy-procedures-vm.sh');
+  const run = spawnSync('bash', [script, ...args.filter((a) => a !== '--vm')], { stdio: 'inherit' });
+  return run.status ?? 1;
+}
+
+(process.argv.includes('--vm') ? Promise.resolve(onVm(process.argv.slice(2))) : main()).then(
   (code) => process.exit(code),
   (err: unknown) => {
     if (err instanceof SetupError) {

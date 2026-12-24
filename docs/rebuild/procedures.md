@@ -205,9 +205,17 @@ stops (a `GET_LOCK`).
 Connection, from the environment: `CASSY_DB_HOST` (127.0.0.1), `CASSY_DB_PORT`
 (3306) or `CASSY_DB_SOCKET`, `CASSY_DB_USER` (root), `CASSY_DB_PASSWORD` or
 `CASSY_DB_PASSWORD_FILE`, `CASSY_DB_NAME` (werewolf). The password is never
-printed. Against the VM's database from a Mac: open a tunnel in one window
-(`ssh -N -L 3307:127.0.0.1:3306 todd@172.16.69.50`), then
-`CASSY_DB_PORT=3307 CASSY_DB_PASSWORD='…' npm run db:procedures -- --check`.
+printed.
+
+**The dev VM from a Mac: `npm run db:procedures -- --vm`** (with `--check` or
+`--drop-orphans` too). It copies `server/`, `shared/`, `sql/procedures/` and the
+package files to `~/cassy-proc-deploy` on the VM, runs the deploy there in a
+`node:26-alpine` container on the database container's network, and removes
+the copy. The root password is read from the database container on the VM and
+handed only to that container: it never reaches the Mac, a tunnel or the
+output (`server/scripts/deploy-procedures-vm.sh`). `CASSY_TEST_VM` picks
+another host, `CASSY_VM_DB_CONTAINER` another container (default
+`cassandraweb-db-1`); the old-site copy (`cassy-old-*`) is refused.
 
 Phase 9 decides how it reaches the database once root only accepts
 `localhost` (recommended: the database's local socket on a shared volume,
