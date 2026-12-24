@@ -1,0 +1,32 @@
+[
+  {
+    "id": "a game's names",
+    "base": ["alice", "bob", "charlie", "dragonslayer", "nightfall", "all", "no kill"],
+    "inputs": ["alice", "alic", "Alice", "bob", "bobby", "charlie brown", "drag", "slayer", "nite", "nightfal", "night", "all", "no lynch", "nokill", "no kil", "zzz", "", " ", "a", "bo", "ali ce"]
+  },
+  {
+    "id": "names that differ only in case",
+    "base": ["Wolfie", "wolfie", "Moon Child", "moonchild"],
+    "inputs": ["wolfie", "WOLFIE", "moon", "child", "moonchild", "moon child"]
+  },
+  {
+    "id": "ties",
+    "base": ["ann", "anne", "anna", "annie"],
+    "inputs": ["ann", "an", "annx", "anni", "anne"]
+  },
+  {
+    "id": "accents, as bytes",
+    "base": ["josé", "jose", "zoë"],
+    "inputs": ["josé", "jose", "jos&#xc3;&#xa9;", "zoe", "zoë"]
+  },
+  {
+    "id": "names with spaces at the ends",
+    "base": ["bob ", " al", "carl"],
+    "inputs": ["", " ", "bob", "al", "  "]
+  },
+  {
+    "id": "long and short",
+    "base": ["x", "xy", "xyz", "the very long player name"],
+    "inputs": ["x", "xy", "xyz", "very long", "the very long player nam", "long name"]
+  }
+]

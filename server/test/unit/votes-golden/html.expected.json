@@ -1,0 +1,232 @@
+[
+   {
+      "died" : false,
+      "id" : "plain bold vote",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[vote Alice]</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "line breaks, a quote, accents, an image",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><p>Hi<br/>\n<b>[vote bob]</b>&#xD;\nx</p> caf&#xC3;&#xA9; &amp; <b>[ vote:  Jos&#xC3;&#xA9;]</b><img src=\"https://x/y/smile.gif\" alt=\"s\"/></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "nested quotes",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body>after <b>[vote x]</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "bold never closed",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[vote Bob] and more\nnext line</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "a quote inside bold",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[vote Bob] tail</b> end</body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "empty elements",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b/> text <i/> <br/> <hr/></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "escaped tags and entities",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><p>&lt;b&gt;[vote x]&lt;/b&gt; &#xA0; &#xE9; &#x2014; ' \"</p></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "attributes",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><a href=\"http://x/?a=1&amp;b=2\" title=\"say &quot;hi&quot;\">link</a></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "nested formatting",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><center><font color=\"red\"><b>[vote alice]</b></font></center></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "a paragraph inside bold",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>one</b><p>[vote bob]</p></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "a comment",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<!-- c -->\n<html><body><b>[vote a]</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "a table",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><table><tr><td><b>[vote x]</b></td></tr></table></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "upper-case tags",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[VOTE Bob]</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "a stray less-than",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><p>a &lt; b <b>[vote c]</b></p></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "a list",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><ul><li><b>[vote a]</b></li></ul></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "a Windows-1252 number",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><p>a &#x96; b</p></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "strike and italic",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><s>[vote x]</s> <i><b>[vote y]</b></i></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "spans and line breaks",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><span style=\"color:blue\">x</span><br/>\n<br/>\n<b>[unvote]</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "bold across a line break",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[vote bob]<br/>\n</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "text only",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><p>just words</p></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "unclosed bold before a paragraph",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[vote a] text</b><p>more</p> [vote b]</body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "bold inside a table cell, closed by the next cell",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><table><tr><td><b>[vote a]</b></td><td>[vote b]</td></tr></table></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "list items close each other",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><ul><li><b>[vote a]<li>[vote b]</li></b></li></ul></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "nested bold",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b><b>[vote a]</b></b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "stray end tags",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[vote a]</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "end tag blocked by a div",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b/></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "self-closing bold",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b/>[vote a]</body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "attributes without values",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><font color=\"red\" size=\"\">hi</font><input checked=\"checked\"/></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "entities without a semicolon",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><p>a &amp;amp b &amp;lt c &amp;AMP; &amp;nbsp A A    </p></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "script and style",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><head><script><![CDATA[if (a<b) x();]]></script><style><![CDATA[b{}]]></style></head><body><b>[vote a]</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "an unclosed comment",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[vote a]</b></body></html>\n"
+   },
+   {
+      "died" : true,
+      "id" : "only a comment",
+      "text" : null
+   },
+   {
+      "died" : true,
+      "id" : "only spaces",
+      "text" : null
+   },
+   {
+      "died" : false,
+      "id" : "leading spaces and a doctype",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html>\n<html><body><b>[vote a]</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "explicit html and body",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[vote a]</b></body><html><p>after</p></html></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "a quote deep inside bold in a paragraph",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><p>text <b>[vote a] [vote b]</b></p></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "font closed by a cell",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><table><tr><td><font color=\"x\"><b>[vote a]</b></font></td><td>b</td></tr></table></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "center inside bold",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b/><center>[vote a]</center></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "heading inside bold",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b><h1>[vote a]</h1></b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "a processing instruction",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<?xml x??>\n<html><body><b>[vote a]</b></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "tabs and blank text between tags",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>\t</b>\n<i> </i>\n<br/>\n</body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "control characters",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><p>abc<b>[votex]</b></p></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "less-than before odd characters",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><p>1 &lt;_x &lt;:y &lt;.z &lt;!x&gt; <b>[vote a]</b></p></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "attribute quoting",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><a href=\"x&quot;y\" title=\"a&amp;b\">l</a><img src=\"x/\"/></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "uppercase attribute names and values",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><font color=\"RED\">x</font></body></html>\n"
+   },
+   {
+      "died" : false,
+      "id" : "text after a closed html",
+      "text" : "<?xml version=\"1.0\" standalone=\"yes\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n<html><body><b>[vote a]</b></body><html><p> trailing <b>[vote b]</b></p></html></html>\n"
+   }
+]

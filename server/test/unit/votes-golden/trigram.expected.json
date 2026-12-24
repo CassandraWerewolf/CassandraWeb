@@ -1,0 +1,459 @@
+[
+   {
+      "id" : "a game's names",
+      "results" : [
+         {
+            "best" : [
+               "alice"
+            ],
+            "input" : "alice",
+            "similar" : {
+               "alice" : "1",
+               "all" : "0.28445824720006724"
+            }
+         },
+         {
+            "best" : [
+               "alice"
+            ],
+            "input" : "alic",
+            "similar" : {
+               "alice" : "0.58591333750003893",
+               "all" : "0.31406447490918016"
+            }
+         },
+         {
+            "best" : [
+               "alice"
+            ],
+            "input" : "Alice",
+            "similar" : {
+               "alice" : "1",
+               "all" : "0.28445824720006724"
+            }
+         },
+         {
+            "best" : [
+               "bob"
+            ],
+            "input" : "bob",
+            "similar" : {
+               "bob" : "1"
+            }
+         },
+         {
+            "best" : [
+               "bob"
+            ],
+            "input" : "bobby",
+            "similar" : {
+               "bob" : "0.45566894604818264"
+            }
+         },
+         {
+            "best" : [
+               "charlie"
+            ],
+            "input" : "charlie brown",
+            "similar" : {
+               "charlie" : "0.64644660940672627"
+            }
+         },
+         {
+            "best" : [
+               "dragonslayer"
+            ],
+            "input" : "drag",
+            "similar" : {
+               "dragonslayer" : "0.350480947161671"
+            }
+         },
+         {
+            "best" : [
+               "dragonslayer"
+            ],
+            "input" : "slayer",
+            "similar" : {
+               "dragonslayer" : "0.50589411559869069"
+            }
+         },
+         {
+            "best" : [],
+            "input" : "nite",
+            "similar" : {}
+         },
+         {
+            "best" : [
+               "nightfall"
+            ],
+            "input" : "nightfal",
+            "similar" : {
+               "nightfall" : "0.875"
+            }
+         },
+         {
+            "best" : [
+               "nightfall"
+            ],
+            "input" : "night",
+            "similar" : {
+               "nightfall" : "0.51725259042908545"
+            }
+         },
+         {
+            "best" : [
+               "all"
+            ],
+            "input" : "all",
+            "similar" : {
+               "alice" : "0.28445824720006724",
+               "all" : "1",
+               "nightfall" : "0.32533998514843909"
+            }
+         },
+         {
+            "best" : [
+               "no kill"
+            ],
+            "input" : "no lynch",
+            "similar" : {
+               "no kill" : "0.26762239717137715"
+            }
+         },
+         {
+            "best" : [
+               "no kill"
+            ],
+            "input" : "nokill",
+            "similar" : {
+               "all" : "0.25992669967276205",
+               "nightfall" : "0.26762239717137715",
+               "no kill" : "0.69354551706216272"
+            }
+         },
+         {
+            "best" : [
+               "no kill"
+            ],
+            "input" : "no kil",
+            "similar" : {
+               "no kill" : "0.83568323274845013"
+            }
+         },
+         {
+            "best" : [],
+            "input" : "zzz",
+            "similar" : {}
+         },
+         {
+            "best" : [],
+            "input" : "",
+            "similar" : {}
+         },
+         {
+            "best" : [],
+            "input" : " ",
+            "similar" : {}
+         },
+         {
+            "best" : [],
+            "input" : "a",
+            "similar" : {}
+         },
+         {
+            "best" : [
+               "bob"
+            ],
+            "input" : "bo",
+            "similar" : {
+               "bob" : "0.39631838947963105"
+            }
+         },
+         {
+            "best" : [
+               "alice"
+            ],
+            "input" : "ali ce",
+            "similar" : {
+               "alice" : "0.64644660940672616",
+               "all" : "0.25992669967276205"
+            }
+         }
+      ]
+   },
+   {
+      "id" : "names that differ only in case",
+      "results" : [
+         {
+            "best" : [
+               "Wolfie"
+            ],
+            "input" : "wolfie",
+            "similar" : {
+               "Wolfie" : "1"
+            }
+         },
+         {
+            "best" : [
+               "Wolfie"
+            ],
+            "input" : "WOLFIE",
+            "similar" : {
+               "Wolfie" : "1"
+            }
+         },
+         {
+            "best" : [
+               "Moon Child"
+            ],
+            "input" : "moon",
+            "similar" : {
+               "Moon Child" : "0.51725259042908545",
+               "moonchild" : "0.42396518084303131"
+            }
+         },
+         {
+            "best" : [
+               "Moon Child"
+            ],
+            "input" : "child",
+            "similar" : {
+               "Moon Child" : "0.60487725385096924",
+               "moonchild" : "0.51725259042908545"
+            }
+         },
+         {
+            "best" : [
+               "moonchild"
+            ],
+            "input" : "moonchild",
+            "similar" : {
+               "Moon Child" : "0.78656631976171543",
+               "moonchild" : "1"
+            }
+         },
+         {
+            "best" : [
+               "Moon Child"
+            ],
+            "input" : "moon child",
+            "similar" : {
+               "Moon Child" : "1",
+               "moonchild" : "0.78656631976171543"
+            }
+         }
+      ]
+   },
+   {
+      "id" : "ties",
+      "results" : [
+         {
+            "best" : [
+               "ann"
+            ],
+            "input" : "ann",
+            "similar" : {
+               "ann" : "1",
+               "anna" : "0.50589411559869069",
+               "anne" : "0.50589411559869069",
+               "annie" : "0.45566894604818264"
+            }
+         },
+         {
+            "best" : [
+               "ann"
+            ],
+            "input" : "an",
+            "similar" : {
+               "ann" : "0.64644660940672627",
+               "anna" : "0.35048094716167105",
+               "anne" : "0.35048094716167105",
+               "annie" : "0.31406447490918016"
+            }
+         },
+         {
+            "best" : [
+               "ann"
+            ],
+            "input" : "annx",
+            "similar" : {
+               "ann" : "0.50589411559869069",
+               "anna" : "0.45566894604818264",
+               "anne" : "0.45566894604818264",
+               "annie" : "0.41433798142614703"
+            }
+         },
+         {
+            "best" : [
+               "annie"
+            ],
+            "input" : "anni",
+            "similar" : {
+               "ann" : "0.50589411559869069",
+               "anna" : "0.45566894604818264",
+               "anne" : "0.45566894604818264",
+               "annie" : "0.58591333750003893"
+            }
+         },
+         {
+            "best" : [
+               "anne"
+            ],
+            "input" : "anne",
+            "similar" : {
+               "ann" : "0.50589411559869069",
+               "anna" : "0.45566894604818264",
+               "anne" : "1",
+               "annie" : "0.58591333750003893"
+            }
+         }
+      ]
+   },
+   {
+      "id" : "accents, as bytes",
+      "results" : [
+         {
+            "best" : [
+               "josé"
+            ],
+            "input" : "josé",
+            "similar" : {
+               "jose" : "0.41433798142614703",
+               "josé" : "1"
+            }
+         },
+         {
+            "best" : [
+               "jose"
+            ],
+            "input" : "jose",
+            "similar" : {
+               "jose" : "1",
+               "josé" : "0.41433798142614703"
+            }
+         },
+         {
+            "best" : [],
+            "input" : "jos&#xc3;&#xa9;",
+            "similar" : {}
+         },
+         {
+            "best" : [
+               "zoë"
+            ],
+            "input" : "zoe",
+            "similar" : {
+               "zoë" : "0.31406447490918016"
+            }
+         },
+         {
+            "best" : [
+               "zoë"
+            ],
+            "input" : "zoë",
+            "similar" : {
+               "zoë" : "1"
+            }
+         }
+      ]
+   },
+   {
+      "id" : "names with spaces at the ends",
+      "results" : [
+         {
+            "best" : [],
+            "input" : "",
+            "similar" : {}
+         },
+         {
+            "best" : [],
+            "input" : " ",
+            "similar" : {}
+         },
+         {
+            "best" : [
+               "bob "
+            ],
+            "input" : "bob",
+            "similar" : {
+               "bob " : "0.93195861825602289"
+            }
+         },
+         {
+            "best" : [
+               " al"
+            ],
+            "input" : "al",
+            "similar" : {
+               " al" : "0.91055728090000843"
+            }
+         },
+         {
+            "best" : [],
+            "input" : "  ",
+            "similar" : {}
+         }
+      ]
+   },
+   {
+      "id" : "long and short",
+      "results" : [
+         {
+            "best" : [
+               "x"
+            ],
+            "input" : "x",
+            "similar" : {
+               "x" : "1"
+            }
+         },
+         {
+            "best" : [
+               "xy"
+            ],
+            "input" : "xy",
+            "similar" : {
+               "xy" : "1",
+               "xyz" : "0.39631838947963105"
+            }
+         },
+         {
+            "best" : [
+               "xyz"
+            ],
+            "input" : "xyz",
+            "similar" : {
+               "xy" : "0.39631838947963105",
+               "xyz" : "1"
+            }
+         },
+         {
+            "best" : [
+               "the very long player name"
+            ],
+            "input" : "very long",
+            "similar" : {
+               "the very long player name" : "0.42727255273282783"
+            }
+         },
+         {
+            "best" : [
+               "the very long player name"
+            ],
+            "input" : "the very long player nam",
+            "similar" : {
+               "the very long player name" : "0.92840906909160348"
+            }
+         },
+         {
+            "best" : [
+               "the very long player name"
+            ],
+            "input" : "long name",
+            "similar" : {
+               "the very long player name" : "0.42727255273282783"
+            }
+         }
+      ]
+   }
+]
