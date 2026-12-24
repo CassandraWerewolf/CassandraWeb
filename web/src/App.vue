@@ -9,6 +9,7 @@ import MockSaveSnackbar from '@/components/MockSaveSnackbar.vue'
 import PageGate from '@/components/PageGate.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import SiteMenu from '@/components/SiteMenu.vue'
+import { useLiveStore } from '@/stores/live'
 import { useUserStore } from '@/stores/user'
 
 // The old site remembers a closed announcement in a cookie for a year; the mockup keeps it on this device.
@@ -26,6 +27,9 @@ const noticeShown = computed({
     if (!shown) user.notice = null
   },
 })
+
+// One live stream per tab: game changes refresh what's on screen (stores/live.ts).
+void useLiveStore().start()
 </script>
 
 <template>

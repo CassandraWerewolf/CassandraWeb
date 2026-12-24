@@ -144,8 +144,10 @@ BEGIN
     INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (p_user_id, v_room, v_message_id)
       ON DUPLICATE KEY UPDATE last_read_id = GREATEST(last_read_id, VALUES(last_read_id));
     SET v_messages = JSON_ARRAY_APPEND(v_messages, '$', JSON_OBJECT('room_id', v_room, 'message_id', v_message_id));
+    CALL live_event_add('message', p_game_id, v_room, NULL, v_message_id, v_order_id, v_seat, NULL);
   END LOOP;
   DROP TEMPORARY TABLE order_submit_rooms;
+  CALL live_event_add('order', p_game_id, NULL, NULL, NULL, v_order_id, v_seat, NULL);
   COMMIT;
   SELECT v_order_id AS order_id, v_messages AS messages;
 END

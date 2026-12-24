@@ -149,7 +149,7 @@ END
 
 ## Accounts
 
-Created by rebuild migration 19 (and `sql/werewolf_accounts.sql` in a fresh
+Created by rebuild migration 19 (`cassy_live`: migration 24) (and `sql/werewolf_accounts.sql` in a fresh
 container). Accounts aren't in a dump of `werewolf`: a new server restoring a
 dump runs that file too.
 
@@ -158,6 +158,7 @@ dump runs that file too.
 | `cassy_owner@localhost` | `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE TEMPORARY TABLES`, `EXECUTE` on `werewolf` | can't log in (locked, password hash `invalid`) |
 | `cassy_guest`, `cassy_player`, `cassy_staff`, `cassy_admin` `@%` | `EXECUTE` on the procedures whose header lists them, nothing else | 40 connections, 10-second statements |
 | `cassy_jobs@%` | the same, for `jobs` | 10 connections, 120-second statements |
+| `cassy_live@%` | the same, for `live`: only `live_events_after` (rebuild migration 24), which lists every room's activity unfiltered, so no request's account may run it | 40 connections, 10-second statements |
 
 - No login account has a table right, so any SQL sent directly that touches
   data is refused. MariaDB can't refuse SQL outright: `SELECT 1+1` or

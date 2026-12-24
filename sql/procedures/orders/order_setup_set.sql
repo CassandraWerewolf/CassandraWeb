@@ -59,6 +59,8 @@ BEGIN
      SET s.game_action = x.target_type, s.ga_desc = NULLIF(x.actions, ''),
          s.ga_text = IF(x.note, 'on', ''), s.ga_group = x.group_name;
   UPDATE Games SET game_order = 'on' WHERE id = p_game_id;
+  -- Every seat's order form may have changed (no seat: it concerns them all).
+  CALL live_event_add('order', p_game_id, NULL, NULL, NULL, NULL, NULL, NULL);
   COMMIT;
   DROP TEMPORARY TABLE order_setup_rows;
   SELECT v_count AS seats;

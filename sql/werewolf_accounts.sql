@@ -23,4 +23,7 @@ CREATE USER `cassy_admin`@`%`  IDENTIFIED VIA mysql_native_password USING 'inval
   WITH MAX_USER_CONNECTIONS 40 MAX_STATEMENT_TIME 10 ACCOUNT LOCK;
 CREATE USER `cassy_jobs`@`%`   IDENTIFIED VIA mysql_native_password USING 'invalid'
   WITH MAX_USER_CONNECTIONS 10 MAX_STATEMENT_TIME 120 ACCOUNT LOCK;
+-- The API's live loop (rebuild migration 24): may run only live_events_after.
+CREATE USER `cassy_live`@`%`   IDENTIFIED VIA mysql_native_password USING 'invalid'
+  WITH MAX_USER_CONNECTIONS 40 MAX_STATEMENT_TIME 10 ACCOUNT LOCK;
 

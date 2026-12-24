@@ -263,7 +263,8 @@ export async function chatMessages(auth: RequestAuth, roomId: number, range: Mes
   return rows.map(toMessage);
 }
 
-function toMessage(row: unknown): ChatMessageRow {
+/** One chat_message_rows row (chat_messages, chat_thread_messages, live_message) as the API sends it. */
+export function toMessage(row: unknown): ChatMessageRow {
   const m = MessageRow.parse(row);
   return {
     id: m.id,

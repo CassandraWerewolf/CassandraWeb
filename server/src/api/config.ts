@@ -19,6 +19,12 @@
 //   BGG_API_TOKEN             optional: BGG's XML API token (or BGG_API_TOKEN_FILE), for
 //                             refreshing avatars; missing: a refresh reports an error
 //   CASSY_AVATAR_DIR          the avatars folder (/var/lib/cassy-avatars, the avatars volume)
+//   CASSY_DB_PASSWORD_LIVE    optional: cassy_live's password (or _FILE), for the live
+//                             stream (GET /api/live); missing: the stream answers 503
+//   CASSY_VALKEY_URL          optional: the Valkey doorbell (redis://host:port); missing: each
+//                             API copy finds new events by its 2-second poll alone
+//   CASSY_VALKEY_USER         its ACL user (api)
+//   CASSY_VALKEY_PASSWORD     its password (or CASSY_VALKEY_PASSWORD_FILE)
 
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -45,6 +51,16 @@ export interface ApiConfig {
   bggToken: string | null;
   /** The avatars folder. */
   avatarDir: string;
+  /** The live stream is on (cassy_live's password is set). */
+  live: boolean;
+  /** The Valkey doorbell, or null: the poll alone. */
+  valkey: ValkeyConfig | null;
+}
+
+export interface ValkeyConfig {
+  url: string;
+  user: string;
+  password: string;
 }
 
 export class ConfigError extends Error {
@@ -82,6 +98,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     if (!value) problems.push(`${name} (or ${name}_FILE) is missing or empty`);
     else passwords[account] = value;
   }
+  const livePassword = secret(env, 'CASSY_DB_PASSWORD_LIVE', problems);
+  if (livePassword) passwords.live = livePassword;
+
+  let valkey: ValkeyConfig | null = null;
+  if (env.CASSY_VALKEY_URL) {
+    const url = z.url({ protocol: /^rediss?$/ }).safeParse(env.CASSY_VALKEY_URL);
+    const valkeyPassword = secret(env, 'CASSY_VALKEY_PASSWORD', problems);
+    if (!url.success) problems.push('CASSY_VALKEY_URL must look like redis://host:port');
+    else if (!valkeyPassword) problems.push('CASSY_VALKEY_URL is set but CASSY_VALKEY_PASSWORD (or _FILE) is missing');
+    else valkey = { url: url.data, user: env.CASSY_VALKEY_USER || 'api', password: valkeyPassword };
+  }
 
   let cookieKeyText = env.CASSY_COOKIE_KEY;
   if (env.CASSY_COOKIE_KEY_FILE) {
@@ -118,5 +145,21 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     bggCookieKey: parseCookieKey(cookieKeyText),
     bggToken,
     avatarDir: env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR,
+    live: livePassword !== null,
+    valkey,
   };
+}
+
+/** An optional secret: NAME, or NAME_FILE (a file holding it); null when neither is set. */
+function secret(env: NodeJS.ProcessEnv, name: string, problems: string[]): string | null {
+  const file = env[`${name}_FILE`];
+  if (file) {
+    try {
+      return readFileSync(file, 'utf8').replace(/\r?\n$/, '') || null;
+    } catch {
+      problems.push(`${name}_FILE names a file that can't be read`);
+      return null;
+    }
+  }
+  return env[name] || null;
 }

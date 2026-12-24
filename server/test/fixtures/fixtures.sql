@@ -384,3 +384,44 @@ INSERT INTO Remember_tokens (user_id, selector, validator_hash, persistent, expi
  (995, UNHEX('a400000000000002'), UNHEX(REPEAT('22',32)), 1, NOW() - INTERVAL 10 DAY, NOW() - INTERVAL 100 DAY),
  (996, UNHEX('a400000000000003'), UNHEX(REPEAT('33',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 1 DAY),
  (306, UNHEX('a400000000000004'), UNHEX(REPEAT('44',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 1 DAY);
+
+-- ---------------------------------------------------------------------------
+-- The live layer (step 4.7; test/db/live.test.ts, live-stream.test.ts).
+--   Game 525 'Live running', In Progress, day 2 by day; moderator 997.
+--   Seats: 52501 LiveWolf (998: Kill; group Pack), 52502 LiveWolfB (1002:
+--   Kill; group pack, any case), 52503 LiveVillager (999: Peek, anyone),
+--   52504 LiveHidden (1000). 1001 LiveOutsider is in nothing.
+--   Rooms: 650 'Live wolves' (52501 'Wolf 1', 52502 'Wolf 2'), 651 'Live
+--   town' (52501, 52502, 52503, 52504 hidden, and the moderator), 652 'Live
+--   closed' (52501, its window closed a day ago).
+--   Messages: 65101 by LiveWolf in the town, 65102 a reply in its thread by
+--   LiveVillager, 65201 in the closed room after its window closed.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (997,'LiveMod',3),(998,'LiveWolf',3),(999,'LiveVillager',3),
+ (1000,'LiveHidden',3),(1001,'LiveOutsider',3),(1002,'LiveWolfB',3);
+INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed, swf, start_date, max_players, day, phase) VALUES
+ (525,'Live running','In Progress',1525,NULL,'Standard','No','2026-01-01 00:00:00',10,2,'day');
+INSERT INTO Moderators (user_id, game_id) VALUES (997,525);
+INSERT INTO Seats (id, game_id, role_id, game_action, ga_desc, ga_text, ga_group, death_phase, death_day) VALUES
+ (52501,525,2,'alive','Kill','','Pack',NULL,NULL),
+ (52502,525,2,'alive','Kill','','pack',NULL,NULL),
+ (52503,525,1,'all','Peek','',NULL,NULL,NULL),
+ (52504,525,1,'none','','',NULL,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
+ (52501,525,998,1,NULL,NULL),(52502,525,1002,1,NULL,NULL),(52503,525,999,1,NULL,NULL),(52504,525,1000,1,NULL,NULL);
+INSERT INTO Chat_rooms (id, game_id, name, `lock`, created) VALUES
+ (650,525,'Live wolves','Off','2026-01-01 00:00:00'),(651,525,'Live town','Off','2026-01-01 00:00:00'),
+ (652,525,'Live closed','Off','2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, seat_id, user_id, alias, color, open, close) VALUES
+ (650,52501,NULL,'Wolf 1','#aa0000','2026-01-01 00:00:00',NULL),
+ (650,52502,NULL,'Wolf 2','#00aa00','2026-01-01 00:00:00',NULL),
+ (651,52501,NULL,NULL,'#000000','2026-01-01 00:00:00',NULL),
+ (651,52502,NULL,NULL,'#000000','2026-01-01 00:00:00',NULL),
+ (651,52503,NULL,NULL,'#0000aa','2026-01-01 00:00:00',NULL),
+ (651,52504,NULL,'<!-- invis -->','#000000','2026-01-01 00:00:00',NULL),
+ (651,NULL,997,NULL,'#000000','2026-01-01 00:00:00',NULL),
+ (652,52501,NULL,NULL,'#000000','2026-01-01 00:00:00',NOW() - INTERVAL 1 DAY);
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time, thread_root_id) VALUES
+ (65101,651,998,52501,'hello town',NOW() - INTERVAL 2 HOUR,NULL),
+ (65102,651,999,52503,'a reply',NOW() - INTERVAL 1 HOUR,65101),
+ (65201,652,997,NULL,'after it closed',NOW() - INTERVAL 1 HOUR,NULL);

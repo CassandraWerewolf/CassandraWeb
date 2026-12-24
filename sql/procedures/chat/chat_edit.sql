@@ -84,6 +84,7 @@ body: BEGIN
   INSERT INTO Chat_message_edits (message_id, message) VALUES (p_message_id, v_old);
   UPDATE Chat_messages SET message = p_message, edited_at = NOW() WHERE id = p_message_id;
   CALL chat_add_mentions(p_message_id, v_room_id, chat_place_id(p_user_id, v_room_id), v_root, p_mentions);
+  CALL live_event_add('edit', v_game_id, v_room_id, v_root, p_message_id, NULL, NULL, NULL);
   COMMIT;
   SELECT p_message_id AS message_id, edited_at FROM Chat_messages WHERE id = p_message_id;
 END body

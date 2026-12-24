@@ -18,18 +18,30 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_hide`(IN p
   SQL SECURITY DEFINER
 BEGIN
   DECLARE v_game_id int unsigned DEFAULT NULL;
+  DECLARE v_room_id int unsigned;
+  DECLARE v_root int unsigned;
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
 
-  SELECT r.game_id INTO v_game_id
+  SELECT r.game_id, m.room_id, m.thread_root_id INTO v_game_id, v_room_id, v_root
     FROM Chat_messages m JOIN Chat_rooms r ON r.id = m.room_id WHERE m.id = p_message_id;
   IF v_game_id IS NULL OR NOT perm_can_edit_game(p_user_id, v_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_allowed';
   END IF;
 
+  START TRANSACTION;
   IF p_on THEN
     UPDATE Chat_messages SET hidden_by = p_user_id, hidden_at = NOW() WHERE id = p_message_id AND hidden_at IS NULL;
   ELSE
-    UPDATE Chat_messages SET hidden_by = NULL, hidden_at = NULL WHERE id = p_message_id;
+    UPDATE Chat_messages SET hidden_by = NULL, hidden_at = NULL WHERE id = p_message_id AND hidden_at IS NOT NULL;
   END IF;
+  IF ROW_COUNT() > 0 THEN
+    CALL live_event_add('hide', v_game_id, v_room_id, v_root, p_message_id, NULL, NULL, NULL);
+  END IF;
+  COMMIT;
   SELECT p_message_id AS message_id, hidden_at IS NOT NULL AS hidden FROM Chat_messages WHERE id = p_message_id;
 END

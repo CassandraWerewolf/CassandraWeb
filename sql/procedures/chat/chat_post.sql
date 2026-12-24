@@ -173,6 +173,7 @@ body: BEGIN
             AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = h.seat_id AND later.holder_number > h.holder_number)
      WHERE root.id = p_thread_root_id AND COALESCE(h.user_id, root.user_id) <> 306;
   END IF;
+  CALL live_event_add('message', v_game_id, p_room_id, p_thread_root_id, v_message_id, NULL, v_seat_id, NULL);
   COMMIT;
   SELECT v_message_id AS message_id;
 END

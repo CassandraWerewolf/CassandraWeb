@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join, sep } from 'node:path';
 
 /** The login accounts a file's Access line may name; `none` means no account. */
-export const ACCOUNTS = ['guest', 'player', 'staff', 'admin', 'jobs'] as const;
+export const ACCOUNTS = ['guest', 'player', 'staff', 'admin', 'jobs', 'live'] as const;
 export type Account = (typeof ACCOUNTS)[number];
 export type RoutineKind = 'PROCEDURE' | 'FUNCTION';
 

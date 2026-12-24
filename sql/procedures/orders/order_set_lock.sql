@@ -20,10 +20,21 @@ BEGIN
   DECLARE v_group varchar(50);
   DECLARE v_type varchar(5);
   DECLARE v_actions longtext;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
   CALL order_seat(p_user_id, p_game_id, v_seat, v_day, v_phase, v_alive, v_locked, v_group, v_type, v_note, v_actions);
   IF p_lock AND NOT v_alive THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'dead';
   END IF;
-  UPDATE Seats SET ga_lock = IF(p_lock, 1, NULL) WHERE id = v_seat;
+  START TRANSACTION;
+  UPDATE Seats SET ga_lock = IF(p_lock, 1, NULL) WHERE id = v_seat AND NOT (ga_lock <=> IF(p_lock, 1, NULL));
+  -- Only a real change (the driver counts matched rows, so the WHERE says "changed").
+  IF ROW_COUNT() > 0 THEN
+    CALL live_event_add('order_lock', p_game_id, NULL, NULL, NULL, NULL, v_seat, NULL);
+  END IF;
+  COMMIT;
   SELECT p_lock IS TRUE AS locked;
 END

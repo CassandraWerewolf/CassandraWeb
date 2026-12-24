@@ -610,6 +610,43 @@ CREATE TABLE `Items` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `Live_events`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `Live_events` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `kind` enum('message','edit','reaction','hide','read','thread_read','order','order_lock','game') NOT NULL
+    COMMENT 'message: a new chat line (orders'' lines too); edit, reaction, hide: a line changed; read, thread_read: user_id''s read pointer; order, order_lock: a seat''s orders; game: a public game page changed',
+  `game_id` int unsigned DEFAULT NULL,
+  `room_id` int unsigned DEFAULT NULL,
+  `root_id` int unsigned DEFAULT NULL COMMENT 'The thread''s first message, for a line in a thread',
+  `message_id` int unsigned DEFAULT NULL,
+  `order_id` int unsigned DEFAULT NULL,
+  `seat_id` int unsigned DEFAULT NULL,
+  `user_id` int unsigned DEFAULT NULL COMMENT 'Whose read pointer (read, thread_read); NULL otherwise',
+  `created_at` datetime(3) NOT NULL DEFAULT current_timestamp(3),
+  PRIMARY KEY (`id`),
+  KEY `created_at` (`created_at`),
+  KEY `fk_Live_events_game_id` (`game_id`),
+  KEY `fk_Live_events_room_id` (`room_id`),
+  KEY `fk_Live_events_root_id` (`root_id`),
+  KEY `fk_Live_events_message_id` (`message_id`),
+  KEY `fk_Live_events_order_id` (`order_id`),
+  KEY `fk_Live_events_seat_id` (`seat_id`),
+  KEY `fk_Live_events_user_id` (`user_id`),
+  CONSTRAINT `fk_Live_events_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Live_events_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Live_events_root_id` FOREIGN KEY (`root_id`) REFERENCES `Chat_messages` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Live_events_message_id` FOREIGN KEY (`message_id`) REFERENCES `Chat_messages` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Live_events_order_id` FOREIGN KEY (`order_id`) REFERENCES `Game_orders` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Live_events_seat_id` FOREIGN KEY (`seat_id`) REFERENCES `Seats` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Live_events_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) COMMENT='The live layer''s outbox: ids only, kept a day; rebuild migration 24';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `Loc_exits`
 --
 

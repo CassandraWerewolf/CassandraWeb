@@ -18,6 +18,8 @@ try {
 
 configureDb(config.db);
 const app = buildApp(config);
+if (!config.live) app.log.warn('CASSY_DB_PASSWORD_LIVE is missing: the live stream (GET /api/live) is off.');
+else if (!config.valkey) app.log.warn('CASSY_VALKEY_URL is not set: live updates use the 2-second poll alone (typing stays on this API copy).');
 if (config.bggCookieKey === null) {
   app.log.warn('CASSY_COOKIE_KEY is missing or not 32 bytes of base64: "Remember BGG password" is off.');
 }

@@ -37,9 +37,16 @@ BEGIN
   DECLARE v_seat_id int unsigned;
   DECLARE v_alias varchar(50);
   DECLARE v_refusal varchar(20);
+  DECLARE v_root int unsigned;
+  DECLARE v_changed int DEFAULT 0;
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
 
-  SELECT m.room_id, m.post_time, m.hidden_at IS NOT NULL INTO v_room_id, v_time, v_hidden
+  SELECT m.room_id, m.post_time, m.hidden_at IS NOT NULL, m.thread_root_id INTO v_room_id, v_time, v_hidden, v_root
     FROM Chat_messages m WHERE m.id = p_message_id;
   IF v_room_id IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_allowed';
@@ -68,10 +75,16 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_refusal;
   END IF;
 
+  START TRANSACTION;
   IF p_on THEN
     INSERT IGNORE INTO Chat_reactions (message_id, user_id, seat_id, emoji) VALUES (p_message_id, p_user_id, v_seat_id, p_emoji);
   ELSE
     DELETE FROM Chat_reactions WHERE message_id = p_message_id AND user_id = p_user_id AND emoji = p_emoji;
   END IF;
+  SET v_changed = ROW_COUNT();
+  IF v_changed > 0 THEN
+    CALL live_event_add('reaction', v_game_id, v_room_id, v_root, p_message_id, NULL, NULL, NULL);
+  END IF;
+  COMMIT;
   SELECT p_message_id AS message_id, chat_reactions_json(p_user_id, p_message_id) AS reactions;
 END

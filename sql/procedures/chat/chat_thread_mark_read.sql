@@ -25,6 +25,11 @@ BEGIN
   DECLARE v_until datetime;
   DECLARE v_target int unsigned;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_room_id = NULL;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
 
   SELECT m.room_id, m.thread_root_id IS NOT NULL INTO v_room_id, v_is_reply
     FROM Chat_messages m WHERE m.id = p_root_id;
@@ -45,9 +50,14 @@ BEGIN
                      AND (v_from IS NULL OR m.post_time >= v_from)
                      AND (v_until IS NULL OR m.post_time <= v_until));
   IF v_target IS NOT NULL THEN
+    START TRANSACTION;
     UPDATE Chat_thread_reads SET last_read_id = v_target
      WHERE user_id = p_user_id AND root_id = p_root_id
        AND (last_read_id IS NULL OR last_read_id < v_target);
+    IF ROW_COUNT() > 0 THEN
+      CALL live_event_add('thread_read', v_game_id, v_room_id, p_root_id, NULL, NULL, NULL, p_user_id);
+    END IF;
+    COMMIT;
   END IF;
 
   SELECT tr.last_read_id,

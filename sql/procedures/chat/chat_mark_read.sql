@@ -26,6 +26,12 @@ BEGIN
   DECLARE v_until datetime;
   DECLARE v_target int unsigned;
   DECLARE v_last int unsigned;
+  DECLARE v_before int unsigned;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
 
   CALL chat_read_window(p_user_id, p_room_id, v_game_id, v_readable, v_member, v_from, v_until);
   IF NOT v_readable THEN
@@ -39,8 +45,15 @@ BEGIN
                        AND (v_from IS NULL OR m.post_time >= v_from)
                        AND (v_until IS NULL OR m.post_time <= v_until));
     IF v_target IS NOT NULL THEN
+      START TRANSACTION;
+      SET v_before = (SELECT rd.last_read_id FROM Chat_reads rd WHERE rd.user_id = p_user_id AND rd.room_id = p_room_id FOR UPDATE);
       INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (p_user_id, p_room_id, v_target)
         ON DUPLICATE KEY UPDATE last_read_id = GREATEST(last_read_id, VALUES(last_read_id));
+      -- Only a pointer that moved tells your other tabs.
+      IF v_target > COALESCE(v_before, 0) THEN
+        CALL live_event_add('read', v_game_id, p_room_id, NULL, NULL, NULL, NULL, p_user_id);
+      END IF;
+      COMMIT;
     END IF;
   END IF;
 

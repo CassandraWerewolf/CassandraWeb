@@ -14,7 +14,7 @@
 
 import mysql, { type FieldPacket, type Pool, type PoolOptions, type RowDataPacket } from 'mysql2/promise';
 
-export const DB_ACCOUNTS = ['guest', 'player', 'staff', 'admin', 'jobs'] as const;
+export const DB_ACCOUNTS = ['guest', 'player', 'staff', 'admin', 'jobs', 'live'] as const;
 export type DbAccount = (typeof DB_ACCOUNTS)[number];
 
 /** A value a procedure parameter can take (undefined is sent as NULL). */

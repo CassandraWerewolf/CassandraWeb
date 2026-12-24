@@ -22,6 +22,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_mark_all_r
 BEGIN
   DECLARE v_rooms int unsigned DEFAULT 0;
   DECLARE v_finished boolean;
+  DECLARE v_changed int DEFAULT 0;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN
     ROLLBACK;
@@ -54,6 +55,7 @@ BEGIN
   INSERT INTO Chat_reads (user_id, room_id, last_read_id)
   SELECT p_user_id, a.room_id, a.newest FROM chat_mark_all a
       ON DUPLICATE KEY UPDATE last_read_id = GREATEST(last_read_id, VALUES(last_read_id));
+  SET v_changed = ROW_COUNT();
 
   UPDATE Chat_thread_reads tr
     JOIN Chat_rooms r ON r.id = tr.room_id
@@ -65,6 +67,11 @@ BEGIN
      AND COALESCE(tr.last_read_id, 0) < COALESCE((SELECT MAX(m.id) FROM Chat_messages m
                              WHERE m.thread_root_id = tr.root_id AND m.room_id = tr.room_id
                                AND (v_finished OR (m.post_time >= cu.open AND m.post_time <= COALESCE(cu.close, NOW())))), 0);
+  SET v_changed = v_changed + ROW_COUNT();
+  -- One event for the game (no room): your other tabs reload their read state.
+  IF v_changed > 0 THEN
+    CALL live_event_add('read', p_game_id, NULL, NULL, NULL, NULL, NULL, p_user_id);
+  END IF;
   COMMIT;
   DROP TEMPORARY TABLE chat_mark_all;
   SELECT v_rooms AS rooms;
