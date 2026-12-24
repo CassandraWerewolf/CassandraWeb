@@ -36,7 +36,7 @@ BEGIN
          IF(t.reply_to_available, t.reply_to_author, NULL) AS reply_to_author,
          IF(t.reply_to_available, t.reply_to_message, NULL) AS reply_to_message,
          t.reply_count, t.last_reply_at,
-         chat_reactions_json(p_user_id, t.id) AS reactions,
+         IF(EXISTS (SELECT 1 FROM Chat_reactions rx WHERE rx.message_id = t.id), chat_reactions_json(p_user_id, t.id), NULL) AS reactions,
          t.mentions_me
     FROM (SELECT m.id, m.post_time, m.message,
                  CASE WHEN m.user_id = p_user_id THEN 'me' WHEN m.user_id = 306 THEN 'cassandra' ELSE 'player' END AS sender,
@@ -49,18 +49,8 @@ BEGIN
                   AND (p_until IS NULL OR q.post_time <= p_until)) AS reply_to_available,
                  IF(CAST(COALESCE(qs.alias, qp.alias, qu.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(qs.alias, qp.alias, qu.name)) AS reply_to_author,
                  q.message AS reply_to_message,
-                 IF(m.thread_root_id IS NULL,
-                    (SELECT COUNT(*) FROM Chat_messages rp
-                      WHERE rp.thread_root_id = m.id AND rp.room_id = m.room_id
-                        AND (p_from IS NULL OR rp.post_time >= p_from)
-                        AND (p_until IS NULL OR rp.post_time <= p_until)),
-                    NULL) AS reply_count,
-                 IF(m.thread_root_id IS NULL,
-                    (SELECT MAX(rp.post_time) FROM Chat_messages rp
-                      WHERE rp.thread_root_id = m.id AND rp.room_id = m.room_id
-                        AND (p_from IS NULL OR rp.post_time >= p_from)
-                        AND (p_until IS NULL OR rp.post_time <= p_until)),
-                    NULL) AS last_reply_at,
+                 IF(m.thread_root_id IS NULL, COALESCE(rc.n, 0), NULL) AS reply_count,
+                 IF(m.thread_root_id IS NULL, rc.last_at, NULL) AS last_reply_at,
                  EXISTS (SELECT 1 FROM Chat_mentions mn
                           WHERE mn.message_id = m.id
                             AND (mn.user_id = p_user_id
@@ -77,6 +67,16 @@ BEGIN
             LEFT JOIN Users qu ON qu.id = q.user_id
             LEFT JOIN Chat_users qs ON qs.room_id = q.room_id AND qs.seat_id = q.seat_id
             LEFT JOIN Chat_users qp ON q.seat_id IS NULL AND qp.room_id = q.room_id AND qp.user_id = q.user_id
+            -- Every thread's replies counted in one pass over the room: a count
+            -- per message read the whole room again for each one (the room's
+            -- date index looked cheaper on average), minutes for a big room.
+            LEFT JOIN (SELECT rp.thread_root_id AS root_id, COUNT(*) AS n, MAX(rp.post_time) AS last_at
+                         FROM Chat_messages rp
+                        WHERE rp.room_id = p_room_id AND rp.thread_root_id IS NOT NULL
+                          AND (p_root_id IS NULL OR rp.thread_root_id = p_root_id)
+                          AND (p_from IS NULL OR rp.post_time >= p_from)
+                          AND (p_until IS NULL OR rp.post_time <= p_until)
+                        GROUP BY rp.thread_root_id) rc ON rc.root_id = m.id
            WHERE m.room_id = p_room_id
              AND (m.thread_root_id <=> p_root_id OR m.id <=> p_root_id)
              AND m.id > COALESCE(p_after_id, 0)

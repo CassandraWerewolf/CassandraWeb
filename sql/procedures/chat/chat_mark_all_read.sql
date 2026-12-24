@@ -13,6 +13,9 @@
 -- the pointer of every thread you're in move to the newest message inside
 -- your read window. Changed on purpose: the old version marked rooms read up
 -- to now even after your window had closed.
+-- Each join to your place says its room (cu.room_id), so the database reads
+-- only that room's places and calls chat_place_id for those, not for every
+-- row of Chat_users (it reads tables, so MariaDB can't use it as a key).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_mark_all_read`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
@@ -41,7 +44,7 @@ BEGIN
                    WHERE m.room_id = r.id AND m.thread_root_id IS NULL
                      AND (v_finished OR (m.post_time >= cu.open AND m.post_time <= COALESCE(cu.close, NOW())))) AS newest
             FROM Chat_rooms r
-            JOIN Chat_users cu ON cu.id = chat_place_id(p_user_id, r.id)
+            JOIN Chat_users cu ON cu.room_id = r.id AND cu.id = chat_place_id(p_user_id, r.id)
            WHERE r.game_id = p_game_id AND perm_can_read_chat_room(p_user_id, r.id)) x
     LEFT JOIN Chat_reads rd ON rd.user_id = p_user_id AND rd.room_id = x.room_id
    WHERE x.newest > COALESCE(rd.last_read_id, 0);
@@ -54,7 +57,7 @@ BEGIN
 
   UPDATE Chat_thread_reads tr
     JOIN Chat_rooms r ON r.id = tr.room_id
-    JOIN Chat_users cu ON cu.id = chat_place_id(p_user_id, tr.room_id)
+    JOIN Chat_users cu ON cu.room_id = tr.room_id AND cu.id = chat_place_id(p_user_id, tr.room_id)
      SET tr.last_read_id = (SELECT MAX(m.id) FROM Chat_messages m
                              WHERE m.thread_root_id = tr.root_id AND m.room_id = tr.room_id
                                AND (v_finished OR (m.post_time >= cu.open AND m.post_time <= COALESCE(cu.close, NOW()))))

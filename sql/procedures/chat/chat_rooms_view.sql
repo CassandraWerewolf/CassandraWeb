@@ -34,7 +34,10 @@
 --
 -- The chat list: rooms you have a place in, plus every room of a game you
 -- moderate, in games In Progress (and sub-threads whose main game is), each
--- one you may read (chat_read_window's rule).
+-- one you may read (chat_read_window's rule). Your place in each room is
+-- worked out once per room into a temporary table: chat_place_id inside the
+-- join would run for every row of Chat_users (it reads tables, so MariaDB
+-- can't use it as a key).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_rooms_view`(IN p_user_id int unsigned, IN p_room_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
@@ -50,6 +53,24 @@ BEGIN
     IF NOT v_readable THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_allowed';
     END IF;
+  END IF;
+
+  -- The rooms to show (one, or the running games' rooms), each with your
+  -- place in it, worked out once per room.
+  DROP TEMPORARY TABLE IF EXISTS chat_rooms_view_places;
+  CREATE TEMPORARY TABLE chat_rooms_view_places (
+    room_id int unsigned NOT NULL PRIMARY KEY,
+    place_id int unsigned NULL
+  ) ENGINE=MEMORY;
+  IF p_room_id IS NOT NULL THEN
+    INSERT INTO chat_rooms_view_places VALUES (p_room_id, chat_place_id(p_user_id, p_room_id));
+  ELSE
+    INSERT INTO chat_rooms_view_places
+    SELECT r.id, chat_place_id(p_user_id, r.id)
+      FROM Games g
+      LEFT JOIN Games parent ON parent.id = g.parent_game_id
+      JOIN Chat_rooms r ON r.game_id = g.id
+     WHERE g.status = 'In Progress' OR (g.status = 'Sub-Thread' AND parent.status = 'In Progress');
   END IF;
 
   SELECT v.room_id, v.game_id, v.game_title, v.room_name, v.member, v.reads_from, v.reads_until,
@@ -84,10 +105,11 @@ BEGIN
                   WHEN cu.max_post IS NOT NULL THEN GREATEST(0, COALESCE(cu.remaining_post, 0)) END AS post_limit_remaining,
              IF(cu.id IS NULL, NULL,
                 (SELECT rd.last_read_id FROM Chat_reads rd WHERE rd.user_id = p_user_id AND rd.room_id = r.id)) AS last_read_id
-        FROM Chat_rooms r
+        FROM chat_rooms_view_places pl
+        JOIN Chat_rooms r ON r.id = pl.room_id
         JOIN Games g ON g.id = r.game_id
         LEFT JOIN Games parent ON parent.id = g.parent_game_id
-        LEFT JOIN Chat_users cu ON cu.id = chat_place_id(p_user_id, r.id)
+        LEFT JOIN Chat_users cu ON cu.id = pl.place_id
        WHERE (r.id = p_room_id)
           OR (p_room_id IS NULL
               AND (cu.id IS NOT NULL
@@ -103,4 +125,5 @@ BEGIN
          AND m.post_time <= COALESCE(v.reads_until, IF(v.reads_from IS NULL, CAST('9999-12-31 23:59:59' AS DATETIME), NOW()))
        ORDER BY m.id DESC LIMIT 1)
    ORDER BY v.game_id, v.room_name, v.room_id;
+  DROP TEMPORARY TABLE chat_rooms_view_places;
 END

@@ -20,6 +20,9 @@
 -- as the live chat counted them). A moderator who isn't a member, and anyone
 -- once the game is Finished, reads the whole room, as the old full-chat view
 -- showed it.
+-- chat_place_id is called once, into a variable: inside a WHERE it would run
+-- for every row of Chat_users (it reads tables, so MariaDB can't treat its
+-- answer as fixed), which took 8 seconds on the VM's data.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_read_window`(
     IN p_user_id int unsigned, IN p_room_id int unsigned,
     OUT p_game_id int unsigned, OUT p_readable boolean, OUT p_member boolean,
@@ -29,6 +32,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_read_windo
 body: BEGIN
   DECLARE v_open datetime DEFAULT NULL;
   DECLARE v_close datetime DEFAULT NULL;
+  DECLARE v_place int unsigned;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET p_member = FALSE;
 
   SET p_game_id = perm_record_game('Chat_rooms', p_room_id);
@@ -43,9 +47,10 @@ body: BEGIN
   END IF;
 
   SET p_member = TRUE;
+  SET v_place = chat_place_id(p_user_id, p_room_id);
   SELECT cu.open, cu.close INTO v_open, v_close
     FROM Chat_users cu
-   WHERE cu.id = chat_place_id(p_user_id, p_room_id);
+   WHERE cu.id = v_place;
   IF p_member AND NOT (perm_effective_status(p_game_id) <=> 'Finished') THEN
     SET p_from = v_open;
     SET p_until = COALESCE(v_close, NOW());

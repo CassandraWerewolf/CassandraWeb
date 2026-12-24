@@ -20,6 +20,9 @@
 -- lock the room or the place, which shows here as room_locked or you_locked.
 -- Inside chat_post the rows are already locked FOR UPDATE, so this reads
 -- them as they are now.
+-- chat_place_id is called once, into a variable: inside a WHERE it would run
+-- for every row of Chat_users (it reads tables, so MariaDB can't treat its
+-- answer as fixed), which took 8 seconds on the VM's data.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `chat_post_refusal`(p_user_id int unsigned, p_room_id int unsigned)
   RETURNS varchar(20)
   NOT DETERMINISTIC
@@ -33,8 +36,10 @@ BEGIN
   DECLARE v_user_lock varchar(10);
   DECLARE v_window_closed boolean;
   DECLARE v_is_mod boolean;
+  DECLARE v_place int unsigned;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found = FALSE;
 
+  SET v_place = chat_place_id(p_user_id, p_room_id);
   SELECT TRUE, g.status, parent.status, r.`lock`, cu.`lock`,
          cu.close IS NOT NULL AND cu.close < NOW(),
          EXISTS (SELECT 1 FROM Moderators m WHERE m.user_id = p_user_id AND m.game_id = g.id)
@@ -43,7 +48,7 @@ BEGIN
     JOIN Chat_rooms r ON r.id = cu.room_id
     JOIN Games g ON g.id = r.game_id
     LEFT JOIN Games parent ON parent.id = g.parent_game_id
-   WHERE cu.id = chat_place_id(p_user_id, p_room_id);
+   WHERE cu.id = v_place;
 
   IF NOT v_found THEN
     RETURN 'not_member';
