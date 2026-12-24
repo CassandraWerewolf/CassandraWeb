@@ -209,7 +209,7 @@ printed.
 
 **The dev VM from a Mac: `npm run db:procedures -- --vm`** (with `--check` or
 `--drop-orphans` too). It copies `server/`, `shared/`, `sql/procedures/` and the
-package files to `~/cassy-proc-deploy` on the VM, runs the deploy there in a
+package files to `~/cassy-proc-deploy-<run>` on the VM, runs the deploy there in a
 `node:26-alpine` container on the database container's network, and removes
 the copy. The root password is read from the database container on the VM and
 handed only to that container: it never reaches the Mac, a tunnel or the
@@ -230,11 +230,19 @@ Run from the repo root:
 | `npm test` | your Mac, no database | unit tests: the file rules of the deploy step |
 | `npm run test:db` | the VM, a throwaway database with the test data | every database test |
 | `npm run test:db -- --real` | the VM's real-data database | the access tests and read-only tests |
+| `npm run test:db -- --local` | your Mac with Docker (OrbStack), a throwaway database with the test data | every database test |
 
-`test:db` copies the working tree to `~/cassy-db-test` on the VM, runs the
+`test:db` copies the working tree to `~/cassy-db-test-<run>` on the VM (its own name each run, so runs from two worktrees can overlap; `--real` runs take turns on a lock), runs the
 tests in a `node:26-alpine` container (the image stays on the VM between runs)
 and removes the copy and the throwaway database afterwards. The CI job
 `server` in `.github/workflows/rebuild.yml` runs the same steps on every push.
+
+`--local` (`server/scripts/test-db-local.sh`) runs the same test data on this
+Mac: a throwaway MariaDB and a throwaway Valkey (production's ACL users, fresh
+passwords), each published on a free `127.0.0.1` port and named after the run,
+so two runs can overlap; the tests run with the Mac's Node and installed
+packages under `TZ=UTC`, as on the VM. Both containers are removed afterwards.
+Needs OrbStack running. About 40 seconds.
 
 **Generated, nothing to write** (`server/test/db/access.test.ts`): for every
 file in `sql/procedures/` and every login account, the account sees exactly

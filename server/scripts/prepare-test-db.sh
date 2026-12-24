@@ -4,7 +4,7 @@
 # The procedures come next, from the deploy step (npm run db:procedures).
 #
 # Usage: prepare-test-db.sh <mariadb client command, as root>
-#   VM:  prepare-test-db.sh docker exec -i cassy-db-test mariadb -uroot
+#   VM:  prepare-test-db.sh docker exec -i cassy-db-test-<run> mariadb -uroot
 #   CI:  prepare-test-db.sh docker run -i --rm --network host mariadb:12.3.4-noble mariadb -h127.0.0.1 -uroot
 #
 # The server must have been started with MARIADB_DATABASE=werewolf and

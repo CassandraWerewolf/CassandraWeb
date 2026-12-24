@@ -14,6 +14,10 @@
 -- Games 200-202: game_stale_reason's edges; 210-219: game_cancel and game_cancel_stale.
 -- Users 306 (Cassandra), 970-983, games 520-523, rooms 620-632: the chat rules (test/db/chat.test.ts).
 -- Users 1030-1037, games 540-551, rooms 670-672: the 5.2 lists (test/db/api-games.test.ts).
+-- Users 1040-1049: names (test/db/users-names.test.ts).
+-- RESERVED for the jobs branch (rebuild/jobs, phase 6): users, games and rooms 2000-2999
+-- (seats game * 100 + n, messages and posts room * 100 + n); its fixtures go in a
+-- section of their own at the end, so the two branches merge without overlap.
 
 SET @skip_triggers = 1;
 
