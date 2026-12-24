@@ -316,3 +316,60 @@ INSERT INTO Chat_rooms (id, game_id, name, created) VALUES (632,520,'Two seats',
 INSERT INTO Chat_users (room_id, seat_id, alias, color, open, last_view) VALUES
  (632,52009,'Dead seat','#000000','2026-01-01 00:00:00','2026-01-01 00:00:00'),
  (632,52010,'Live seat','#000000','2026-01-01 00:00:00','2026-01-01 00:00:00');
+
+-- ---------------------------------------------------------------------------
+-- Game orders (step 4.5d; server/test/db/orders.test.ts).
+--   Game 524 'Orders running', In Progress, day 2 by day; moderator 984.
+--   Seats: 52401 OrderWolfA (985: Kill, Watch; the living; a note; group
+--   Wolves), 52402 OrderWolfB (986: Kill; the living; group wolves, any case),
+--   52403 OrderSeer (987: Peek; anyone), 52404 OrderDead (988: dead,
+--   Night 1; Haunt), 52405 OrderMedium (989: Raise; the dead), 52406 first
+--   OrderFirst (990), now OrderSecond (991: Protect; the living), 52407
+--   OrderTwice (992) dead, Night 1, and 52408 first OrderGoneB (993), now
+--   OrderTwice (992: Guard; the living).
+--   Rooms: 640 'Mod chat - OrderWolfA' (985, the moderator), 641 'Wolves'
+--   (985, 986), 642 'Locked' (room locked; 985), 643 'Closed' (985's window
+--   closed), 644 'Town' (985 locked, 987), 645 'Seat rooms' (52406, 52408).
+-- ---------------------------------------------------------------------------
+INSERT INTO Roles (id, type) VALUES (2,'Wolf');
+INSERT INTO Users (id, name, level) VALUES (984,'OrderMod',3),(985,'OrderWolfA',3),(986,'OrderWolfB',3),
+ (987,'OrderSeer',3),(988,'OrderDead',3),(989,'OrderMedium',3),(990,'OrderFirst',3),(991,'OrderSecond',3),
+ (992,'OrderTwice',3),(993,'OrderGoneB',3);
+INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed, swf, start_date, max_players, day, phase) VALUES
+ (524,'Orders running','In Progress',1524,NULL,'Standard','No','2026-01-01 00:00:00',10,2,'day');
+INSERT INTO Moderators (user_id, game_id) VALUES (984,524);
+INSERT INTO Seats (id, game_id, role_id, game_action, ga_desc, ga_text, ga_group, death_phase, death_day) VALUES
+ (52401,524,2,'alive','Kill, Watch ,','on','Wolves',NULL,NULL),
+ (52402,524,2,'alive','Kill','','wolves',NULL,NULL),
+ (52403,524,1,'all','Peek','',NULL,NULL,NULL),
+ (52404,524,1,'dead','Haunt','',NULL,'Night',1),
+ (52405,524,1,'dead','Raise','',NULL,NULL,NULL),
+ (52406,524,1,'alive','Protect','',NULL,NULL,NULL),
+ (52407,524,1,'none','Wander','',NULL,'Night',1),
+ (52408,524,1,'alive','Guard','',NULL,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
+ (52401,524,985,1,NULL,NULL),(52402,524,986,1,NULL,NULL),(52403,524,987,1,NULL,NULL),(52404,524,988,1,NULL,NULL),
+ (52405,524,989,1,NULL,NULL),(52406,524,990,1,NULL,NULL),(52406,524,991,2,'Day',2),(52407,524,992,1,NULL,NULL),
+ (52408,524,993,1,NULL,NULL),(52408,524,992,2,'Day',2);
+INSERT INTO Chat_rooms (id, game_id, name, `lock`, created) VALUES
+ (640,524,'Mod chat - OrderWolfA','Off','2026-01-01 00:00:00'),(641,524,'Wolves','Off','2026-01-01 00:00:00'),
+ (642,524,'Locked','On','2026-01-01 00:00:00'),(643,524,'Closed','Off','2026-01-01 00:00:00'),
+ (644,524,'Town','Off','2026-01-01 00:00:00'),(645,524,'Seat rooms','Off','2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, seat_id, user_id, alias, `lock`, open, close, last_view) VALUES
+ (640,52401,NULL,NULL,'Off','2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (640,NULL,984,NULL,'Off','2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (641,52401,NULL,'Wolf A','Off','2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (641,52402,NULL,'Wolf B','Off','2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (642,52401,NULL,NULL,'Off','2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (643,52401,NULL,NULL,'Off','2026-01-01 00:00:00','2026-01-02 00:00:00','2026-01-01 00:00:00'),
+ (644,52401,NULL,NULL,'On','2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (644,52403,NULL,NULL,'Off','2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (645,52406,NULL,NULL,'Off','2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00'),
+ (645,52408,NULL,NULL,'Off','2026-01-01 00:00:00',NULL,'2026-01-01 00:00:00');
+-- Orders: OrderFirst's Protect today (its seat now OrderSecond's); a wolf
+-- kill yesterday and one today (OrderWolfB's); an old-style cancel yesterday.
+INSERT INTO Game_orders (id, user_id, seat_id, game_id, `desc`, target_id, target_daykill, user_text, cancel, day, last_updated) VALUES
+ (70001,990,52406,524,'Protect',985,0,'',NULL,2,'2026-01-03 10:00:00'),
+ (70002,985,52401,524,'Kill',987,0,'first night',NULL,1,'2026-01-02 10:00:00'),
+ (70003,986,52402,524,'Kill',989,0,'',NULL,2,'2026-01-03 11:00:00'),
+ (70004,987,52403,524,'Peek',985,0,'which one',1,1,'2026-01-02 11:00:00');

@@ -424,10 +424,12 @@ CREATE TABLE `Game_day_log` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Game_orders` (
   `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL COMMENT 'Who typed it',
+  `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat that gave the order (whoever holds it); NULL only for some old orders',
   `game_id` int(10) unsigned NOT NULL,
   `desc` varchar(100) NOT NULL,
   `target_id` int(10) unsigned DEFAULT NULL,
+  `target_daykill` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'The target is today''s day kill victim (target_id is then NULL)',
   `user_text` varchar(1000) NOT NULL,
   `cancel` smallint(1) DEFAULT NULL,
   `day` int(2) NOT NULL,
@@ -436,10 +438,14 @@ CREATE TABLE `Game_orders` (
   KEY `game_id` (`game_id`,`user_id`),
   KEY `fk_Game_orders_target_id` (`target_id`),
   KEY `fk_Game_orders_user_id` (`user_id`),
+  KEY `Game_orders_game_day_seat` (`game_id`,`day`,`seat_id`),
+  KEY `fk_Game_orders_seat` (`seat_id`,`game_id`),
   CONSTRAINT `fk_Game_orders_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Game_orders_seat` FOREIGN KEY (`seat_id`, `game_id`) REFERENCES `Seats` (`id`, `game_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Game_orders_target_id` FOREIGN KEY (`target_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Game_orders_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+  CONSTRAINT `fk_Game_orders_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Game_orders_target` CHECK (NOT (`target_daykill` AND `target_id` IS NOT NULL))
+) COMMENT='Game orders; seat_id and target_daykill: rebuild migration 23';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
