@@ -3,9 +3,10 @@
 -- Access: guest, player, staff, admin
 -- Called by: GET /api/search/players?q= (server/src/api/routes/games.ts)
 --   (inventory: werewolf/autocomplete_functions.php getPlayer)
--- Parameters: p_text: the start of a name, as typed (1 to 100 characters, not
---   only spaces; spaces count, since names hold them; % and _ are taken
---   literally)
+-- Parameters: p_text: the start of a name (1 to 100 characters, not only
+--   spaces). Leading spaces are dropped (no name starts with one: rebuild
+--   migration 25); others count, since names hold them ("Ab " finds only
+--   two-word names). % and _ are taken literally.
 -- Returns: up to 20 rows, by name: id, name
 -- Errors: bad_query
 --
@@ -16,8 +17,8 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `search_players`
   READS SQL DATA
   SQL SECURITY DEFINER
 BEGIN
-  DECLARE v_text varchar(200) DEFAULT COALESCE(p_text, '');
-  IF TRIM(v_text) = '' OR CHAR_LENGTH(v_text) > 100 THEN
+  DECLARE v_text varchar(200) DEFAULT REGEXP_REPLACE(COALESCE(p_text, ''), '^[[:space:]]+', '');
+  IF CHAR_LENGTH(v_text) = 0 OR CHAR_LENGTH(v_text) > 100 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bad_query';
   END IF;
   SELECT u.id, u.name

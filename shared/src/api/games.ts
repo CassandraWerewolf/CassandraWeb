@@ -180,7 +180,7 @@ export type ActivePeople = z.infer<typeof ActivePeople>;
 
 /** Games: the title anywhere, so spaces around the text don't matter. */
 export const SearchQuery = z.object({ q: z.string().trim().min(1).max(100) });
-/** Players: from the start of the name, as typed (names hold spaces, one even starts with one). */
+/** Players: from the start of the name; leading spaces are dropped (in SQL), others count (names hold them). */
 export const PlayerSearchQuery = z.object({ q: z.string().max(100).refine((q) => q.trim() !== '') });
 
 export const PlayerHit = Person;
