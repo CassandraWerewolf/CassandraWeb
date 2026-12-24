@@ -1,7 +1,7 @@
 // The chat rules (sql/procedures/chat/, through src/chat/rules.ts): who may
 // read a room and through which window, why someone can't post, the members a
 // viewer is shown, the messages they read, and posting with post limits.
-// Test data: users 306 and 970-981, games 520-523, rooms 620-631 (fixtures.sql).
+// Test data: users 306 and 970-983, games 520-523, rooms 620-632 (fixtures.sql).
 // The reads run first; the posts at the end change data: test data only.
 import { describe, expect, it } from 'vitest';
 import { accountFor, type RequestAuth } from '../../src/api/session.ts';
@@ -33,6 +33,7 @@ const U = {
   subMod: 979,
   first: 980,
   replacement: 981,
+  twoSeats: 982,
 } as const;
 
 const as = (id: number, level: 1 | 2 | 3 = 3): RequestAuth => {
@@ -61,6 +62,7 @@ describe.runIf(withFixtures)('chat: the room list and one room (chat_rooms_view)
       [623, true],
       [629, true],
       [620, true],
+      [632, false],
     ]);
   });
 
@@ -415,6 +417,25 @@ describe.runIf(withFixtures)('chat: seats and replacements', () => {
     await expect(chatRoom(as(U.first), 630)).rejects.toEqual(refused('chat_rooms_view', 'not_allowed'));
     expect((await chatRoomList(as(U.replacement))).map((r) => r.roomId)).toEqual([631, 630]);
     expect(await chatRoomList(as(U.first))).toEqual([]);
+  });
+
+  it('stamps when someone takes a seat, however the row is written (rebuild migration 22)', async () => {
+    await rootQuery('INSERT INTO Seats (id, game_id) VALUES (52099, 520)');
+    try {
+      await rootQuery('INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (52099, 520, 978, 1)');
+      const [row] = await rootQuery<{ seconds: number }>(
+        'SELECT TIMESTAMPDIFF(SECOND, started_at, NOW(6)) AS seconds FROM Players WHERE seat_id = 52099',
+      );
+      expect(Number(row?.seconds)).toBeGreaterThanOrEqual(0);
+      expect(Number(row?.seconds)).toBeLessThan(60);
+    } finally {
+      await rootQuery('DELETE FROM Players WHERE seat_id = 52099');
+      await rootQuery('DELETE FROM Seats WHERE id = 52099');
+    }
+  });
+
+  it('of two seats a person holds in one game (a dead player replacing back in), speaks from the living one', async () => {
+    expect(await chatRoom(as(U.twoSeats), 632)).toMatchObject({ member: true, myAlias: 'Live seat' });
   });
 
   it('names each line after who typed it, or the seat\'s alias where there is one', async () => {

@@ -12,7 +12,7 @@
 -- Users 900-906: logging in (test/db/auth.test.ts).
 -- Users 950-960, games 500-505: the permission matrix (test/db/permissions.test.ts).
 -- Games 200-202: game_stale_reason's edges; 210-219: game_cancel and game_cancel_stale.
--- Users 306 (Cassandra), 970-981, games 520-523, rooms 620-631: the chat rules (test/db/chat.test.ts).
+-- Users 306 (Cassandra), 970-983, games 520-523, rooms 620-632: the chat rules (test/db/chat.test.ts).
 
 SET @skip_triggers = 1;
 
@@ -305,3 +305,14 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
  (6311,631,980,52008,'the wolf, first','2026-01-02 00:00:00'),
  (6312,631,981,52008,'the wolf, later','2026-01-03 00:00:00');
 INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (980,630,6301);
+-- Two seats in one game (Todd, 2026-12-24: a dead player may replace into a
+-- second seat): ChatTwoSeats (982) died in seat 52009, then replaced ChatSeatTwo
+-- (983) in seat 52010. Room 632 has a place for each seat; the living one wins.
+INSERT INTO Users (id, name, level) VALUES (982,'ChatTwoSeats',3),(983,'ChatSeatTwo',3);
+INSERT INTO Seats (id, game_id, death_phase, death_day) VALUES (52009,520,'Night',1),(52010,520,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
+ (52009,520,982,1,NULL,NULL),(52010,520,983,1,NULL,NULL),(52010,520,982,2,'Day',2);
+INSERT INTO Chat_rooms (id, game_id, name, created) VALUES (632,520,'Two seats','2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, seat_id, alias, color, open, last_view) VALUES
+ (632,52009,'Dead seat','#000000','2026-01-01 00:00:00','2026-01-01 00:00:00'),
+ (632,52010,'Live seat','#000000','2026-01-01 00:00:00','2026-01-01 00:00:00');

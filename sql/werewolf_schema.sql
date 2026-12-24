@@ -749,7 +749,7 @@ CREATE TABLE `Players` (
   `holder_number` tinyint(3) unsigned NOT NULL COMMENT '1: who signed up for the seat; 2 and on: the replacements, in order',
   `period` enum('Day','Night') DEFAULT NULL COMMENT 'For a replacement: the day or night they took the seat',
   `number` int(11) DEFAULT NULL COMMENT 'For a replacement: the number of that day or night',
-  `started_at` datetime(6) DEFAULT NULL COMMENT 'For a replacement: when they took the seat (not recorded for old ones)',
+  `started_at` datetime(6) DEFAULT current_timestamp(6) COMMENT 'When they took the seat; stamped when the row is written. Old replacements: their first post or chat line in the game after taking it (rebuild migration 22); NULL for old first holders and replacements with neither',
   `comment` mediumtext DEFAULT NULL COMMENT 'For a replacement: the moderator''s note',
   PRIMARY KEY (`id`),
   UNIQUE KEY `Players_seat_holder` (`seat_id`,`holder_number`),

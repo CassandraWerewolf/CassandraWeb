@@ -23,7 +23,7 @@ BEGIN
        JOIN Players p ON p.seat_id = cu.seat_id AND p.user_id = p_user_id
       WHERE cu.room_id = p_room_id
         AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number)
-      ORDER BY cu.id
+      ORDER BY (SELECT s.death_phase IN ('Day','Night') FROM Seats s WHERE s.id = cu.seat_id), cu.id
       LIMIT 1),
     (SELECT cu.id FROM Chat_users cu WHERE cu.room_id = p_room_id AND cu.user_id = p_user_id));
 END
