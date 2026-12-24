@@ -2,7 +2,7 @@
 -- first message, then its replies, oldest first.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/chat/threads/:id/messages, the live stream (phase 5,
+-- Called by: GET /api/chat/threads/:root/messages (routes/chat.ts), the live stream (
 --   step 4.7)
 -- Parameters: p_user_id; p_root_id: the thread's first message; p_after_id,
 --   p_before_id, p_limit: as chat_messages (the first message counts as one

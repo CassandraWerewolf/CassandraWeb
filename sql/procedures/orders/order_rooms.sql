@@ -1,7 +1,7 @@
 -- order_rooms: the chat rooms your game orders in a game can be posted to.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/games/:id/orders (phase 5)
+-- Called by: GET /api/games/:id/orders (server/src/api/routes/orders.ts)
 --   (inventory: werewolf/php/game_orders.php, game_order_rooms)
 -- Parameters: p_user_id, p_game_id
 -- Returns: one row per room, by name: room_id, name, default_on (ticked at

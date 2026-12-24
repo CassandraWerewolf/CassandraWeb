@@ -1,7 +1,7 @@
 -- chat_react: add an emoji reaction to a chat message, or take yours back.
 --
 -- Access: player, staff, admin
--- Called by: PUT and DELETE /api/chat/messages/:id/reactions/:emoji (phase 5)
+-- Called by: PUT /api/chat/messages/:id/reactions (server/src/api/routes/chat.ts)
 -- Parameters: p_user_id, p_message_id; p_emoji: the emoji (1 to 32 bytes;
 --   the server checks it is one emoji); p_on: 1 to add, 0 to take back
 -- Returns: one row: message_id, reactions (chat_reactions_json, as you see

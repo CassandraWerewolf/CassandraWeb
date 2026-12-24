@@ -19,6 +19,7 @@ import type { CookieChange } from '../auth/cookies.ts';
 import type { Token } from '../auth/tokens.ts';
 import type { DbAccount } from '../db/callProc.ts';
 import { csrfRefusal } from './csrf.ts';
+import type { RefusalStatus } from './refusals.ts';
 import { apiError } from './errors.ts';
 
 export interface RequestAuth {
@@ -43,6 +44,10 @@ declare module 'fastify' {
     login?: boolean;
     /** Only for levels 1..maxLevel (implies login): 403 forbidden otherwise. */
     maxLevel?: 1 | 2 | 3;
+    /** Open to anyone, logged out included. Every route declares login, maxLevel or public (app.ts checks). */
+    public?: boolean;
+    /** This route's own statuses for procedure refusals (refusals.ts), e.g. {not_allowed: 403}. */
+    refusals?: Partial<Record<string, RefusalStatus>>;
   }
 }
 

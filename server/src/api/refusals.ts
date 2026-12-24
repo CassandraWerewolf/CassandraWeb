@@ -1,0 +1,91 @@
+// Every refusal a procedure can give (SIGNAL SQLSTATE '45000'), as the API
+// answers it: the status and a sentence for players. The code itself is the
+// error code the apps see. A test reads every SIGNAL in sql/procedures/ and
+// fails if a code is missing here (test/unit/refusals.test.ts); an unknown
+// code answers 500 and is logged.
+//
+// The statuses (docs/rebuild/api.md):
+//   400  the request asks for something that can't be (a wrong action, target, emoji)
+//   403  you can see it but may not do this (you can't post, it isn't yours)
+//   404  it doesn't exist, or you may not see it: the same answer, so ids can't
+//        be tried one by one to learn that a room exists (Todd, 2026-12-24)
+//   409  the game's or message's state refuses it now (too late, locked, dead)
+// A route may answer a code differently where the thing is public anyway
+// (config.refusals): a game's chat search or "mark all read" answers
+// not_allowed with 403, since anyone may see that the game exists.
+
+import { CANNOT_POST_REASONS, type CannotPostReason } from 'cassy-shared/chat';
+import { ORDER_REFUSAL_TEXT } from '../orders/rules.ts';
+
+export type RefusalStatus = 400 | 403 | 404 | 409 | 500;
+
+export interface RefusalAnswer {
+  status: RefusalStatus;
+  message: string;
+}
+
+/** Why you can't post in a room (chat_post_refusal), for players. */
+export const CANNOT_POST_TEXT: Record<CannotPostReason, string> = {
+  not_member: "You aren't a member of this room.",
+  room_locked: 'This room is locked.',
+  you_locked: "You've been locked in this room.",
+  window_closed: 'This room is closed to you now.',
+  game_finished: 'The game is over.',
+  game_not_started: "The game hasn't started yet.",
+};
+
+const NOT_FOUND = "There's nothing here, or you can't see it.";
+
+export const REFUSALS: Record<string, RefusalAnswer> = {
+  // Chat (sql/procedures/chat/).
+  not_allowed: { status: 404, message: NOT_FOUND },
+  not_found: { status: 404, message: "That message isn't in this room, or you can't see it." },
+  empty_message: { status: 400, message: 'There is no message to send.' },
+  bad_emoji: { status: 400, message: 'A reaction is one emoji.' },
+  bad_search: { status: 400, message: 'Search for 2 to 100 characters.' },
+  client_id_used: { status: 409, message: 'That message was already sent.' },
+  message_hidden: { status: 409, message: 'The moderator hid that message.' },
+  not_a_thread: { status: 409, message: "That message can't start a thread." },
+  too_late: { status: 409, message: 'Messages can only be edited for 5 minutes after posting.' },
+  not_yours: { status: 403, message: 'You can only edit your own messages.' },
+  hidden_member: { status: 403, message: "You can't do that while hidden in this room." },
+  ...Object.fromEntries(CANNOT_POST_REASONS.map((r) => [r, { status: 403, message: CANNOT_POST_TEXT[r] }])),
+
+  // Game orders (sql/procedures/orders/); the words are the old site's.
+  no_seat: { status: 403, message: ORDER_REFUSAL_TEXT.no_seat },
+  dead: { status: 409, message: ORDER_REFUSAL_TEXT.dead },
+  locked: { status: 409, message: ORDER_REFUSAL_TEXT.locked },
+  nothing_to_cancel: { status: 409, message: ORDER_REFUSAL_TEXT.nothing_to_cancel },
+  daykill_at_night: { status: 409, message: ORDER_REFUSAL_TEXT.daykill_at_night },
+  bad_action: { status: 400, message: ORDER_REFUSAL_TEXT.bad_action },
+  bad_target: { status: 400, message: ORDER_REFUSAL_TEXT.bad_target },
+  target_required: { status: 400, message: ORDER_REFUSAL_TEXT.target_required },
+  bad_text: { status: 400, message: ORDER_REFUSAL_TEXT.bad_text },
+  text_too_long: { status: 400, message: ORDER_REFUSAL_TEXT.text_too_long },
+  bad_room: { status: 400, message: ORDER_REFUSAL_TEXT.bad_room },
+  bad_seat: { status: 400, message: "That seat isn't in this game." },
+  bad_setup: { status: 400, message: 'An action or group name is too long, or the target choice is unknown.' },
+
+  // Games (sql/procedures/game/; their endpoints come in step 5.5).
+  game_not_found: { status: 404, message: NOT_FOUND },
+  game_started: { status: 409, message: 'The game has started, so it can only be canceled.' },
+  not_in_signup: { status: 409, message: 'Only a game in Sign-up can be canceled.' },
+
+  // Avatars: a name that isn't ours or isn't yours (the API never sends one).
+  bad_file: { status: 400, message: "That isn't one of your avatar files." },
+
+  // Inside the login and live code: they never reach a route as a refusal.
+  bad_hash: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  blocked: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  password_changed: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  user_not_found: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  out_of_range: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+};
+
+/** How the API answers a procedure's refusal, with a route's own statuses applied. */
+export function refusalAnswer(code: string, overrides: Partial<Record<string, RefusalStatus>> = {}): RefusalAnswer | null {
+  const known = REFUSALS[code];
+  if (!known) return null;
+  const status = overrides[code];
+  return status === undefined ? known : { ...known, status };
+}

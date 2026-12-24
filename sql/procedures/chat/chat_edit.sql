@@ -1,7 +1,7 @@
 -- chat_edit: change the text of your own chat message, within 5 minutes.
 --
 -- Access: player, staff, admin
--- Called by: PUT /api/chat/messages/:id (phase 5)
+-- Called by: PUT /api/chat/messages/:id (server/src/api/routes/chat.ts)
 -- Parameters: p_user_id, p_message_id; p_message: the new text, already
 --   through chatMarkup, safeHtml and markMentions; p_mentions: a JSON array
 --   of the display names it mentions (NULL: none)

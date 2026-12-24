@@ -6,18 +6,17 @@
 // auth hook, never an id the browser sent) and checks their answers' shapes.
 //
 // A refusal comes back as ProcRefusal: 'not_allowed' (no such room or
-// message, or you may not read it: the same answer for both, 403),
-// 'empty_message', 'bad_emoji', 'bad_search' or 'client_id_used' (400),
-// 'not_found' (a message outside your read window or another flow, 404),
-// 'message_hidden', 'not_a_thread', 'too_late' (409), 'not_yours',
-// 'hidden_member' or a CannotPostReason (403 with the reason). The endpoints
-// arrive in phase 5.
+// message, or you may not read it: the same answer for both), 'not_found'
+// (a message outside your read window or another flow), and the others
+// src/api/refusals.ts lists with the status each answers.
+// The endpoints: src/api/routes/chat.ts (step 5.1).
 
-import { CannotPostReason, ChatSender } from 'cassy-shared/chat';
+import { CannotPostReason, ChatSender, chatMarkup, markMentions } from 'cassy-shared/chat';
 import { z } from 'zod';
 import type { RequestAuth } from '../api/session.ts';
 import { avatarUrl } from '../avatars/names.ts';
 import { callProc } from '../db/callProc.ts';
+import { safeHtml } from '../html/safeHtml.ts';
 import { PermissionDenied } from '../permissions.ts';
 
 const flag = z.coerce.number().transform((n) => n === 1);
@@ -486,4 +485,47 @@ export async function chatThreadMarkRead(auth: RequestAuth, rootId: number, upTo
 export async function chatMarkAllRead(auth: RequestAuth, gameId: number): Promise<number> {
   const rows = await callProc(auth.account, 'chat_mark_all_read', [requireUser(auth), gameId]);
   return z.object({ rooms: z.coerce.number() }).parse(rows[0]).rooms;
+}
+
+/** The room a message is in, when you may read it (for an edit's mentions). Refuses not_allowed otherwise. */
+export async function chatMessageRoom(auth: RequestAuth, messageId: number): Promise<number> {
+  const rows = await callProc(auth.account, 'chat_message_room', [requireUser(auth), messageId]);
+  return z.object({ room_id: z.number() }).parse(rows[0]).room_id;
+}
+
+/** The longest stored message: the old site's TEXT column (65,535 bytes). */
+export const STORED_MAX_BYTES = 65_535;
+
+export interface ComposedMessage {
+  /** Formatted, cleaned, with mentions marked: what chat_post and chat_edit store. */
+  html: string;
+  /** The names it mentions. */
+  mentions: string[];
+}
+
+/**
+ * A message as typed, made ready to store, as the old chat did
+ * (safe_html(chat_markup($text), '<a>')): the markers become HTML, the result
+ * is cleaned (links kept), then @mentions of `memberNames` (the room's
+ * visible members as the poster sees them) are marked. Null: too long.
+ */
+export function composeMessage(text: string, memberNames: readonly string[]): ComposedMessage | null {
+  const marked = markMentions(safeHtml(chatMarkup(text), ['a']), memberNames);
+  if (Buffer.byteLength(marked.html, 'utf8') > STORED_MAX_BYTES) return null;
+  return { html: marked.html, mentions: marked.names };
+}
+
+export interface ChatPhaseRow {
+  phase: 'day' | 'night';
+  day: number;
+  startedAt: string;
+}
+
+/** When each phase of the room's game began, oldest first (procedure game_phase_log). */
+export async function chatPhases(auth: RequestAuth, roomId: number): Promise<ChatPhaseRow[]> {
+  const rows = await callProc(auth.account, 'game_phase_log', [requireUser(auth), roomId]);
+  return rows.map((row) => {
+    const p = z.object({ phase: z.enum(['day', 'night']), day: z.number(), started_at: time }).parse(row);
+    return { phase: p.phase, day: p.day, startedAt: p.started_at };
+  });
 }

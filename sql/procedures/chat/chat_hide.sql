@@ -1,7 +1,7 @@
 -- chat_hide: a moderator hides a chat message, or shows it again.
 --
 -- Access: player, staff, admin
--- Called by: PUT and DELETE /api/chat/messages/:id/hidden (phase 5)
+-- Called by: PUT /api/chat/messages/:id/hidden (server/src/api/routes/chat.ts)
 -- Parameters: p_user_id, p_message_id; p_on: 1 to hide, 0 to show again
 -- Returns: one row: message_id, hidden
 -- Errors: not_allowed (no such message, or you aren't an editor of its

@@ -1,7 +1,7 @@
 -- chat_mark_read: move your read pointer in a room forward, as you read.
 --
 -- Access: player, staff, admin
--- Called by: PUT /api/chat/rooms/:id/read (phase 5), as you scroll
+-- Called by: PUT /api/chat/rooms/:room/read (server/src/api/routes/chat.ts), as you scroll
 --   (inventory: werewolf/php/chat_rules.php chat_mark_read,
 --   werewolf/api/chat_read.php)
 -- Parameters: p_user_id, p_room_id; p_up_to_id: the newest message you've

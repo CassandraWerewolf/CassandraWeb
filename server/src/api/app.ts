@@ -6,18 +6,29 @@
 // through the auth hook (session.ts) first. The request log (stdout, JSON) has
 // the method, address, status, time and user id; never a cookie, a token or
 // a password.
+//
+// Every route declares who may call it (config login, maxLevel or public):
+// the app refuses to start otherwise. A procedure's refusal answers as
+// refusals.ts says; every change that succeeds rings the live doorbell, so
+// the other API copies read the outbox at once.
 
 import cookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { attemptLogin, deleteToken, logout, resolveSession } from '../auth/login.ts';
-import { callProc as realCallProc } from '../db/callProc.ts';
+import { callProc as realCallProc, ProcConflict, ProcRefusal } from '../db/callProc.ts';
 import { LocalDoorbell, ValkeyDoorbell } from '../live/doorbell.ts';
 import { liveRoutes, type LiveRouteOptions } from '../live/routes.ts';
 import { LiveService } from '../live/service.ts';
+import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
 import { PermissionDenied } from '../permissions.ts';
 import type { LogLevel, ValkeyConfig } from './config.ts';
 import { apiError } from './errors.ts';
+import { refusalAnswer } from './refusals.ts';
 import { authRoutes } from './routes/auth.ts';
+import { chatRoutes } from './routes/chat.ts';
+import { type AvatarRefresher, meRoutes, realAvatarRefresher } from './routes/me.ts';
+import { orderRoutes } from './routes/orders.ts';
+import { BadRequest } from './shapes.ts';
 import { addSessionHook, type AuthLib, type RequestAuth } from './session.ts';
 
 export { apiError } from './errors.ts';
@@ -33,6 +44,10 @@ export interface AppOptions {
   valkey?: ValkeyConfig | null;
   /** For tests: faster heartbeats and login checks. */
   liveRoutes?: LiveRouteOptions;
+  /** The avatars folder (CASSY_AVATAR_DIR). */
+  avatarDir?: string;
+  /** BGG's XML API token, or null: avatar refreshes report an error. */
+  bggToken?: string | null;
 }
 
 /** What the app calls; tests replace parts. */
@@ -41,6 +56,8 @@ export interface AppDeps {
   auth: AuthLib;
   /** The live layer (null: off); made from the options unless a test gives one. */
   live: LiveService | null;
+  /** POST /api/me/avatar/refresh's BGG work; tests give a fake. */
+  refreshAvatar: AvatarRefresher;
 }
 
 declare module 'fastify' {
@@ -53,7 +70,12 @@ declare module 'fastify' {
 const realAuth: AuthLib = { resolveSession, attemptLogin, logout, deleteToken };
 
 export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}): FastifyInstance {
-  const base = { callProc: realCallProc, auth: realAuth, ...overrides };
+  const base = {
+    callProc: realCallProc,
+    auth: realAuth,
+    refreshAvatar: realAvatarRefresher({ dir: options.avatarDir ?? DEFAULT_AVATAR_DIR, bggToken: options.bggToken ?? null }),
+    ...overrides,
+  };
   const app = Fastify({
     logger: {
       level: options.logLevel,
@@ -110,7 +132,34 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
     void reply.code(404).send(apiError('not_found', 'There is nothing at this address.'));
   });
 
+  // Every /api route says who may call it; a route that doesn't is a bug, caught at start-up.
+  app.addHook('onRoute', (route) => {
+    if (!route.url.startsWith('/api/')) return;
+    const c = route.config ?? {};
+    if (!c.login && !c.maxLevel && !c.public) {
+      throw new Error(`${route.method} ${route.url} declares no access rule (config login, maxLevel or public)`);
+    }
+  });
+
+  // A change that went through: tell every API copy to read the outbox.
+  app.addHook('onResponse', async (req, reply) => {
+    if (live && req.method !== 'GET' && req.method !== 'HEAD' && reply.statusCode < 300) live.ring();
+  });
+
   app.setErrorHandler((err: Error & { statusCode?: number; validation?: unknown }, req, reply) => {
+    if (err instanceof ProcRefusal) {
+      const refusal = refusalAnswer(err.code, req.routeOptions.config.refusals);
+      if (refusal && refusal.status < 500) return reply.code(refusal.status).send(apiError(err.code, refusal.message));
+      req.log.error({ procedure: err.procedure, code: err.code }, 'a procedure refusal with no answer in refusals.ts');
+      return reply.code(500).send(apiError('server_error', 'Something went wrong on the server. Please try again.'));
+    }
+    if (err instanceof BadRequest) {
+      return reply.code(400).send(apiError('bad_request', err.message));
+    }
+    if (err instanceof ProcConflict) {
+      req.log.error({ procedure: err.procedure, errno: err.errno }, 'a foreign key refused a change');
+      return reply.code(409).send(apiError('conflict', 'That changed while you were working. Please reload and try again.'));
+    }
     if (err instanceof PermissionDenied) {
       return reply.code(403).send(apiError('forbidden', err.message));
     }
@@ -130,10 +179,13 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       addSessionHook(api, deps.auth);
       authRoutes(api, deps.auth);
       liveRoutes(api, deps.live, deps.auth, { callProc: deps.callProc, ...options.liveRoutes });
+      chatRoutes(api);
+      orderRoutes(api);
+      meRoutes(api, deps.refreshAvatar);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:
       // the API is up and its database answers.
-      api.get('/health', async (req, reply) => {
+      api.get('/health', { config: { public: true } }, async (req, reply) => {
         try {
           const [row] = await deps.callProc<{ db_time: string }>('guest', 'health_ping');
           return { status: 'ok', db_time: row?.db_time ?? null };

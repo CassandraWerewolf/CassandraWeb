@@ -1,7 +1,7 @@
 -- chat_members: the members of a chat room that the logged-in user is shown.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/chat/rooms/:id/members, and the room list (phase 5)
+-- Called by: GET /api/chat/rooms/:room (server/src/api/routes/chat.ts)
 --   (inventory: werewolf/php/chat_rules.php, chat_visible_members)
 -- Parameters: p_user_id, p_room_id
 -- Returns: one row per member (a seat's place or a person's), by name:

@@ -2,7 +2,7 @@
 -- seat, for the game cards.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/games (phase 5; inventory: werewolf/php/game_orders.php,
+-- Called by: GET /api/games/mine (step 5.2; inventory: werewolf/php/game_orders.php,
 --   game_order_status; werewolf/api/games.php action_status)
 -- Parameters: p_user_id
 -- Returns: one row per game In Progress where you hold a seat now, by game:

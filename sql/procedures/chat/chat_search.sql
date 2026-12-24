@@ -1,7 +1,7 @@
 -- chat_search: search a game's chat: the messages containing some text.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/games/:thread/chat/search (phase 5)
+-- Called by: GET /api/games/:id/chat/search (server/src/api/routes/chat.ts)
 -- Parameters: p_user_id, p_game_id; p_text: what to find (2 to 100
 --   characters once trimmed); p_before_id: only messages older than this one
 --   (NULL: from the newest), for the next page; p_limit: how many (NULL: 50;

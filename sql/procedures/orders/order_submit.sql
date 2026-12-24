@@ -2,7 +2,7 @@
 -- chat rooms.
 --
 -- Access: player, staff, admin
--- Called by: POST /api/games/:id/orders (phase 5; inventory:
+-- Called by: POST /api/games/:id/orders (server/src/api/routes/orders.ts; inventory:
 --   werewolf/php/game_orders.php, game_order_submit; werewolf/game_action.php)
 -- Parameters: p_user_id, p_game_id; p_action: one of your actions, as
 --   order_view lists it; p_target_id: a person from order_targets (NULL: none);

@@ -1,7 +1,7 @@
 -- order_view: your game order form for a game: your actions and settings.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/games/:id/orders (phase 5; inventory:
+-- Called by: GET /api/games/:id/orders (server/src/api/routes/orders.ts; inventory:
 --   werewolf/api/game_actions.php, werewolf/game_chat_functions.php
 --   game_order_input)
 -- Parameters: p_user_id, p_game_id

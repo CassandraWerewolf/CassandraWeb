@@ -1,7 +1,7 @@
 -- order_targets: who your game orders in a game can target.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/games/:id/orders (phase 5; inventory:
+-- Called by: GET /api/games/:id/orders (server/src/api/routes/orders.ts; inventory:
 --   werewolf/php/game_orders.php, game_order_targets)
 -- Parameters: p_user_id, p_game_id
 -- Returns: one row per target, in the form's order: target_id (NULL for the

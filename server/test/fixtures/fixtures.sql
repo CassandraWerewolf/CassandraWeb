@@ -425,3 +425,51 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time, th
  (65101,651,998,52501,'hello town',NOW() - INTERVAL 2 HOUR,NULL),
  (65102,651,999,52503,'a reply',NOW() - INTERVAL 1 HOUR,65101),
  (65201,652,997,NULL,'after it closed',NOW() - INTERVAL 1 HOUR,NULL);
+
+-- ---------------------------------------------------------------------------
+-- The chat and order endpoints (step 5.1; test/db/api-chat-orders.test.ts).
+-- The tests log in for real, with the login tests' password.
+--   Game 530 'Api running', In Progress, day 2 by day; moderator 1010.
+--   Sub-thread 531 (no phase log of its own: it uses 530's).
+--   Users: 1010 ApiMod, 1011 ApiPlayer (seat 53001: Kill, the living, a note),
+--   1012 ApiFirst (seat 53002's first player, replaced), 1013 ApiSecond (seat
+--   53002 now: Peek, anyone), 1014 ApiHidden (seat 53003, hidden in the
+--   town), 1015 ApiOutsider, 1016 ApiStaff (level 2), 1017 ApiAdmin (level 1),
+--   1018 ApiBlocked (the test blocks it after logging in).
+--   Rooms: 660 'Api town' (53001, 53002, 53003 hidden, the moderator), 661
+--   'Api secret' (53001, the moderator), 662 'Api sub' in 531 (53001).
+--   Messages: 66001 by ApiPlayer and 66002 by ApiFirst in the town, 66101 in
+--   the secret room, 66201 in the sub-thread.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1010,'ApiMod',3),(1011,'ApiPlayer',3),(1012,'ApiFirst',3),
+ (1013,'ApiSecond',3),(1014,'ApiHidden',3),(1015,'ApiOutsider',3),(1016,'ApiStaff',2),(1017,'ApiAdmin',1),
+ (1018,'ApiBlocked',3);
+INSERT INTO Games (id, title, status, thread_id, parent_game_id, deadline_speed, swf, start_date, max_players, day, phase) VALUES
+ (530,'Api running','In Progress',1530,NULL,'Standard','No','2026-01-01 00:00:00',10,2,'day'),
+ (531,'Api sub','Sub-Thread',1531,530,'Standard','No','2026-01-01 00:00:00',10,0,'night');
+INSERT INTO Moderators (user_id, game_id) VALUES (1010,530),(1010,531);
+INSERT INTO Seats (id, game_id, role_id, game_action, ga_desc, ga_text, ga_group, death_phase, death_day) VALUES
+ (53001,530,2,'alive','Kill','on',NULL,NULL,NULL),
+ (53002,530,1,'all','Peek','',NULL,NULL,NULL),
+ (53003,530,1,'none','','',NULL,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
+ (53001,530,1011,1,NULL,NULL),(53002,530,1012,1,NULL,NULL),(53002,530,1013,2,'Day',2),(53003,530,1014,1,NULL,NULL);
+INSERT INTO Game_day_log (game_id, phase, `day`, change_time) VALUES
+ (530,'night',0,'2026-01-01 00:00:00'),(530,'day',1,'2026-01-02 00:00:00'),
+ (530,'night',1,'2026-01-02 12:00:00'),(530,'day',2,'2026-01-03 00:00:00');
+INSERT INTO Chat_rooms (id, game_id, name, `lock`, created) VALUES
+ (660,530,'Api town','Off','2026-01-01 00:00:00'),(661,530,'Api secret','Off','2026-01-01 00:00:00'),
+ (662,531,'Api sub','Off','2026-01-01 00:00:00');
+INSERT INTO Chat_users (room_id, seat_id, user_id, alias, color, open, close) VALUES
+ (660,53001,NULL,NULL,'#aa0000','2026-01-01 00:00:00',NULL),
+ (660,53002,NULL,NULL,'#00aa00','2026-01-01 00:00:00',NULL),
+ (660,53003,NULL,'<!-- invis -->','#000000','2026-01-01 00:00:00',NULL),
+ (660,NULL,1010,NULL,'#0000aa','2026-01-01 00:00:00',NULL),
+ (661,53001,NULL,NULL,'#aa0000','2026-01-01 00:00:00',NULL),
+ (661,NULL,1010,NULL,'#0000aa','2026-01-01 00:00:00',NULL),
+ (662,53001,NULL,NULL,'#aa0000','2026-01-01 00:00:00',NULL);
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VALUES
+ (66001,660,1011,53001,'town hello',NOW() - INTERVAL 1 HOUR),
+ (66002,660,1012,53002,'before I left',NOW() - INTERVAL 2 HOUR),
+ (66101,661,1011,53001,'a secret',NOW() - INTERVAL 1 HOUR),
+ (66201,662,1011,53001,'sub hello',NOW() - INTERVAL 1 HOUR);

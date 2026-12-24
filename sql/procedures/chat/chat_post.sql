@@ -2,7 +2,7 @@
 -- quoting a message or not, mentioning members or not.
 --
 -- Access: player, staff, admin
--- Called by: POST /api/chat/rooms/:id/messages (phase 5)
+-- Called by: POST /api/chat/rooms/:room/messages (server/src/api/routes/chat.ts)
 --   (inventory: werewolf/php/chat_rules.php chat_post_message,
 --   werewolf/api/chat_send.php, werewolf/get_game_chat.php)
 -- Parameters: p_user_id, p_room_id; p_message: the text already through

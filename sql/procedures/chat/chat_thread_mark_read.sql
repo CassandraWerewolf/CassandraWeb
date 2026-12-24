@@ -1,7 +1,7 @@
 -- chat_thread_mark_read: move your read pointer in a thread forward.
 --
 -- Access: player, staff, admin
--- Called by: PUT /api/chat/threads/:id/read (phase 5), as you read a thread
+-- Called by: PUT /api/chat/threads/:root/read (server/src/api/routes/chat.ts), as you read a thread
 -- Parameters: p_user_id; p_root_id: the message that starts the thread;
 --   p_up_to_id: the newest reply you've seen (NULL: every reply you may read)
 -- Returns: one row: last_read_id, unread_count (both NULL when you aren't in

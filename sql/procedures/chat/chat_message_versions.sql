@@ -1,7 +1,7 @@
 -- chat_message_versions: the earlier versions of an edited chat message.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/chat/messages/:id/versions (phase 5)
+-- Called by: GET /api/chat/messages/:id/versions (server/src/api/routes/chat.ts)
 -- Parameters: p_user_id, p_message_id
 -- Returns: one row per earlier version, oldest first: message (cleaned
 --   HTML), replaced_at (when the next version replaced it); none when it was

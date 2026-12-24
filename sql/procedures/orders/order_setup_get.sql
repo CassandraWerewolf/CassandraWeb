@@ -2,7 +2,7 @@
 -- editors (the Game Order Assistant, and who has locked).
 --
 -- Access: player, staff, admin
--- Called by: GET /api/games/:id/orders/setup (phase 5; inventory:
+-- Called by: GET /api/games/:id/orders/setup (server/src/api/routes/orders.ts; inventory:
 --   werewolf/game_order_assistant.php display_goa;
 --   werewolf/game_chat_functions.php locked_list)
 -- Parameters: p_user_id, p_game_id

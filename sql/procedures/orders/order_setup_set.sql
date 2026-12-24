@@ -1,7 +1,7 @@
 -- order_setup_set: an editor saves the game order setup of a game's seats.
 --
 -- Access: player, staff, admin
--- Called by: PUT /api/games/:id/orders/setup (phase 5; inventory:
+-- Called by: PUT /api/games/:id/orders/setup (server/src/api/routes/orders.ts; inventory:
 --   werewolf/game_order_assistant.php)
 -- Parameters: p_user_id, p_game_id; p_seats: a JSON array of
 --   {seat_id, actions (comma-separated text), target_type (none, alive, dead

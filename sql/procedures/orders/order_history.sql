@@ -2,7 +2,7 @@
 -- your group's), newest first.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/games/:id/orders (phase 5; inventory:
+-- Called by: GET /api/games/:id/orders/history (server/src/api/routes/orders.ts; inventory:
 --   werewolf/php/game_orders.php, game_order_history;
 --   werewolf/game_chat_functions.php, game_order_logx as a player sees it)
 -- Parameters: p_user_id, p_game_id

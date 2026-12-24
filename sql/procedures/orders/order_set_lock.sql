@@ -1,7 +1,7 @@
 -- order_set_lock: lock your game orders for the day, or unlock them.
 --
 -- Access: player, staff, admin
--- Called by: PUT /api/games/:id/orders/lock (phase 5; inventory:
+-- Called by: PUT /api/games/:id/orders/lock (server/src/api/routes/orders.ts; inventory:
 --   werewolf/php/game_orders.php, game_order_set_lock)
 -- Parameters: p_user_id, p_game_id; p_lock: 1 to lock, 0 to unlock
 -- Returns: one row: locked

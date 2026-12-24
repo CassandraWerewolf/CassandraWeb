@@ -5,6 +5,7 @@
 // Each event's data is JSON in the shape below. Every event from the outbox
 // (and each ping) carries its id, so a reconnect resumes where it stopped.
 import { z } from 'zod';
+import { ChatMessage } from './chat.ts';
 
 const id = z.number().int().nonnegative();
 
@@ -12,17 +13,17 @@ const id = z.number().int().nonnegative();
 export const LiveHello = z.object({ stream: z.string(), position: id });
 
 /**
- * A chat line as you see it: new, edited, reacted to or hidden. `message` is
- * the row chat_messages gives (phase 5 moves its full shape here); a thread
- * reply also brings its first message (`root`, whose reply count changed).
+ * A chat line as you see it: new, edited, reacted to or hidden, in the shape
+ * GET /api/chat/rooms/:room/messages gives; a thread reply also brings its
+ * first message (`root`, whose reply count changed).
  */
 export const LiveChat = z.object({
   kind: z.enum(['message', 'edit', 'reaction', 'hide']),
   gameId: id.nullable(),
   roomId: id.nullable(),
   rootId: id.nullable(),
-  message: z.looseObject({ id }),
-  root: z.looseObject({ id }).optional(),
+  message: ChatMessage,
+  root: ChatMessage.optional(),
 });
 
 /** Your read pointer moved (your other tabs and devices); roomId null: the whole game. */

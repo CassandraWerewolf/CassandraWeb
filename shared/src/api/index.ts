@@ -4,3 +4,6 @@
 export * from './errors.ts';
 export * from './auth.ts';
 export * from './live.ts';
+export * from './chat.ts';
+export * from './orders.ts';
+export * from './me.ts';

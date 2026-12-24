@@ -51,7 +51,7 @@ export function liveRoutes(api: FastifyInstance, live: LiveService | null, auth:
   const callProc = opts.callProc ?? realCallProc;
   const lastTyping = new Map<number, number>();
 
-  api.get('/live', async (req, reply) => {
+  api.get('/live', { config: { public: true } }, async (req, reply) => {
     if (!live) return reply.code(503).send(apiError('live_off', 'Live updates are off on this server.'));
     const query = StreamQuery.safeParse(req.query);
     if (!query.success) return reply.code(400).send(apiError('bad_request', 'after and room must be ids.'));

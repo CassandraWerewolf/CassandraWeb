@@ -2,7 +2,7 @@
 -- the chat list.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/chat/rooms and GET /api/chat/rooms/:id (phase 5)
+-- Called by: GET /api/chat/rooms and GET /api/chat/rooms/:room (server/src/api/routes/chat.ts)
 --   (inventory: werewolf/api/chat_rooms.php, werewolf/api/_chat.php
 --   chat_listed_rooms and chat_post_limit)
 -- Parameters: p_user_id; p_room_id: one room, or NULL for the chat list

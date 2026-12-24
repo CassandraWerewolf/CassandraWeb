@@ -1,7 +1,7 @@
 -- chat_mark_all_read: mark every room of a game read, threads included.
 --
 -- Access: player, staff, admin
--- Called by: PUT /api/games/:id/chat/read-all (phase 5)
+-- Called by: PUT /api/games/:id/chat/read-all (server/src/api/routes/chat.ts)
 --   (inventory: werewolf/php/chat_rules.php mark_all_read,
 --   werewolf/get_game_chat.php)
 -- Parameters: p_user_id, p_game_id

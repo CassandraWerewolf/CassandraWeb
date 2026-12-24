@@ -2,7 +2,7 @@
 -- rooms they may still read, in running games as the chat list.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/chat/threads (phase 5)
+-- Called by: GET /api/chat/threads (server/src/api/routes/chat.ts)
 -- Parameters: p_user_id
 -- Returns: one row per thread, the most recent reply first:
 --   root_id, room_id, room_name, game_id, game_title

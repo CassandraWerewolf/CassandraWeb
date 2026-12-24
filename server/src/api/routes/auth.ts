@@ -17,7 +17,7 @@ function me(user: AuthUser): Me {
 }
 
 export function authRoutes(api: FastifyInstance, auth: AuthLib): void {
-  api.post('/login', async (req, reply) => {
+  api.post('/login', { config: { public: true } }, async (req, reply) => {
     const body = LoginRequest.safeParse(req.body);
     if (!body.success) {
       return reply.code(400).send(apiError('bad_request', 'Send a user name, a password and remember (true or false).'));
@@ -43,7 +43,7 @@ export function authRoutes(api: FastifyInstance, auth: AuthLib): void {
     }
   });
 
-  api.post('/logout', async (req, reply) => {
+  api.post('/logout', { config: { public: true } }, async (req, reply) => {
     applyCookies(reply, await auth.logout(req.cookies, req.auth.token));
     return reply.code(204).send();
   });

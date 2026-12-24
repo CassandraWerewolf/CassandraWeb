@@ -1,0 +1,263 @@
+// The rules every endpoint follows (step 5.1, docs/rebuild/api.md), without a
+// database: every route declares who may call it; procedure refusals answer
+// as refusals.ts says, and every SIGNAL code in sql/procedures/ is listed
+// there; requests that don't fit their shape answer 400 before anything runs;
+// answers keep only the fields their shape names; changes ring the doorbell.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { CANNOT_POST_REASONS } from 'cassy-shared/chat';
+import { ChatMessage } from 'cassy-shared/api';
+import { describe, expect, it } from 'vitest';
+import { buildApp } from '../../src/api/app.ts';
+import { REFUSALS, refusalAnswer } from '../../src/api/refusals.ts';
+import type { AvatarRefresher } from '../../src/api/routes/me.ts';
+import { answer } from '../../src/api/shapes.ts';
+import { composeMessage, STORED_MAX_BYTES } from '../../src/chat/rules.ts';
+import { ProcConflict, ProcRefusal } from '../../src/db/callProc.ts';
+import type { LiveService } from '../../src/live/service.ts';
+import { fakeAuth } from '../support/fake-auth.ts';
+
+const JS = { 'x-cassy-request': '1', 'sec-fetch-site': 'same-origin' };
+
+function app(over: { live?: LiveService | null; refreshAvatar?: AvatarRefresher } = {}) {
+  return buildApp({ logLevel: 'silent', trustProxy: false }, { auth: fakeAuth(), live: null, ...over });
+}
+
+/** The 5.1 endpoints: [method, address]. */
+const ENDPOINTS: [string, string][] = [
+  ['GET', '/api/chat/rooms'],
+  ['GET', '/api/chat/rooms/5'],
+  ['GET', '/api/chat/rooms/5/messages'],
+  ['GET', '/api/chat/rooms/5/phases'],
+  ['POST', '/api/chat/rooms/5/messages'],
+  ['PUT', '/api/chat/rooms/5/read'],
+  ['GET', '/api/chat/threads'],
+  ['GET', '/api/chat/threads/5/messages'],
+  ['PUT', '/api/chat/threads/5/read'],
+  ['PUT', '/api/chat/messages/5'],
+  ['GET', '/api/chat/messages/5/versions'],
+  ['PUT', '/api/chat/messages/5/hidden'],
+  ['PUT', '/api/chat/messages/5/reactions'],
+  ['PUT', '/api/games/5/chat/read-all'],
+  ['GET', '/api/games/5/chat/search?q=wolf'],
+  ['GET', '/api/games/5/orders'],
+  ['GET', '/api/games/5/orders/history'],
+  ['POST', '/api/games/5/orders'],
+  ['PUT', '/api/games/5/orders/lock'],
+  ['GET', '/api/games/5/orders/log'],
+  ['GET', '/api/games/5/orders/setup'],
+  ['PUT', '/api/games/5/orders/setup'],
+  ['POST', '/api/me/avatar/refresh'],
+];
+
+const call = (a: ReturnType<typeof app>, method: string, url: string, who?: string, payload?: unknown) =>
+  a.inject({
+    method: method as 'GET',
+    url,
+    headers: { ...(method === 'GET' ? {} : JS), ...(who ? { cookie: `who=${who}` } : {}) },
+    ...(payload === undefined ? {} : { payload: payload as object }),
+  });
+
+describe('who may call', () => {
+  it('a route that declares no access rule stops the app from starting', async () => {
+    const a = app();
+    a.register(async (api) => {
+      api.get('/careless', async () => ({}));
+    }, { prefix: '/api' });
+    await expect(a.ready()).rejects.toThrow('GET /api/careless declares no access rule');
+  });
+
+  it.each(ENDPOINTS)('%s %s: 401 logged out, 401 blocked', async (method, url) => {
+    const a = app();
+    const out = await call(a, method, url);
+    expect(out.statusCode).toBe(401);
+    expect(out.json()).toEqual({ error: 'logged_out', message: 'Please log in.' });
+    const blocked = await call(a, method, url, 'blocked');
+    expect(blocked.statusCode).toBe(401);
+    expect(blocked.json().error).toBe('blocked');
+  });
+});
+
+describe('procedure refusals', () => {
+  /** Every code a procedure can refuse with: SIGNAL ... MESSAGE_TEXT = '<code>', and chat_post_refusal's reasons. */
+  function signalCodes(): Set<string> {
+    const dir = resolve(import.meta.dirname, '../../../sql/procedures');
+    const codes = new Set<string>(CANNOT_POST_REASONS);
+    for (const group of readdirSync(dir)) {
+      for (const file of readdirSync(join(dir, group))) {
+        for (const m of readFileSync(join(dir, group, file), 'utf8').matchAll(/MESSAGE_TEXT\s*=\s*'([a-z_]+)'/g)) codes.add(m[1]!);
+      }
+    }
+    return codes;
+  }
+
+  it('every code in sql/procedures/ has an answer in refusals.ts, and every answer a code', () => {
+    const codes = signalCodes();
+    expect(codes.size).toBeGreaterThan(30);
+    expect([...codes].filter((c) => !(c in REFUSALS)), 'missing from REFUSALS').toEqual([]);
+    expect(Object.keys(REFUSALS).filter((c) => !codes.has(c)), 'no procedure uses').toEqual([]);
+  });
+
+  it('the words say Cassandra and day kill, never Cassy or lynch', () => {
+    for (const { message } of Object.values(REFUSALS)) expect(message).not.toMatch(/cassy|lynch/i);
+  });
+
+  it('a route may answer a code its own way', () => {
+    expect(refusalAnswer('not_allowed')?.status).toBe(404);
+    expect(refusalAnswer('not_allowed', { not_allowed: 403 })?.status).toBe(403);
+    expect(refusalAnswer('no_such_code')).toBeNull();
+  });
+
+  async function thrown(err: Error, config: object = { public: true }) {
+    const a = app();
+    a.register(async (api) => {
+      api.post('/boom', { config }, async () => {
+        throw err;
+      });
+    }, { prefix: '/api' });
+    return call(a, 'POST', '/api/boom');
+  }
+
+  it('answers with the status and words of the table', async () => {
+    const res = await thrown(new ProcRefusal('chat_post', 'room_locked'));
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toEqual({ error: 'room_locked', message: 'This room is locked.' });
+    expect((await thrown(new ProcRefusal('chat_messages', 'not_allowed'))).statusCode).toBe(404);
+    expect((await thrown(new ProcRefusal('chat_search', 'not_allowed'), { public: true, refusals: { not_allowed: 403 } })).statusCode).toBe(403);
+    expect((await thrown(new ProcRefusal('chat_edit', 'too_late'))).statusCode).toBe(409);
+  });
+
+  it('an unknown code, or one only the login code meets, is a 500 that says nothing', async () => {
+    for (const code of ['brand_new_code', 'bad_hash']) {
+      const res = await thrown(new ProcRefusal('x', code));
+      expect(res.statusCode).toBe(500);
+      expect(res.json().error).toBe('server_error');
+    }
+  });
+
+  it('a foreign key conflict is 409', async () => {
+    const res = await thrown(new ProcConflict('chat_post', 1452, 'fk'));
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe('conflict');
+  });
+});
+
+describe('requests and answers', () => {
+  it.each([
+    ['POST', '/api/chat/rooms/5/messages', { text: 5 }],
+    ['POST', '/api/chat/rooms/5/messages', { text: 'hi', clientId: 'x'.repeat(65) }],
+    ['PUT', '/api/chat/messages/5/reactions', { emoji: 'lol', on: true }],
+    ['PUT', '/api/chat/messages/5/reactions', { emoji: '👍👍', on: true }],
+    ['PUT', '/api/chat/messages/5/hidden', { hidden: 'yes' }],
+    ['PUT', '/api/chat/rooms/5/read', { upTo: -1 }],
+    ['GET', '/api/chat/rooms/5/messages?limit=101', undefined],
+    ['GET', '/api/chat/rooms/abc/messages', undefined],
+    ['GET', '/api/chat/rooms/0', undefined],
+    ['GET', '/api/games/5/chat/search?q=a', undefined],
+    ['POST', '/api/games/5/orders', { action: 'Kill', target: 3, daykillVictim: true }],
+    ['POST', '/api/games/5/orders', {}],
+    ['PUT', '/api/games/5/orders/lock', {}],
+    ['PUT', '/api/games/5/orders/setup', { seats: [] }],
+    ['GET', '/api/games/5/orders/log?day=x', undefined],
+  ])('%s %s %j: 400 before anything is asked of the database', async (method, url, payload) => {
+    const res = await call(app(), method, url, 'player', payload);
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('bad_request');
+  });
+
+  it('an answer keeps only what its shape names', () => {
+    const row = {
+      id: 1,
+      postTime: '2026-01-01T00:00:00.000Z',
+      message: 'hi',
+      sender: 'player',
+      authorName: 'A',
+      authorColor: '#000000',
+      avatar: null,
+      hidden: false,
+      editedAt: null,
+      versionsAvailable: false,
+      replyTo: { id: 2, available: true, authorName: 'B', message: 'q', role: 'Wolf' },
+      replyCount: 0,
+      lastReplyAt: null,
+      reactions: [],
+      mentionsMe: false,
+      role: 'Wolf',
+      userId: 42,
+    };
+    const sent = answer(ChatMessage, row as never);
+    expect(sent).not.toHaveProperty('role');
+    expect(sent).not.toHaveProperty('userId');
+    expect(sent.replyTo).not.toHaveProperty('role');
+  });
+});
+
+describe('composing a message', () => {
+  it('formats, cleans (links kept) and marks mentions of the given names', () => {
+    const m = composeMessage('**hi** @Wolf 12 <script>x</script><a href="https://x.org">x</a> @Ghost', ['Wolf 1', 'Wolf 12']);
+    expect(m).toEqual({
+      html: '<b>hi</b> <span class="mention">@Wolf 12</span> <a href="https://x.org">x</a> @Ghost',
+      mentions: ['Wolf 12'],
+    });
+  });
+
+  it('refuses a message too big to store', () => {
+    expect(composeMessage('é'.repeat(STORED_MAX_BYTES / 2), [])).not.toBeNull();
+    expect(composeMessage('é'.repeat(STORED_MAX_BYTES / 2 + 1), [])).toBeNull();
+  });
+});
+
+describe('the doorbell', () => {
+  function fakeLive() {
+    const rang: number[] = [];
+    const live = { ring: () => rang.push(1), start: async () => {}, close: async () => {} } as unknown as LiveService;
+    return { live, rang };
+  }
+
+  it('rings after a change that went through, not after a read or a refusal', async () => {
+    const { live, rang } = fakeLive();
+    const a = app({ live });
+    a.register(async (api) => {
+      api.post('/ok', { config: { public: true } }, async () => ({}));
+      api.get('/read', { config: { public: true } }, async () => ({}));
+      api.post('/no', { config: { public: true } }, async () => {
+        throw new ProcRefusal('chat_post', 'room_locked');
+      });
+    }, { prefix: '/api' });
+    await call(a, 'GET', '/api/read');
+    await call(a, 'POST', '/api/no');
+    expect(rang).toEqual([]);
+    await call(a, 'POST', '/api/ok');
+    expect(rang).toEqual([1]);
+  });
+});
+
+describe('POST /api/me/avatar/refresh', () => {
+  it('refreshes, then asks you to wait a minute', async () => {
+    const seen: number[] = [];
+    const a = app({
+      refreshAvatar: async (auth) => {
+        seen.push(auth.user!.id);
+        return { result: 'updated', file: '3-135556.webp' };
+      },
+    });
+    const first = await call(a, 'POST', '/api/me/avatar/refresh', 'player');
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toEqual({ status: 'updated', avatar: '/avatars/3-135556.webp', message: 'Your avatar was updated from BGG.' });
+    const again = await call(a, 'POST', '/api/me/avatar/refresh', 'player');
+    expect(again.statusCode).toBe(429);
+    expect(again.json().error).toBe('wait');
+    expect(Number(again.headers['retry-after'])).toBeGreaterThan(55);
+    expect((await call(a, 'POST', '/api/me/avatar/refresh', 'admin')).statusCode).toBe(200);
+    expect(seen).toEqual([3, 1]);
+  });
+
+  it('none and errors', async () => {
+    const none = app({ refreshAvatar: async () => ({ result: 'none', file: null }) });
+    expect((await call(none, 'POST', '/api/me/avatar/refresh', 'player')).json()).toMatchObject({ status: 'none', avatar: null });
+    const broken = app({ refreshAvatar: async () => ({ result: 'error', file: null }) });
+    const res = await call(broken, 'POST', '/api/me/avatar/refresh', 'player');
+    expect(res.statusCode).toBe(502);
+    expect(res.json().error).toBe('bgg_error');
+  });
+});
