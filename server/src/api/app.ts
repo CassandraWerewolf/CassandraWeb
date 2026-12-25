@@ -20,6 +20,7 @@ import { LocalDoorbell, ValkeyDoorbell } from '../live/doorbell.ts';
 import { liveRoutes, type LiveRouteOptions } from '../live/routes.ts';
 import { LiveService } from '../live/service.ts';
 import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
+import { realThreadChecker, type ThreadChecker } from '../bgg/thread.ts';
 import { PermissionDenied } from '../permissions.ts';
 import type { LogLevel, ValkeyConfig } from './config.ts';
 import { apiError } from './errors.ts';
@@ -27,6 +28,7 @@ import { refusalAnswer } from './refusals.ts';
 import { authRoutes } from './routes/auth.ts';
 import { chatRoutes } from './routes/chat.ts';
 import { type AvatarRefresher, meRoutes, realAvatarRefresher } from './routes/me.ts';
+import { moderationRoutes } from './routes/moderation.ts';
 import { gamePageRoutes } from './routes/game.ts';
 import { playerRoutes } from './routes/players.ts';
 import { statRoutes } from './routes/stats.ts';
@@ -62,6 +64,8 @@ export interface AppDeps {
   live: LiveService | null;
   /** POST /api/me/avatar/refresh's BGG work; tests give a fake. */
   refreshAvatar: AvatarRefresher;
+  /** Is there a BGG thread with this number (step 5.5a); tests give a fake. */
+  checkThread: ThreadChecker;
 }
 
 declare module 'fastify' {
@@ -78,6 +82,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
     callProc: realCallProc,
     auth: realAuth,
     refreshAvatar: realAvatarRefresher({ dir: options.avatarDir ?? DEFAULT_AVATAR_DIR, bggToken: options.bggToken ?? null }),
+    checkThread: realThreadChecker(options.bggToken ?? null),
     ...overrides,
   };
   const app = Fastify({
@@ -190,6 +195,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       playerRoutes(api);
       statRoutes(api);
       meRoutes(api, deps.refreshAvatar);
+      moderationRoutes(api, deps.checkThread);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:
       // the API is up and its database answers.

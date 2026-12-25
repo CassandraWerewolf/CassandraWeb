@@ -7,8 +7,9 @@
 -- Returns: one row:
 --   canceled        1 when this call canceled it; 0 when it was canceled
 --                   already (a double submit, or two racing requests)
---   player_list_id  Cassandra's sign-up post in the BGG thread, which Node
---                   edits to say the game is canceled; NULL for old games
+--   player_list_id  Cassandra's sign-up post in the BGG thread; NULL for old
+--                   games. The edit saying the game is canceled is recorded
+--                   in Bgg_actions (game_canceled) and sent by the jobs service
 -- Errors: game_not_found; not_allowed (not a moderator of the game, and not
 --   an Admin; blocked users neither); not_in_signup (it started, or never
 --   opened sign-ups)
@@ -52,6 +53,8 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_in_signup';
   ELSE
     UPDATE Games SET status = 'Canceled' WHERE id = p_game_id;
+    CALL bgg_action_add('game_canceled', p_game_id, NULL, NULL, p_user_id);
+    CALL live_event_add('game', p_game_id, NULL, NULL, NULL, NULL, NULL, NULL);
     COMMIT;
     SELECT 1 AS canceled, v_player_list_id AS player_list_id;
   END IF;

@@ -119,6 +119,44 @@ CREATE TABLE `Auto_dusk` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `Bgg_actions`
+-- (rebuild migration 30)
+--
+
+CREATE TABLE `Bgg_actions` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `kind` enum('player_list','game_canceled','vote_counter_rules','thread_replacement_wanted','thread_replacement_withdrawn',
+              'mail_player_joined','mail_player_left','mail_replacement_wanted','mail_replacement_withdrawn','password_geekmail') NOT NULL
+    COMMENT 'What to tell BGG; the jobs service writes the text when it sends',
+  `game_id` int(10) unsigned DEFAULT NULL,
+  `seat_id` int(10) unsigned DEFAULT NULL,
+  `user_id` int(10) unsigned DEFAULT NULL COMMENT 'The player it is about (who joined, left or asks to be replaced; whose password)',
+  `requested_by` int(10) unsigned DEFAULT NULL COMMENT 'Who did what caused it; NULL for the jobs service',
+  `created_at` datetime(3) NOT NULL DEFAULT current_timestamp(3),
+  `next_try_at` datetime(3) DEFAULT NULL COMMENT 'After a failure: not before this; NULL: now',
+  `sending_at` datetime(3) DEFAULT NULL COMMENT 'Set just before the BGG call; with sent_at NULL the result is unknown and it is never resent by itself',
+  `sent_at` datetime(3) DEFAULT NULL,
+  `gave_up_at` datetime(3) DEFAULT NULL COMMENT 'Stopped after too many failures; kept for an admin to see',
+  `attempts` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `last_error` varchar(500) DEFAULT NULL,
+  `result_post_id` int(11) DEFAULT NULL COMMENT 'The BGG post a reply made',
+  `pending_player_list` int(10) unsigned GENERATED ALWAYS AS (IF(`kind` = 'player_list' AND `sending_at` IS NULL AND `gave_up_at` IS NULL, `game_id`, NULL)) STORED
+    COMMENT 'The game, while its player-list edit waits; unique, so one waits per game',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `Bgg_actions_pending_player_list` (`pending_player_list`),
+  KEY `Bgg_actions_to_send` (`sent_at`, `gave_up_at`, `created_at`),
+  KEY `fk_Bgg_actions_game_id` (`game_id`),
+  KEY `fk_Bgg_actions_seat_id` (`seat_id`),
+  KEY `fk_Bgg_actions_user_id` (`user_id`),
+  KEY `fk_Bgg_actions_requested_by` (`requested_by`),
+  CONSTRAINT `fk_Bgg_actions_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Bgg_actions_seat_id` FOREIGN KEY (`seat_id`) REFERENCES `Seats` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Bgg_actions_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Bgg_actions_requested_by` FOREIGN KEY (`requested_by`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Bgg_actions_sent` CHECK (`sent_at` IS NULL OR `sending_at` IS NOT NULL)
+) COMMENT='What to tell BGG (posts, GeekMail), ids only; sent by the jobs service; rebuild migration 30';
+
+--
 -- Table structure for table `Bio`
 --
 
@@ -636,7 +674,7 @@ CREATE TABLE `Live_events` (
   KEY `fk_Live_events_order_id` (`order_id`),
   KEY `fk_Live_events_seat_id` (`seat_id`),
   KEY `fk_Live_events_user_id` (`user_id`),
-  CONSTRAINT `fk_Live_events_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Live_events_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Live_events_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_Live_events_root_id` FOREIGN KEY (`root_id`) REFERENCES `Chat_messages` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_Live_events_message_id` FOREIGN KEY (`message_id`) REFERENCES `Chat_messages` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,

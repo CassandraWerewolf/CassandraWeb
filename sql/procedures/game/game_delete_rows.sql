@@ -55,6 +55,9 @@ BEGIN
    WHERE room_id IN (SELECT r.id FROM Chat_rooms r WHERE r.game_id IN (SELECT id FROM games_to_delete))
    ORDER BY id DESC;
 
+  -- What BGG was to be told about these games (rebuild migration 30), sent
+  -- or not: it points at their seats.
+  DELETE FROM Bgg_actions WHERE game_id IN (SELECT id FROM games_to_delete);
   -- Seats: who held them, then the seats (they point at locations, chat
   -- rooms and automod roles).
   DELETE FROM Players WHERE game_id IN (SELECT id FROM games_to_delete);
