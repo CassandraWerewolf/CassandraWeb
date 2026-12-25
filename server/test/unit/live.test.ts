@@ -143,6 +143,21 @@ describe('the hub: who gets which event', () => {
     expect([a.sent, g.sent]).toEqual([[{ event: 'game', id: 16, data: { gameId: 5 } }], [{ event: 'game', id: 16, data: { gameId: 5 } }]]);
   });
 
+  it('a room setup note goes only to the tabs of the person it was written for, never to the public', async () => {
+    const { fetch, calls } = fakeFetch({ readers: {} });
+    const hub = new LiveHub(fetch, log);
+    const [mine, again, other, g] = [conn('m', 1), conn('m2', 1), conn('o', 2), conn('g', null)];
+    for (const x of [mine, again, other, g]) await hub.add(x, null, noRead);
+    await hub.deliver([event(17, 'room', { game_id: 5, room_id: 50, user_id: 1 }), event(18, 'room', { game_id: 5, room_id: null, user_id: 1 })]);
+    const want = [
+      { event: 'rooms', id: 17, data: { gameId: 5, roomId: 50 } },
+      { event: 'rooms', id: 18, data: { gameId: 5, roomId: null } },
+    ];
+    expect([mine.sent, again.sent]).toEqual([want, want]);
+    expect([other.sent, g.sent]).toEqual([[], []]);
+    expect(calls).toEqual([]);
+  });
+
   it('one viewer failing does not stop the others', async () => {
     const { fetch } = fakeFetch({ readers: { 500: [1, 2] }, fail: 1 });
     const hub = new LiveHub(fetch, log);

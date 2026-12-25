@@ -183,7 +183,8 @@ CREATE TABLE `Bio` (
   `comments` mediumtext COMMENT 'Anything Else',
   `chat_color` varchar(7) DEFAULT '#000000' COMMENT 'Chat Color Preference',
   PRIMARY KEY (`user_id`),
-  CONSTRAINT `fk_Bio_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_Bio_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Bio_chat_color` CHECK (`chat_color` IS NULL OR CAST(`chat_color` AS BINARY) REGEXP '^#[0-9A-Fa-f]{6}$')
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -351,7 +352,6 @@ CREATE TABLE `Chat_rooms` (
   `max_post` int(11) DEFAULT NULL,
   `remaining_post` int(11) DEFAULT NULL,
   `created` datetime NOT NULL DEFAULT current_timestamp(),
-  `monitor` int(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `Chat_room_game_id_idx` (`game_id`),
   CONSTRAINT `fk_Chat_rooms_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
@@ -387,7 +387,8 @@ CREATE TABLE `Chat_users` (
   CONSTRAINT `fk_Chat_users_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Chat_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Chat_users_seat_id` FOREIGN KEY (`seat_id`) REFERENCES `Seats` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `chk_Chat_users_place` CHECK ((`seat_id` is null) <> (`user_id` is null))
+  CONSTRAINT `chk_Chat_users_place` CHECK ((`seat_id` is null) <> (`user_id` is null)),
+  CONSTRAINT `chk_Chat_users_color` CHECK (CAST(`color` AS BINARY) REGEXP '^#[0-9A-Fa-f]{6}$')
 ) COMMENT='Chat room places: a seat''s (whoever holds it) or a person''s; rebuild migration 21';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -658,8 +659,8 @@ CREATE TABLE `Items` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Live_events` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `kind` enum('message','edit','reaction','hide','read','thread_read','order','order_lock','game') NOT NULL
-    COMMENT 'message: a new chat line (orders'' lines too); edit, reaction, hide: a line changed; read, thread_read: user_id''s read pointer; order, order_lock: a seat''s orders; game: a public game page changed',
+  `kind` enum('message','edit','reaction','hide','read','thread_read','order','order_lock','game','room') NOT NULL
+    COMMENT 'message: a new chat line (orders'' lines too); edit, reaction, hide: a line changed; read, thread_read: user_id''s read pointer; order, order_lock: a seat''s orders; game: a public game page changed; room: a room''s setup changed, for user_id only',
   `game_id` int unsigned DEFAULT NULL,
   `room_id` int unsigned DEFAULT NULL,
   `root_id` int unsigned DEFAULT NULL COMMENT 'The thread''s first message, for a line in a thread',
@@ -1002,7 +1003,8 @@ CREATE TABLE `Seats` (
   CONSTRAINT `fk_Seats_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Seats_loc_id` FOREIGN KEY (`loc_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Seats_modchat_id` FOREIGN KEY (`modchat_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Seats_role_id` FOREIGN KEY (`role_id`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_Seats_role_id` FOREIGN KEY (`role_id`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Seats_alias_color` CHECK (CAST(`alias_color` AS BINARY) REGEXP '^#[0-9A-Fa-f]{6}$')
 ) COMMENT='The places in a game (rebuild migration 21; was Players). Who holds each: Players';
 /*!40101 SET character_set_client = @saved_cs_client */;
 

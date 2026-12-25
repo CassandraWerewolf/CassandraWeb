@@ -20,6 +20,7 @@
 -- Users 1080-1085, games 580-593, rooms 690-693: Fun Statistics (test/db/api-stats.test.ts).
 -- Users 1090-1096, games 600-611, rooms 700-701: moderator tools, part one (test/db/api-moderation.test.ts).
 -- Users 1097-1106, games 612-619, room 710: moderator tools, part two (test/db/api-seats.test.ts).
+-- Users 1107-1118, games 620-628, rooms 711-720: chat room setup (test/db/api-chat-setup.test.ts).
 -- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -483,6 +484,81 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
  (66002,660,1012,53002,'before I left',NOW() - INTERVAL 2 HOUR),
  (66101,661,1011,53001,'a secret',NOW() - INTERVAL 1 HOUR),
  (66201,662,1011,53001,'sub hello',NOW() - INTERVAL 1 HOUR);
+
+-- ---------------------------------------------------------------------------
+-- Chat room setup (step 5.5c; test/db/api-chat-setup.test.ts). Before the
+-- 5.5b block, so the jobs branch's section at the end merges cleanly.
+--   Users: 1107 CsMod (moderates every game here; profile colour #aa0000),
+--   1108 CsCoMod (co-moderates 620), 1109 CsA (profile colour #112233), 1110
+--   CsB, 1111 CsC, 1112 CsD, 1113 CsOut (in nothing), 1114 CsStaff (level 2),
+--   1115 CsAdmin (level 1), 1116 CsBlocked (level 0), 1117 CsRep (held 62004
+--   before CsD).
+--   Games: 620 In Progress, day 2: CsA 62001 (alias Fox), CsB 62002, CsC 62003
+--   (dead), CsD 62004 (the second holder). Its rooms: 711 Wolves (CsA, CsB,
+--   both moderators; posts used up and locked On; a line with a thread
+--   reply, reaction, mention, edit and read pointers; location 720 points
+--   at it), 712 CsA's mod chat (Seats.modchat_id), 713 Secure (CsC, hidden
+--   CsB, CsMod). 621 Sign-up with CsA, CsB (mod and pair chats). 622
+--   Finished with room 714; 623 Canceled; 624 Scheduled; 625 a sub-thread of
+--   620; 626 a sub-thread of 622. 627 In Progress with room 715 (another
+--   game's room). 628 In Progress with CsA, CsB, CsC and room 716 holding
+--   exactly CsA's and CsB's seats (a pair that exists).
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1107,'CsMod',3),(1108,'CsCoMod',3),(1109,'CsA',3),(1110,'CsB',3),(1111,'CsC',3),
+ (1112,'CsD',3),(1113,'CsOut',3),(1114,'CsStaff',2),(1115,'CsAdmin',1),(1116,'CsBlocked',0),(1117,'CsRep',3);
+INSERT INTO Bio (user_id, chat_color) VALUES (1107,'#aa0000'),(1109,'#112233');
+INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id, deadline_speed, start_date, end_date, max_players, phase, day) VALUES
+ (620,9620,'Cs running','In Progress','',16200,NULL,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',2),
+ (621,NULL,'Cs signup','Sign-up','',16201,NULL,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0),
+ (622,9622,'Cs finished','Finished','Good',16202,NULL,'Standard','2026-01-01 18:00:00','2026-02-01 18:00:00',NULL,'day',4),
+ (623,NULL,'Cs canceled','Canceled','',16203,NULL,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0),
+ (624,NULL,'Cs scheduled','Scheduled','',NULL,NULL,'Standard','2027-04-01 18:00:00',NULL,NULL,'night',0),
+ (625,NULL,'Cs running sub','Sub-Thread','',16205,620,'Standard',NULL,NULL,NULL,'night',0),
+ (626,NULL,'Cs finished sub','Sub-Thread','',16206,622,'Standard',NULL,NULL,NULL,'night',0),
+ (627,9627,'Cs other','In Progress','',16207,NULL,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1),
+ (628,9628,'Cs pairs','In Progress','',16208,NULL,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1);
+INSERT INTO Moderators (user_id, game_id) VALUES (1107,620),(1108,620),(1107,621),(1107,622),(1107,623),(1107,624),(1107,625),
+ (1108,625),(1107,626),(1107,627),(1107,628);
+INSERT INTO Chat_rooms (id, game_id, name, `lock`, max_post, remaining_post, created) VALUES
+ (711,620,'Wolves','On',10,0,'2026-12-01 18:00:00'),(712,620,'Mod chat - CsA','Off',NULL,NULL,'2026-12-01 18:00:00'),
+ (713,620,'Secure','Secure',NULL,NULL,'2026-12-01 18:00:00'),(714,622,'Cs old room','Off',NULL,NULL,'2026-01-01 18:00:00'),
+ (715,627,'Cs other room','Off',NULL,NULL,'2026-12-01 18:00:00'),(716,628,'Player chat - CsA, CsB','Off',NULL,NULL,'2026-12-01 18:00:00');
+INSERT INTO Seats (id, game_id, role_id, player_alias, alias_color, death_phase, death_day, modchat_id) VALUES
+ (62001,620,1,'Fox','#112233',NULL,NULL,712),(62002,620,1,NULL,'#000000',NULL,NULL,NULL),
+ (62003,620,1,NULL,'#000000','Night',1,NULL),(62004,620,1,NULL,'#000000',NULL,NULL,NULL),
+ (62101,621,1,NULL,'#000000',NULL,NULL,NULL),(62102,621,1,NULL,'#000000',NULL,NULL,NULL),
+ (62201,622,1,NULL,'#000000',NULL,NULL,NULL),
+ (62801,628,1,NULL,'#000000',NULL,NULL,NULL),(62802,628,1,NULL,'#000000',NULL,NULL,NULL),(62803,628,1,NULL,'#000000',NULL,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, started_at) VALUES
+ (62001,620,1109,1,NOW() - INTERVAL 10 DAY),(62002,620,1110,1,NOW() - INTERVAL 10 DAY),(62003,620,1111,1,NOW() - INTERVAL 10 DAY),
+ (62004,620,1117,1,NOW() - INTERVAL 10 DAY),(62004,620,1112,2,NOW() - INTERVAL 2 DAY),
+ (62101,621,1109,1,NOW() - INTERVAL 10 DAY),(62102,621,1110,1,NOW() - INTERVAL 10 DAY),
+ (62201,622,1109,1,NOW() - INTERVAL 400 DAY),
+ (62801,628,1109,1,NOW() - INTERVAL 10 DAY),(62802,628,1110,1,NOW() - INTERVAL 10 DAY),(62803,628,1111,1,NOW() - INTERVAL 10 DAY);
+INSERT INTO Chat_users (id, room_id, seat_id, user_id, alias, color, `lock`, max_post, remaining_post, open, close, last_view) VALUES
+ (71101,711,62001,NULL,'Fox','#112233','On',5,0,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71102,711,62002,NULL,NULL,'#000000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71103,711,NULL,1107,NULL,'#aa0000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71104,711,NULL,1108,NULL,'#000000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71201,712,62001,NULL,NULL,'#112233','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71202,712,NULL,1107,NULL,'#aa0000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71203,712,NULL,1108,NULL,'#000000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71301,713,62003,NULL,NULL,'#000000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71302,713,62002,NULL,'<!-- invis -->','#000000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71303,713,NULL,1107,NULL,'#aa0000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71401,714,62201,NULL,NULL,'#000000','Off',NULL,NULL,'2026-01-01 18:00:00',NULL,'2026-01-01 18:00:00'),
+ (71501,715,NULL,1107,NULL,'#000000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71601,716,62801,NULL,NULL,'#000000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71602,716,62802,NULL,NULL,'#000000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00'),
+ (71603,716,NULL,1107,NULL,'#000000','Off',NULL,NULL,'2026-12-01 18:00:00',NULL,'2026-12-01 18:00:00');
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, thread_root_id, reply_to_id) VALUES
+ (71101,711,1109,62001,'first',NULL,NULL),(71102,711,1110,62002,'in a thread',71101,NULL),(71103,711,1107,NULL,'quoting',NULL,71101);
+INSERT INTO Chat_message_edits (message_id, message) VALUES (71101,'frist');
+INSERT INTO Chat_reactions (message_id, user_id, seat_id, emoji) VALUES (71101,1110,62002,'👍');
+INSERT INTO Chat_mentions (message_id, seat_id) VALUES (71103,62001);
+INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (1109,711,71103);
+INSERT INTO Chat_thread_reads (user_id, root_id, room_id, last_read_id) VALUES (1109,71101,711,71102);
+INSERT INTO Locations (id, game_id, name, room_id) VALUES (720,620,'Cs hall',711);
 
 -- ---------------------------------------------------------------------------
 -- Moderator tools, part two (step 5.5b; test/db/api-seats.test.ts). Before

@@ -31,6 +31,7 @@ import { chatRoutes } from './routes/chat.ts';
 import { type AvatarRefresher, meRoutes, realAvatarRefresher } from './routes/me.ts';
 import { moderationRoutes } from './routes/moderation.ts';
 import { seatRoutes } from './routes/seats.ts';
+import { chatSetupRoutes } from './routes/chatSetup.ts';
 import { gamePageRoutes } from './routes/game.ts';
 import { playerRoutes } from './routes/players.ts';
 import { statRoutes } from './routes/stats.ts';
@@ -202,6 +203,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       meRoutes(api, deps.refreshAvatar);
       moderationRoutes(api, deps.checkThread);
       seatRoutes(api, deps.checkUser);
+      chatSetupRoutes(api);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:
       // the API is up and its database answers.

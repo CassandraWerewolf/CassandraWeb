@@ -32,6 +32,9 @@ export const LiveRead = z.object({ gameId: id.nullable(), roomId: id.nullable(),
 /** Something about a game changed (`orders`: orders that concern you; `game`: what its public page shows). */
 export const LiveGameNote = z.object({ gameId: id.nullable() });
 
+/** A chat room's setup changed in a way that concerns you (rooms, members, locks, windows); roomId null: a room was deleted. */
+export const LiveRoomNote = z.object({ gameId: id.nullable(), roomId: id.nullable() });
+
 /** Someone is typing in the room you have open, under the name the room shows. */
 export const LiveTyping = z.object({ roomId: id, name: z.string(), color: z.string().nullable() });
 
@@ -44,6 +47,7 @@ export const LIVE_EVENTS = {
   read: LiveRead,
   orders: LiveGameNote,
   game: LiveGameNote,
+  rooms: LiveRoomNote,
   typing: LiveTyping,
   /** Too far behind (or the outbox moved): reload everything. */
   reset: Empty,

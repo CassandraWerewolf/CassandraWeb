@@ -108,6 +108,15 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_period: { status: 400, message: 'Say the day or night (Day or Night, and its number) the replacement came in.' },
   already_holds_seat: { status: 409, message: 'That player already holds this seat.' },
   no_replacement: { status: 409, message: 'This seat has had no replacement to undo.' },
+  // Chat room setup (step 5.5c).
+  chat_setup_closed: { status: 409, message: 'Chat rooms can only be set up while the game is in Sign-up or In Progress.' },
+  room_not_found: { status: 404, message: "That isn't one of this game's chat rooms." },
+  place_not_found: { status: 404, message: "That isn't a member of this chat room." },
+  bad_member: { status: 400, message: 'Only seats of this game and its moderators can be chat room members.' },
+  already_member: { status: 409, message: 'That seat or person is already in this room.' },
+  moderator_place: { status: 409, message: "Moderators are in every room: they can't be removed, hidden, locked, limited or given a window." },
+  bad_chat_value: { status: 400, message: "One of those chat room values doesn't fit." },
+  bad_window: { status: 400, message: 'A read window needs an open time, and its close must come after it.' },
 
   // Players and their pages (sql/procedures/players/, step 5.4a).
   player_not_found: { status: 404, message: "There's no player by that name." },

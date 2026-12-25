@@ -59,6 +59,10 @@ export const useLiveStore = defineStore('live', () => {
       if (data.gameId !== null) void queryCache.invalidateQueries({ key: gameKey(data.gameId) })
       emit('orders', data)
     },
+    rooms: (data) => {
+      if (data.gameId !== null) void queryCache.invalidateQueries({ key: gameKey(data.gameId) })
+      emit('rooms', data)
+    },
     reset: (data) => {
       void queryCache.invalidateQueries({ predicate: (entry) => entry.key[0] !== 'me' })
       emit('reset', data)

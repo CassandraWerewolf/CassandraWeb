@@ -25,6 +25,7 @@
 // (birthdays, Wolf of the Week) are "YYYY-MM-DD"; game start times are UTC.
 import { z } from 'zod';
 import { GameStatus } from './game.ts';
+import { ColorInput } from './chatSetup.ts';
 import { Complexity } from './games.ts';
 
 const id = z.number().int().positive();
@@ -166,7 +167,7 @@ export const ProfileInput = z.object({
   /** New chat messages shown at once; 0 = all. */
   maxMessages: z.number().int().min(0).max(100000),
   comments: long.nullable(),
-  chatColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  chatColor: ColorInput,
 });
 export type ProfileInput = z.infer<typeof ProfileInput>;
 

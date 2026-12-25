@@ -1,7 +1,7 @@
 // The live layer's events (Live_events, rebuild migration 24) and typing notes.
 import { z } from 'zod';
 
-export const LIVE_KINDS = ['message', 'edit', 'reaction', 'hide', 'read', 'thread_read', 'order', 'order_lock', 'game'] as const;
+export const LIVE_KINDS = ['message', 'edit', 'reaction', 'hide', 'read', 'thread_read', 'order', 'order_lock', 'game', 'room'] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 
 const id = z.coerce.number().int().positive();

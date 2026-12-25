@@ -165,6 +165,16 @@ export class LiveHub {
         // A public game page changed: a short note for everyone, logged out too.
         for (const c of conns) c.send('game', { gameId: e.game_id }, e.id);
         return;
+      case 'room':
+        // A room's setup changed (step 5.5c): only the tabs of the person it
+        // was written for, never a public note (who is rearranging which
+        // secret room is nobody else's business). Nothing to fetch.
+        for (const c of conns) {
+          if (c.viewer.user !== null && c.viewer.user.id === e.user_id) {
+            c.send('rooms', { gameId: e.game_id, roomId: e.room_id }, e.id);
+          }
+        }
+        return;
       default:
         return;
     }

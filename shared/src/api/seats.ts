@@ -23,6 +23,7 @@
 // told (the player-list post, the thread replies, the moderators' GeekMail);
 // the jobs service sends it.
 import { z } from 'zod';
+import { ColorInput } from './chatSetup.ts';
 
 const id = z.number().int().positive();
 /** Trimmed; an empty string means "none" (null). */
@@ -60,7 +61,7 @@ const seatFieldShape = {
   /** The seat's own result; null follows the team and the winner. */
   result: SeatResult.nullable(),
   alias: optionalText(50),
-  aliasColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  aliasColor: ColorInput,
   /** null: alive. */
   deathPhase: DeathPhase.nullable(),
   deathDay: z.number().int().min(0).max(999).nullable(),

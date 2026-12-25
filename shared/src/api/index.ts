@@ -14,3 +14,4 @@ export * from './players.ts';
 export * from './stats.ts';
 export * from './moderation.ts';
 export * from './seats.ts';
+export * from './chatSetup.ts';
