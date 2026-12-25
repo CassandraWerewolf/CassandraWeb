@@ -23,6 +23,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_room_creat
     IN p_members longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator makes a chat room for the game, with its members and moderators'
 BEGIN
   DECLARE v_room int unsigned;
   DECLARE v_place int unsigned;

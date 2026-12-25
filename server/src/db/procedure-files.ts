@@ -62,6 +62,9 @@ export function loadRoutineFiles(dir: string): LoadResult {
 const HEAD =
   /^CREATE\s+OR\s+REPLACE\s+DEFINER\s*=\s*`?cassy_owner`?@`?localhost`?\s+(PROCEDURE|FUNCTION)\s+`?([A-Za-z0-9_]+)`?\s*\(/i;
 
+/** Lines every routine file's header must have, besides `Access:` (docs/rebuild/procedures.md). */
+const HEADER_LINES = ['Called by', 'Parameters', 'Returns', 'Errors'] as const;
+
 /** Checks one file's text; `path` is only used for the file-name rule. */
 export function parseRoutineFile(path: string, text: string): { file: RoutineFile } | { errors: string[] } {
   const errors: string[] = [];
@@ -104,6 +107,12 @@ export function parseRoutineFile(path: string, text: string): { file: RoutineFil
     name = head[2] ?? '';
     const expected = basename(path, '.sql');
     if (name !== expected) errors.push(`defines ${name}, but the file is named ${expected}.sql`);
+    // The header's summary line names the routine (docs/rebuild/documentation.md).
+    const summary = header.find((l) => /^--\s*\S/.test(l)) ?? '';
+    if (!summary.toLowerCase().startsWith(`-- ${name.toLowerCase()}:`)) errors.push(`the header must start with "-- ${name}: <what it does>"`);
+  }
+  for (const label of HEADER_LINES) {
+    if (!header.some((l) => new RegExp(`^--\\s*${label}:`, 'i').test(l))) errors.push(`the header has no "-- ${label}:" line`);
   }
 
   // Rules checked on the code only (comments and quoted text blanked out).
@@ -111,6 +120,12 @@ export function parseRoutineFile(path: string, text: string): { file: RoutineFil
   const code = maskCommentsAndStrings(statement);
   if (/^\s*DELIMITER\b/im.test(code)) errors.push('DELIMITER is not allowed: the file holds one statement, sent as it is');
   if (!/\bSQL\s+SECURITY\s+DEFINER\b/i.test(code)) errors.push('missing SQL SECURITY DEFINER');
+  // The COMMENT characteristic, before the body: the header's summary, for DBeaver and information_schema.
+  const body = /\b(BEGIN|RETURN)\b/i.exec(code);
+  const comment = /\bCOMMENT\s+'/i.exec(body ? code.slice(0, body.index) : code);
+  if (!comment || !/^COMMENT\s+'(?:[^'\\]|'')+'/i.test(statement.slice(comment.index))) {
+    errors.push("missing COMMENT '<summary>' (before BEGIN, with SQL SECURITY DEFINER)");
+  }
   const dynamic = /\b(PREPARE|EXECUTE|DEALLOCATE)\b/i.exec(code);
   if (dynamic) errors.push(`dynamic SQL is not allowed (${dynamic[1]?.toUpperCase()})`);
   for (const m of code.matchAll(/\bCREATE\b/gi)) {

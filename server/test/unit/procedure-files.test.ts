@@ -7,10 +7,20 @@ import { loadRoutineFiles, maskCommentsAndStrings, parseRoutineFile } from '../.
 
 const PROCEDURES = resolve(import.meta.dirname, '../../../sql/procedures');
 
-/** A file that follows every rule; `extra` goes into the body, `access` into the header. */
-function routine(name: string, opts: { kind?: string; access?: string | null; extra?: string; definer?: string; security?: string } = {}): string {
+/** The header lines every file needs besides Access (procedure-files.ts HEADER_LINES). */
+const HEADER = '-- Called by: a test\n-- Parameters: none\n-- Returns: one row\n-- Errors: none\n';
+
+/**
+ * A file that follows every rule; `extra` goes into the body, `access` into the header,
+ * `header` replaces the lines after Access, `comment` the COMMENT characteristic (null: none).
+ */
+function routine(
+  name: string,
+  opts: { kind?: string; access?: string | null; extra?: string; definer?: string; security?: string; header?: string; summary?: string; comment?: string | null } = {},
+): string {
   const access = opts.access === null ? '' : `-- Access: ${opts.access ?? 'guest'}\n`;
-  return `-- ${name}: a test routine.\n--\n${access}\nCREATE OR REPLACE DEFINER = ${opts.definer ?? '`cassy_owner`@`localhost`'} ${opts.kind ?? 'PROCEDURE'} \`${name}\`()\n  READS SQL DATA\n  SQL SECURITY ${opts.security ?? 'DEFINER'}\nBEGIN\n  ${opts.extra ?? ''}\n  SELECT 1;\nEND\n`;
+  const comment = opts.comment === null ? '' : `  COMMENT ${opts.comment ?? "'A test routine''s summary.'"}\n`;
+  return `${opts.summary ?? `-- ${name}: a test routine.`}\n--\n${access}${opts.header ?? HEADER}\nCREATE OR REPLACE DEFINER = ${opts.definer ?? '`cassy_owner`@`localhost`'} ${opts.kind ?? 'PROCEDURE'} \`${name}\`()\n  READS SQL DATA\n  SQL SECURITY ${opts.security ?? 'DEFINER'}\n${comment}BEGIN\n  ${opts.extra ?? ''}\n  SELECT 1;\nEND\n`;
 }
 
 function errorsOf(path: string, text: string): string[] {
@@ -76,6 +86,14 @@ describe('a bad file is refused', () => {
     ['an executable comment', routine('t_a', { extra: '/*!50000 SELECT 2; */' }), 'executable comments'],
     ['no statement', '-- Access: guest\n\n', 'no CREATE statement'],
     ['a byte-order mark', '\uFEFF' + routine('t_a'), 'byte-order mark'],
+    ['a summary line that names another routine', routine('t_a', { summary: '-- t_b: a test routine.' }), 'must start with "-- t_a: <what it does>"'],
+    ['no Called by line', routine('t_a', { header: HEADER.replace(/^-- Called by.*\n/m, '') }), 'no "-- Called by:" line'],
+    ['no Parameters line', routine('t_a', { header: HEADER.replace(/^-- Parameters.*\n/m, '') }), 'no "-- Parameters:" line'],
+    ['no Returns line', routine('t_a', { header: HEADER.replace(/^-- Returns.*\n/m, '') }), 'no "-- Returns:" line'],
+    ['no Errors line', routine('t_a', { header: HEADER.replace(/^-- Errors.*\n/m, '') }), 'no "-- Errors:" line'],
+    ['no COMMENT', routine('t_a', { comment: null }), "missing COMMENT '<summary>'"],
+    ['an empty COMMENT', routine('t_a', { comment: "''" }), "missing COMMENT '<summary>'"],
+    ['COMMENT only in the body', routine('t_a', { comment: null, extra: "SELECT 1 AS x; -- COMMENT 'no'" }), "missing COMMENT '<summary>'"],
   ];
   it.each(cases)('%s', (_label, text, message) => {
     const errors = errorsOf('g/t_a.sql', text);
