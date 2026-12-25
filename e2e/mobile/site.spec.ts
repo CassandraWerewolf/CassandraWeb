@@ -1,7 +1,8 @@
 // The Full site tab (mobile/src/views/SiteView.vue): the built main site in the
 // app's frame, under production's page policy (frame-ancestors 'self'), with the
 // app's swipe and pull to refresh passed on from inside the frame
-// (composables/useFrameRelay.ts). Touches are real touch events (Chrome's
+// (composables/useFrameRelay.ts). The Cassandra bar shows on every tab but the
+// full site's. Touches are real touch events (Chrome's
 // DevTools protocol), as a finger sends them: Playwright's mouse would drag links.
 import { expect, test, type CDPSession, type Frame, type Page } from '@playwright/test';
 import { DIST_URL, PASSWORD } from '../helpers';
@@ -51,10 +52,22 @@ test('the full site: opened by a swipe, swiped back, a wide table first, pulled 
   const { width } = page.viewportSize()!;
   await page.getByRole('button', { name: 'Sign-ups' }).click();
   await expect(page).toHaveURL(`${DIST_URL}/m/signups`);
+  const bar = page.locator('header.app-bar');
+  await expect(bar).toBeVisible();
+
+  // Let go early: the page springs back to Sign-ups, and the bar stays.
+  await drag(cdp, page, { x: width - 60, y: 400 }, { x: width - 120, y: 401 });
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(`${DIST_URL}/m/signups`);
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveCSS('opacity', '1');
 
   // Swipe left from Sign-ups: the full site, on its front page, framed by the policy's leave.
   await drag(cdp, page, { x: width - 60, y: 400 }, { x: 60, y: 402 });
   await expect(page).toHaveURL(`${DIST_URL}/m/site`);
+  // No Cassandra bar here: the frame starts at the top of the screen.
+  await expect(bar).toBeHidden();
+  expect(await page.locator('iframe.frame').evaluate((f) => f.getBoundingClientRect().top)).toBeLessThan(5);
   const frame = await siteFrame(page);
   expect(new URL(frame.url()).pathname).toBe('/');
   // The site knows it's in the app: no "new mobile experience" banner.
@@ -65,13 +78,15 @@ test('the full site: opened by a swipe, swiped back, a wide table first, pulled 
   await page.waitForTimeout(500);
   await expect(page).toHaveURL(`${DIST_URL}/m/site`);
 
-  // Swipe right inside the site: back to Sign-ups.
+  // Swipe right inside the site: back to Sign-ups, and its bar.
   await drag(cdp, page, { x: 60, y: 400 }, { x: width - 60, y: 402 });
   await expect(page).toHaveURL(`${DIST_URL}/m/signups`);
+  await expect(bar).toBeVisible();
 
-  // The globe: the site again, where it was.
+  // The globe: the site again, where it was, with no bar.
   await page.getByRole('button', { name: 'Full site' }).click();
   await expect(page).toHaveURL(`${DIST_URL}/m/site`);
+  await expect(bar).toBeHidden();
 
   // A wide table scrolled sideways: a right swipe scrolls it; at its left end, it goes back.
   await frame.evaluate(() => {

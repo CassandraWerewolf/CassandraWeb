@@ -84,7 +84,7 @@ watch(
 <template>
   <v-app>
     <!-- One Cassandra bar for the tabs: it stays put while they swipe under it. -->
-    <AppBar v-if="session.status === 'in' && swipe.onTab.value" />
+    <AppBar v-if="session.status === 'in' && swipe.onTab.value" :away="swipe.barAway.value" :follows="swipe.barFollows.value" />
     <!-- v-drag moves the pages with a sideways swipe (composables/usePageSwipe.ts). -->
     <div
       v-drag="swipe.drag.value"
@@ -100,7 +100,7 @@ watch(
           :key="i"
           :ref="setTabEl(i)"
           class="tab"
-          :class="{ before: isBeside(i) && i < swipe.tab.value, after: isBeside(i) && i > swipe.tab.value }"
+          :class="{ bare: i === SITE_TAB, before: isBeside(i) && i < swipe.tab.value, after: isBeside(i) && i > swipe.tab.value }"
           :style="besideStyle(i)"
           :aria-hidden="i !== swipe.tab.value || undefined"
         >
@@ -139,6 +139,10 @@ watch(
 /* Room for the Cassandra bar (AppBar.vue, 52 high) above each tab. */
 .tab {
   padding-top: calc(52px + env(safe-area-inset-top));
+}
+/* The full site has no bar: only the phone's status bar and notch to clear. */
+.tab.bare {
+  padding-top: env(safe-area-inset-top);
 }
 /* The tabs either side, while dragging: a screen's worth, just off each edge. */
 .tab.before,

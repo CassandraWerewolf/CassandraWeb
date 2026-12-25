@@ -1,12 +1,30 @@
-<!-- The Cassandra bar over the three tabs: one bar that stays put while the pages
-     swipe sideways under it. It slides away as you scroll down and comes back as
-     soon as you scroll up (Vuetify's scroll-behavior="hide"). -->
+<!-- The Cassandra bar over the tabs: one bar that stays put while the pages swipe
+     sideways under it. It slides away as you scroll down and comes back as soon as
+     you scroll up (Vuetify's scroll-behavior="hide"). The full site's tab has none
+     (the site's menu is at the top there): between it and Sign-ups the bar slides up
+     and fades with the swipe (`away`, from usePageSwipe). -->
 <script setup lang="ts">
 import { mdiMenu } from '@mdi/js'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CassyAvatar from './CassyAvatar.vue'
 import { settingsOpen } from '@/lib/settings'
 import { useLiveStore } from 'cassy-shared/queries'
+
+const props = withDefaults(
+  defineProps<{
+    /** How far the bar is out of sight for the tab swipe: 0 all there, 1 gone. */
+    away?: number
+    /** The bar follows the finger (no transition), rather than sliding into place. */
+    follows?: boolean
+  }>(),
+  { away: 0, follows: false },
+)
+
+// Up by its own height and fading, as far as the swipe has gone. `translate`, not
+// `transform`: Vuetify moves the bar with transform when you scroll.
+const swipeStyle = computed(() =>
+  props.away ? { translate: `0 ${-100 * props.away}%`, opacity: String(1 - props.away) } : undefined,
+)
 
 // The live stream is down: what's on screen may be behind until it's back.
 const live = useLiveStore()
@@ -29,7 +47,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   <v-app-bar
     class="app-bar"
     v-model="shown"
-    :class="{ scrolled }"
+    :class="{ scrolled, follows, gone: away >= 1 }"
+    :style="swipeStyle"
+    :inert="away >= 1 || undefined"
     height="52"
     color="transparent"
     flat
@@ -63,9 +83,32 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   border-bottom: 1px solid transparent;
   transition:
     transform 0.2s ease,
+    translate 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0s,
     background 0.25s,
     backdrop-filter 0.25s,
     border-color 0.25s !important;
+}
+/* Gone on the full site's tab: hidden once its slide has finished. */
+.app-bar.gone {
+  visibility: hidden;
+  transition:
+    transform 0.2s ease,
+    translate 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0.22s !important;
+}
+/* Under the finger: no lag behind it. */
+.app-bar.follows {
+  transition: none !important;
+}
+/* Reduce Motion: the bar switches, no slide (these rules outrank main.css's). */
+@media (prefers-reduced-motion: reduce) {
+  .app-bar,
+  .app-bar.gone {
+    transition: none !important;
+  }
 }
 .app-bar.scrolled {
   background: rgba(var(--v-theme-background), 0.72) !important;

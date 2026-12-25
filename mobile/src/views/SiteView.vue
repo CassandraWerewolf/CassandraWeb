@@ -1,6 +1,7 @@
 <!-- The full site: the pill's 🌐, the tab furthest right. The main site itself
-     (cassandrawerewolf.com/, not a version of it), in a frame under the Cassandra
-     bar, so the app's ways still work there: swipe right to go back to Sign-ups,
+     (cassandrawerewolf.com/, not a version of it), in a frame filling the screen
+     below the phone's status bar (no Cassandra bar here: the site's menu is at the
+     top; usePageSwipe slides the bar away), so the app's ways still work there: swipe right to go back to Sign-ups,
      pull down at the top to reload it. It opens on the front page the first time;
      after that it stays wherever you browsed to while the app is open (App.vue keeps
      it mounted, as the other tabs).
@@ -86,11 +87,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* From under the Cassandra bar (App.vue's .tab leaves room for it) to the bottom of
-   the screen; the site scrolls inside the frame, the app's page doesn't. */
+/* From under the phone's status bar (App.vue's .tab.bare leaves room for it) to the
+   bottom of the screen; the site scrolls inside the frame, the app's page doesn't. */
 .site,
 .holder {
-  height: calc(100dvh - 52px - env(safe-area-inset-top));
+  height: calc(100dvh - env(safe-area-inset-top));
 }
 .holder {
   position: relative;
