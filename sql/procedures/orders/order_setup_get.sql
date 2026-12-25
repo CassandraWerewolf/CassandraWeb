@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_setup_get`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The game order setup of every seat in a game, for its editors (the Game Order Assistant, and who has locked).'
 BEGIN
   IF NOT perm_can_edit_game(p_user_id, p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_allowed';

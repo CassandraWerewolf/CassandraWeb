@@ -13,16 +13,19 @@
 // writer turns every character above ASCII into &#xHH;. In Unicode mode the
 // input is the post as it is, and characters are written as they are.
 
+/** An element in the parsed tree. */
 export interface HtmlElement {
   kind: 'element';
   name: string;
   attrs: [string, string][];
   children: HtmlNode[];
 }
+/** Text in the parsed tree. */
 export interface HtmlText {
   kind: 'text';
   value: string;
 }
+/** A comment in the parsed tree. */
 export interface HtmlComment {
   kind: 'comment';
   value: string;
@@ -32,11 +35,13 @@ export interface HtmlCdata {
   kind: 'cdata';
   value: string;
 }
+/** A processing instruction in the parsed tree. */
 export interface HtmlPi {
   kind: 'pi';
   target: string;
   data: string | null;
 }
+/** Any node of the parsed tree. */
 export type HtmlNode = HtmlElement | HtmlText | HtmlComment | HtmlCdata | HtmlPi;
 
 /** The document: its top-level nodes (comments, then usually one <html>). */
@@ -73,12 +78,14 @@ const START_CLOSE = new Set(
     'xmp:dd xmp:dl xmp:dt xmp:fieldset xmp:form xmp:li xmp:table xmp:ul'
   ).split(' '),
 );
+/** True when opening `newTag` closes the open `open` tag (libxml2's HTML 4 table). */
 const closes = (newTag: string, open: string): boolean => START_CLOSE.has(`${open}:${newTag}`);
 
 // htmlEndPriority: an end tag may close only elements of lower or equal priority.
 const END_PRIORITY: Readonly<Record<string, number>> = {
   div: 150, td: 160, th: 160, tr: 170, thead: 180, tbody: 180, tfoot: 180, table: 190, head: 200, body: 200, html: 220,
 };
+/** A tag's end priority: an end tag closes open tags of lower priority only. */
 const priority = (name: string): number => END_PRIORITY[name] ?? 100;
 
 // Elements with no content (html40ElementTable's "empty").
@@ -132,8 +139,11 @@ const ENTITIES = new Map(
     }),
 );
 
+/** True for a space, tab, line feed or carriage return. */
 const isBlank = (c: string): boolean => c === ' ' || c === '\t' || c === '\n' || c === '\r';
+/** True for A-Z or a-z. */
 const isAsciiLetter = (c: string): boolean => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+/** True for 0-9. */
 const isAsciiDigit = (c: string): boolean => c >= '0' && c <= '9';
 /** XML's Char production: what libxml2 keeps in text. */
 function isXmlChar(code: number): boolean {
@@ -674,10 +684,12 @@ export function removeElements(doc: HtmlDocument, name: string): void {
   doc.children = walk(doc.children);
 }
 
+/** A character reference for `c`, as libxml2 writes one (&#xHH;). */
 function hexRef(c: string): string {
   return `&#x${(c.codePointAt(0) ?? 0).toString(16).toUpperCase()};`;
 }
 
+/** Escapes text as libxml2's writer does; with `asciiOnly`, characters above ASCII become &#xHH;. */
 function escapeText(s: string, asciiOnly: boolean): string {
   let r = '';
   for (const c of s) {
@@ -691,6 +703,7 @@ function escapeText(s: string, asciiOnly: boolean): string {
   return r;
 }
 
+/** Escapes an attribute value as libxml2's writer does. */
 function escapeAttribute(s: string, asciiOnly: boolean): string {
   let r = '';
   for (const c of s) {
@@ -707,6 +720,7 @@ function escapeAttribute(s: string, asciiOnly: boolean): string {
   return r;
 }
 
+/** Writes one node and its children, as libxml2's toString does. */
 function writeNode(n: HtmlNode, out: string[], asciiOnly: boolean): void {
   if (n.kind === 'text') {
     out.push(escapeText(n.value, asciiOnly));

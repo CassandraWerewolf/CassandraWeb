@@ -51,6 +51,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_post`(
     IN p_mentions longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Post a message in a chat room: in the main flow or in a thread, quoting a message or not, mentioning members or not.'
 body: BEGIN
   DECLARE v_game_id int unsigned;
   DECLARE v_readable boolean;

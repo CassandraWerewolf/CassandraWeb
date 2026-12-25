@@ -34,6 +34,10 @@ import { answer, body, idParam, query } from '../shapes.ts';
 
 const login = { config: { login: true } } as const;
 
+/**
+ * Registers the game order endpoints (the form, history, giving orders, the lock, and the editors' log and setup).
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function orderRoutes(api: FastifyInstance): void {
   api.get('/games/:id/orders', login, async (req) => {
     const game = idParam(req, 'id');

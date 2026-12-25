@@ -21,8 +21,10 @@ export const frontPage = () => apiCall('GET', 'front', undefined, Front);
 /** Your markers on the front page's games (logged in). */
 export const frontMarkers = () => apiCall('GET', 'front/markers', undefined, z.array(FrontMarker));
 
+/** A game list by type (GET /api/games?type=). */
 export const gameList = (type: GameListType) => apiCall('GET', `games?type=${type}`, undefined, z.array(GameListItem));
 
+/** Every game in Sign-up (GET /api/signups). */
 export const signups = () => apiCall('GET', 'signups', undefined, z.array(Signup));
 
 /** The running games where you hold a living seat. */
@@ -31,6 +33,7 @@ export const myGames = () => apiCall('GET', 'games/mine', undefined, z.array(MyG
 /** The games you moderate that haven't started. */
 export const moderatedGames = () => apiCall('GET', 'me/games', undefined, z.array(ModeratedGame));
 
+/** The players and moderators of running games (GET /api/active). */
 export const activePeople = () => apiCall('GET', 'active', undefined, ActivePeople);
 
 /** Player names starting with `text` (at most 20; 60 searches a minute). */

@@ -18,8 +18,8 @@ It answers one question: **what needs me right now?**
   - **Tapping a card** opens the BGG thread at your first unread post (`/thread/<id>/new`).
   - **Chip on each card:** your game-action status. Tap it to submit, cancel or lock orders.
 - **Chat tab:** rooms grouped by game, with unread rooms first. The tab's badge counts rooms with unread messages.
-  - **Inside a room:** messenger-style bubbles in each player's colour, with aliases in alias rooms.
-    Each run of messages shows the poster's BGG avatar, or their coloured initial when they have none.
+  - **Inside a room:** messenger-style bubbles in each player's color, with aliases in alias rooms.
+    Each run of messages shows the poster's BGG avatar, or their colored initial when they have none.
     Under an alias, or for a hidden member, it's always the initial: a picture would show who it is.
   - **Day and Night labels** (☀ Day 3, ☾ Night 3) mark where each phase of the game began, from
     `Game_day_log` (`/api/chat_phases.php`).
@@ -113,7 +113,7 @@ Package versions are pinned exactly. `.npmrc` sets `save-exact=true`, so new ins
 JavaScript compiler, which TypeScript 7 no longer ships. Move to 7 once a `vue-tsc` release supports it.
 Vite strips types itself, so the TypeScript version doesn't affect the built app.
 
-## How it's organised
+## How it's organized
 
 ```
 src/
@@ -136,7 +136,7 @@ src/
   composables/        Shared clock (useNow); reload on reconnect or return (useAutoRefresh); live chat
                       (useChatPolling); swiping between tabs (usePageSwipe) and closing sheets (useSheetSwipe).
   styles/main.css     Theme backgrounds, typography helpers.
-  plugins/vuetify.ts  Colours for light and dark themes.
+  plugins/vuetify.ts  Colors for light and dark themes.
 public/               Copied into the build as is: home-screen icons, manifest, link-preview picture, favicon.
 art/                  Cassandra's artwork: the originals that icons, avatars and other pictures are cut
                       from (see art/README.md). Not built or served.
@@ -154,12 +154,12 @@ Rules that keep it easy to connect to real data:
 
 ## Design rules
 
-- **Use Vuetify components wherever possible.** Before hand-building any UI, look for a component or prop that already does it: first in Vuetify's documented API (the Vuetify MCP server, `https://mcp.vuetifyjs.com/mcp`, or the docs), then in `node_modules/vuetify/lib/components/` for behaviour the docs leave out (for example `v-slide-group` has `draggable` and `scroll-snap`; the vote bars are `v-progress-linear` with its buffer bar). Hand-built markup only when Vuetify has nothing for it.
+- **Use Vuetify components wherever possible.** Before hand-building any UI, look for a component or prop that already does it: first in Vuetify's documented API (the Vuetify MCP server, `https://mcp.vuetifyjs.com/mcp`, or the docs), then in `node_modules/vuetify/lib/components/` for behavior the docs leave out (for example `v-slide-group` has `draggable` and `scroll-snap`; the vote bars are `v-progress-linear` with its buffer bar). Hand-built markup only when Vuetify has nothing for it.
 - **"Moonlit village" look:** dark-first, with a parchment light theme that follows the phone's setting. Headings use Fraunces and text uses Inter. Both fonts are bundled, so no requests go to Google.
 - **Call her "Cassandra"** in anything players see or hear (labels, alt text, messages), never "Cassy".
   File names and code may keep "cassy".
 - **Red only ever means "you lead the vote".** Amber means "act soon". Don't use red for anything else, including notification badges.
-- **Feed-app behaviour:**
+- **Feed-app behavior:**
   - The tab bar is always visible (hiding it on scroll got in the way).
   - Tapping the current tab scrolls back to the top.
   - Pull down to refresh.
@@ -189,7 +189,7 @@ app never shows anyone something the main site would hide from them. The secrecy
 - **Never write a second copy of a check.** If a rule only exists inline in a page (for example posting
   rules in `get_game_chat.php`, order checks in `game_action.php`, who may see group orders in
   `game_chat_functions.php`, the `Chat_users` open/close read window, alias display), move it into a shared
-  function first. Switch the page over with no change in behaviour, then call it from the new endpoint.
+  function first. Switch the page over with no change in behavior, then call it from the new endpoint.
 - **Return only what the main site shows that user:**
   - alias only (never the real name) in alias rooms
   - no user ids in chat data: each message carries `from` (`me` / `player` / `cassy`) and

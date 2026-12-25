@@ -24,6 +24,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_attempts_w
 )
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'How long before another attempt of one kind is allowed, for a name and/or from an IP, counted in Auth_attempts.'
 BEGIN
   DECLARE v_name_wait int unsigned DEFAULT 0;
   DECLARE v_ip_wait int unsigned DEFAULT 0;

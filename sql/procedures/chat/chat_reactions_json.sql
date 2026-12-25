@@ -21,6 +21,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `chat_reactions_j
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A message''s reactions as a reader sees them.'
 BEGIN
   RETURN (
   SELECT JSON_ARRAYAGG(JSON_OBJECT('emoji', g.emoji, 'count', g.n, 'names', JSON_EXTRACT(g.names, '$'), 'mine', g.mine)

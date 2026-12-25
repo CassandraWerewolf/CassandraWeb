@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `votes_scan_post
     IN p_game_id int unsigned, IN p_after int, IN p_limit int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A game''s posts after a given one, for the vote scanner.'
 BEGIN
   DECLARE v_limit int unsigned DEFAULT LEAST(GREATEST(COALESCE(p_limit, 500), 1), 1000);
   SELECT p.article_id, p.user_id, p.time_stamp, p.text, p.num_edits

@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_room_reset
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_room_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator gives a room back its full post limit.'
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN

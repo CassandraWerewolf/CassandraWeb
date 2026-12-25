@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_room_cl
     IN p_game_id int unsigned, IN p_seat_id int unsigned, IN p_room_id int unsigned, IN p_html mediumtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A seat loses a physics room (it left the location, or gave up the item): its place is closed from now and locked On, with Cassandra''s notice.'
 BEGIN
   DECLARE v_place int unsigned DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_place = NULL;

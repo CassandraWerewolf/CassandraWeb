@@ -5,6 +5,7 @@ import type { AuthUser, LoginResult } from '../../src/auth/login.ts';
 import type { RequestCookies } from '../../src/auth/cookies.ts';
 import { authCookie, deleteAuthCookie, type Token } from '../../src/auth/tokens.ts';
 
+/** The users the fake knows, by the value of the "who" cookie. */
 export const USERS: Record<string, AuthUser> = {
   admin: { id: 1, name: 'Admin', level: 1 },
   staff: { id: 5, name: 'Staff', level: 2 },
@@ -14,15 +15,22 @@ export const USERS: Record<string, AuthUser> = {
   oldAvatar: { id: 8, name: 'OldAvatar', level: 3, avatar: 'Denise.jpg' },
 };
 
+/** The login token every resolved session reports. */
 export const TOKEN: Token = { selector: '0123456789abcdef', validator: 'a'.repeat(64) };
+/** The token a successful login hands out. */
 export const NEW_TOKEN: Token = { selector: 'fedcba9876543210', validator: 'b'.repeat(64) };
 
+/** The fake login library, plus what it was asked and what a login answers. */
 export interface FakeAuth extends AuthLib {
+  /** Every call the fake saw, by kind, for the tests to check. */
   calls: { seenCookies: RequestCookies[]; loggedOut: (Token | null)[]; deleted: Token[]; logins: unknown[] };
   /** What attemptLogin answers. */
   loginResult: LoginResult;
 }
 
+/**
+ * Makes a fresh fake login library: the "who" cookie picks a user from USERS, and attemptLogin answers `loginResult`.
+ */
 export function fakeAuth(): FakeAuth {
   const calls: FakeAuth['calls'] = { seenCookies: [], loggedOut: [], deleted: [], logins: [] };
   const fake: FakeAuth = {

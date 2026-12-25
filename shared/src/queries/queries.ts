@@ -37,14 +37,20 @@ export const discordQuery = defineQueryOptions({
   staleTime: 10 * 60_000,
 });
 
-/** Your notes in one game (logged in only). */
+/**
+ * Your notes in one game (logged in only).
+ * @param gameId - The game's id.
+ */
 export const notesQuery = defineQueryOptions((gameId: number) => ({
   key: keys.notes(gameId),
   query: () => gameNotes(gameId),
   staleTime: 5 * 60_000,
 }));
 
-/** Player names starting with the text (the menu; at most 20). */
+/**
+ * Player names starting with the text (the menu; at most 20). Not sent below {@link SEARCH_MIN_CHARS} characters.
+ * @param text - The start of a name.
+ */
 export const playerSearchQuery = defineQueryOptions((text: string) => ({
   key: keys.search('players', text),
   query: () => searchPlayers(text),
@@ -52,7 +58,10 @@ export const playerSearchQuery = defineQueryOptions((text: string) => ({
   staleTime: 60_000,
 }));
 
-/** Games by title or number (the menu; at most 20, newest first). */
+/**
+ * Games by title or number (the menu; at most 20, newest first). Sent from one character, spaces around it ignored.
+ * @param text - Text in the title, or the game's number.
+ */
 export const gameSearchQuery = defineQueryOptions((text: string) => ({
   key: keys.search('games', text.trim()),
   query: () => searchGames(text.trim()),

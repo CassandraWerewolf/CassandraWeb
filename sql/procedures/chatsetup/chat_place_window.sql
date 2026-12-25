@@ -23,6 +23,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_place_wind
     IN p_mode varchar(10), IN p_open datetime, IN p_close datetime)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator sets what a member may read: the messages posted between `open` and `close`.'
 BEGIN
   DECLARE v_moderator tinyint;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

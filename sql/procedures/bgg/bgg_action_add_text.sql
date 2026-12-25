@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_action_add_
     IN p_subject varchar(250), IN p_body mediumtext, IN p_requested_by int unsigned, OUT p_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Record a BGG post, GeekMail or new thread whose text is written now and stored with it (rebuild migration 40), for the jobs service to send: what Cassandra says must stay what was true when it was asked for (automod''s dawn post names who was killed then).'
 BEGIN
   INSERT INTO Bgg_actions (kind, game_id, seat_id, user_id, requested_by)
   VALUES (p_kind, p_game_id, p_seat_id, p_user_id, p_requested_by);

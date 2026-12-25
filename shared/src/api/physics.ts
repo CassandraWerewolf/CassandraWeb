@@ -30,20 +30,34 @@
 import { z } from 'zod';
 
 const id = z.number().int().positive();
+/** HTML text (cleaned on the way in and out), at most 65,535 characters. */
 const html = z.string().max(65_535);
+/** A count of moves or actions, 0-9999. */
 const limit = z.number().int().min(0).max(9999);
-const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a colour is # and six hex digits');
+/** A color as #rrggbb. */
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a color is # and six hex digits');
 
+/** How much a location shows: None, Search or Full. Kept as the old site had it; it changes nothing yet. */
 export const LocationVisibility = z.enum(['None', 'Search', 'Full']);
+/** A location's lock: Off, On or Secure. Kept as the old site had it; it changes nothing yet. */
 export const LocationLock = z.enum(['Off', 'On', 'Secure']);
+/** How visible an item is: obvious, hide, conceal or invis. Only obvious and concealed items can be picked up. */
 export const ItemVisibility = z.enum(['obvious', 'hide', 'conceal', 'invis']);
+/** How an item moves: fixed, heavy, mobile or nonphys (not a physical thing). */
 export const ItemMobility = z.enum(['fixed', 'heavy', 'mobile', 'nonphys']);
+/** When each seat's moves reset: never ('none'), at dawn or at dusk. */
 export const ResetMoves = z.enum(['none', 'dawn', 'dusk']);
+/**
+ * How often a kind of physics order is processed.
+ * @see server/src/physics/schedule.ts for each frequency's slots on the game clock.
+ */
 export const Frequency = z.enum(['7daily', '5daily', 'hourly', '2hourly', '30mins', '15mins', 'immediate']);
+/** The frequencies that run once a day, at a set hour. */
 const DAILY = new Set(['7daily', '5daily']);
 
 // ---- Requests ----
 
+/** The body of PUT /api/games/:id/physics/settings: the move and item limits and when moves reset. */
 export const PhysicsSettings = z.strictObject({
   /** Moves per phase for each seat (0-255); null: no limit. */
   moveLimit: z.number().int().min(0).max(255).nullable(),
@@ -51,9 +65,10 @@ export const PhysicsSettings = z.strictObject({
   itemLimit: z.number().int().min(0).max(255).nullable(),
   resetMoves: ResetMoves,
 });
+/** Physics settings, as sent. */
 export type PhysicsSettings = z.input<typeof PhysicsSettings>;
 
-/** When one kind of order is processed: hour only for the daily runs. */
+/** When one kind of order is processed: the frequency, the minute, and the hour (daily runs only). */
 export const ScheduleRun = z
   .strictObject({
     frequency: Frequency,
@@ -62,14 +77,17 @@ export const ScheduleRun = z
   })
   .refine((r) => DAILY.has(r.frequency) === (r.hour !== null), { message: 'Daily runs need an hour; the others have none.' });
 
+/** The body of PUT /api/games/:id/physics/schedule: when item orders and move orders are processed. */
 export const PhysicsSchedule = z.strictObject({
   /** Item orders; null: not processed on a schedule. */
   items: ScheduleRun.nullable(),
   /** Move orders; null: not processed on a schedule. */
   movement: ScheduleRun.nullable(),
 });
+/** The physics schedule, as sent. */
 export type PhysicsSchedule = z.input<typeof PhysicsSchedule>;
 
+/** The body of POST and PUT /api/games/:id/physics/locations: a location's fields; only those sent change. */
 export const LocationInput = z
   .strictObject({
     name: z.string().max(60),
@@ -83,11 +101,15 @@ export const LocationInput = z
     lock: LocationLock,
   })
   .partial();
+/** A location's fields, as sent. */
 export type LocationInput = z.input<typeof LocationInput>;
 
+/** One way through an exit: from one location to another (location ids). */
 export const ExitLink = z.strictObject({ from: id, to: id });
+/** One link of an exit. */
 export type ExitLink = z.infer<typeof ExitLink>;
 
+/** The body of POST and PUT /api/games/:id/physics/exits: an exit's fields; only those sent change. */
 export const ExitInput = z
   .strictObject({
     name: z.string().max(100),
@@ -102,8 +124,10 @@ export const ExitInput = z
       .refine((links) => new Set(links.map((l) => l.from)).size === links.length, { message: 'One link from each place at most.' }),
   })
   .partial();
+/** An exit's fields, as sent. */
 export type ExitInput = z.input<typeof ExitInput>;
 
+/** The fields an item template and an item share. */
 const itemFields = {
   name: z.string().max(100),
   description: html.nullable(),
@@ -116,16 +140,23 @@ const itemFields = {
   roomColor: color.nullable(),
 };
 
+/**
+ * The body of POST and PUT /api/games/:id/physics/templates: an item template's fields; applyToItems also changes the items made from it.
+ */
 export const TemplateInput = z.strictObject({ ...itemFields, applyToItems: z.boolean() }).partial();
+/** An item template's fields, as sent. */
 export type TemplateInput = z.input<typeof TemplateInput>;
 
+/** Who or what holds an item: a seat, a moderator (user) or a location. */
 export const ItemOwner = z.union([
   z.strictObject({ seat: id }),
   z.strictObject({ user: id }),
   z.strictObject({ location: id }),
 ]);
+/** An item's holder. */
 export type ItemOwner = z.infer<typeof ItemOwner>;
 
+/** The body of POST and PUT /api/games/:id/physics/items: an item's fields; only those sent change. */
 export const ItemInput = z
   .strictObject({
     ...itemFields,
@@ -135,11 +166,15 @@ export const ItemInput = z
     owner: ItemOwner.nullable(),
   })
   .partial();
+/** An item's fields, as sent. */
 export type ItemInput = z.input<typeof ItemInput>;
 
+/** The body of PUT /api/games/:id/physics/seats/:seat: where the seat stands, its moves used and its own limits. */
 export const SeatPhysicsInput = z
   .strictObject({
+    /** The location the seat stands in; null: nowhere. */
     location: id.nullable(),
+    /** Moves used this phase. */
     moves: limit,
     moveLimit: limit.nullable(),
     itemLimit: limit.nullable(),
@@ -147,9 +182,12 @@ export const SeatPhysicsInput = z
     modChat: id.nullable(),
   })
   .partial();
+/** A seat's physics, as sent. */
 export type SeatPhysicsInput = z.input<typeof SeatPhysicsInput>;
 
+/** The body of POST /api/games/:id/physics/copy: the game to copy the whole setup from. */
 export const PhysicsCopy = z.strictObject({ fromGame: id });
+/** The game to copy a physics setup from. */
 export type PhysicsCopy = z.input<typeof PhysicsCopy>;
 
 // ---- The JSON file (export and import) ----
@@ -157,6 +195,9 @@ export type PhysicsCopy = z.input<typeof PhysicsCopy>;
 /** A key: the id in the game it came from, used only to link the parts. */
 const key = z.number().int().positive();
 
+/**
+ * A physics setup as a JSON file: the export's answer and the import's body. Parts link to each other by their keys.
+ */
 export const PhysicsDocument = z.strictObject({
   format: z.literal('cassandra-physics'),
   version: z.literal(1),
@@ -183,11 +224,13 @@ export const PhysicsDocument = z.strictObject({
     .max(10_000)
     .default([]),
 });
+/** A physics setup file, as sent. */
 export type PhysicsDocument = z.input<typeof PhysicsDocument>;
 
 /** The largest file the import takes. */
 export const PHYSICS_IMPORT_MAX_BYTES = 1_048_576;
 
+/** The answer of an import or copy: how many of each part were made. */
 export const ImportResult = z.object({
   rooms: z.number().int(),
   templates: z.number().int(),
@@ -195,10 +238,12 @@ export const ImportResult = z.object({
   exits: z.number().int(),
   items: z.number().int(),
 });
+/** How many parts an import made. */
 export type ImportResult = z.infer<typeof ImportResult>;
 
 // ---- The setup page ----
 
+/** The answer of GET /api/games/:id/physics: the game's whole physics setup, for its setup page. */
 export const PhysicsSetup = z.object({
   settings: z.object({
     moveLimit: z.number().int().nullable(),
@@ -283,9 +328,12 @@ export const PhysicsSetup = z.object({
       modChatId: id.nullable(),
     }),
   ),
+  /** The game's chat rooms, to choose from. */
   rooms: z.array(z.object({ id, name: z.string().nullable() })),
+  /** The game's sub-threads, to choose from. */
   subthreads: z.array(z.object({ id, title: z.string().nullable() })),
   /** The game's moderators, who may hold items. */
   people: z.array(z.object({ id, name: z.string() })),
 });
+/** A game's physics setup. */
 export type PhysicsSetup = z.infer<typeof PhysicsSetup>;

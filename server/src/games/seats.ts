@@ -14,6 +14,10 @@ import { cleanedText } from '../players/pages.ts';
 type Ok = { ok: true };
 const OK: Ok = { ok: true };
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in to see this.');
   return auth.user.id;
@@ -46,16 +50,22 @@ export function seatChange(seat: number, f: FieldsInput): Record<string, unknown
   return out;
 }
 
+/**
+ * Joins a game in Sign-up: a new seat for the logged-in user (signup_join).
+ * @returns The new seat's id.
+ */
 export async function signUp(auth: RequestAuth, gameId: number): Promise<{ id: number }> {
   const rows = await callProc(auth.account, 'signup_join', [requireUser(auth), gameId]);
   return idRow.parse(rows[0]);
 }
 
+/** Confirms the logged-in user is still coming (signup_confirm). */
 export async function confirmSignup(auth: RequestAuth, gameId: number): Promise<Ok> {
   await callProc(auth.account, 'signup_confirm', [requireUser(auth), gameId]);
   return OK;
 }
 
+/** Leaves a game in Sign-up (signup_leave). */
 export async function leaveSignup(auth: RequestAuth, gameId: number): Promise<Ok> {
   await callProc(auth.account, 'signup_leave', [requireUser(auth), gameId]);
   return OK;
@@ -79,23 +89,33 @@ export async function accountByName(auth: RequestAuth, name: string): Promise<{ 
   return rows[0] ? z.object({ id: z.coerce.number(), name: z.string() }).parse(rows[0]) : null;
 }
 
+/** Removes a seat before the game starts (game_seat_remove). */
 export async function removeSeat(auth: RequestAuth, gameId: number, seatId: number): Promise<Ok> {
   await callProc(auth.account, 'game_seat_remove', [requireUser(auth), gameId, seatId]);
   return OK;
 }
 
+/** Changes many seats at once (game_seats_set); each seat's comment is cleaned first. */
 export async function setSeats(auth: RequestAuth, gameId: number, changes: SeatsInput['seats'] | Array<{ seat: number } & FieldsInput>): Promise<Ok> {
   const list = changes.map(({ seat, ...fields }) => seatChange(seat, fields));
   await callProc(auth.account, 'game_seats_set', [requireUser(auth), gameId, JSON.stringify(list)]);
   return OK;
 }
 
+/**
+ * Hands out roles to the seats at random (game_assign_roles).
+ * @param pick - For tests: a random whole number below `max`.
+ */
 export async function assignRoles(auth: RequestAuth, gameId: number, r: RolesInput, pick?: (max: number) => number): Promise<Ok> {
   const roles = shuffled(r.roles, pick).map((role) => ({ name: role.name, hidden: role.hidden ? 1 : 0 }));
   await callProc(auth.account, 'game_assign_roles', [requireUser(auth), gameId, JSON.stringify(roles)]);
   return OK;
 }
 
+/**
+ * Asks for, or withdraws a request for, a replacement for a seat (seat_replacement_set).
+ * @returns changed: false when it was already so.
+ */
 export async function setReplacementWanted(auth: RequestAuth, gameId: number, seatId: number, wanted: boolean): Promise<{ changed: boolean }> {
   const rows = await callProc(auth.account, 'seat_replacement_set', [requireUser(auth), gameId, seatId, wanted ? 1 : 0]);
   return { changed: z.object({ changed: z.coerce.number() }).parse(rows[0]).changed === 1 };
@@ -115,11 +135,13 @@ export async function addHolder(auth: RequestAuth, gameId: number, seatId: numbe
   return { holderNumber: handoverRow.parse(rows[0]).holder_number };
 }
 
+/** Undoes a seat's latest handover (seat_handover_undo). */
 export async function undoHandover(auth: RequestAuth, gameId: number, seatId: number): Promise<Ok> {
   await callProc(auth.account, 'seat_handover_undo', [requireUser(auth), gameId, seatId]);
   return OK;
 }
 
+/** The role types, for the seat editor (role_types_list). */
 export async function roleTypes(auth: RequestAuth): Promise<RoleType[]> {
   requireUser(auth);
   const rows = await callProc(auth.account, 'role_types_list', []);

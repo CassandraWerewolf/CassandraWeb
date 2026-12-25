@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_setting
     IN p_move_limit int, IN p_item_limit int, IN p_reset_moves varchar(10))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A game''s physics settings.'
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN

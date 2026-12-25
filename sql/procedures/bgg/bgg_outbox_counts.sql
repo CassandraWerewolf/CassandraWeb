@@ -9,6 +9,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_outbox_counts`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'How the BGG outbox stands, for the jobs service''s log.'
 BEGIN
   SELECT COALESCE(SUM(sending_at IS NULL AND sent_at IS NULL AND gave_up_at IS NULL), 0) AS waiting,
          COALESCE(SUM(sending_at IS NOT NULL AND sent_at IS NULL AND gave_up_at IS NULL), 0) AS unknown,

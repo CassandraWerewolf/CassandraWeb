@@ -16,6 +16,7 @@ import { answer } from '../shapes.ts';
 /** A refresh's outcome and the avatar file you have afterwards. */
 export type AvatarRefresher = (auth: RequestAuth) => Promise<{ result: RefreshResult; file: string | null }>;
 
+/** What the real avatar refresh needs: the avatars folder and BGG's XML API token (null: refreshes report an error). */
 export interface AvatarSettings {
   dir: string;
   bggToken: string | null;
@@ -47,8 +48,14 @@ const MESSAGES: Record<Exclude<RefreshResult, 'error'>, string> = {
   none: "You don't have an avatar on BGG, so none is shown here.",
 };
 
+/** The least time between two avatar refreshes by one player, in ms. */
 export const REFRESH_EVERY_MS = 60_000;
 
+/**
+ * Registers POST /api/me/avatar/refresh, at most once a minute per player.
+ * @param api - The Fastify app; routes are registered under /api.
+ * @param refresher - Does the refresh (tests pass a stand-in).
+ */
 export function meRoutes(api: FastifyInstance, refresher: AvatarRefresher): void {
   const lastRefresh = new Map<number, number>();
 

@@ -2,11 +2,15 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+/** A password and the hash PHP made for it. */
 interface Sample {
   password: string;
   hash: string;
 }
 
+/**
+ * The shape of fixtures/php-auth-reference.json: password hashes of each kind, the placeholder hashes, a token and a BGG login cookie.
+ */
 export interface PhpReference {
   bcrypt_y: Sample;
   wrapped: Sample;
@@ -19,6 +23,7 @@ export interface PhpReference {
   bgg: { key_b64: string; uid: number; password: string; cookie: string };
 }
 
+/** The PHP reference values, read once. */
 export const php = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../fixtures/php-auth-reference.json'), 'utf8'),
 ) as PhpReference;

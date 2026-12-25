@@ -28,6 +28,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `chat_post_refusa
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Why a user may not post in a chat room, or NULL when they may.'
 BEGIN
   DECLARE v_found boolean DEFAULT FALSE;
   DECLARE v_status varchar(20);

@@ -35,6 +35,7 @@ write any table directly.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `games_signups`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The front page''s sign-up lists.'
 BEGIN
   …
 END
@@ -60,6 +61,9 @@ END
   | `none` | a helper: only other procedures call it |
 
   A higher level isn't implied: list every account that may call it.
+- **`COMMENT '…'`**: the header's summary line, so DBeaver and
+  `information_schema.ROUTINES` show it (double any `'`). See
+  [documentation.md](documentation.md).
 - The file holds nothing but the header and the one `CREATE` statement (no
   `DELIMITER`; the deploy step sends the statement as it is).
 

@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_edit_view`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Everything the moderator''s edit forms show, for the game''s editors.'
 BEGIN
   DECLARE v_status varchar(20);
   SET v_status = (SELECT status FROM Games WHERE id = p_game_id);

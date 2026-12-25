@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_deadli
     IN p_day_length time, IN p_night_length time)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Change a game''s speed and its deadlines.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

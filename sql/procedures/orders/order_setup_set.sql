@@ -18,6 +18,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_setup_set`(IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_seats longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'An editor saves the game order setup of a game''s seats.'
 BEGIN
   DECLARE v_count int unsigned;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

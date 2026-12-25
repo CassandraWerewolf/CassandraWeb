@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `live_message`(IN p_user_id int unsigned, IN p_message_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'One chat message as a viewer sees it, for the live stream.'
 body: BEGIN
   DECLARE v_room_id int unsigned DEFAULT NULL;
   DECLARE v_root_id int unsigned;

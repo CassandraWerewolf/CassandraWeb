@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_place_add`
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_room_id int unsigned, IN p_member longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator puts a seat or another moderator in a room.'
 BEGIN
   DECLARE v_place int unsigned;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

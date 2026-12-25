@@ -24,6 +24,7 @@ import type {
 
 const API = '/api/'
 
+/** What to do when the server says you're not logged in (set by setLoggedOutHandler). */
 let onLoggedOut: () => void = () => {}
 /** Called whenever the server says you're not logged in (e.g. your login expired). */
 export function setLoggedOutHandler(fn: () => void) {
@@ -71,6 +72,7 @@ async function call<T>(method: Method, path: string, body?: object): Promise<T> 
   )
 }
 
+/** A query string from the parameters that are set. */
 const query = (params: Record<string, number | undefined>) =>
   Object.entries(params)
     .filter(([, v]) => v !== undefined)
@@ -89,6 +91,7 @@ export function logout(): Promise<{ ok: true }> {
   return call('POST', 'logout.php')
 }
 
+/** Who is logged in (GET me.php). */
 export function getMe(): Promise<Me> {
   return call('GET', 'me.php')
 }
@@ -142,6 +145,7 @@ export function sendChatMessage(roomId: number, text: string): Promise<SendResul
 
 // --- Game actions -------------------------------------------------------------
 
+/** Your actions in a game: their targets, your orders and the order history (GET game_actions.php). */
 export function getGameActions(gameId: number): Promise<GameActions> {
   return call('GET', `game_actions.php?${query({ game_id: gameId })}`)
 }

@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_subthread_
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_subthread_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Remove one of a game''s sub-threads, with everything that belongs to it (its posts, votes, chat rooms...).'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

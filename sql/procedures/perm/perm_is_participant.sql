@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_is_particip
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A participant in the game: one of its moderators, or a player, a replacement, or a player who was replaced (they keep reading the rooms they were in).'
 BEGIN
   DECLARE v_parent_id int unsigned DEFAULT NULL;
   DECLARE v_found boolean DEFAULT 0;

@@ -27,6 +27,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_status
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_status varchar(20), IN p_phase varchar(5), IN p_day int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Start or finish a game, or set its phase and day.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE v_phase varchar(5);

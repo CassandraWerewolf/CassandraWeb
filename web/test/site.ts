@@ -18,6 +18,7 @@ import { createSiteRouter, routes } from '@/router'
 import { usePrefsStore } from '@/stores/prefs'
 import { useUserStore } from '@/stores/user'
 
+/** A page that stands in for every real one: shows its address and who its /api/data was loaded for. */
 export const StandInPage = defineComponent({
   setup() {
     const route = useRoute()
@@ -32,9 +33,16 @@ export const TEST_ROUTES: RouteRecordRaw[] = [
   { path: '/test/staff', component: StandInPage, meta: { maxLevel: 2 } },
 ]
 
+/** The site's routes with every page replaced by StandInPage, plus the test routes. */
 const standInRoutes = (): RouteRecordRaw[] =>
   routes.map((r) => ('component' in r && r.component ? ({ ...r, component: StandInPage } as RouteRecordRaw) : r)).concat(TEST_ROUTES)
 
+/**
+ * Mounts the page frame (page gate and login dialog) at `path`, with the real router, Pinia, Pinia Colada and Vuetify.
+ *
+ * @param path - The address to start on.
+ * @returns The mounted wrapper, router, Pinia, the user store, the page text and an unmount.
+ */
 export async function mountSite(path: string) {
   const history = createMemoryHistory()
   history.replace(path)

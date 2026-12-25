@@ -25,6 +25,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `games_for_player`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The running games where you hold a living seat, for the apps'' game cards.'
 BEGIN
   SELECT g.id, COALESCE(g.number, IF(g.status = 'Sub-Thread', parent.number, NULL)) AS number,
          g.title, g.thread_id, g.status, g.phase, g.`day`, g.auto_vt,

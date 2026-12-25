@@ -39,6 +39,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `seat_handover`(
     IN p_new_user_id int unsigned, IN p_period varchar(10), IN p_number int, IN p_self tinyint)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Someone takes over a seat: a player steps into a seat that asks for a replacement, or a moderator puts someone in.'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT NULL;
   DECLARE v_new int unsigned;

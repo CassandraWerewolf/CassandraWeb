@@ -13,6 +13,12 @@
 //   ['search', kind, text]         the menu's searches
 //   ['lists', name, …]             other lists (games by type, active players, stats …)
 
+/**
+ * Builds the query keys every page and the live stream use.
+ *
+ * @remarks Refreshing a key refreshes every key that starts with it: `keys.game(5)` covers all of game 5's data.
+ * @example `keys.game(5, 'seats')` is `['game', 5, 'seats']`.
+ */
 export const keys = {
   me: ['me'] as const,
   front: ['front'] as const,

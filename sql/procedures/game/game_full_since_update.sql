@@ -15,6 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_full_since_update`(IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'When a game in Sign-up last filled up, for the stale-game rule (game_stale_reason: a game full for 30 days is stale).'
 BEGIN
   DECLARE v_full tinyint DEFAULT game_is_full(p_game_id);
   UPDATE Games SET full_since = IF(v_full, NOW(), NULL) WHERE id = p_game_id AND status = 'Sign-up';

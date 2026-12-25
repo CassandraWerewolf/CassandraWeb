@@ -11,6 +11,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_item_de
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_item_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Delete an item (its holder loses its room first).'
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN

@@ -23,6 +23,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `collector_due_games`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The games whose threads the collector fetches in this round.'
 BEGIN
   SELECT d.id AS game_id, d.thread_id,
          (SELECT MAX(po.article_id) FROM Posts po WHERE po.game_id = d.id) AS last_article,

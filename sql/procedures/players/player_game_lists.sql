@@ -26,6 +26,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `player_game_lists`(IN p_player_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The six short lists on a player''s stats page.'
 BEGIN
   SELECT x.list, g.id, g.number, g.thread_id, g.title, g.complex, g.swf, g.start_date,
          (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', u.id, 'name', u.name) ORDER BY u.name, u.id)

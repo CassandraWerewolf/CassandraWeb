@@ -139,7 +139,7 @@ section.resized {
   width: fit-content;
   max-width: 100%;
 }
-/* At the right edge, out of the title's way, so the title stays centred. */
+/* At the right edge, out of the title's way, so the title stays centered. */
 .columns-btn {
   position: absolute;
   right: 0;

@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_seat_pl
     IN p_game_id int unsigned, IN p_seat_id int unsigned, IN p_loc_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Put a seat in a location, move it, or take it out of the world, with what follows: its location''s chat room (left with "X has left <place>", entered with "X has entered <place>"; nothing when both places share a room), its mod chat told where it is now, and a sub-thread seat for a location tied to one.'
 BEGIN
   DECLARE v_old int unsigned DEFAULT NULL;
   DECLARE v_old_room, v_old_sub, v_new_room, v_new_sub, v_modchat int unsigned DEFAULT NULL;

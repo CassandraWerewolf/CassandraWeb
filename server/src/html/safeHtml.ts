@@ -55,6 +55,7 @@ const BODY = (() => {
 /** Lower case for ASCII letters only, as PHP's strtolower(). */
 const asciiLower = (s: string): string => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
 
+/** True when a parse5 node is an element. */
 function isElement(node: T.Node): node is T.Element {
   return defaultTreeAdapter.isElementNode(node);
 }

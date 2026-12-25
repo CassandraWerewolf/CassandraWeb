@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_player_
     IN p_user_id int unsigned, IN p_game_id int unsigned, OUT p_seat_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The seat a player gives physics orders from, with the checks every player order starts with: the game (a sub-thread: its main game) is In Progress, the person holds a seat in it now, and that seat is alive. A person with a dead seat and a living one acts for the living one (order_seat_id, as game orders and chat).'
 BEGIN
   SET p_seat_id = NULL;
   IF NOT EXISTS (SELECT 1 FROM Games WHERE id = p_game_id) THEN

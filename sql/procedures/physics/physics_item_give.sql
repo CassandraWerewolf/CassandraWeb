@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_item_gi
     IN p_seat_id int unsigned, IN p_user_id int unsigned, IN p_loc_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'An item changes hands (a seat, a person with no seat, a location, or nobody), with what follows for seats: the item''s chat room (lost with "X no longer has <item>" when the seat has no other way in; gained with "X has acquired <item>", under the item''s room alias when it has one), and the item''s description sent to the new holder''s mod chat.'
 BEGIN
   DECLARE v_seat, v_user, v_loc, v_room, v_modchat int unsigned DEFAULT NULL;
   DECLARE v_alias varchar(50);

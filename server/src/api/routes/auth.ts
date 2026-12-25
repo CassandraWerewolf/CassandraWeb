@@ -12,10 +12,16 @@ import { avatarUrl } from '../../avatars/names.ts';
 import { apiError } from '../errors.ts';
 import { accountFor, applyCookies, type AuthLib, markUser, MESSAGES } from '../session.ts';
 
+/** The logged-in user as GET /api/me answers it, the avatar as a link on our site. */
 function me(user: AuthUser): Me {
   return Me.parse({ id: user.id, name: user.name, level: user.level, avatar: avatarUrl(user.avatar ?? null) });
 }
 
+/**
+ * Registers POST /api/login, POST /api/logout and GET /api/me.
+ * @param api - The Fastify app; routes are registered under /api.
+ * @param auth - The login library (password checks, tokens and cookies).
+ */
 export function authRoutes(api: FastifyInstance, auth: AuthLib): void {
   api.post('/login', { config: { public: true } }, async (req, reply) => {
     const body = LoginRequest.safeParse(req.body);

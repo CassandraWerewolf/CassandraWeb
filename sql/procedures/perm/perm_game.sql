@@ -11,6 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `perm_game`(p_user_id int unsigned, p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'What the logged-in user may do with a game, every rule at once.'
 BEGIN
   SELECT g.id AS game_id,
          perm_effective_status(g.id) AS status,

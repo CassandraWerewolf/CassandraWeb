@@ -10,15 +10,22 @@ import { Redis, type RedisOptions } from 'ioredis';
 import type { ValkeyConfig } from '../api/config.ts';
 import { TypingNote } from './events.ts';
 
+/** The Valkey channel for "new events are in the outbox". */
 export const EVENTS_CHANNEL = 'live:events';
+/** The Valkey channel for typing notes. */
 export const TYPING_CHANNEL = 'live:typing';
 
+/** The doorbell between API copies: rings for new events, and passes typing notes on. */
 export interface Doorbell {
   /** Tell every copy (this one too) that new events are in the outbox. */
   ring(): void;
+  /** Calls `handler` whenever any copy rings. */
   onRing(handler: () => void): void;
+  /** Passes a typing note to every copy. */
   typing(note: TypingNote): void;
+  /** Calls `handler` for each typing note from any copy. */
   onTyping(handler: (note: TypingNote) => void): void;
+  /** Disconnects from Valkey. */
   close(): Promise<void>;
 }
 

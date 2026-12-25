@@ -21,6 +21,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_action_add`
     IN p_requested_by int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Record something BGG should be told (a post, an edit, a GeekMail), for the jobs service to send (rebuild migration 30).'
 BEGIN
   INSERT INTO Bgg_actions (kind, game_id, seat_id, user_id, requested_by)
   VALUES (p_kind, p_game_id, p_seat_id, p_user_id, p_requested_by)

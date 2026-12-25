@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_run`(
     IN p_game_id int unsigned, IN p_type varchar(10), IN p_slot datetime, IN p_seen datetime)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The jobs service''s scheduled physics run for one game and one kind of order.'
 BEGIN
   DECLARE v_found int unsigned DEFAULT NULL;
   DECLARE v_claimed tinyint DEFAULT 0;

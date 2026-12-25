@@ -18,6 +18,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_can_edit_ga
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'May this user edit the game? A moderator of the game, or a level 1-2 admin once the game is Finished. Nobody edits a Canceled game: canceling is final.'
 BEGIN
   DECLARE v_level tinyint unsigned DEFAULT perm_active_level(p_user_id);
   DECLARE v_status varchar(20);

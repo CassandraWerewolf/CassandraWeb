@@ -190,7 +190,7 @@ describe.runIf(withFixtures)('the 5.5c chat room setup', () => {
         [62003, null, HIDDEN, '#000000', null, null],
         [62001, null, null, '#112233', null, null],
         [null, U.co, null, '#0000ff', null, null],
-        [null, U.mod, null, '#aa0000', null, null], // added because every moderator is in every room, in their profile colour
+        [null, U.mod, null, '#aa0000', null, null], // added because every moderator is in every room, in their profile color
       ]);
       expect(p[0]!.open).not.toBeNull();
       expect(await roomNotes(before)).toEqual([U.mod, U.co, U.a, U.c, U.d].sort((x, y) => x - y));
@@ -245,7 +245,7 @@ describe.runIf(withFixtures)('the 5.5c chat room setup', () => {
       await expectStatus(await call('mod', 'POST', `${S(620)}/rooms/712/places`, { user: U.co }), 409, 'already_member');
     });
 
-    it('colour, alias and hidden', async () => {
+    it('color, alias and hidden', async () => {
       const url = `${S(620)}/rooms/711/places/71102`;
       await expectStatus(await call('mod', 'PUT', url, { color: '#ABCDEF', alias: '  Owl ' }), 200);
       expect(await place(71102)).toMatchObject({ color: '#ABCDEF', alias: 'Owl' });
@@ -259,11 +259,11 @@ describe.runIf(withFixtures)('the 5.5c chat room setup', () => {
       await expectStatus(await call('mod', 'PUT', url, { alias: '' }), 200);
       expect((await place(71102))!.alias).toBeNull();
       await expectStatus(await call('mod', 'PUT', `${S(620)}/rooms/711/places/71101`, { profileColor: true, color: '#000000' }), 200);
-      expect((await place(71101))!.color).toBe('#112233'); // the profile colour wins
+      expect((await place(71101))!.color).toBe('#112233'); // the profile color wins
       await expectStatus(await call('mod', 'PUT', url, { alias: HIDDEN }), 400, 'bad_chat_value');
     });
 
-    it("a moderator's place: colour and alias may change; hidden, limits, locks, windows, resets and removal may not", async () => {
+    it("a moderator's place: color and alias may change; hidden, limits, locks, windows, resets and removal may not", async () => {
       const url = `${S(620)}/rooms/711/places/71103`;
       await expectStatus(await call('co', 'PUT', url, { color: '#010203', alias: 'The Moon' }), 200);
       expect(await place(71103)).toMatchObject({ color: '#010203', alias: 'The Moon' });
@@ -344,7 +344,7 @@ describe.runIf(withFixtures)('the 5.5c chat room setup', () => {
       expect(again.json()).toEqual({ created: 1 });
       const added = (await roomsOf(621)).at(-1)!;
       expect(added.name).toBe('Mod chat - CsC');
-      expect((await places(added.id))[0]).toMatchObject({ seat_id: 62103, color: '#000000', max_post: null }); // CsC has no profile colour
+      expect((await places(added.id))[0]).toMatchObject({ seat_id: 62103, color: '#000000', max_post: null }); // CsC has no profile color
     });
 
     it('a pair chat for every two seats; a pair that has a room is skipped', async () => {
@@ -354,7 +354,7 @@ describe.runIf(withFixtures)('the 5.5c chat room setup', () => {
       const made = (await roomsOf(628)).filter((r) => r.id !== 716);
       expect(made.map((r) => r.name)).toEqual(['Player chat - CsA, CsC', 'Player chat - CsB, CsC']);
       expect((await places(made[0]!.id)).map((p) => [p.seat_id, p.user_id, p.color, p.max_post])).toEqual([
-        [62801, null, '#112233', 4], // CsA's profile colour
+        [62801, null, '#112233', 4], // CsA's profile color
         [62803, null, '#000000', 4], // every player gets the settings, not only the first two
         [null, U.mod, '#aa0000', null],
       ]);

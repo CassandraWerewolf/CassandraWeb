@@ -10,12 +10,14 @@
 
 import { XMLParser } from 'fast-xml-parser';
 
+/** One post of a BGG thread, as the collector saves it. */
 export interface ThreadArticle {
   articleId: number;
   /** The poster's BGG name, as BGG sends it. */
   userName: string;
   /** When it was posted, US Central wall time "YYYY-MM-DD HH:MM:SS" (how the database keeps times). */
   timeStamp: string;
+  /** How many times BGG says it was edited. */
   numEdits: number;
   /** The post's HTML; '' for an empty post. */
   text: string;
@@ -55,6 +57,7 @@ export function centralTime(postdate: string): string | null {
 }
 
 const CR_MARK = '\uffff';
+/** Puts back the carriage returns that were marked before parsing. */
 const restoreCr = (s: string): string => s.replaceAll(CR_MARK, '\r');
 
 const MARKUP: Record<string, string> = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' };
@@ -91,6 +94,7 @@ function textOf(node: unknown): string {
   return '';
 }
 
+/** A parsed thread answer: its posts and how many were unreadable. */
 export interface ParsedThread {
   articles: ThreadArticle[];
   /** Articles left out: no usable id or postdate. */

@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_action_thre
     IN p_id int unsigned, IN p_thread_id int, IN p_post_id int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A thread_create outbox row made the game''s thread (rebuild migration 40; automod plan J3).'
 BEGIN
   DECLARE v_game int unsigned DEFAULT NULL;
   DECLARE v_set tinyint DEFAULT 0;

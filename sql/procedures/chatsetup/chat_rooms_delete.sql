@@ -24,6 +24,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_rooms_dele
   COMMENT 'A moderator deletes chat rooms of the game, with everything in them'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator deletes chat rooms of the game, with everything in them.'
 BEGIN
   DECLARE v_count int unsigned;
   DECLARE v_room int unsigned;

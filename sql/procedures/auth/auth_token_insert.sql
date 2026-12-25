@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_token_inse
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Store a new login token, and clear out tokens that expired more than a day ago.'
 BEGIN
   INSERT INTO Remember_tokens (user_id, selector, validator_hash, persistent, expires, created)
   VALUES (p_user_id, p_selector, p_validator_hash, IF(p_persistent, 1, 0),

@@ -19,7 +19,7 @@ site: a small PHP JSON API, the app built into the site's Docker image and serve
 1. **Same permissions as the main site.** Every endpoint calls the same checks the main site
    uses (`php/permissions.php`, `chat_user_can_post`, the `Agent::permitted()` rules). Rules that
    exist only inline in a page are first moved into a shared function, with the page switched
-   over and no change in behaviour, and then the API calls that function. Never a second copy.
+   over and no change in behavior, and then the API calls that function. Never a second copy.
 2. **Send only what `mobile/src/api/types.ts` describes.** If a field isn't in a type, the server
    doesn't send it. Chat data has no user ids, no real names behind aliases, no hidden members,
    and no posts outside your read window.
@@ -98,7 +98,7 @@ branch until step 7 connects it, and it reaches `main` in step 8.
    - answers JSON with `Cache-Control: no-store`;
    - answers `401` JSON instead of the login page, and treats a blocked (level 0) user as logged out;
    - decodes JSON bodies;
-   - refuses, with `403`, writes without `X-Cassy-Request` or labelled cross-site, and refused
+   - refuses, with `403`, writes without `X-Cassy-Request` or labeled cross-site, and refused
      permission checks;
    - allows only the methods each endpoint lists.
 
@@ -108,7 +108,7 @@ branch until step 7 connects it, and it reaches `main` in step 8.
    - a normal user gets their name;
    - "Keep me logged in" gives a one-year cookie, and without it a browser-session cookie;
    - logging out in the app logs out the site, and the other way round;
-   - a login or write without the header, or labelled cross-site, is refused.
+   - a login or write without the header, or labeled cross-site, is refused.
 
    The login and logout screens are already in the mockup (`e6a6c0a`).
 2. **Games and sign-ups (read only).** `api/games.php`, `api/signups.php`, and one PHP function
@@ -116,7 +116,7 @@ branch until step 7 connects it, and it reaches `main` in step 8.
    page shows.
 3. **Move the chat rules into shared functions** (`php/chat_rules.php`): read window, visible
    members, display names, `chat_user_can_post`. Switch `game_chat_functions.php` and
-   `get_game_chat.php` over with no change in behaviour. Test: a page crawl is identical to `main`.
+   `get_game_chat.php` over with no change in behavior. Test: a page crawl is identical to `main`.
 4. **Chat (read).** `api/chat_rooms.php`, `api/chat_messages.php`. Test: run the **permission
    matrix** (below), and check that unread counts match the chat page for the same user.
 5. **Chat (write).** `api/chat_read.php`, `api/chat_send.php`. Test: locked room, user locked,
@@ -146,7 +146,7 @@ Run in the dev VM as each of these users, scripted with curl, and keep the scrip
 | Who | Expect |
 | --- | --- |
 | Logged out | `401`, no data |
-| Write without `X-Cassy-Request`, or labelled cross-site | `403`, nothing changed |
+| Write without `X-Cassy-Request`, or labeled cross-site | `403`, nothing changed |
 | Blocked user (level 0) | `401`, no data |
 | Logged in, not in the game or room | `403`, no data |
 | Player in the game | Only their own rooms, window, aliases |

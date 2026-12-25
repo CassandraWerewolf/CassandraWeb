@@ -5,13 +5,14 @@
 --
 -- Access: none
 -- Called by: physics_import, inside its transaction, after the rooms
--- Parameters: p_game_id
--- Returns: OUT counts of templates, locations, exits and items made
+-- Parameters: p_game_id; OUT p_templates, p_locations, p_exits, p_items
+-- Returns: the OUT counts of templates, locations, exits and items made
 -- Errors: none of its own
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_import_rows`(
     IN p_game_id int unsigned, OUT p_templates int, OUT p_locations int, OUT p_exits int, OUT p_items int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'physics_import''s second half: the document''s templates, locations, exits (with links) and items, from its temporary tables (pi_*), row by row so each new id is recorded for the parts that refer to it.'
 BEGIN
   DECLARE v_n int;
   DECLARE v_done tinyint DEFAULT 0;

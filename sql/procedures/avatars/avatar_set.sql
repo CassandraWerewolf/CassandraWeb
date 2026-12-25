@@ -14,6 +14,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `avatar_set`(IN p_user_id int unsigned, IN p_file varchar(60))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Store (or clear) a user''s BGG avatar file name in Bio.'
 BEGIN
   IF p_file IS NOT NULL
      AND NOT (CAST(p_file AS BINARY) REGEXP '^[0-9]+-[0-9]+\\.webp$'

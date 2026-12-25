@@ -23,6 +23,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_is_player_o
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Whether a user holds (or held) a seat in a game or its parent.'
 BEGIN
   RETURN EXISTS (
     SELECT 1

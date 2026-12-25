@@ -1,6 +1,6 @@
-// The vote counter rules post, word for word from the old site's
-// werewolf/cassy_vote_tally.txt (sent by werewolf/vote_tally.php when a moderator
-// turned the vote counter on). Its last line ends with a newline.
+/**
+ * The vote counter rules post, word for word from the old site's werewolf/cassy_vote_tally.txt (sent by werewolf/vote_tally.php when a moderator turned the vote counter on). Its last line ends with a newline.
+ */
 export const VOTE_RULES_TEXT = [
   "[b][size=12]The Cassandra Automatic Vote Tally System[/size][/b]",
   "",

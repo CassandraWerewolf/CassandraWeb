@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_thread_mes
     IN p_after_id int unsigned, IN p_before_id int unsigned, IN p_limit int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'One thread, as the logged-in user may read it: its first message, then its replies, oldest first.'
 BEGIN
   DECLARE v_room_id int unsigned DEFAULT NULL;
   DECLARE v_is_reply boolean DEFAULT FALSE;

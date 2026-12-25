@@ -48,6 +48,10 @@ import { answer, body, BadRequest, idParam, query } from '../shapes.ts';
 const login = { config: { login: true } } as const;
 const Ok = z.object({ ok: z.literal(true) });
 
+/**
+ * Registers the player page endpoints (stats, games, played-with, profiles, password, comments, ranks, Wolfys, Wolf of the Week).
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function playerRoutes(api: FastifyInstance): void {
   api.get('/players/by-name/:name', login, async (req) => {
     const name = (req.params as { name?: string }).name ?? '';

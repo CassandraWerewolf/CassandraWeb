@@ -10,9 +10,13 @@
 
 /** The Cassandra Discord server (the old footer's badge used the same id). */
 export const DISCORD_GUILD_ID = '143256979564003328';
+/** The Cassandra Discord server's public widget. */
 export const DISCORD_WIDGET_URL = `https://discord.com/api/guilds/${DISCORD_GUILD_ID}/widget.json`;
+/** How long a count is kept before Discord is asked again, in ms. */
 export const DISCORD_FRESH_MS = 10 * 60_000;
+/** How soon a failed read is tried again, in ms. */
 export const DISCORD_RETRY_MS = 60_000;
+/** How long a read may take, in ms. */
 export const DISCORD_TIMEOUT_MS = 5_000;
 /** The widget for a server our size is a few KB. */
 export const DISCORD_MAX_BYTES = 200_000;
@@ -20,6 +24,7 @@ export const DISCORD_MAX_BYTES = 200_000;
 /** How many members are online, or null when Discord hasn't said. */
 export type DiscordOnline = () => Promise<number | null>;
 
+/** Stand-ins for tests: the fetch and the clock. */
 export interface DiscordOptions {
   fetch?: typeof fetch;
   now?: () => number;

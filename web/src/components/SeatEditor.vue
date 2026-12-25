@@ -67,8 +67,8 @@ function onOpen(open: boolean) {
         <v-text-field v-model="model.value.alias" label="Alias" class="flex-grow-1" />
         <v-menu :close-on-content-click="false" location="bottom end">
           <template #activator="{ props: picker }">
-            <v-btn v-bind="picker" variant="outlined" height="40" :aria-label="`Alias colour: ${model.value.aliasColor ?? 'none'}`">
-              <span class="swatch" :style="{ background: model.value.aliasColor ?? 'transparent' }" />Colour
+            <v-btn v-bind="picker" variant="outlined" height="40" :aria-label="`Alias color: ${model.value.aliasColor ?? 'none'}`">
+              <span class="swatch" :style="{ background: model.value.aliasColor ?? 'transparent' }" />Color
             </v-btn>
           </template>
           <v-color-picker

@@ -22,6 +22,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_threads`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The threads the logged-in user is in (the Threads view), in rooms they may still read, in running games as the chat list.'
 BEGIN
   DECLARE v_done boolean DEFAULT FALSE;
   DECLARE v_room_id int unsigned;

@@ -20,6 +20,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_add_mentio
     IN p_thread_root_id int unsigned, IN p_mentions longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Record the members a message mentions, and add them to its thread.'
 body: BEGIN
   IF p_mentions IS NULL THEN
     LEAVE body;

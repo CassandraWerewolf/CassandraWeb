@@ -11,6 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `ranks_moderated`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every moderator ranked by games moderated.'
 BEGIN
   SELECT r.user_id AS id, r.name, r.games_moderated AS games, r.`rank`
     FROM Users_modded_ranks r

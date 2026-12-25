@@ -27,6 +27,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stats_refresh`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Work out every Fun Statistic and store its rows.'
 BEGIN
   DECLARE v_ids longtext DEFAULT '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,25,26,27,28,29,31,32,33,34,35,36,37,38,39,40,41]';
   DECLARE v_i int unsigned DEFAULT 0;

@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_hide`(IN p_user_id int unsigned, IN p_message_id int unsigned, IN p_on boolean)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator hides a chat message, or shows it again.'
 BEGIN
   DECLARE v_game_id int unsigned DEFAULT NULL;
   DECLARE v_room_id int unsigned;

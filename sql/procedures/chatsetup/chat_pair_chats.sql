@@ -7,8 +7,8 @@
 --   for All Pairs of Players" button)
 -- Parameters: p_user_id (the logged-in user), p_game_id; p_room_max (each
 --   room's post limit, NULL: none); p_player_max (each player's limit, NULL:
---   none); p_color (the players' colour, #rrggbb, NULL: black) or
---   p_profile_color (1: each player's profile colour)
+--   none); p_color (the players' color, #rrggbb, NULL: black) or
+--   p_profile_color (1: each player's profile color)
 -- Returns: one row: created (how many rooms)
 -- Errors: game_not_found; game_canceled; not_editor; chat_setup_closed;
 --   bad_chat_value
@@ -17,12 +17,13 @@
 -- the holders' names, as before. A pair that already has a room with exactly
 -- those two seats is skipped (pressing it again after adding a player makes
 -- only the new pairs). The old button gave every player the first two
--- players' colours and limits (a bug); these settings apply to everyone.
+-- players' colors and limits (a bug); these settings apply to everyone.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_pair_chats`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_room_max int, IN p_player_max int,
     IN p_color varchar(20), IN p_profile_color tinyint)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator makes a room for every two seats of the game ("Player chat - A, B").'
 BEGIN
   DECLARE v_created int unsigned DEFAULT 0;
   DECLARE v_seat1, v_seat2, v_moderator, v_room, v_place int unsigned;

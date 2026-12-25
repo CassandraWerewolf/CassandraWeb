@@ -15,6 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_message_versions`(IN p_user_id int unsigned, IN p_message_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The earlier versions of an edited chat message.'
 BEGIN
   DECLARE v_room_id int unsigned DEFAULT NULL;
   DECLARE v_time datetime;

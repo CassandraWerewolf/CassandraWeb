@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `search_games`(IN p_text varchar(400))
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Games whose title holds the text, or with that number, for the menu''s search box.'
 BEGIN
   DECLARE v_text varchar(400) DEFAULT TRIM(COALESCE(p_text, ''));
   IF CHAR_LENGTH(v_text) < 1 OR CHAR_LENGTH(v_text) > 100 THEN

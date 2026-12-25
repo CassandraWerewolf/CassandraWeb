@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_exit_sa
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_exit_id int unsigned, IN p_data longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Add an exit, or change one, with the places it leads from and to.'
 BEGIN
   DECLARE v_id int unsigned DEFAULT p_exit_id;
   DECLARE v_name varchar(255) DEFAULT 'Out';

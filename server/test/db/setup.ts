@@ -19,8 +19,12 @@ import type { TestProject } from 'vitest/node';
 import { adminConnectionOptions } from '../../src/db/admin-connection.ts';
 import { DB_ACCOUNTS, type DbAccount } from '../../src/db/callProc.ts';
 
+/** What the test database is: a throwaway one with the fixtures, or a copy of the real data. */
 export type TestMode = 'fixtures' | 'real';
 
+/**
+ * What the global setup hands every test file (`inject('db')`): the mode, how to connect, and this run's account passwords.
+ */
 export interface TestDb {
   mode: TestMode;
   database: string;
@@ -36,6 +40,13 @@ declare module 'vitest' {
   }
 }
 
+/**
+ * Checks that the database matches CASSY_TEST_MODE, gives the login accounts a random password for the run and unlocks them.
+ *
+ * @param project - The vitest project, to provide `db` to the tests.
+ * @returns A teardown that puts each account's password and lock back.
+ * @throws When the mode is unset, or the marker table says the database is not what the mode claims.
+ */
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
   const mode = process.env.CASSY_TEST_MODE;
   if (mode !== 'fixtures' && mode !== 'real') throw new Error('Set CASSY_TEST_MODE to "fixtures" or "real" (see test/db/setup.ts).');

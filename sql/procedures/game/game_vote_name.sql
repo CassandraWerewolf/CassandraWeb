@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `game_vote_name`(
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The name a person''s votes go by in a game: the alias of their seat when the game votes by alias, else their user name.'
 BEGIN
   DECLARE v_alias varchar(100) DEFAULT NULL;
   DECLARE v_name varchar(100) DEFAULT NULL;

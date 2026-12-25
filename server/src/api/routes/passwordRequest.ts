@@ -12,6 +12,11 @@ import type { UserChecker } from '../../bgg/user.ts';
 import { apiError } from '../errors.ts';
 import { answer, body } from '../shapes.ts';
 
+/**
+ * Registers POST /api/password-request: a new password by BGG GeekMail. Anyone may ask.
+ * @param api - The Fastify app; routes are registered under /api.
+ * @param checkUser - Looks a name up on BGG (tests pass a stand-in).
+ */
 export function passwordRequestRoutes(api: FastifyInstance, checkUser: UserChecker): void {
   api.post('/password-request', { config: { public: true } }, async (req, reply) => {
     const p = body(req, PasswordRequest, 'Send name: your BGG user name.');

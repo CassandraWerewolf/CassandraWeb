@@ -60,10 +60,15 @@ async function mentionable(auth: RequestAuth, roomId: number): Promise<string[]>
   return (await chatMembers(auth, roomId)).filter((m) => !m.mine).map((m) => m.name);
 }
 
+/** A message page query as the chat rules take it: before, after and limit, each null when not given. */
 function range(q: z.output<typeof MessagePageQuery>) {
   return { beforeId: q.before ?? null, afterId: q.after ?? null, limit: q.limit ?? null };
 }
 
+/**
+ * Registers the chat endpoints (rooms, messages, threads, reads, edits, hides, reactions and search). Every one needs a login.
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function chatRoutes(api: FastifyInstance): void {
   api.get('/chat/rooms', login, async (req) => answer(z.array(ChatRoom), await chatRoomList(req.auth)));
 

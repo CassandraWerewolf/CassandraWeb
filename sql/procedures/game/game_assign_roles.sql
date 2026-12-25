@@ -18,6 +18,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_assign_rol
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_roles longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Hands out a list of roles to the game''s seats, one each.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

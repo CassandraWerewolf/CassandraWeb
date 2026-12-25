@@ -2,7 +2,7 @@
 // stores each post as BGG's HTML; the old page printed it as it was. Now it
 // goes through the site's one cleaner (safeHtml.ts) with a BGG profile:
 //   - BGG's own markup is kept: quotes (div class quote, quotetitle,
-//     quotebody), paragraphs, centring, preformatted text, links, emoticons,
+//     quotebody), paragraphs, centering, preformatted text, links, emoticons,
 //     dice rolls (span class rollstring, rollinline);
 //   - images are shown only from BGG's image hosts; any other image (GIFs
 //     from Giphy, Tenor and the like) becomes a link to it, so opening a
@@ -14,6 +14,7 @@ const POST_TAGS = ['p', 'div', 'span', 'center', 'pre', 'a', 'img', 'em', 'stron
 const POST_CLASSES: ReadonlySet<string> = new Set([
   'quote', 'quotetitle', 'quotebody', 'emoticon', 'postlink', 'title', 'rollstring', 'rollinline', 'mbimg',
 ]);
+/** Where a BGG post's relative links point. */
 export const BGG_BASE = 'https://boardgamegeek.com/';
 
 /** May the posts page show this image: https, on one of BGG's own hosts? */

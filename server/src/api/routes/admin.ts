@@ -31,6 +31,10 @@ import { answer, body, idParam, query } from '../shapes.ts';
 const admins = { config: { maxLevel: 1, refusals: { not_allowed: 403 } } } as const;
 const Ok = z.object({ ok: z.literal(true) });
 
+/**
+ * Registers the admin endpoints (GET /api/admin/games, users, level-changes, vote-nicknames; PUT a user's level; add and delete nicknames). Level 1 only.
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function adminRoutes(api: FastifyInstance): void {
   api.get('/admin/games', admins, async (req) => answer(z.array(AdminGame), await adminGames(req.auth)));
 

@@ -24,6 +24,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `tally_rows`(IN p_game_id int unsigned, IN p_day int)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A game''s vote tally, one row per vote standing in it, for the tally pages, the card tally and Cassandra''s tally post.'
 BEGIN
   SELECT x.day, x.vote_count, x.voter_id, x.voter,
          DENSE_RANK() OVER (PARTITION BY x.day ORDER BY x.voter, x.voter_id) AS voter_rank,

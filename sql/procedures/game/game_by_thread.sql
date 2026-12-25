@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_by_thread`(IN p_thread_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The game a BGG thread number belongs to, for the web address /game/N (decision 5.1 b: the API addresses games by id).'
 BEGIN
   SELECT g.id FROM Games g WHERE g.thread_id = p_thread_id;
 END

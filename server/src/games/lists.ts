@@ -27,12 +27,19 @@ import { PermissionDenied } from '../permissions.ts';
 import { apiTime, GAME_TZ, gameDeadline, timeSeconds, type DeadlineTimes, type DuskDays } from './deadlines.ts';
 import { cardTally } from './tally.ts';
 
+/** A database flag (0 or 1) as a boolean. */
 const flag = z.coerce.number().transform((n) => n === 1);
+/** A JSON column (text, or already parsed by the driver) checked against `shape`. */
 const json = <S extends z.ZodType>(shape: S) =>
   z.union([z.string().transform((text) => JSON.parse(text) as unknown), z.unknown()]).pipe(shape);
+/** A JSON list of people ({id, name}); null becomes an empty list. */
 const people = json(z.array(z.object({ id: z.number(), name: z.string() })).nullable()).transform((p): Person[] => p ?? []);
 const complex = z.enum(['Newbie', 'Low', 'Medium', 'High', 'Extreme', 'Kima']);
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in to see this.');
   return auth.user.id;

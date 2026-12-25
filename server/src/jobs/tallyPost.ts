@@ -20,8 +20,10 @@ import type { BggWriter } from '../bgg/write.ts';
 import { callProc } from '../db/callProc.ts';
 import { tallyPost } from '../votes/tallyData.ts';
 
+/** A tally post's outcome: sent, failed, unknown, off (writing to BGG is off here), or none (no tally to show). */
 export type TallyPostResult = 'sent' | 'failed' | 'unknown' | 'off' | 'none';
 
+/** A game whose tally changed and should be posted in its thread. */
 export interface TallyToPost {
   gameId: number;
   threadId: number;
@@ -29,6 +31,13 @@ export interface TallyToPost {
   replyTo: number | null;
 }
 
+/**
+ * Makes the collector's tally poster: it writes the tally text and replies in the thread as Cassandra, then clears the game's flag as the outcome says.
+ *
+ * @param writer - The BGG writer, or null while writing is off.
+ * @param log - Where to log each outcome.
+ * @param text - The tally post's text for a game, or null (tests pass their own).
+ */
 export function tallyPoster(
   writer: BggWriter | null,
   log: (line: string) => void,

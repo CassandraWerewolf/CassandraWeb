@@ -11,6 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `votes_nicknames`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The players'' nicknames a vote may use (was bin/short.txt).'
 BEGIN
   SELECT n.nickname, u.name
     FROM Vote_nicknames n JOIN Users u ON u.id = n.user_id

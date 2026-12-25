@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `note_set`(
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Write, change or remove your private note on one of a game''s seats. Plain text, at most 1,000 characters; blank removes it.'
 BEGIN
   DECLARE v_note text DEFAULT REGEXP_REPLACE(COALESCE(p_note, ''), '^[[:space:]]+|[[:space:]]+$', '');
 

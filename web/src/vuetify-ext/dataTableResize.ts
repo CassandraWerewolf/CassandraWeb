@@ -24,11 +24,15 @@ export const DEFAULT_MIN_WIDTH = 24
 /** Pixels per arrow key press (five times that with Shift). */
 export const KEYBOARD_STEP = 10
 
+/** The column-resize state a v-data-table provides to its header resizers. */
 export interface DataTableResize {
   /** The key of the column being dragged, if any. */
   resizing: Ref<string | null>
+  /** Whether a column may be resized. */
   isResizable: (column: ResizableColumn) => boolean
+  /** A column's set width in px, if any. */
   width: (column: ResizableColumn) => number | undefined
+  /** The narrowest and widest a column may be, in px. */
   bounds: (column: ResizableColumn) => { min: number; max: number }
   /** Start a drag from the resizer's pointerdown. Escape during the drag puts it back. */
   start: (column: ResizableColumn, event: PointerEvent) => void
@@ -38,6 +42,7 @@ export interface DataTableResize {
   fit: (column: ResizableColumn) => Promise<void>
 }
 
+/** The injection key the resize state is provided under. */
 export const VDataTableResizeSymbol: InjectionKey<DataTableResize> = Symbol.for('vuetify:data-table-resize')
 
 /** A width given as a number or a "120px" string, in pixels; anything else (%, em) is ignored. */
@@ -47,6 +52,11 @@ export function toPixels(value: number | string | undefined): number | undefined
   return match ? Number(match[1]) : undefined
 }
 
+/**
+ * Provides the resize state to a table's headers.
+ * @param options - The widths, columns, whether resizing is on, the table element and the measuring flag.
+ * @returns The resize state.
+ */
 export function provideResize(options: {
   widths: Ref<ColumnWidths>
   columns: Ref<readonly ResizableColumn[]>
@@ -171,6 +181,10 @@ export function provideResize(options: {
   return api
 }
 
+/**
+ * The resize state of the table around this header.
+ * @throws Error when no table provides it.
+ */
 export function useResize(): DataTableResize {
   const api = inject(VDataTableResizeSymbol)
   if (!api) throw new Error('[Vuetify] Could not find injected data table resize')

@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `order_actions`(p
   DETERMINISTIC
   NO SQL
   SQL SECURITY DEFINER
+  COMMENT 'A seat''s game order actions as a list: the moderator''s comma-separated setup, each part trimmed, blank parts left out.'
 BEGIN
   DECLARE v_rest mediumtext DEFAULT COALESCE(p_desc, '');
   DECLARE v_out longtext DEFAULT JSON_ARRAY();

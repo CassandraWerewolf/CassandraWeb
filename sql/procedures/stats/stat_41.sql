@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_41`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 41, "Players by Games Played in the Last 6 Months (largest)".'
 BEGIN
   CALL stat_header(41, 'Players by Games Played in the Last 6 Months (largest)',
     '[{"key":"player","label":"Player","kind":"player"},{"key":"games","label":"Games","kind":"int"},{"key":"lastGame","label":"Last Game","kind":"date"}]');

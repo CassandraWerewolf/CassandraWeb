@@ -19,6 +19,7 @@ import { callProc } from '../db/callProc.ts';
 import { safeHtml } from '../html/safeHtml.ts';
 import { PermissionDenied } from '../permissions.ts';
 
+/** A database flag (0 or 1) as a boolean. */
 const flag = z.coerce.number().transform((n) => n === 1);
 const time = z.string();
 
@@ -90,6 +91,7 @@ const ThreadRow = z.object({
   last_reply_at: time.nullable(),
 });
 
+/** A posting limit that applies to you in a room and what is left of it. */
 export interface PostLimit {
   /** 'room': the room's limit, shared by its members; 'you': your own. */
   scope: 'room' | 'you';
@@ -97,6 +99,7 @@ export interface PostLimit {
   remaining: number;
 }
 
+/** A chat room as the logged-in user sees it (chat_rooms_view). */
 export interface ChatRoomView {
   roomId: number;
   gameId: number;
@@ -124,6 +127,7 @@ export interface ChatRoomView {
   lastMessageAt: string | null;
 }
 
+/** A room member as the room shows them to the viewer (chat_members). */
 export interface ChatMember {
   name: string;
   color: string;
@@ -132,6 +136,7 @@ export interface ChatMember {
   replacing: string | null;
 }
 
+/** A chat message as the viewer sees it (chat_message_rows). */
 export interface ChatMessageRow {
   id: number;
   postTime: string;
@@ -163,6 +168,7 @@ export interface ChatMessageRow {
   mentionsMe: boolean;
 }
 
+/** The message a chat line quotes, as far as the viewer may read it. */
 export interface QuotedMessage {
   id: number;
   /** False when you may not read it (outside your window, or hidden): then no author or text. */
@@ -172,6 +178,7 @@ export interface QuotedMessage {
   message: string | null;
 }
 
+/** One emoji's reactions on a message. */
 export interface ChatReaction {
   emoji: string;
   count: number;
@@ -180,6 +187,7 @@ export interface ChatReaction {
   mine: boolean;
 }
 
+/** A thread the viewer is in (chat_threads). */
 export interface ChatThread {
   rootId: number;
   roomId: number;
@@ -195,6 +203,7 @@ export interface ChatThread {
   lastReplyAt: string | null;
 }
 
+/** A chat_rooms_view row as a {@link ChatRoomView}. */
 function toRoom(row: unknown): ChatRoomView {
   const r = RoomRow.parse(row);
   return {
@@ -221,6 +230,10 @@ function toRoom(row: unknown): ChatRoomView {
   };
 }
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in to use the chat.');
   return auth.user.id;
@@ -244,6 +257,7 @@ export async function chatMembers(auth: RequestAuth, roomId: number): Promise<Ch
   return rows.map((row) => MemberRow.parse(row));
 }
 
+/** Which messages to fetch: newer than afterId, older than beforeId, at most limit (each optional). */
 export interface MessageRange {
   afterId?: number | null;
   beforeId?: number | null;
@@ -320,6 +334,7 @@ export async function chatThreads(auth: RequestAuth): Promise<ChatThread[]> {
   });
 }
 
+/** Options for posting a chat message. */
 export interface PostOptions {
   /** The app's id for this message: a resend with it returns the first copy. */
   clientId?: string | null;
@@ -371,6 +386,7 @@ export async function chatEdit(
   return z.object({ message_id: z.number(), edited_at: time.nullable() }).parse(rows[0]).edited_at;
 }
 
+/** An earlier version of an edited message. */
 export interface ChatMessageVersion {
   /** Cleaned HTML. */
   message: string;
@@ -406,6 +422,7 @@ const SearchRow = z.object({
   avatar: z.string().nullable(),
 });
 
+/** A chat search hit in a room the viewer may read. */
 export interface ChatSearchResult {
   id: number;
   roomId: number;
@@ -421,6 +438,7 @@ export interface ChatSearchResult {
   avatar: string | null;
 }
 
+/** Paging for a chat search. */
 export interface SearchRange {
   /** Only messages older than this one (the last result of the previous page). */
   beforeId?: number | null;
@@ -460,12 +478,14 @@ export async function chatSearch(auth: RequestAuth, gameId: number, text: string
 
 const ReadRow = z.object({ last_read_id: z.number().nullable(), unread_count: z.coerce.number().nullable() });
 
+/** A read pointer after it moved, and the unread count left. */
 export interface ReadState {
   /** Null when you have no place in the room (or aren't in the thread): nothing changed. */
   lastReadId: number | null;
   unreadCount: number | null;
 }
 
+/** A read procedure's row as a {@link ReadState}. */
 function toReadState(row: unknown): ReadState {
   const r = ReadRow.parse(row);
   return { lastReadId: r.last_read_id, unreadCount: r.unread_count };
@@ -496,6 +516,7 @@ export async function chatMessageRoom(auth: RequestAuth, messageId: number): Pro
 /** The longest stored message: the old site's TEXT column (65,535 bytes). */
 export const STORED_MAX_BYTES = 65_535;
 
+/** A message as typed, made ready to store. */
 export interface ComposedMessage {
   /** Formatted, cleaned, with mentions marked: what chat_post and chat_edit store. */
   html: string;
@@ -515,6 +536,7 @@ export function composeMessage(text: string, memberNames: readonly string[]): Co
   return { html: marked.html, mentions: marked.names };
 }
 
+/** When one Day or Night of the game began (UTC ISO), for the chat's labels. */
 export interface ChatPhaseRow {
   phase: 'day' | 'night';
   day: number;

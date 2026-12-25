@@ -9,6 +9,7 @@ const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_
 
 /** found: the thread is there; missing: BGG says there's no such thread; unknown: BGG couldn't be asked. */
 export type ThreadCheck = 'found' | 'missing' | 'unknown';
+/** Looks a thread id up on BGG. */
 export type ThreadChecker = (threadId: number) => Promise<ThreadCheck>;
 
 /** What a /xmlapi2/thread answer says about thread `threadId`. */
@@ -37,4 +38,8 @@ export async function bggThreadExists(threadId: number, token: string | null, op
   return threadFromXml(new TextDecoder().decode(answer.body), threadId);
 }
 
+/**
+ * The real thread check, through BGG's XML API.
+ * @param token - BGG's XML API token, or null (then BGG can't be asked: unknown).
+ */
 export const realThreadChecker = (token: string | null): ThreadChecker => (threadId) => bggThreadExists(threadId, token);

@@ -8,8 +8,9 @@
 --   Node), visibility ('obvious', 'hide', 'conceal', 'invis'), mobility
 --   ('fixed', 'heavy', 'mobile', 'nonphys'), room (a room id of the game, or
 --   null), roomAlias (the name its holder shows in that room, at most 50,
---   or null), roomColor ('#rrggbb' or null); the INOUT values, changed only
---   where the field is given
+--   or null), roomColor ('#rrggbb' or null); INOUT p_name, p_description,
+--   p_visibility, p_mobility, p_room, p_alias (roomAlias), p_color
+--   (roomColor): the values now, changed only where the field is given
 -- Returns: the INOUT values
 -- Errors: room_not_found; bad_physics_value; bad_color
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_item_fields`(
@@ -18,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_item_fi
     INOUT p_mobility varchar(10), INOUT p_room int unsigned, INOUT p_alias varchar(255), INOUT p_color varchar(20))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The fields item templates and items share, read from an edit''s JSON over the values they have now.'
 BEGIN
   IF JSON_CONTAINS_PATH(p_data, 'one', '$.name') THEN
     SET p_name = COALESCE(NULLIF(TRIM(physics_json_text(p_data, '$.name')), ''), 'Unnamed Item');

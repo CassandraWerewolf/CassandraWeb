@@ -27,6 +27,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_action_claim`(IN p_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Take one outbox row to send it now, with everything its post or GeekMail says, as the game is at this moment.'
 BEGIN
   UPDATE Bgg_actions
      SET sending_at = NOW(3), attempts = attempts + 1

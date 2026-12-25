@@ -19,6 +19,10 @@ import { answer, body, idParam } from '../shapes.ts';
 
 const tools = { config: { login: true, refusals: { not_allowed: 403 } } } as const;
 
+/**
+ * Registers the physics order endpoints (the player's form, move and item orders, the editors' list and "run now").
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function physicsOrderRoutes(api: FastifyInstance): void {
   const base = '/games/:id/physics';
   const game = (req: Parameters<typeof idParam>[0]) => idParam(req, 'id');

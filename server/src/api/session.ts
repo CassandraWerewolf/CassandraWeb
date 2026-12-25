@@ -22,6 +22,7 @@ import { csrfRefusal } from './csrf.ts';
 import type { RefusalStatus } from './refusals.ts';
 import { apiError } from './errors.ts';
 
+/** Who a request comes from, as the auth hook worked it out: `request.auth` in every route. */
 export interface RequestAuth {
   /** The logged-in user, or null (a blocked user is logged out first). */
   user: AuthUser | null;
@@ -73,6 +74,7 @@ export function accountFor(user: AuthUser | null): DbAccount {
   }
 }
 
+/** The sentences the auth hook answers with when it refuses a request. */
 export const MESSAGES = {
   forbiddenCsrf: 'For your safety this request was not carried out.',
   loggedOut: 'Please log in.',

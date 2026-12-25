@@ -24,6 +24,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_seat`(
     OUT p_note boolean, OUT p_actions longtext)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The seat a player gives game orders from in a game, with its order settings and the game''s day and phase.'
 BEGIN
   SET p_seat_id = NULL;
   IF perm_is_current_player(p_user_id, p_game_id) AND perm_effective_status(p_game_id) <=> 'In Progress' THEN

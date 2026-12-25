@@ -14,6 +14,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_rooms`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The chat rooms your game orders in a game can be posted to.'
 BEGIN
   DECLARE v_seat int unsigned;
   DECLARE v_day int;

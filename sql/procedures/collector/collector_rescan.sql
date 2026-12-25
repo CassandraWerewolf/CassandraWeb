@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `collector_rescan`(IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Make the collector fetch a game''s thread in its next round, whatever its schedule.'
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM Games WHERE id = p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'game_not_found';

@@ -11,6 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `signup_lock_game`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The checks joining, confirming and leaving start with, on the locked game row (so two players can''t both take the last place).'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_status = NULL;

@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `order_seat_id`(p
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The seat a person gives game orders from: one they hold now in the game (no later holder), the living one first, then the lowest id.'
 BEGIN
   DECLARE v_seat int unsigned DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_seat = NULL;

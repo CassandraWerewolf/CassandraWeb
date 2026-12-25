@@ -12,6 +12,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_item_re
     IN p_game_id int unsigned, IN p_item_id int unsigned, IN p_old_room int unsigned, IN p_old_name varchar(100))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'After an item''s room changed in setup, the seat holding it loses the old room and gets the new one, as if the item had been handed back to it.'
 BEGIN
   DECLARE v_seat, v_room int unsigned DEFAULT NULL;
   DECLARE v_alias varchar(50);

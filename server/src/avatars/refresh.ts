@@ -11,8 +11,12 @@ import { bggAvatarLink } from '../bgg/user.ts';
 import { saveWebp } from './image.ts';
 import { AVATAR_NAME, avatarFileName, avatarLinkAllowed } from './names.ts';
 
+/**
+ * A refresh's outcome: updated (a new picture), unchanged (it already matched BGG), none (no avatar on BGG) or error (BGG couldn't be asked, or the picture couldn't be read; nothing changed).
+ */
 export type RefreshResult = 'updated' | 'unchanged' | 'none' | 'error';
 
+/** What {@link refreshAvatar} needs: the folder, BGG's token and how to store the result. */
 export interface AvatarRefreshDeps {
   /** The avatars folder. */
   dir: string;
@@ -36,6 +40,7 @@ export function avatarStore(account: DbAccount, userId: number): (file: string |
   };
 }
 
+/** True when `path` is a file that exists. */
 async function isFile(path: string): Promise<boolean> {
   try {
     return (await stat(path)).isFile();
@@ -44,6 +49,7 @@ async function isFile(path: string): Promise<boolean> {
   }
 }
 
+/** Deletes an avatar file from the folder, only when its name is one of ours. */
 async function deleteOurs(dir: string, file: string | null): Promise<void> {
   if (file !== null && AVATAR_NAME.test(file)) await rm(join(dir, file), { force: true });
 }

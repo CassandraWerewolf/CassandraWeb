@@ -15,6 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_38`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 38, "Players by Inherent Goodness (best)".'
 BEGIN
   CALL stat_header(38, 'Players by Inherent Goodness (best)',
     '[{"key":"player","label":"Player","kind":"player"},{"key":"goodness","label":"Goodness","kind":"decimal"}]');

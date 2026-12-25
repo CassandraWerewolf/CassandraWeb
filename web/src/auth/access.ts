@@ -5,8 +5,11 @@
 // Rules about a game (its moderators, its players) stay with the server, which
 // answers 403; the page shows that message.
 
+/** What a route needs before its page shows, from its `meta`. */
 export interface PageNeeds {
+  /** The visitor must be logged in. */
   login?: boolean
+  /** The visitor's level must be this or lower (1 admins, 2 staff); implies login. */
   maxLevel?: 1 | 2 | 3
 }
 

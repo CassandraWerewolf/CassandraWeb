@@ -1,7 +1,7 @@
 # Cassandra desktop site (web/)
 
 The rebuilt desktop site: Vue 3, Vuetify 4, Pinia and Vue Router, in the classic look
-(the old site's colours, fonts and plain bordered tables), with every table a
+(the old site's colors, fonts and plain bordered tables), with every table a
 Vuetify data table players can sort and customize. Part of the main-site rebuild
 (phase 2: mockups).
 
@@ -50,7 +50,7 @@ Every piece is a Vuetify component, except these, which are hand-written on purp
   its own table features, to offer upstream later (see `src/vuetify-ext/README.md`).
 - **The Notes column's cell preview** is a plain `<a href="#">` that opens a `v-menu`,
   like the action links.
-- **`src/styles/classic.css`** sets the classic colours and sizes on Vuetify's own
+- **`src/styles/classic.css`** sets the classic colors and sizes on Vuetify's own
   table variables; it adds no components.
 
 ## Versions

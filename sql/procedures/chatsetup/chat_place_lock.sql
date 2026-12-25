@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_place_lock
     IN p_lock varchar(10))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator sets one place''s lock.'
 BEGIN
   DECLARE v_moderator tinyint;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

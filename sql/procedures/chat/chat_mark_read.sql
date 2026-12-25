@@ -18,6 +18,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_mark_read`(IN p_user_id int unsigned, IN p_room_id int unsigned, IN p_up_to_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Move your read pointer in a room forward, as you read.'
 BEGIN
   DECLARE v_game_id int unsigned;
   DECLARE v_readable boolean;

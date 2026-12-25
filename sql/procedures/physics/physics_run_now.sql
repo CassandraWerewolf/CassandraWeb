@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_run_now
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_type varchar(10))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator carries out a game''s active item or move orders now, as the old setup page''s "Process" buttons did. The schedule is left as it is.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE v_done, v_refused int DEFAULT 0;

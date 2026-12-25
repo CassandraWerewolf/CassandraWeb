@@ -40,22 +40,22 @@ import type { DbAccount, DbConfig } from '../db/callProc.ts';
 /** The accounts the API uses; cassy_jobs belongs to the jobs service. */
 export const API_ACCOUNTS = ['guest', 'player', 'staff', 'admin'] as const satisfies readonly DbAccount[];
 
-/** The log levels CASSY_LOG_LEVEL may name, most severe first. */
+/** The log levels CASSY_LOG_LEVEL accepts (pino's). */
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
-/** One of {@link LOG_LEVELS}. */
+/** A log level: fatal, error, warn, info, debug, trace or silent. */
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
-/** The API's settings, checked (loadConfig). */
+/** The API's checked settings, as {@link loadConfig} returns them. */
 export interface ApiConfig {
-  /** The address to listen on. */
+  /** The address to listen on (CASSY_API_HOST). */
   host: string;
-  /** The port to listen on. */
+  /** The port to listen on (CASSY_API_PORT, default 3100). */
   port: number;
   /** How much the request log says. */
   logLevel: LogLevel;
   /** false, or the addresses of the proxy in front of the API. */
   trustProxy: false | string;
-  /** Where the database is, and the accounts' passwords. */
+  /** How to reach the database, and each account's password. */
   db: DbConfig;
   /** The "Remember BGG password" key, or null: that feature is off. */
   bggCookieKey: Buffer | null;
@@ -73,7 +73,7 @@ export interface ApiConfig {
   vapidPublicKey: string | null;
 }
 
-/** The Valkey doorbell's address and login. */
+/** How to reach the Valkey doorbell (CASSY_VALKEY_URL, _USER, _PASSWORD). */
 export interface ValkeyConfig {
   /** redis://host:port (or rediss://). */
   url: string;
@@ -82,7 +82,7 @@ export interface ValkeyConfig {
   password: string;
 }
 
-/** Settings that are missing or wrong: the API doesn't start, and prints each problem (never a value). */
+/** Thrown by {@link loadConfig} when settings are missing or bad: `problems` lists each, never a value. */
 export class ConfigError extends Error {
   /**
    * @param problems - one sentence per setting to fix
@@ -97,10 +97,11 @@ export class ConfigError extends Error {
 const port = z.coerce.number().int().min(1).max(65535);
 
 /**
- * The API's settings from the environment, checked once at start-up.
- * @param env - the environment (server/.env in development)
- * @returns the settings
- * @throws ConfigError listing every setting that is missing or wrong
+ * Reads and checks the API's settings from the environment.
+ *
+ * @param env - The environment to read (process.env by default; tests pass their own).
+ * @returns The settings; secrets given as `_FILE` are read from their files.
+ * @throws ConfigError listing every problem at once.
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const problems: string[] = [];

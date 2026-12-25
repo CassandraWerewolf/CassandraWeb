@@ -16,6 +16,10 @@ function utc(value: string): string {
   return storedDateTime(value)?.toInstant().toString() ?? value;
 }
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function userId(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in first.');
   return auth.user.id;

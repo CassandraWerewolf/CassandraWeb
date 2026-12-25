@@ -49,6 +49,7 @@ interface Entry {
 
 const CHAT_KINDS = new Set(['message', 'edit', 'reaction', 'hide']);
 
+/** The open live streams of one API copy, and who gets which event. Every event is checked again as each viewer. */
 export class LiveHub {
   private readonly entries = new Map<string, Entry>();
 
@@ -57,16 +58,19 @@ export class LiveHub {
     private readonly log: FastifyBaseLogger,
   ) {}
 
+  /** How many streams are open. */
   get size(): number {
     return this.entries.size;
   }
 
+  /** Every open stream. */
   connections(): LiveConnection[] {
     return [...this.entries.values()].map((e) => e.conn);
   }
 
-  /** Adds a stream. Give `after` to catch it up first (a reconnect), with `read` to fetch what it missed. */
   /**
+   * Adds a stream. Give `after` to catch it up first (a reconnect), with `read` to fetch what it missed.
+   *
    * `now` is the outbox's position: after a reset the stream continues from
    * there, so the id the browser reconnects with isn't the old one (which
    * would reset it again on every reconnect).
@@ -98,6 +102,7 @@ export class LiveHub {
     if (this.entries.has(conn.id)) await this.deliverTo(pending, [conn]);
   }
 
+  /** Forgets a closed stream. */
   remove(conn: LiveConnection): void {
     this.entries.delete(conn.id);
   }
@@ -227,6 +232,7 @@ export class LiveHub {
     );
   }
 
+  /** Closes every stream (at shutdown). */
   closeAll(): void {
     for (const { conn } of this.entries.values()) conn.close();
     this.entries.clear();

@@ -21,7 +21,9 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { DAY_SECONDS, type CookieChange, deleteSiteCookie, type RequestCookies, siteCookie } from './cookies.ts';
 
+/** The "Remember BGG password" cookie's name. */
 export const BGG_COOKIE = '__Host-cassy_bgg';
+/** How long the "Remember BGG password" cookie lasts, in days. */
 export const BGG_COOKIE_DAYS = 365;
 /** The old site's plain-text cookie: deleted when seen. */
 export const BGG_LEGACY_COOKIE = 'bgg_password';
@@ -41,6 +43,9 @@ export function parseCookieKey(raw: string | undefined): Buffer | null {
   return key.length === KEY_BYTES ? key : null;
 }
 
+/**
+ * The data the encryption is tied to: the cookie version and the user id, so a cookie only works for the user who saved it.
+ */
 function associatedData(uid: number): Buffer {
   return Buffer.from(`cassy-bgg-${VERSION}:${uid}`, 'utf8');
 }

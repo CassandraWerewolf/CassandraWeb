@@ -27,6 +27,7 @@ interface RowSummary {
   firstVote: number
 }
 
+/** One player in the tally order, with their vote count. */
 export interface RankedRow {
   name: string
   votes: number
@@ -34,6 +35,7 @@ export interface RankedRow {
   locked: number
 }
 
+/** Where the vote stands, for the game card: the tally order, your votes, the lead and any tiebreak. */
 export interface Standing {
   /** Everyone with at least one vote, in tally order (see above). */
   ranked: RankedRow[]
@@ -60,6 +62,13 @@ function summarize(row: TallyRow): RowSummary {
   }
 }
 
+/**
+ * Works out who leads the vote (see above).
+ *
+ * @param tally - Today's tally, or nothing yet.
+ * @param me - The name your votes are counted under.
+ * @param autoVt - The game's tiebreak rule.
+ */
 export function voteStanding(tally: TallyRow[] | null | undefined, me: string | undefined, autoVt: AutoVt): Standing {
   const rows = (tally ?? []).filter((r) => !IGNORED_VOTEES.has(r.votee)).map(summarize)
   const mine = rows.find((r) => r.votee === me)

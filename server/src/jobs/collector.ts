@@ -29,8 +29,10 @@ import { parseThread, type ThreadArticle } from './thread.ts';
 
 /** A long thread fetched from its first post can be large. */
 export const THREAD_MAX_BYTES = 64_000_000;
+/** How long fetching a thread may take, in ms. */
 export const THREAD_TIMEOUT_MS = 60_000;
 
+/** A game due for collection, as collector_due_games returns it. */
 export interface DueGame {
   game_id: number;
   thread_id: number;
@@ -40,6 +42,7 @@ export interface DueGame {
   final: number | string;
 }
 
+/** What a collection needs: fetching from BGG, the vote scan, the tally post and a log. */
 export interface CollectDeps {
   /** The thread's XML from BGG (articles from minArticleId on), or null when BGG didn't answer. */
   fetchThread: (threadId: number, minArticleId: number) => Promise<string | null>;
@@ -50,6 +53,7 @@ export interface CollectDeps {
   log: (line: string) => void;
 }
 
+/** What one game's collection did. */
 export interface GameCollected {
   gameId: number;
   final: boolean;
@@ -57,7 +61,9 @@ export interface GameCollected {
   fetched: boolean;
   /** New posts in the answer (after the newest stored one). */
   found: number;
+  /** New posts saved. */
   inserted: number;
+  /** New posts already in the database (another copy got there first). */
   alreadyStored: number;
   /** Article ids of posts by a BGG name no account has (skipped). */
   unknown: number[];
@@ -71,6 +77,7 @@ export interface GameCollected {
   error?: string;
 }
 
+/** One collector round: each game's result and how long it took, in ms. */
 export interface RoundResult {
   games: GameCollected[];
   ms: number;
@@ -87,6 +94,7 @@ export function bggThreadFetcher(token: string, fetchImpl?: typeof fetch): Colle
   };
 }
 
+/** An error's message, for the log. */
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 /** The posts to save: after the newest stored one, each article once. */
@@ -130,6 +138,13 @@ export function postsJson(posts: readonly ThreadArticle[]): string {
   );
 }
 
+/**
+ * Collects one game: fetches its thread's new posts, saves them, scans them for votes and posts a changed tally.
+ *
+ * @param game - The game, as collector_due_games gave it.
+ * @param deps - The fetch, the vote scan, the tally poster and the log.
+ * @returns What was done. A failure is logged and returned, never thrown, so the round goes on.
+ */
 export async function collectGame(game: DueGame, deps: CollectDeps): Promise<GameCollected> {
   const final = Number(game.final) === 1;
   const result: GameCollected = {

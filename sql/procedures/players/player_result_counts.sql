@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `player_result_counts`(IN p_player_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A player''s wins and losses, overall and by team, over the games whose results everyone may see.'
 BEGIN
   SELECT x.side, x.result, COUNT(*) AS games
     FROM (

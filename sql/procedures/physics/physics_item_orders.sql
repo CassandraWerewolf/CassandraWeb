@@ -30,6 +30,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_item_or
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_orders longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A player''s item orders, sent together from the order form: pick up an item lying where the seat stands, pass an item it holds to another living seat, drop an item it holds, or keep it (cancel its order). Each order replaces the seat''s active order for that item, and goes to the seat''s mod chat as a line from the player. When the game processes items at once (schedule ''immediate''), they are carried out now, in the order given.'
 BEGIN
   DECLARE v_seat, v_loc, v_found, v_item, v_target, v_target_loc, v_order int unsigned DEFAULT NULL;
   DECLARE v_n, v_i, v_j int DEFAULT 0;

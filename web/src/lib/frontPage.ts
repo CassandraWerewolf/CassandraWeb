@@ -2,8 +2,10 @@
 // For the mockup it comes from a snapshot of the dev VM (public/mock/front-page.json,
 // made by mock/export-front-page.php); in phase 5 it comes from the API.
 
+/** A game's complexity level. */
 export type Complexity = 'Newbie' | 'Low' | 'Medium' | 'High' | 'Extreme' | 'Kima'
 
+/** A game on the front page, as the snapshot (the old Games.php) gives it: every value as text. */
 export interface GameRow {
   id: string
   number: string | null
@@ -23,6 +25,7 @@ export interface GameRow {
   mods: string[]
 }
 
+/** The front page snapshot: when it was taken, the game counts and each list. */
 export interface FrontPageData {
   exported_at: string
   stats: Record<'all' | 'evil' | 'good' | 'other' | 'in_progress', number | string>
@@ -34,6 +37,7 @@ export interface FrontPageData {
   signup_standard_swf: GameRow[]
 }
 
+/** The complexity levels the filter offers, simplest first. */
 export const COMPLEXITIES: Complexity[] = ['Newbie', 'Low', 'Medium', 'High', 'Extreme']
 
 /** Sort rank of a complexity (Newbie first); unknown ones last. */
@@ -42,6 +46,10 @@ export function complexityRank(c: Complexity | null): number {
   return i === -1 ? 99 : i
 }
 
+/**
+ * Loads the front page snapshot (public/mock/front-page.json) for the mockup.
+ * @throws Error when there is no snapshot yet.
+ */
 export async function loadFrontPage(): Promise<FrontPageData> {
   const res = await fetch('/mock/front-page.json')
   if (!res.ok) {
@@ -51,9 +59,9 @@ export async function loadFrontPage(): Promise<FrontPageData> {
   return markMockNotifications(data)
 }
 
-// Mockup only: the snapshot is taken without a login, so no game has a marker. Mark a
-// few, as if you were logged in, so the markers (signed up, new chat, needs a
-// replacement) can be seen. Real markers come from the API for the logged-in player.
+/**
+ * Mockup only: marks a few games as if you were logged in, so the markers (signed up, new chat, needs a replacement) can be seen. Real markers come from the API for the logged-in player.
+ */
 function markMockNotifications(data: FrontPageData): FrontPageData {
   const mark = (rows: GameRow[], i: number, key: keyof GameRow['notifications']) => {
     const row = rows[i]

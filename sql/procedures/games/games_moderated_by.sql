@@ -11,6 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `games_moderated_by`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The games you moderate that haven''t started ("My Stuff").'
 BEGIN
   SELECT g.id, g.thread_id, g.title, g.status, g.start_date
     FROM Games g

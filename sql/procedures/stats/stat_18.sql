@@ -14,6 +14,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_18`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 18, "Games by Average Posts per Player (smallest)".'
 BEGIN
   CALL stat_header(18, 'Games by Average Posts per Player (smallest)',
     '[{"key":"game","label":"Game","kind":"game"},{"key":"posts","label":"Posts","kind":"int"},{"key":"players","label":"Players","kind":"int"},{"key":"average","label":"Avg Posts/Player","kind":"decimal"}]');

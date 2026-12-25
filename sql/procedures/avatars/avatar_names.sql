@@ -9,6 +9,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `avatar_names`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every avatar file name Bio holds, for the daily sweep.'
 BEGIN
   SELECT avatar FROM Bio WHERE avatar IS NOT NULL;
 END

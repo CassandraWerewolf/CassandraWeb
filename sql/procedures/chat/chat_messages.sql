@@ -16,7 +16,7 @@
 --                  the name of the person who typed it (Todd, 2026-12-23: a
 --                  replacement's lines show the replacement's name, the earlier
 --                  player's lines theirs); NULL for a hidden place
---   author_color   that place's colour ('#000000' when there is none, as for
+--   author_color   that place's color ('#000000' when there is none, as for
 --                  Cassandra)
 --   avatar         the author's BGG avatar file (Bio.avatar), only when they
 --                  post under their own name and aren't Cassandra: never under
@@ -34,6 +34,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_messages`(
     IN p_after_id int unsigned, IN p_before_id int unsigned, IN p_limit int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A chat room''s main flow (no thread replies: see chat_thread_messages) that the logged-in user may read, oldest first.'
 BEGIN
   DECLARE v_game_id int unsigned;
   DECLARE v_readable boolean;

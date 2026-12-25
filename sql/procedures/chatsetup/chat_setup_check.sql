@@ -11,6 +11,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_setup_chec
     IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'chat_setup_lock''s checks for the setup reads, without locking anything.'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_status = NULL;

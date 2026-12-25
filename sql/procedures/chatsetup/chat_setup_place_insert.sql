@@ -7,13 +7,13 @@
 --   werewolf/configure_chat_functions.php insert_chat_user, get_profile_color)
 -- Parameters: p_game_id, p_room_id; p_seat_id or p_member_user_id (exactly
 --   one: a seat of this game, or one of its moderators); p_color (#rrggbb,
---   NULL: black) or p_profile_color (1: the person's profile colour, the
+--   NULL: black) or p_profile_color (1: the person's profile color, the
 --   seat's holder now for a seat, else black); p_alias (NULL: none);
 --   p_hidden (1: a hidden member); p_max_post (NULL: no limit)
 -- Returns: OUT p_place_id: the new place
 -- Errors: bad_member (neither or both given, a seat of another game, or a
 --   person who doesn't moderate this game); already_member; moderator_place
---   (a moderator can't be hidden or limited); bad_chat_value (a colour that
+--   (a moderator can't be hidden or limited); bad_chat_value (a color that
 --   isn't #rrggbb, an alias over 50 characters or the hidden marker typed as
 --   one, a limit outside 0-9999)
 --
@@ -25,6 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_setup_plac
     OUT p_place_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Put a seat or a moderator in a room, after every check a new place needs.'
 BEGIN
   DECLARE v_person int unsigned;
   DECLARE v_moderator tinyint DEFAULT 0;

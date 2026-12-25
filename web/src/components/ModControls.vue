@@ -265,7 +265,7 @@ function pick() {
                   <v-select v-model="model.value.display" :items="aliasDisplays" label="Show aliases" />
                   <v-checkbox v-model="model.value.votes" label="Use aliases for voting" :disabled="model.value.display === 'None'" />
                   <v-checkbox v-model="model.value.physics" label="Use aliases for physics" :disabled="model.value.display === 'None'" />
-                  <p class="text-caption mt-2">Give each player their alias and colour from the pencil on their seat.</p>
+                  <p class="text-caption mt-2">Give each player their alias and color from the pencil on their seat.</p>
                 </template>
               </FieldEditor>
             </div>

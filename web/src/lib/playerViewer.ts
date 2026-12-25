@@ -7,6 +7,10 @@ import { computed, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 
+/**
+ * Mockup only: whether you are looking at your own player pages (?as=self|other, else by name).
+ * @param name - The player whose pages are shown.
+ */
 export function usePlayerViewer(name: Ref<string>) {
   const route = useRoute()
   const user = useUserStore()

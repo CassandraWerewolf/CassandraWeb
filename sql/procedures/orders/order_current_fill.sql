@@ -20,6 +20,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_current_f
     IN p_game_id int unsigned, IN p_seat_id int unsigned, IN p_group varchar(50), IN p_day int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The orders that count today for a seat, into the temporary table order_current_list (replaced on each call).'
 BEGIN
   DROP TEMPORARY TABLE IF EXISTS order_current_list;
   CREATE TEMPORARY TABLE order_current_list ENGINE=MEMORY

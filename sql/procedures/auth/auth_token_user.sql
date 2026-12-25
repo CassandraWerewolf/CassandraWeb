@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_token_user
 )
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Who a login cookie belongs to, on every request.'
 BEGIN
   SELECT u.id, u.name, u.level, b.avatar
     FROM Remember_tokens t

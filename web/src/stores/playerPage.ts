@@ -19,12 +19,14 @@ export type PlayerPanelId =
 /** Columns 1-4 (the old page's four), or full width below them. */
 export type PlayerPanelColumn = 1 | 2 | 3 | 4 | 'below'
 
+/** Where a player page panel sits and whether it shows. */
 export interface PlayerPanelPlace {
   id: PlayerPanelId
   shown: boolean
   column: PlayerPanelColumn
 }
 
+/** Each player page panel's title. */
 export const PLAYER_PANEL_TITLES: Record<PlayerPanelId, string> = {
   totals: 'Totals and Ranks',
   wolfy: 'Wolfy Awards',
@@ -64,6 +66,7 @@ interface Saved {
   hideEmpty?: boolean
 }
 
+/** This browser's saved player page choices, or none. */
 function savedPrefs(): Saved {
   try {
     return (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Saved | null) ?? {}

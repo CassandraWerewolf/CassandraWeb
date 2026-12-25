@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `wotw_add`(
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Add a Wolf of the Week.'
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM Users u WHERE u.id = p_player_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'player_not_found';

@@ -11,7 +11,7 @@ export interface GameView extends Game {
   standing: Standing
   /** Day only: you lead the vote (red). */
   inDanger: boolean
-  /** Day only: tied for the lead but the tiebreak favours someone else (amber). */
+  /** Day only: tied for the lead but the tiebreak favors someone else (amber). */
   nearMiss: boolean
 }
 

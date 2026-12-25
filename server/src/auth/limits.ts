@@ -8,8 +8,10 @@ import { isIP } from 'node:net';
 import { z } from 'zod';
 import { callProc, type DbAccount } from '../db/callProc.ts';
 
+/** What an Auth_attempts row counts: a password request (signup), a password GeekMail sent, or a failed login. */
 export type AttemptKind = 'signup' | 'password_sent' | 'login_fail';
 
+/** A limit to check: attempts for a name, from an IP, or both, within a window of minutes. */
 export interface WaitRule {
   /** Count attempts for this name (as stored), with this limit; omit to skip. */
   name?: { value: string; limit: number } | undefined;

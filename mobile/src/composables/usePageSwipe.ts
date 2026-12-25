@@ -53,6 +53,12 @@ const ROOM_OUT = {
 
 type Point = { x: number; y: number }
 
+/**
+ * Sideways swipes between the tabs (see above).
+ *
+ * @param area - The invisible element whose box sets how far v-drag may move the pages.
+ * @returns What App.vue binds: v-drag's options, the area's style, the transition, the tab on screen and the handlers.
+ */
 export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
   const route = useRoute()
   const router = useRouter()

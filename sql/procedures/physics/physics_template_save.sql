@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_templat
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_template_id int unsigned, IN p_data longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Add an item template, or change one (and, if asked, every item made from it).'
 BEGIN
   DECLARE v_id int unsigned DEFAULT p_template_id;
   DECLARE v_name varchar(255) DEFAULT 'Unnamed Item';

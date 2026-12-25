@@ -12,6 +12,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_view`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Your game order form for a game: your actions and settings.'
 BEGIN
   DECLARE v_seat int unsigned;
   DECLARE v_day int;

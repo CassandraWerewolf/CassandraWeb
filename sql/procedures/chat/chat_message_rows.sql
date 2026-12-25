@@ -14,8 +14,8 @@
 --   id, post_time, message (stored as cleaned HTML)
 --   sender, author_name, author_color, avatar   as chat_messages describes
 --   hidden             1 when a moderator hid it. Then only editors get its
---                      text, author, colour, avatar and edit time, for good
---                      (Todd, 2026-12-23): everyone else gets NULLs (colour
+--                      text, author, color, avatar and edit time, for good
+--                      (Todd, 2026-12-23): everyone else gets NULLs (color
 --                      '#000000') and shows "hidden by the moderator"
 --   edited_at          when it was last edited, or NULL
 --   versions_available 1 when you may see its earlier versions
@@ -38,6 +38,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_message_ro
     IN p_after_id int unsigned, IN p_before_id int unsigned, IN p_limit int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The message rows of a room''s main flow or of one thread, as a reader sees them. The callers check who may read and work out the reader''s window first.'
 BEGIN
   DECLARE v_limit bigint unsigned DEFAULT COALESCE(p_limit, 18446744073709551615);
 

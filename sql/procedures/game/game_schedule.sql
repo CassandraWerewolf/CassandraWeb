@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_schedule`(
     IN p_approx_length int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A player puts a game on the calendar before it has a sign-up thread (status Scheduled), with themselves as its moderator.'
 BEGIN
   DECLARE v_id int unsigned;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

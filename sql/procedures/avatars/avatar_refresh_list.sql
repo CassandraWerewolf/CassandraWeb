@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `avatar_refresh_list`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The players whose BGG avatars the daily job checks.'
 BEGIN
   SELECT u.id, u.name, b.avatar
     FROM Users u

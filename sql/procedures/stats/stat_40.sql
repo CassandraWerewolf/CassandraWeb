@@ -17,6 +17,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_40`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 40, "Players by Votes in a Game".'
 BEGIN
   CALL stat_header(40, 'Players by Votes in a Game',
     '[{"key":"player","label":"Player","kind":"player"},{"key":"game","label":"Game","kind":"game"},{"key":"votes","label":"Votes","kind":"int"}]');

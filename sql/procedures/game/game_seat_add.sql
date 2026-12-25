@@ -21,6 +21,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_seat_add`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_player_id int unsigned, IN p_new_name varchar(200))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator adds a player to the game: a new seat with them as its first holder.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE v_player int unsigned DEFAULT NULL;

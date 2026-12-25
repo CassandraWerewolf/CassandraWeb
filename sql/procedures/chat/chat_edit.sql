@@ -23,6 +23,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_edit`(
     IN p_user_id int unsigned, IN p_message_id int unsigned, IN p_message mediumtext, IN p_mentions longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Change the text of your own chat message, within 5 minutes.'
 body: BEGIN
   DECLARE v_room_id int unsigned DEFAULT NULL;
   DECLARE v_author int unsigned;

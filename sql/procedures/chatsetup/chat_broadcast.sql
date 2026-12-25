@@ -26,6 +26,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_broadcast`
     IN p_rooms longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator posts one message in several (or all) rooms of the game at once.'
 BEGIN
   DECLARE v_count int unsigned;
   DECLARE v_room, v_message int unsigned;

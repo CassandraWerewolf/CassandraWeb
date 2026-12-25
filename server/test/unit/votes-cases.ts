@@ -2,6 +2,7 @@
 import type { ApplyGame } from '../../src/votes/apply.ts';
 import type { Nickname, ScanGame, ScanInput, ScanPerson, ScanPlayer } from '../../src/votes/scanner.ts';
 
+/** One invented scanner case, as scan.cases.json holds it: times as database text. */
 export interface ScanCase {
   id: string;
   game: ScanGame;
@@ -17,6 +18,7 @@ export interface ScanCase {
 /** "2026-01-02 08:10:00" as ms (the zone doesn't matter: only order is compared). */
 export const ms = (t: string): number => Date.parse(`${t.replace(' ', 'T')}Z`);
 
+/** A case as the scanner's input, with its times in milliseconds. */
 export function scanInput(c: ScanCase): ScanInput {
   return {
     game: c.game,

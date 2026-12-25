@@ -31,10 +31,13 @@ import { callProc, ProcRefusal } from '../db/callProc.ts';
 import { safeHtml } from '../html/safeHtml.ts';
 import { PermissionDenied } from '../permissions.ts';
 
+/** A JSON column (text, or already parsed by the driver) checked against `shape`. */
 const json = <S extends z.ZodType>(shape: S) =>
   z.union([z.string().transform((text) => JSON.parse(text) as unknown), z.unknown()]).pipe(shape);
+/** A database flag (0 or 1) as a boolean. */
 const flag = z.coerce.number().transform((n) => n === 1);
 const person = z.object({ id: z.number(), name: z.string() });
+/** A JSON list of people ({id, name}); null becomes an empty list. */
 const people = json(z.array(person).nullable()).transform((p) => p ?? []);
 const complex = z.enum(['Newbie', 'Low', 'Medium', 'High', 'Extreme', 'Kima']);
 const status = z.enum(['Finished', 'In Progress', 'Sign-up', 'Scheduled', 'Sub-Thread', 'Unknown', 'Canceled']);
@@ -42,6 +45,10 @@ const wotwWins = json(
   z.array(z.object({ num: z.number(), start_date: z.string().nullable(), thread_id: z.number() })).nullable(),
 ).transform((w) => (w ?? []).map((x) => ({ num: x.num, startDate: x.start_date, threadId: x.thread_id })));
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in to see this.');
   return auth.user.id;
@@ -67,6 +74,10 @@ async function playerRef(auth: RequestAuth, playerId: number): Promise<PlayerRef
   return person.parse(rows[0]);
 }
 
+/**
+ * Checks that a player exists.
+ * @throws ProcRefusal player_not_found when not.
+ */
 async function requirePlayer(auth: RequestAuth, playerId: number): Promise<void> {
   await playerRef(auth, playerId);
 }
@@ -74,6 +85,10 @@ async function requirePlayer(auth: RequestAuth, playerId: number): Promise<void>
 // ---------------------------------------------------------------------------
 // The address: /player/:name.
 
+/**
+ * The account behind /player/:name (player_by_name).
+ * @throws ProcRefusal player_not_found for an unknown name.
+ */
 export async function playerByName(auth: RequestAuth, name: string): Promise<PlayerRef> {
   requireUser(auth);
   const rows = await callProc(auth.account, 'player_by_name', [name]);
@@ -123,6 +138,10 @@ const ListRow = z.object({
   posts: z.coerce.number(),
 });
 
+/**
+ * A player's stats page (player_summary).
+ * @throws ProcRefusal player_not_found for an unknown player.
+ */
 export async function playerSummary(auth: RequestAuth, playerId: number): Promise<PlayerSummary> {
   requireUser(auth);
   const rows = await callProc(auth.account, 'player_summary', [playerId]);
@@ -212,6 +231,7 @@ const PlayedRow = z.object({
 
 const CountRow = z.object({ side: side.nullable(), result, games: z.coerce.number() });
 
+/** Result counts of zero. */
 const emptyCounts = (): ResultCounts => ({ Won: 0, Lost: 0, Other: 0, Unknown: 0, decided: 0 });
 
 /** Wins and losses overall and by team; "decided" is Won + Lost, as the old page's Total. */
@@ -227,6 +247,7 @@ export function resultCounts(rows: Array<{ side: 'Good' | 'Evil' | 'Other' | nul
   return out;
 }
 
+/** The games a player played, as far as the viewer may see each, with the result counts (player_games_played). */
 export async function playerGamesPlayed(auth: RequestAuth, playerId: number): Promise<GamesPlayed> {
   const viewer = requireUser(auth);
   const ref = await playerRef(auth, playerId);
@@ -264,6 +285,7 @@ const ModeratedRow = z.object({
   posts: z.coerce.number(),
 });
 
+/** The games a player moderated, their comments cleaned (player_games_moderated). */
 export async function playerGamesModerated(auth: RequestAuth, playerId: number): Promise<GameModerated[]> {
   requireUser(auth);
   await requirePlayer(auth, playerId);
@@ -273,6 +295,7 @@ export async function playerGamesModerated(auth: RequestAuth, playerId: number):
   });
 }
 
+/** The players a player shared Finished games with, and how many (played_with_counts). */
 export async function playedWith(auth: RequestAuth, playerId: number): Promise<PlayedWith[]> {
   requireUser(auth);
   await requirePlayer(auth, playerId);
@@ -280,6 +303,7 @@ export async function playedWith(auth: RequestAuth, playerId: number): Promise<P
   return (await callProc(auth.account, 'played_with_counts', [playerId])).map((r) => row.parse(r));
 }
 
+/** The games two players shared (played_together). */
 export async function playedTogether(auth: RequestAuth, playerId: number, otherId: number): Promise<PlayedGame[]> {
   requireUser(auth);
   await requirePlayer(auth, playerId);
@@ -321,6 +345,10 @@ const ProfileRow = z.object({
   wotw: wotwWins,
 });
 
+/**
+ * A player's profile (profile_get); the birthday only on your own.
+ * @throws ProcRefusal player_not_found for an unknown player.
+ */
 export async function playerProfile(auth: RequestAuth, playerId: number): Promise<Profile> {
   const viewer = requireUser(auth);
   const rows = await callProc(auth.account, 'profile_get', [viewer, playerId]);
@@ -426,6 +454,7 @@ const WolfyRow = z.object({
   moderators: people,
 });
 
+/** Every Wolfy Award (wolfy_awards_list). */
 export async function wolfyAwards(auth: RequestAuth): Promise<WolfyAward[]> {
   requireUser(auth);
   return (await callProc(auth.account, 'wolfy_awards_list', [])).map((raw) => {
@@ -452,6 +481,7 @@ const WotwRow = z.object({
   name: z.string(),
 });
 
+/** Every Wolf of the Week (wotw_list). */
 export async function wolvesOfTheWeek(auth: RequestAuth): Promise<WotwWeek[]> {
   requireUser(auth);
   return (await callProc(auth.account, 'wotw_list', [])).map((raw) => {

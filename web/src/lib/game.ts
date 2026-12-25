@@ -4,8 +4,10 @@
 // the API, which sends each viewer only what they may see.
 import type { Complexity } from './frontPage'
 
+/** The tie-breaker: lhv (Longest Held Vote) or lhlv (Longest Held Last Vote). */
 export type Tiebreak = 'lhv' | 'lhlv'
 
+/** A game's details, as the snapshot gives them. */
 export interface GameInfo {
   id: number
   number: number | null
@@ -49,16 +51,19 @@ export interface GameInfo {
   allow_nolynch: 'Yes' | 'No'
 }
 
+/** A person and their post count in the game. */
 export interface Poster {
   name: string
   posts: number
 }
 
+/** A replacement who took a seat, and when. */
 export interface Replacement extends Poster {
   /** When they took the seat: "D2", "N0". */
   on: string
 }
 
+/** A row of the player table, as the snapshot gives it. */
 export interface GamePlayer extends Poster {
   replacements: Replacement[]
   last_post: string | null
@@ -78,6 +83,7 @@ export interface GamePlayer extends Poster {
   orders: SeatOrders
 }
 
+/** A seat's order setup. */
 export interface SeatOrders {
   /** Who the player may pick in their orders: none, alive, dead, all (Players.game_action). */
   choices: string | null
@@ -89,6 +95,7 @@ export interface SeatOrders {
   group: string
 }
 
+/** One vote on a tally row. */
 export interface Voter {
   name: string
   /** The vote's place in the day's order (1, 2, 3…), as the old tally showed it. */
@@ -98,12 +105,14 @@ export interface Voter {
   withdrawn: boolean
 }
 
+/** One row of a day's tally: the votee, the votes standing and every voter. */
 export interface TallyRow {
   votee: string
   total: number
   voters: Voter[]
 }
 
+/** One day's tally and who didn't vote. */
 export interface TallyDay {
   day: number
   rows: TallyRow[]
@@ -111,6 +120,7 @@ export interface TallyDay {
   not_voting: string | null
 }
 
+/** One row of the vote log. */
 export interface VoteRow {
   day: number
   voter: string
@@ -123,6 +133,7 @@ export interface VoteRow {
   edited: 'Yes' | 'No'
 }
 
+/** A game page snapshot: everything the mockup's game page shows. */
 export interface GameData {
   exported_at: string
   game: GameInfo
@@ -149,11 +160,17 @@ export interface GameData {
   votes: VoteRow[]
 }
 
+/** The line the tally shows under each tie-breaker. */
 export const TIEBREAK_NOTE: Record<Tiebreak, string> = {
   lhv: 'Your Moderator has chosen to use the Longest Held Vote method for a tiebreaker',
   lhlv: 'Your Moderator has chosen to use the Longest Held Last Vote method for a tiebreaker',
 }
 
+/**
+ * Loads a game page snapshot (public/mock/game-<thread>.json) for the mockup.
+ * @param thread - The game's BGG thread number.
+ * @throws Error when there is no snapshot of that game.
+ */
 export async function loadGame(thread: string): Promise<GameData> {
   const res = await fetch(`/mock/game-${thread}.json`)
   // The dev server answers a missing file with the app's own page, not a 404.
@@ -163,6 +180,9 @@ export async function loadGame(thread: string): Promise<GameData> {
   return (await res.json()) as GameData
 }
 
+/** A player's page on our site. */
 export const playerUrl = (name: string) => `/player/${encodeURIComponent(name)}`
+/** A player's posts in a game, on our site. */
 export const postsUrl = (thread: number | string, name: string) => `/game/${thread}/${encodeURIComponent(name)}`
+/** A post on BGG. */
 export const articleUrl = (id: number | string) => `https://boardgamegeek.com/article/${id}#${id}`

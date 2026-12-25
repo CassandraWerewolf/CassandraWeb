@@ -18,4 +18,5 @@ export class ApiError extends Error {
   }
 }
 
+/** Whether an error is the API saying you're not logged in. */
 export const isLoggedOut = (e: unknown): boolean => e instanceof ApiError && e.reason === 'logged_out'

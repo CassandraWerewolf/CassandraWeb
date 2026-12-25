@@ -39,6 +39,7 @@ export function isStale(s: Signup, now = new Date()): boolean {
   return full ? olderThan(s.full_since, FULL_STALE_DAYS, now) : olderThan(s.start_date, OPEN_STALE_DAYS, now)
 }
 
+/** How the sign-up list is sorted: by start time or by open seats. */
 export type SignupSort = 'start' | 'seats'
 
 /** Open seats, or Infinity when the game has no player limit. */
@@ -51,6 +52,7 @@ function startKey(s: Signup): number {
   return !s.swf && s.start_date ? Date.parse(s.start_date) : Infinity
 }
 
+/** The sign-ups sorted by start time or by open seats (fewest first), then by start and id. Leaves `list` as it is. */
 export function sortSignups(list: Signup[], by: SignupSort): Signup[] {
   const key = by === 'seats' ? openSeats : startKey
   return [...list].sort((a, b) => key(a) - key(b) || startKey(a) - startKey(b) || a.id - b.id)
@@ -58,7 +60,7 @@ export function sortSignups(list: Signup[], by: SignupSort): Signup[] {
 
 // Complexity levels in order, with icons after the full site's pictures
 // (images/<level>_large.png): a face that turns into a wolf and then a skull, in
-// the same colours. High is deep orange, not red: red is kept for "you lead the vote".
+// the same colors. High is deep orange, not red: red is kept for "you lead the vote".
 export const COMPLEXITY: Record<string, { icon: string; color: string }> = {
   Newbie: { icon: mdiBabyFaceOutline, color: '#42A5F5' },
   Low: { icon: mdiPawOutline, color: '#66BB6A' },

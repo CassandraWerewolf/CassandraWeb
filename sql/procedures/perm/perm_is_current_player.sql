@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_is_current_
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Someone who holds a seat in this game now: a player or the latest replacement; not a player who was replaced, not a moderator.'
 BEGIN
   IF perm_active_level(p_user_id) IS NULL OR p_game_id IS NULL THEN
     RETURN 0;

@@ -15,14 +15,22 @@ import type { UserChecker } from '../bgg/user.ts';
 import { callProc, type DbAccount } from '../db/callProc.ts';
 import { attemptsWait, recordAttempt } from './limits.ts';
 
+/** The most password requests from one connection within {@link PASSWORD_REQUEST_IP_MINUTES}. */
 export const PASSWORD_REQUEST_IP_LIMIT = 5;
+/** The window for the per-connection limit, in minutes. */
 export const PASSWORD_REQUEST_IP_MINUTES = 60;
+/** The least time between two password GeekMails to one name, in minutes. */
 export const PASSWORD_SENT_NAME_MINUTES = 60;
+/** The longest user name, in characters. */
 export const NAME_MAX_CHARS = 50;
 
+/** A password request, as the HTTP layer passes it on. */
 export interface PasswordRequestInput {
+  /** The BGG name as typed (trimmed here). */
   name: string;
+  /** The visitor's IP, or null. */
   ip: string | null;
+  /** The database account to ask as. */
   account: DbAccount;
   /** Who asks, when logged in. */
   userId: number | null;
@@ -30,6 +38,9 @@ export interface PasswordRequestInput {
   skipLimits: boolean;
 }
 
+/**
+ * The outcome of a password request: queued (to this name, as spelled), a bad or unknown name, BGG not answering, or throttled (`wait` in minutes).
+ */
 export type PasswordRequestOutcome =
   | { status: 'queued'; name: string }
   | { status: 'bad_name' }
@@ -43,6 +54,13 @@ interface NameRow {
   name: string;
 }
 
+/**
+ * Asks for a new password by BGG GeekMail: checks the limits and the name, then records the GeekMail for the jobs service to send.
+ *
+ * @param input - The name, who asks and from where.
+ * @param checkUser - Looks a new name up on BGG (tests pass a stand-in).
+ * @returns What happened; nothing is sent here.
+ */
 export async function requestPassword(input: PasswordRequestInput, checkUser: UserChecker): Promise<PasswordRequestOutcome> {
   const { account, ip } = input;
   const typed = input.name.trim();

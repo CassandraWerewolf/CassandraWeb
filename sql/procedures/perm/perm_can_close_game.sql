@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_can_close_g
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'May this user close a game its moderators abandoned (set it to Finished, nothing else)?'
 BEGIN
   IF NOT (perm_active_level(p_user_id) <=> 1) THEN
     RETURN 0;

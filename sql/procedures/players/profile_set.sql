@@ -5,12 +5,16 @@
 -- Called by: PUT /api/me/profile (server/src/api/routes/players.ts)
 --   (inventory: werewolf/players/add_profile.php, edit_profile.php)
 -- Parameters: p_user_id: the logged-in user (always your own profile); then
---   each field, NULL for empty. Node has checked the lengths and cleaned the
---   long texts (safeHtml).
+--   each field, NULL for empty: p_rl_name (real name), p_email_addr,
+--   p_twitter_name, p_name_origin, p_b_date (birthday), p_gender ('M' or
+--   'F'), p_location, p_time_zone (a zone's letter), p_mbti, p_free_hours,
+--   p_job, p_family, p_religion, p_max_messages (new chat messages shown at
+--   once; 0: all), p_comments, p_chat_color ('#rrggbb'). Node has checked
+--   the lengths and cleaned the long texts (safeHtml).
 -- Returns: nothing
 -- Errors: bad_time_zone (not one of the zones); bad_color (not #rrggbb);
 --   bad_birthday (in the future, or before 1900); bad_number (max_messages
---   below 0)
+--   below 0); bad_gender (not M or F)
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `profile_set`(
   IN p_user_id int unsigned,
   IN p_rl_name varchar(50),
@@ -32,6 +36,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `profile_set`(
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Save your own profile (every field but the avatar, which avatar_set keeps).'
 BEGIN
   IF p_time_zone IS NOT NULL
      AND NOT EXISTS (SELECT 1 FROM Timezones t WHERE CAST(t.zone AS BINARY) = CAST(p_time_zone AS BINARY)) THEN

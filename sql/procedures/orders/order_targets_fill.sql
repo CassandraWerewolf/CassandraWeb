@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_targets_f
     IN p_game_id int unsigned, IN p_target_type varchar(5), IN p_phase varchar(5))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The players a seat''s actions can target, into the temporary table order_targets_list (replaced on each call).'
 BEGIN
   DROP TEMPORARY TABLE IF EXISTS order_targets_list;
   CREATE TEMPORARY TABLE order_targets_list (

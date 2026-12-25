@@ -24,6 +24,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `profile_get`(
 )
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A player''s profile page.'
 BEGIN
   SELECT u.id, u.name, (b.user_id IS NOT NULL) AS has_profile,
          b.avatar, b.rl_name, b.email_addr, b.twitter_name, b.name_origin, b.gender, b.location,

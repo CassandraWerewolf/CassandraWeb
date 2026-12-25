@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_templat
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_template_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Delete an item template with every item made from it (their holders lose the items'' rooms); exits it was the key of need no key afterwards, as on the old page.'
 BEGIN
   DECLARE v_item int unsigned;
   DECLARE v_done tinyint DEFAULT 0;

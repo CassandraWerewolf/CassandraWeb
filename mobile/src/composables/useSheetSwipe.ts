@@ -43,6 +43,12 @@ function inScrolledArea(target: EventTarget | null, sheet: EventTarget | null): 
   return false
 }
 
+/**
+ * A swipe to close a bottom sheet or a drawer (see above).
+ *
+ * @param close - Closes the sheet.
+ * @returns v-touch's handlers, the card's style while pulled, and reset for after-leave.
+ */
 export function useSheetSwipe(
   close: () => void,
   { direction = 'down' }: { direction?: 'down' | 'vertical' | 'right' } = {},

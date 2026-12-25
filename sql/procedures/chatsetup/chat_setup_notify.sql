@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_setup_noti
     IN p_game_id int unsigned, IN p_room_id int unsigned, IN p_place_id int unsigned, IN p_keep_room tinyint)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Tell the people whose view of a room changed, through the live outbox (kind ''room'', one row per person, for their own tabs only).'
 BEGIN
   INSERT INTO Live_events (kind, game_id, room_id, user_id)
   SELECT 'room', p_game_id, IF(p_keep_room, p_room_id, NULL), who.user_id

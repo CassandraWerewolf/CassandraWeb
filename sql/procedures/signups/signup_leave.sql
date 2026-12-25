@@ -14,6 +14,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `signup_leave`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Take yourself off a game in Sign-up.'
 BEGIN
   DECLARE v_seat int unsigned DEFAULT NULL;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

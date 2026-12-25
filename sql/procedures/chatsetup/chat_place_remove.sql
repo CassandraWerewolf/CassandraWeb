@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_place_remo
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_room_id int unsigned, IN p_place_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator takes a seat or a person out of a room.'
 BEGIN
   DECLARE v_moderator tinyint;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

@@ -61,7 +61,7 @@ function visibleMessages(room: ChatRoomRow, row: ChatUserRow): MessageRow[] {
 
 /**
  * Whether you may post, and if not, why: chat_user_can_post() in get_game_chat.php.
- * Moderators are not modelled here (the app is for players); before the game
+ * Moderators are not modeled here (the app is for players); before the game
  * starts only moderators may post.
  */
 type PostPermission = { can_post: boolean; cannot_post_reason: CannotPostReason | null }
@@ -325,7 +325,7 @@ export function sendChatMessage(roomId: number, text: string): Promise<SendResul
 const MOD_CHAT = /Mod chat -/
 
 function currentOrders(ga: GameActionsRow, day: number): Order[] {
-  // Latest order per action for today; a cancelled latest order means none.
+  // Latest order per action for today; a canceled latest order means none.
   const today = ga.history.find((h) => h.day === day)?.orders ?? []
   const latest = new Map<string, Order>()
   for (const o of today) if (!latest.has(o.desc)) latest.set(o.desc, o)

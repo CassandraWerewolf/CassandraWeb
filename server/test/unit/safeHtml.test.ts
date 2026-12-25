@@ -23,8 +23,8 @@ describe('ordinary text and formatting (unchanged)', () => {
     ['line break', 'one<br>two', 'one<br>two'],
     ['strike', '<strike>no</strike>', '<strike>no</strike>'],
     ['list', '<ul><li>a</li><li>b</li></ul>', '<ul><li>a</li><li>b</li></ul>'],
-    ['font colour', '<font color="red">hi</font>', '<font color="red">hi</font>'],
-    ['font hex colour and size', '<font color="#ff0000" size="+1">hi</font>', '<font color="#ff0000" size="+1">hi</font>'],
+    ['font color', '<font color="red">hi</font>', '<font color="red">hi</font>'],
+    ['font hex color and size', '<font color="#ff0000" size="+1">hi</font>', '<font color="#ff0000" size="+1">hi</font>'],
     ['hover text on any allowed tag', '<font color="blue" title="+1 food">Farm</font>', '<font color="blue" title="+1 food">Farm</font>'],
   ])('%s', (_label, input, want) => {
     expect(safeHtml(input)).toBe(want);

@@ -10,6 +10,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_setup_room
     IN p_game_id int unsigned, IN p_room_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Lock one room of the game for a change.'
 BEGIN
   DECLARE v_id int unsigned DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_id = NULL;

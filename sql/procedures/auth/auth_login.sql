@@ -30,6 +30,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_login`(
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Finish a login whose password Node has checked: replace an old-format hash, store the new token and forget the user''s failed logins from this IP.'
 BEGIN
   DECLARE v_name varchar(50);
   DECLARE v_password varchar(255);

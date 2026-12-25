@@ -1,6 +1,6 @@
 // The game order rules (sql/procedures/orders/, through src/orders/rules.ts):
 // your order form, targets, rooms, today's orders and history, giving and
-// cancelling orders, locking, the game card status, and the moderator's log
+// canceling orders, locking, the game card status, and the moderator's log
 // and setup. Test data: users 984-993, game 524, rooms 640-645 (fixtures.sql).
 // The reads run first; then the changes: test data only.
 import { describe, expect, it } from 'vitest';
@@ -136,7 +136,7 @@ describe.runIf(withFixtures)('orders: your form, targets, rooms, orders and hist
       [70002, 1, 'OrderWolfA', true],
     ]);
     expect(await orderHistory(as(U.seer), GAME)).toEqual([
-      expect.objectContaining({ id: 70004, cancelled: true, target: null, note: '', daykill: false }),
+      expect.objectContaining({ id: 70004, canceled: true, target: null, note: '', daykill: false }),
     ]);
   });
 
@@ -147,7 +147,7 @@ describe.runIf(withFixtures)('orders: your form, targets, rooms, orders and hist
   });
 });
 
-describe.runIf(withFixtures)('orders: giving, cancelling and locking', () => {
+describe.runIf(withFixtures)('orders: giving, canceling and locking', () => {
   it('gives an order from the seat and posts it as an order line from your place in each room', async () => {
     const since = await now();
     const posted = await orderSubmit(as(U.wolfA), GAME, { action: 'Kill', targetId: U.seer, note: '<i>quietly</i>', roomIds: [641, 640, 641] });
@@ -215,7 +215,7 @@ describe.runIf(withFixtures)('orders: giving, cancelling and locking', () => {
     expect(await lines(since)).toEqual([{ room_id: 645, seat_id: 52406, kind: 'order', message: '<b>Canceled Protect OrderWolfA</b>' }]);
     expect(await orderCurrent(as(U.second), GAME)).toEqual([]);
     await expect(orderSubmit(as(U.second), GAME, { action: 'Protect', cancel: true })).rejects.toEqual(submit('nothing_to_cancel'));
-    expect((await orderHistory(as(U.second), GAME)).map((o) => [o.player, o.cancelled, o.target])).toEqual([
+    expect((await orderHistory(as(U.second), GAME)).map((o) => [o.player, o.canceled, o.target])).toEqual([
       ['OrderSecond', true, 'OrderWolfA'],
       ['OrderFirst', false, 'OrderWolfA'],
     ]);

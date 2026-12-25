@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_non_voters`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Who wasn''t voting, for each day the game has votes.'
 BEGIN
   SELECT x.day, x.user_id, x.name
     FROM (

@@ -22,6 +22,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `player_summary`(IN p_player_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The top of a player''s stats page: games played and moderated with their ranks, how many other players they played with, their Wolfy awards and Wolf of the Week wins.'
 BEGIN
   SELECT u.id, u.name,
          COALESCE(gr.games_played, 0) AS games_played, gr.`rank` AS played_rank,

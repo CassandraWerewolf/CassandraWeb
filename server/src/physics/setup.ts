@@ -30,11 +30,16 @@ import { PermissionDenied } from '../permissions.ts';
 type Ok = { ok: true };
 const OK: Ok = { ok: true };
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in to see this.');
   return auth.user.id;
 }
 
+/** A JSON column (text, or already parsed by the driver) checked against `shape`. */
 const json = <S extends z.ZodType>(shape: S) =>
   z.union([z.string().transform((text) => JSON.parse(text) as unknown), z.unknown()]).pipe(shape);
 /** JSON_OBJECT writes a comparison as 1 or 0. */
@@ -105,48 +110,68 @@ export async function physicsSetup(auth: RequestAuth, gameId: number): Promise<P
   } as PhysicsSetup;
 }
 
+/** Changes the move and item limits and when moves reset (physics_settings_set). */
 export async function setPhysicsSettings(auth: RequestAuth, gameId: number, s: z.output<typeof SettingsShape>): Promise<Ok> {
   await callProc(auth.account, 'physics_settings_set', [requireUser(auth), gameId, s.moveLimit, s.itemLimit, s.resetMoves]);
   return OK;
 }
 
+/** Changes when item and move orders are processed (physics_schedule_set). */
 export async function setPhysicsSchedule(auth: RequestAuth, gameId: number, s: z.output<typeof ScheduleShape>): Promise<Ok> {
   const run = (r: typeof s.items) => (r ? [r.frequency, r.minute, r.hour] : [null, null, null]);
   await callProc(auth.account, 'physics_schedule_set', [requireUser(auth), gameId, ...run(s.items), ...run(s.movement)]);
   return OK;
 }
 
+/**
+ * Adds (recordId null) or changes one physics record through its save procedure.
+ * @returns The record's id.
+ */
 async function save(auth: RequestAuth, proc: string, gameId: number, recordId: number | null, data: unknown): Promise<{ id: number }> {
   const rows = await callProc(auth.account, proc, [requireUser(auth), gameId, recordId, JSON.stringify(data)]);
   return NewIdRow.parse(rows[0]);
 }
 
+/** Deletes one physics record through its delete procedure. */
 async function remove(auth: RequestAuth, proc: string, gameId: number, recordId: number): Promise<Ok> {
   await callProc(auth.account, proc, [requireUser(auth), gameId, recordId]);
   return OK;
 }
 
+/** Adds (locId null) or changes a location (physics_location_save); description and comment are cleaned. */
 export const saveLocation = (auth: RequestAuth, gameId: number, locId: number | null, l: LocationInput) =>
   save(auth, 'physics_location_save', gameId, locId, cleanFields(l, ['description', 'comment']));
+/** Deletes a location (physics_location_delete). */
 export const deleteLocation = (auth: RequestAuth, gameId: number, locId: number) => remove(auth, 'physics_location_delete', gameId, locId);
 
+/** Adds (exitId null) or changes an exit (physics_exit_save); travel text and comment are cleaned. */
 export const saveExit = (auth: RequestAuth, gameId: number, exitId: number | null, e: ExitInput) =>
   save(auth, 'physics_exit_save', gameId, exitId, cleanFields(e, ['travelText', 'comment']));
+/** Deletes an exit (physics_exit_delete). */
 export const deleteExit = (auth: RequestAuth, gameId: number, exitId: number) => remove(auth, 'physics_exit_delete', gameId, exitId);
 
+/**
+ * Makes an exit to every location from every other (physics_exits_all).
+ * @returns How many exits were made.
+ */
 export async function makeAllExits(auth: RequestAuth, gameId: number): Promise<{ created: number }> {
   const rows = await callProc(auth.account, 'physics_exits_all', [requireUser(auth), gameId]);
   return { created: z.object({ created: z.coerce.number() }).parse(rows[0]).created };
 }
 
+/** Adds (tplId null) or changes an item template (physics_template_save); the description is cleaned. */
 export const saveTemplate = (auth: RequestAuth, gameId: number, tplId: number | null, t: TemplateInput) =>
   save(auth, 'physics_template_save', gameId, tplId, cleanFields(t, ['description']));
+/** Deletes an item template and its items (physics_template_delete). */
 export const deleteTemplate = (auth: RequestAuth, gameId: number, tplId: number) => remove(auth, 'physics_template_delete', gameId, tplId);
 
+/** Adds (itemId null) or changes an item (physics_item_save); the description is cleaned. */
 export const saveItem = (auth: RequestAuth, gameId: number, itemId: number | null, i: ItemInput) =>
   save(auth, 'physics_item_save', gameId, itemId, cleanFields(i, ['description']));
+/** Deletes an item (physics_item_delete). */
 export const deleteItem = (auth: RequestAuth, gameId: number, itemId: number) => remove(auth, 'physics_item_delete', gameId, itemId);
 
+/** Changes where a seat stands, its moves used and its limits (physics_seat_set). */
 export async function setSeatPhysics(auth: RequestAuth, gameId: number, seatId: number, s: SeatPhysicsInput): Promise<Ok> {
   await callProc(auth.account, 'physics_seat_set', [requireUser(auth), gameId, seatId, JSON.stringify(s)]);
   return OK;

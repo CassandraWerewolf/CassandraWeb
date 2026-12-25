@@ -25,6 +25,7 @@
 //     a player into one line, named after one of them ("nightfall" and
 //     "No Kill" votes counted together). With it on, each text has its line.
 
+/** The tie-breaker: lhv (Longest Held Vote) or lhlv (Longest Held Last Vote). */
 export type TieBreak = 'lhv' | 'lhlv';
 
 /** A row of procedure tally_rows. */
@@ -41,11 +42,13 @@ export interface TallyRow {
   nightfall: boolean;
 }
 
+/** A person by id and name. */
 export interface Named {
   id: number;
   name: string;
 }
 
+/** One vote on a tally line. */
 export interface TallyVote {
   /** The other side: the voter on a by-votee line, the player voted for on a by-voter line (null: not a player). */
   id: number | null;
@@ -56,6 +59,7 @@ export interface TallyVote {
   nightfall: boolean;
 }
 
+/** One line of a day's tally. */
 export interface TallyLine {
   /** The player (null: a vote that isn't for a player; its text is the name). */
   id: number | null;
@@ -65,6 +69,7 @@ export interface TallyLine {
   votes: TallyVote[];
 }
 
+/** One day's tally, by votee and by voter, and who didn't vote. */
 export interface DayTally {
   day: number;
   byVotee: TallyLine[];
@@ -72,11 +77,14 @@ export interface DayTally {
   notVoting: Named[];
 }
 
+/** The tally's options (see the list above). */
 export interface TallyOptions {
   splitNonPlayers: boolean;
 }
 
+/** The tally options for real games: every fix on. */
 export const NEW_TALLY: Readonly<TallyOptions> = { splitNonPlayers: true };
+/** The tally options that match the old function, for the parity check. */
 export const PERL_TALLY: Readonly<TallyOptions> = { splitNonPlayers: false };
 
 const NON_PLAYER = Symbol('non-player');
@@ -163,6 +171,9 @@ export function gameTally(
 // Cassandra's post (BBCode), exactly as bin/get_tally.pl, get_tally_inverted.pl
 // and bin/collect_posts_fast.sh put it together.
 
+/**
+ * What the head of Cassandra's tally post shows: the tie-breaker, living and total seats, and the day kill and night action deadlines.
+ */
 export interface TallyPostInfo {
   tieBreak: string;
   living: number;
@@ -179,6 +190,7 @@ export function bggClock(time: string): string {
   return `${hour % 12 || 12}:${String(m).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'} BGG`;
 }
 
+/** One vote as the post writes it: struck through when taken back, '*' for a nightfall voter, the vote number after. */
 function voteText(v: TallyVote): string {
   return v.unvoted ? `[-]${v.name}(${v.voteNumber})[/-]` : `${v.name}${v.nightfall ? '*' : ''}(${v.voteNumber})`;
 }
@@ -188,6 +200,7 @@ export function tallyLinesText(lines: readonly TallyLine[]): string {
   return lines.map((l) => `[b]${l.name}[/b] - ${l.count} - ${l.votes.map(voteText).join(', ')}\n`).join('');
 }
 
+/** The not-voting line of the post: the names, or N/A. */
 export function notVotingText(notVoting: readonly Named[]): string {
   return notVoting.length === 0 ? 'N/A' : notVoting.map((n) => n.name).join(', ');
 }

@@ -51,6 +51,10 @@ const EXIT = 'Send any of name (up to 100 characters), travelText, comment, key 
 const ITEM_FIELDS = 'name (up to 100 characters), description, visibility (obvious, hide, conceal, invis), mobility (fixed, heavy, mobile, nonphys), room (a room id or null), roomAlias (up to 50) and roomColor (#rrggbb or null)';
 const DOCUMENT = 'Send a physics file: format "cassandra-physics", version 1, and its parts (at most 1 MB).';
 
+/**
+ * Registers the physics setup endpoints (settings, schedule, locations, exits, templates, items, seats, export, import and copy).
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function physicsRoutes(api: FastifyInstance): void {
   const base = '/games/:id/physics';
   const game = (req: Parameters<typeof idParam>[0]) => idParam(req, 'id');

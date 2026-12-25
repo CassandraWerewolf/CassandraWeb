@@ -21,6 +21,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `signups_list`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every game in Sign-up, for the apps'' sign-up list.'
 BEGIN
   SELECT g.id, g.thread_id, g.title, g.complex, g.swf, g.start_date, g.full_since, g.max_players,
          g.automod_id IS NOT NULL AS automod, g.deadline_speed,

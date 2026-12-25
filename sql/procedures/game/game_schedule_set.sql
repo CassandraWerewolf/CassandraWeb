@@ -3,7 +3,9 @@
 --
 -- Access: player, staff, admin
 -- Called by: PUT /api/games/:id/schedule (inventory: werewolf/schedule_a_game.php)
--- Parameters: p_user_id (the logged-in user), p_game_id, then as game_schedule
+-- Parameters: p_user_id (the logged-in user), p_game_id; then as
+--   game_schedule: p_title (1-200); p_start (BGG time); p_description
+--   (cleaned HTML, or NULL); p_approx_length (days, or NULL)
 -- Returns: nothing
 -- Errors: game_not_found; game_canceled; not_editor; not_scheduled; bad_title
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_schedule_set`(
@@ -11,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_schedule_s
     IN p_description mediumtext, IN p_approx_length int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Change a Scheduled game''s title, start, description and expected length.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

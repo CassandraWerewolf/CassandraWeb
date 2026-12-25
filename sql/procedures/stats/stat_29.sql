@@ -12,6 +12,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_29`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 29, "Games by Average Posts per Player per Day (largest)".'
 BEGIN
   CALL stat_header(29, 'Games by Average Posts per Player per Day (largest)',
     '[{"key":"game","label":"Game","kind":"game"},{"key":"posts","label":"Posts","kind":"int"},{"key":"players","label":"Players","kind":"int"},{"key":"average","label":"Avg Posts/Player/Day","kind":"decimal"}]');

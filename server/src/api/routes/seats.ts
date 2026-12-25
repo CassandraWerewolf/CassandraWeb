@@ -35,6 +35,11 @@ const Ok = z.object({ ok: z.literal(true) });
 const FIELDS_MESSAGE =
   'Send any of roleName, roleType (a role type id), team (Good, Evil, Other or null), result (Won, Lost or null), alias, aliasColor (#rrggbb), deathPhase (Day, Night or null), deathDay (0 to 999 or null) and modComment.';
 
+/**
+ * Registers the sign-up, seat, role and replacement endpoints.
+ * @param api - The Fastify app; routes are registered under /api.
+ * @param checkUser - Looks a new player's name up on BGG (tests pass a stand-in).
+ */
 export function seatRoutes(api: FastifyInstance, checkUser: UserChecker): void {
   api.post('/games/:id/signup', tools, async (req) => answer(NewId, await signUp(req.auth, idParam(req, 'id'))));
 

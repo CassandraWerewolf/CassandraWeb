@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `health_ping`()
   CONTAINS SQL
   SQL SECURITY DEFINER
+  COMMENT 'The API''s health check: the database answers, and the account calling it can log in and run a procedure.'
 BEGIN
   SELECT NOW() AS db_time;
 END

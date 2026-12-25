@@ -1,5 +1,5 @@
 <!-- The footer's Discord badge (Todd, 2026-12-25): the old img.shields.io badge's look
-     ("chat | 24 online", the same colours), drawn by the site from GET /api/discord, so
+     ("chat | 24 online", the same colors), drawn by the site from GET /api/discord, so
      browsers never contact Discord or shields.io and the page policy allows only our own
      images. The count is Discord's (members it shows as online), read by our server at
      most every 10 minutes; until it's known the right half says "Discord". Shown only to

@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `prefs_set`(
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Store your saved choices, replacing what was there (the browser sends the whole document; the last save wins).'
 BEGIN
   IF p_prefs IS NULL OR NOT JSON_VALID(p_prefs) OR JSON_TYPE(p_prefs) <> 'OBJECT'
      OR OCTET_LENGTH(p_prefs) > 65536 THEN

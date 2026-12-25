@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_order_l
     IN p_game_id int unsigned, IN p_seat_id int unsigned, IN p_user_id int unsigned, IN p_html mediumtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A player''s physics order as a line in their seat''s mod chat ("<b>Move: North door</b>"), from the player (kind ''order''), with its live event, as the old order page wrote it.'
 BEGIN
   DECLARE v_room int unsigned DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;

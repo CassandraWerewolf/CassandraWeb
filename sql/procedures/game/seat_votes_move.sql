@@ -30,6 +30,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `seat_votes_move
     IN p_to_user_id int unsigned, IN p_record_holder_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'On a handover (or its undo), the seat''s votes and tally rows go from one holder to the other: the votes they cast and the votes cast on them.'
 BEGIN
   DECLARE v_from int unsigned;
   DECLARE v_since datetime(6);

@@ -3,8 +3,10 @@
 // event template link, and an .ics file (RFC 5545) for Apple Calendar, Outlook and the
 // rest, made here in the browser. Nothing is stored.
 
+/** The site's address, for links in calendar events. */
 export const SITE = 'https://cassandrawerewolf.com'
 
+/** A game as a calendar event needs it. */
 export interface CalendarGame {
   title: string
   thread_id: number
@@ -14,7 +16,9 @@ export interface CalendarGame {
   end_day_after: string
 }
 
+/** A "YYYY-MM-DD" day as "YYYYMMDD". */
 const ymd = (day: string) => day.replaceAll('-', '')
+/** The game's page on our site. */
 const gameUrl = (g: CalendarGame) => `${SITE}/game/${g.thread_id}`
 
 /** Google Calendar's "create event" page, filled in (its current address for the old link). */

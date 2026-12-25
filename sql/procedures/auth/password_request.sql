@@ -19,6 +19,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `password_request`(IN p_name varchar(50), IN p_requested_by int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Send a new password to a BGG user by GeekMail, making their account first if they have none (anyone with a BGG account can get a password, even before their first game).'
 BEGIN
   DECLARE v_user int unsigned;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

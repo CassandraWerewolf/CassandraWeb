@@ -12,6 +12,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `physics_html`(p_
   DETERMINISTIC
   NO SQL
   SQL SECURITY DEFINER
+  COMMENT 'Plain text made safe inside HTML (& < > " escaped), for names in Cassandra''s physics notices.'
 BEGIN
   RETURN REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(p_text, ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;');
 END

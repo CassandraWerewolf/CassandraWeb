@@ -30,6 +30,7 @@
 
 import { perlLine, type ScanEvent } from './scanner.ts';
 
+/** The game's state before the events: its day, phase and physics reset action. */
 export interface ApplyGame {
   day: number;
   /** 'day' or 'night'. */
@@ -51,6 +52,7 @@ export interface HandedEvent {
   seat?: number;
 }
 
+/** One change to save, in order (votes_scan_apply carries them out in one transaction). */
 export type Write =
   | { kind: 'reset_moves' }
   | { kind: 'game_set'; phase: string; day: number; updatedTally: 0 | 1 }
@@ -77,8 +79,12 @@ function perlSplit(line: string): string[] {
   return parts;
 }
 
+/** A split field as an id, or null when empty. */
 const toId = (s: string | undefined): number | null => (s === undefined || s === '' ? null : Number(s));
 
+/**
+ * The events as the saver gets them: unchanged with `fixComma`, else through the Perl's comma-separated lines (an unknown vote's comma shifts its fields, as before).
+ */
 export function handOff(events: readonly ScanEvent[], fixComma: boolean): HandedEvent[] {
   if (fixComma) return events.map((e) => ({ ...e }));
   return events.map((e) => {
@@ -95,6 +101,7 @@ export function handOff(events: readonly ScanEvent[], fixComma: boolean): Handed
   });
 }
 
+/** The writes the events call for, and the game's phase and day after them. */
 export interface ApplyResult {
   writes: Write[];
   /** The game's phase and day after the events. */
@@ -102,6 +109,12 @@ export interface ApplyResult {
   day: number;
 }
 
+/**
+ * Works out what the scanner's events change, carrying the game's phase and day from one event to the next.
+ * @param game - The game's state before the events.
+ * @param events - The events, as {@link handOff} gives them.
+ * @returns The writes in order, and the phase and day after them.
+ */
 export function applyEvents(game: ApplyGame, events: readonly HandedEvent[]): ApplyResult {
   let { day, phase } = game;
   const writes: Write[] = [];

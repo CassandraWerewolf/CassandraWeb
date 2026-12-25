@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `admin_nickname_
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Add a vote nickname for a player. The vote scanner reads the list at each scan (votes_nicknames), so it counts from then on.'
 BEGIN
   DECLARE v_nickname varchar(200) DEFAULT LOWER(REGEXP_REPLACE(COALESCE(p_nickname, ''), '^[[:space:]]+|[[:space:]]+$', ''));
   DECLARE EXIT HANDLER FOR 1062

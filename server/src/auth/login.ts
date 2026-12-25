@@ -32,6 +32,7 @@ import {
   validatorHash,
 } from './tokens.ts';
 
+/** The failed-login limit: 10 from one IP or 20 to one user, within 15 minutes. */
 export const LOGIN_LIMITS = { minutes: 15, ipLimit: 10, nameLimit: 20 } as const;
 /** Users.name is varchar(50). */
 const NAME_MAX_CHARS = 50;
@@ -52,12 +53,15 @@ const AuthUserRow = z.object({
 const PasswordRow = AuthUserRow.extend({ password_hash: z.string() });
 const PersistentRow = z.object({ persistent: z.coerce.number() });
 
+/** A user as the login code knows them: id, name, level and avatar. */
 export type AuthUser = z.infer<typeof AuthUserRow>;
 type PasswordRow = z.infer<typeof PasswordRow>;
 
 // --- Logging in ---------------------------------------------------------------
 
+/** A login attempt, as the HTTP layer passes it on. */
 export interface LoginInput {
+  /** The user name as typed. */
   name: string;
   password: string;
   /** "Permanent Login". */
@@ -66,6 +70,7 @@ export interface LoginInput {
   ip: string | null;
 }
 
+/** The outcome of a login attempt; on success, the user, the new token and the cookies to set. */
 export type LoginResult =
   | { status: 'ok'; user: AuthUser; token: Token; cookies: CookieChange[] }
   /** Unknown name or wrong password: the same answer, in about the same time. */
@@ -152,12 +157,17 @@ async function finishLogin(
   }
 }
 
+/** The account with this name and its stored password, or null (an over-long name is never looked up). */
 async function userByName(name: string): Promise<PasswordRow | null> {
   if ([...name].length > NAME_MAX_CHARS) return null;
   const rows = await callProc('guest', 'auth_user_by_name', [name]);
   return rows.length > 0 ? PasswordRow.parse(rows[0]) : null;
 }
 
+/**
+ * The account with this id and its stored password, or null.
+ * @param account - The database account to ask as.
+ */
 async function userById(account: 'guest' | UserAccount, id: number): Promise<PasswordRow | null> {
   const rows = await callProc(account, 'auth_user_by_id', [id]);
   return rows.length > 0 ? PasswordRow.parse(rows[0]) : null;
@@ -165,6 +175,7 @@ async function userById(account: 'guest' | UserAccount, id: number): Promise<Pas
 
 // --- Who is asking --------------------------------------------------------------
 
+/** Who a request belongs to, and the cookie changes to send back. */
 export interface Session {
   /** The logged-in user (level 0 included: blocked users stay identified), or null. */
   user: AuthUser | null;
@@ -192,6 +203,7 @@ export async function resolveSession(cookies: RequestCookies, ip: string | null)
   return raw === undefined ? legacy : { ...legacy, cookies: [deleteAuthCookie(), ...legacy.cookies] };
 }
 
+/** The user a login token belongs to, or null for an unknown, wrong or expired token. */
 async function tokenUser(token: Token): Promise<AuthUser | null> {
   const rows = await callProc('guest', 'auth_token_user', [selectorBytes(token), validatorHash(token)]);
   return rows.length > 0 ? AuthUserRow.parse(rows[0]) : null;
@@ -205,6 +217,11 @@ async function tokenUser(token: Token): Promise<AuthUser | null> {
 
 const LEGACY_LOGIN_COOKIES = ['cassy_uid', 'cassy_pwd'] as const;
 
+/**
+ * Logs in with the old site's cassy_uid and cassy_pwd cookies, once: on success a new login token replaces them; either way they are deleted.
+ *
+ * @remarks These cookies can be sent by hand, so they count towards the login limit as a typed password does.
+ */
 async function upgradeLegacyLogin(cookies: RequestCookies, ip: string | null): Promise<Session> {
   const uidRaw = cookies.cassy_uid;
   const passwordRaw = cookies.cassy_pwd;
@@ -275,6 +292,7 @@ export async function deleteToken(token: Token): Promise<void> {
 
 // --- A logged-in user's own password -----------------------------------------------
 
+/** The outcome of checking a logged-in user's own password: right, wrong, or throttled (`wait` in minutes). */
 export type OwnPasswordResult = { status: 'ok' } | { status: 'wrong' } | { status: 'throttled'; wait: number };
 
 /**
@@ -301,6 +319,9 @@ export async function checkOwnPassword(
   return { status: 'ok' };
 }
 
+/**
+ * The outcome of a password change: on success the cookies that keep this browser logged in; else wrong, throttled (`wait` in minutes) or rejected (the new password breaks a rule: `problem` says which).
+ */
 export type ChangePasswordResult =
   | { status: 'ok'; cookies: CookieChange[] }
   | { status: 'wrong' }

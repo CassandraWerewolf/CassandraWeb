@@ -32,6 +32,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_item_ap
     IN p_game_id int unsigned, IN p_order_id int unsigned, OUT p_outcome varchar(12))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Carry out one active item order (pick up, pass or drop), and record what came of it (Item_orders.outcome; rebuild migration 37).'
 BEGIN
   DECLARE v_seat, v_item, v_target, v_holder, v_item_loc, v_loc, v_modchat, v_target_loc int unsigned DEFAULT NULL;
   DECLARE v_kind varchar(6) DEFAULT NULL;

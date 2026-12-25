@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_rows`(
   IN p_top int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The first rows of one Fun Statistic, in order.'
 BEGIN
   SELECT r.pos, r.data
     FROM Stat_rows r

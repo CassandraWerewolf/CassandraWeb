@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `admin_games_list`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every game''s id, number and title (the admins'' lookup list).'
 BEGIN
   SELECT g.id, g.number, g.title, g.status, g.thread_id, g.start_date, g.end_date
     FROM Games g

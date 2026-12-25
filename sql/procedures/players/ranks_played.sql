@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `ranks_played`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every player ranked by games played.'
 BEGIN
   SELECT r.user_id AS id, r.name, r.games_played AS games, r.`rank`
     FROM Users_game_ranks r

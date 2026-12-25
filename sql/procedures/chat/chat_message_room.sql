@@ -12,6 +12,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_message_room`(IN p_user_id int unsigned, IN p_message_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The room a chat message is in, when you may read it.'
 BEGIN
   DECLARE v_room_id int unsigned DEFAULT NULL;
   DECLARE v_game_id int unsigned;

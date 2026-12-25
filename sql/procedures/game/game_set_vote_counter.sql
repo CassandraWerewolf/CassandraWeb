@@ -18,6 +18,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_vote_c
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_mode varchar(4), IN p_nightfall tinyint, IN p_no_kill tinyint)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Turn Cassandra''s vote counter on or off, with its tie-breaker and whether nightfall and no-kill votes count.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE v_changed tinyint DEFAULT 0;

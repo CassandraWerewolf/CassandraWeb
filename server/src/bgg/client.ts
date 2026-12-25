@@ -6,14 +6,18 @@
 
 /** BGG's Cloudflare allow rule matches this exactly: never change it. */
 export const BGG_USER_AGENT = 'CassandraWerewolf/1.0 https://cassandrawerewolf.com';
+/** How long a BGG request may take, in ms. */
 export const BGG_TIMEOUT_MS = 15_000;
 /** BGG avatars are a few KB and XML answers small: refuse anything huge. */
 export const BGG_MAX_BYTES = 2_000_000;
 
+/** Options for a GET from BGG. */
 export interface BggGetOptions {
   /** The XML API's bearer token (BGG_API_TOKEN). */
   bearer?: string | null;
+  /** Stop reading past this many bytes (default {@link BGG_MAX_BYTES}). */
   maxBytes?: number;
+  /** Give up after this many ms (default {@link BGG_TIMEOUT_MS}). */
   timeoutMs?: number;
   /** For tests: the fetch to use. */
   fetch?: typeof fetch;

@@ -9,6 +9,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `player_name`(IN p_player_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A player''s name by id (a page''s heading, and "is there such a player?").'
 BEGIN
   SELECT u.id, u.name FROM Users u WHERE u.id = p_player_id;
 END
