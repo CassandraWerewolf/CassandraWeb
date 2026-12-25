@@ -1222,6 +1222,20 @@ CREATE TABLE `User_levels` (
 INSERT INTO `User_levels` (`id`, `name`) VALUES (0,'Blocked'),(1,'Admin'),(2,'Staff'),(3,'Player');
 
 --
+-- Table structure for table `Job_runs`
+-- (rebuild migration 41)
+--
+
+CREATE TABLE `Job_runs` (
+  `name` varchar(40) NOT NULL,
+  `last_day` date DEFAULT NULL COMMENT 'The (UTC) day of the last run claimed',
+  `started_at` datetime(3) DEFAULT NULL,
+  `finished_at` datetime(3) DEFAULT NULL COMMENT 'NULL while running, or when the last run broke off',
+  `result` varchar(500) DEFAULT NULL COMMENT 'Counts, or the error, of the last run',
+  PRIMARY KEY (`name`)
+) COMMENT='The jobs service''s daily jobs: the day each last ran (rebuild migration 41)';
+
+--
 -- Table structure for table `User_prefs`
 -- (rebuild migration 38)
 --

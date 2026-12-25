@@ -1159,3 +1159,26 @@ INSERT INTO Item_templates (id, game_id, name, visibility, mobility) VALUES (202
 INSERT INTO Exits (id, game_id, name, travel_text, template_id) VALUES
  (202401,2024,'Garden gate','You walk through the gate.',NULL),(202402,2024,'Vault door','The door creaks open.',202401);
 INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (202401,202402,202401),(202402,202401,202401),(202401,202403,202402);
+
+-- Users 2040-2042, games 2027-2032: the daily stale-game job
+-- (test/db/daily-jobs.test.ts). Dates are set from the time the fixtures load.
+-- 2027 dated, start 10 days ago, never warned (warn); moderated by 2040,
+-- 2041 and Cassandra (never written to). 2028 dated, start 30 days ago,
+-- warned 20 days ago (cancel). 2029 starts when full, full (one seat of one),
+-- no full_since (fill). 2030 In Progress with a warning (forget). 2031 starts
+-- in a month, warned 20 days ago (forget: not stale when its 14 days ran
+-- out). 2032 starts in a month, warned 3 days ago (kept: warnings stick).
+-- 2033 (2040's, warned 2 days ago): game_set_dates clears the warning
+-- (test/db/game_set_dates.test.ts).
+INSERT INTO Users (id, name, level) VALUES (2040,'Ds Mod',3),(2041,'ds mod b',3),(2042,'Ds Player',3);
+INSERT INTO Games (id, title, status, thread_id, swf, start_date, max_players, full_since, stale_notice_at, player_list_id) VALUES
+ (2027,'Stale to warn','Sign-up',92027,'No',NOW() - INTERVAL 10 DAY,10,NULL,NULL,NULL),
+ (2028,'Stale to cancel','Sign-up',92028,'No',NOW() - INTERVAL 30 DAY,10,NULL,NOW() - INTERVAL 20 DAY,920281),
+ (2029,'Full no since','Sign-up',92029,'Yes',NOW() - INTERVAL 5 DAY,1,NULL,NULL,NULL),
+ (2030,'Started after warning','In Progress',92030,'No',NOW() - INTERVAL 10 DAY,10,NULL,NOW() - INTERVAL 5 DAY,NULL),
+ (2031,'Fixed after warning','Sign-up',92031,'No',NOW() + INTERVAL 30 DAY,10,NULL,NOW() - INTERVAL 20 DAY,NULL),
+ (2032,'Warned recently','Sign-up',92032,'No',NOW() + INTERVAL 30 DAY,10,NULL,NOW() - INTERVAL 3 DAY,NULL),
+ (2033,'Dates and warning','Sign-up',92033,'No','2026-11-01 18:00:00',10,NULL,NOW() - INTERVAL 2 DAY,NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (2040,2027),(2041,2027),(306,2027),(2040,2028),(2040,2029),(2040,2030),(2040,2031),(2040,2032),(2040,2033);
+INSERT INTO Seats (id, game_id) VALUES (202901,2029);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (202901,2029,2042,1);

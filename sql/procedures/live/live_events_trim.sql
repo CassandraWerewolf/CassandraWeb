@@ -1,7 +1,8 @@
 -- live_events_trim: delete live events older than a day.
 --
 -- Access: jobs
--- Called by: the jobs service, hourly (phase 6)
+-- Called by: the jobs service's daily jobs (server/src/jobs/daily.ts), and
+--   `npm run jobs -- trim-live`
 -- Parameters: none
 -- Returns: one row: deleted
 -- Errors: none

@@ -15,8 +15,8 @@ write any table directly.
   every procedure applying a rule calls, and `perm_game`, `perm_chat_room`,
   `perm_record` for Node), `physics`, `players` (profiles, stats, ranks),
   `signups`, `social`, `stats` (the Fun Statistics: `stat_<id>` per stat,
-  worked out by `stats_refresh`), `system` (the API's own needs, such as
-  `health_ping`), `votes` (votes and tally).
+  worked out by `stats_refresh`), `system` (the API's and the jobs service's own needs,
+  such as `health_ping` and `job_daily_claim`), `votes` (votes and tally).
 - A helper function or procedure that several procedures share lives in the
   group that owns the rule (for example `games/game_stale_reason.sql`).
 

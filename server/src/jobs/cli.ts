@@ -5,6 +5,15 @@
 //       the jobs service: physics processing and a collector round, then a
 //       60 s pause, until TERM or INT (src/jobs/service.ts); Fun Statistics
 //       once an hour; the BGG outbox every 15 s
+//   npm run jobs -- stale-games [--apply]
+//       the stale-game job now (src/jobs/staleGames.ts): without --apply a dry
+//       run that lists what it would do and the GeekMails it would queue
+//   npm run jobs -- avatars [--apply]
+//       the avatar job now (src/jobs/avatars.ts): without --apply it counts the
+//       players and the files it would delete, and asks BGG nothing
+//   npm run jobs -- trim-live
+//       delete live events older than a day now
+//   (run does all three once a day by itself: src/jobs/daily.ts)
 //   npm run jobs -- physics [<game>]
 //       carry out the physics orders whose time has come now (one physics
 //       round, src/jobs/physics.ts; <game>: that game's only)
@@ -38,6 +47,8 @@
 //   CASSY_BGG_CREATE_THREADS      on: Cassandra may make new threads (automod's thread_create), in
 //                                 the forum CASSY_BGG_FORUM_ID; anything else: never (keep it off
 //                                 until the request is confirmed: src/bgg/write.ts)
+//   CASSY_DAILY_AT_UTC            optional (run): when the daily jobs run, HH:MM UTC (10:00)
+//   CASSY_AVATAR_DIR              the avatars folder (/var/lib/cassy-avatars) (run, avatars)
 //   CASSY_VALKEY_URL              optional (run, physics): the live doorbell (redis://host:port),
 //                                 rung after each round's work; missing: the API's 2 s poll alone
 //   CASSY_VALKEY_USER             its ACL user (jobs)
@@ -50,7 +61,11 @@ import { callProc, closeDb, configureDb, type DbConfig } from '../db/callProc.ts
 import { bggWriterFromEnv } from '../bgg/write.ts';
 import { bggThreadFetcher, collectRound, type CollectDeps } from './collector.ts';
 import { ValkeyRinger } from '../live/doorbell.ts';
+import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
+import { avatarsDaily, avatarsRun } from './avatars.ts';
+import { DAILY_AT_UTC, dailyTime, trimLiveEvents, type DailyTask } from './daily.ts';
 import { bggFirstArticleFinder, outboxSender, type OutboxDeps } from './outbox.ts';
+import { staleGamesDaily, staleGamesRun } from './staleGames.ts';
 import { physicsRound } from './physics.ts';
 import { runService } from './service.ts';
 import { tallyPoster } from './tallyPost.ts';
@@ -59,6 +74,9 @@ import { NEW_VOTE_SCAN, PERL_VOTE_SCAN, runVoteScan } from './votes.ts';
 const USAGE = `usage: jobs <command> [<game>] [options]
   run
   physics [<game>]
+  stale-games [--apply]
+  avatars [--apply]
+  trim-live
   collect <game>
   outbox
   scan-votes <game> [--perl] [--up-to <article>]
@@ -93,6 +111,33 @@ export function jobsValkeyConfig(env: NodeJS.ProcessEnv = process.env): ValkeyCo
   if (problems.length > 0) throw new Error(problems.join('\n'));
   if (!password) throw new Error('CASSY_VALKEY_URL is set but CASSY_VALKEY_PASSWORD (or _FILE) is missing');
   return { url: env.CASSY_VALKEY_URL, user: env.CASSY_VALKEY_USER || 'jobs', password };
+}
+
+/** The daily jobs, in the order they run. */
+export function dailyTasks(env: NodeJS.ProcessEnv, bggToken: string | null): DailyTask[] {
+  const dir = env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR;
+  return [
+    { name: 'stale_games', run: () => staleGamesDaily(log) },
+    { name: 'avatars', run: () => avatarsDaily({ dir, bggToken, log }) },
+    { name: 'live_events_trim', run: trimLiveEvents },
+  ];
+}
+
+/** CASSY_DAILY_AT_UTC, checked. */
+export function dailyAt(env: NodeJS.ProcessEnv): string {
+  const at = env.CASSY_DAILY_AT_UTC || DAILY_AT_UTC;
+  if (!dailyTime(at)) throw new Error('CASSY_DAILY_AT_UTC must be a time of day, HH:MM (UTC)');
+  return at;
+}
+
+function applyFlag(rest: (string | undefined)[]): boolean {
+  let apply = false;
+  for (const arg of rest) {
+    if (arg === undefined) continue;
+    if (arg === '--apply') apply = true;
+    else throw new UsageError(`unknown option ${arg}`);
+  }
+  return apply;
 }
 
 function gameId(arg: string | undefined): number {
@@ -149,6 +194,8 @@ export async function main(argv: string[]): Promise<number> {
       log(`[bgg] ${bgg.why}`);
       const outbox = outboxSender({ writer: bgg.writer, why: bgg.why, firstArticle: bggFirstArticleFinder(bgg.token), log });
       const bell = openRinger();
+      const at = dailyAt(process.env);
+      log(`[daily] the daily jobs run at ${at} UTC`);
       await runService({
         deps,
         signal: stop.signal,
@@ -156,7 +203,27 @@ export async function main(argv: string[]): Promise<number> {
         outbox,
         tasks: [{ name: 'physics', at: 'start', run: () => physicsRound(log) }],
         ...(bell ? { ring: () => bell.ring() } : {}),
+        daily: dailyTasks(process.env, bgg.token),
+        dailyDeps: { at },
       });
+    } else if (command === 'stale-games') {
+      const apply = applyFlag([game, ...rest]);
+      configureDb(jobsDbConfig());
+      const r = await staleGamesRun(log, { apply });
+      if (!apply) for (const m of r.mails) console.log(`\n----- To: ${m.to.name} -----\nSubject: ${m.subject}\n\n${m.body}`);
+      console.log(JSON.stringify({ apply, filled: r.filled, forgotten: r.forgotten, canceled: r.canceled, warned: r.warned, mails: r.mails.length }));
+    } else if (command === 'avatars') {
+      const apply = applyFlag([game, ...rest]);
+      const problems: string[] = [];
+      const token = secret(process.env, 'BGG_API_TOKEN', problems)?.trim() || null;
+      if (problems.length > 0) throw new Error(problems.join('\n'));
+      configureDb(jobsDbConfig());
+      const r = await avatarsRun({ dir: process.env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR, bggToken: token, log, apply });
+      console.log(JSON.stringify({ apply, ...r }));
+    } else if (command === 'trim-live') {
+      if (game !== undefined) throw new UsageError(`unknown option ${game}`);
+      configureDb(jobsDbConfig());
+      console.log(await trimLiveEvents());
     } else if (command === 'physics') {
       const only = game === undefined ? undefined : gameId(game);
       if (rest.length > 0) throw new UsageError(`unknown option ${rest[0]}`);

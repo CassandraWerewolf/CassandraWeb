@@ -2,7 +2,7 @@
 -- 14 days after its moderators were warned.
 --
 -- Access: jobs
--- Called by: jobs/staleGames (inventory: bin/stale_games.php step 2,
+-- Called by: the daily stale-game job, server/src/jobs/staleGames.ts (inventory: bin/stale_games.php step 2,
 --   werewolf/php/game_cancel.php)
 -- Parameters: p_game_id
 -- Returns: one row:

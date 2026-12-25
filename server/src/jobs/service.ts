@@ -12,7 +12,10 @@
 // it rings the live doorbell (Valkey, src/live/doorbell.ts ValkeyRinger), so
 // the API copies send the new events (votes, tallies, physics) at once
 // instead of at their next 2-second poll.
-// Beside it, its own loop sends the BGG outbox every 15 s (src/jobs/outbox.ts),
+// Beside it, the daily jobs have their own loop (src/jobs/daily.ts: the
+// stale-game job, the avatar refresh, the live-event trim, once a day at a
+// fixed UTC time), so a long avatar pass never delays the collector.
+// And its own loop sends the BGG outbox every 15 s (src/jobs/outbox.ts),
 // so a password GeekMail or a player-list edit doesn't wait for a collector
 // round; the two share one BGG writer, which sends one write at a time.
 // On TERM or INT it finishes the round in progress, skips the pause and
@@ -22,6 +25,7 @@
 
 import { callProc } from '../db/callProc.ts';
 import { collectRound, type CollectDeps } from './collector.ts';
+import { DAILY_CHECK_MS, dailyRound, type DailyDeps, type DailyTask } from './daily.ts';
 
 /** A job that runs once in every round. */
 export interface RoundTask {
@@ -52,6 +56,12 @@ export interface ServiceOptions {
   tasks?: RoundTask[];
   /** Rings the live doorbell; none: the API's poll alone. Never throws. */
   ring?: () => Promise<void>;
+  /** The daily jobs; none: no daily loop. */
+  daily?: DailyTask[];
+  /** The daily loop's settings (the time, and fakes for tests). */
+  dailyDeps?: Omit<DailyDeps, 'log'>;
+  /** How often the daily loop checks for a run due. */
+  dailyCheckMs?: number;
 }
 
 export const ROUND_MS = 60_000;
@@ -100,6 +110,25 @@ async function runTasks(tasks: RoundTask[], log: (line: string) => void): Promis
   }
 }
 
+/** The daily loop: a check, a pause, until `signal` aborts. The doorbell rings after a check that ran something. */
+async function runDaily(
+  tasks: DailyTask[],
+  deps: DailyDeps,
+  everyMs: number,
+  signal: AbortSignal,
+  ring: () => Promise<void>,
+): Promise<void> {
+  while (!signal.aborted) {
+    try {
+      if ((await dailyRound(tasks, deps)).length > 0) await ring();
+    } catch (err) {
+      deps.log(`[daily] check failed: ${message(err)}`);
+    }
+    if (signal.aborted) break;
+    await pause(everyMs, signal);
+  }
+}
+
 /** Runs rounds until `signal` aborts; returns how many collector rounds ran. */
 export async function runService(options: ServiceOptions): Promise<number> {
   const { deps, signal } = options;
@@ -112,6 +141,9 @@ export async function runService(options: ServiceOptions): Promise<number> {
   const startTasks = (options.tasks ?? []).filter((t) => t.at === 'start');
   const endTasks = (options.tasks ?? []).filter((t) => t.at !== 'start');
   const ring = options.ring ?? (async () => {});
+  const dailyLoop = options.daily?.length
+    ? runDaily(options.daily, { ...options.dailyDeps, log: deps.log }, options.dailyCheckMs ?? DAILY_CHECK_MS, signal, ring)
+    : Promise.resolve();
   let statsAt = -Infinity;
   let rounds = 0;
   deps.log('[jobs] started');
@@ -151,6 +183,7 @@ export async function runService(options: ServiceOptions): Promise<number> {
     await pause(roundMs, signal);
   }
   await outboxLoop;
+  await dailyLoop;
   deps.log(`[jobs] stopped cleanly after ${rounds} rounds`);
   return rounds;
 }

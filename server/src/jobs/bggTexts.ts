@@ -133,6 +133,12 @@ const aliasReplaced = (alias: string) =>
 
 /** What to send for a claimed outbox row (not password GeekMail: see passwordMail). */
 export function bggWriteFor(a: ClaimedAction): BggWrite {
+  // A GeekMail to one person needs no game (the stale-game job's mails cover several).
+  if (a.kind === 'mail_user_text') {
+    if (!a.body) return { type: 'skip', reason: 'no stored text' };
+    if (a.user_name === null) return { type: 'skip', reason: 'no player named' };
+    return { type: 'mail', to: [a.user_name], subject: a.subject || a.title || 'Cassandra', body: a.body };
+  }
   if (a.game_id === null || a.title === null) return { type: 'skip', reason: 'no game' };
   const thread = a.thread_id && a.thread_id > 0 ? a.thread_id : null;
   const toModerators = (subject: string, body: string): BggWrite =>
@@ -193,10 +199,6 @@ export function bggWriteFor(a: ClaimedAction): BggWrite {
       if (!a.body) return { type: 'skip', reason: 'no stored text' };
       if (a.players.length === 0) return { type: 'skip', reason: 'no player to write to' };
       return { type: 'mail', to: a.players, subject: a.subject || a.title, body: a.body };
-    case 'mail_user_text':
-      if (!a.body) return { type: 'skip', reason: 'no stored text' };
-      if (needUser) return { type: 'skip', reason: 'no player named' };
-      return { type: 'mail', to: [a.user_name!], subject: a.subject || a.title, body: a.body };
     case 'thread_create':
       if (thread) return { type: 'skip', reason: 'the game has a thread already' };
       if (!a.body || !a.subject) return { type: 'skip', reason: 'no stored subject and text' };
