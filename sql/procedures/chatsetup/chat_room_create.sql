@@ -15,7 +15,7 @@
 --   moderator_place
 --
 -- New (plan 2026-12-23): every moderator of the game is added, with their
--- profile colour unless the list gives one (the old form added only the
+-- profile color unless the list gives one (the old form added only the
 -- ticked names, and moderators by a hidden field). A moderator who joins
 -- later is added by the Moderators_ai trigger, as before.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_room_create`(
