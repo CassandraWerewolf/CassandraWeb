@@ -188,10 +188,23 @@ describe('a collector round', () => {
     expect(log).toContain('[collect] game 2: failed: boom');
     expect(log).toContain("[collect] game 3: BGG didn't answer for thread 102");
     expect(log.at(-1)).toMatch(
-      /^\[collect\] round: 3 games \(1 last collections\), 1 new posts, 1 skipped \(BGG name has no account\), 2 not fetched, 1 failed, 1 tallies changed \(left for the BGG writer\), \d+\.\d s$/,
+      /^\[collect\] round: 3 games \(1 last collections\), 1 new posts, 1 skipped \(BGG name has no account\), 2 not fetched, 1 failed, 1 tallies changed \(0 posted, 1 waiting\), \d+\.\d s$/,
     );
     // Nothing in the log but ids and counts: no names, no post text.
     expect(log.join('\n')).not.toMatch(/Jc |oldtext|newtext|whotext/);
+  });
+
+  it('posts a changed tally in reply to the newest post seen; a failure keeps it waiting', async () => {
+    answers.collector_due_games = () => [{ game_id: 1, thread_id: 101, last_article: 5, auto_vt: 'lhv', final: 0 }];
+    const asked: unknown[] = [];
+    const r = await collectRound({ ...deps, postTally: async (t) => (asked.push(t), 'sent') });
+    expect(asked).toEqual([{ gameId: 1, threadId: 101, replyTo: 7 }]);
+    expect(r.games[0]!.tallyPost).toBe('sent');
+    expect(log.at(-1)).toMatch(/1 tallies changed \(1 posted, 0 waiting\)/);
+    const failed = await collectRound({ ...deps, postTally: async () => Promise.reject(new Error('down')) });
+    expect(failed.games[0]!.tallyPost).toBe('failed');
+    expect(log).toContain('[collect] game 1: tally post failed: down');
+    expect(log.at(-1)).toMatch(/1 tallies changed \(0 posted, 1 waiting\)/);
   });
 
   it('collects one named game', async () => {
@@ -255,5 +268,22 @@ describe('the jobs service', () => {
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(pings).toBe(0);
     expect(log).toContain('[collect] round failed: database down');
+  });
+
+  it('runs the BGG outbox in its own faster loop; a failed outbox round is logged and the loop goes on; a stop ends both', async () => {
+    const stop = new AbortController();
+    let outboxRounds = 0;
+    const run = runService({
+      deps, signal: stop.signal, roundMs: 60_000, statsEveryMs: 0, outboxMs: 2,
+      outbox: async () => {
+        if (++outboxRounds === 2) throw new Error('outbox broke');
+      },
+    });
+    await new Promise((r) => setTimeout(r, 60));
+    stop.abort();
+    expect(await run).toBe(1);
+    expect(outboxRounds).toBeGreaterThan(2);
+    expect(log).toContain('[bgg] outbox round failed: outbox broke');
+    expect(log.at(-1)).toBe('[jobs] stopped cleanly after 1 rounds');
   });
 });
