@@ -1,8 +1,9 @@
-<!-- A chat message as stored on the main site (a little HTML), shown safely.
-     The browser's parser reads it (DOMParser never runs scripts or loads images),
-     and only these are rebuilt: bold, italics, underline, strike, line breaks and
-     http/https links. Every other tag is dropped but its text is kept; attributes
-     other than a link's address are never copied. Nothing is inserted as raw HTML. -->
+<!-- A chat message as stored (cleaned HTML), shown safely. The browser's parser
+     reads it (DOMParser never runs scripts or loads images), and only these are
+     rebuilt: bold, italics, underline, strike, line breaks, http/https links and
+     @mentions (<span class="mention">, which only the server can add). Every other
+     tag is dropped but its text is kept; attributes other than a link's address
+     are never copied. Nothing is inserted as raw HTML. -->
 <script setup lang="ts">
 import { computed, h, type VNode } from 'vue'
 
@@ -33,6 +34,10 @@ function build(node: Node): (VNode | string)[] {
         out.push(h('a', { href, target: '_blank', rel: 'noopener noreferrer nofollow' }, build(el)))
         return
       }
+    }
+    if (name === 'span' && el.classList.contains('mention')) {
+      out.push(h('span', { class: 'mention' }, build(el)))
+      return
     }
     const tag = TAGS[name]
     if (tag) out.push(h(tag, build(el)))

@@ -17,8 +17,6 @@ export default [
       '**/node_modules/**',
       '**/dist/**',
       '**/coverage/**',
-      // The mobile app joins the workspaces in phase 8; its own rules then.
-      'mobile/**',
       // The old site and its tools.
       'werewolf/**',
       'bin/**',

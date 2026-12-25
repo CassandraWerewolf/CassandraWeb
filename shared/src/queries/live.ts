@@ -32,3 +32,11 @@ export function refreshesFor<K extends LiveEventName>(name: K, data: LiveEventDa
       return [];
   }
 }
+
+/**
+ * The BroadcastChannel on which each app tells the others open in this browser
+ * (tabs, and the main site in the mobile app's frame) that you logged in or out,
+ * so they ask who you are again at once. Both apps share one login (one site, one
+ * cookie), so both post and listen here.
+ */
+export const LOGIN_TAB_CHANNEL = 'cassandra.login';

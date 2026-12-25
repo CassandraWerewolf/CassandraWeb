@@ -18,6 +18,7 @@ node_modules
 /web/public/mock/*.json
 # The dev site's self-signed https certificate (CASSY_WEB_CERT, CASSY_WEB_KEY)
 /web/.cert/
+/mobile/.cert/
 # Playwright (npm run e2e): results and traces of failed runs, never committed
 /test-results/
 /playwright-report/

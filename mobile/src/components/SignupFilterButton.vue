@@ -7,6 +7,7 @@ import { mdiClose, mdiTuneVariant } from '@mdi/js'
 import AppSheet from '@/components/AppSheet.vue'
 import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
+import type { Complexity } from 'cassy-shared/api'
 import { COMPLEXITY, SORTS, type SignupSort } from '@/lib/signups'
 import { useSignupsStore } from '@/stores/signups'
 
@@ -14,7 +15,7 @@ const signups = useSignupsStore()
 const { hideStale, levels, sort } = storeToRefs(signups)
 const open = ref(false)
 
-function toggleLevel(level: string) {
+function toggleLevel(level: Complexity) {
   levels.value = levels.value.includes(level) ? levels.value.filter((l) => l !== level) : [...levels.value, level]
 }
 function pickSort(value: SignupSort) {

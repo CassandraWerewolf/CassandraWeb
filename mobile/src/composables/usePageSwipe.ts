@@ -1,8 +1,18 @@
 // Swipe sideways between the tabs, as on Instagram: left for the next tab, right for
 // the one before, no wrapping. The next tab slides in with the finger. Games and
-// Sign-ups are the ends: the page gives a little and springs back. (The full site is
-// the pill's 🌐 only: a swipe there made Back land on the wrong page on iPhones.)
-// Right in a chat room goes back to the list of rooms.
+// the full site (the pill's 🌐, the main site in a frame: views/SiteView.vue) are the
+// ends: the page gives a little and springs back. Swipes on the framed site reach
+// here through composables/useFrameRelay.ts. Right in a chat room goes back to the
+// list of rooms.
+//
+// The Cassandra bar (AppBar.vue) shows over every tab but the full site, where the
+// site's own menu takes the top. Between Sign-ups and the full site it goes with the
+// finger: `barAway` is how far it is out of sight (0 to 1), in step with the swipe,
+// and springs back with the page when a swipe is let go early.
+//
+// In a browser tab (not the Home Screen app), a swipe that starts at the very edge
+// of the screen is the browser's own Back or Forward: it changes nothing here, so
+// the two never both happen.
 //
 // Vuetify's v-drag does the moving. It drags the element holding the pages (App.vue);
 // the tabs either side sit just off-screen inside it, shown only while you drag, at
@@ -24,12 +34,16 @@
 // strip (its own sideways scroll) or a text box.
 import { computed, nextTick, ref, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { isBrowserEdge } from '@/lib/gestures'
 import { scrollByPath } from '@/router'
 
 /** The tabs in the pill's order (components/AppNav.vue): keep the two the same. */
-export const TAB_PATHS = ['/', '/chat', '/signups'] as const
+export const TAB_PATHS = ['/', '/chat', '/signups', '/site'] as const
 
-/** How far a tab page gives at an end (Games, Sign-ups) before it stops. */
+/** The tabs shown without the Cassandra bar (the full site has its own menu at the top). */
+const BARLESS = new Set<string>(['/site'])
+
+/** How far a tab page gives at an end (Games, the full site) before it stops. */
 const EDGE_GIVE_PX = 48
 /** Pulled this share of the screen width, the page changes on release. */
 const GO_SHARE = 0.3
@@ -57,7 +71,8 @@ type Point = { x: number; y: number }
  * Sideways swipes between the tabs (see above).
  *
  * @param area - The invisible element whose box sets how far v-drag may move the pages.
- * @returns What App.vue binds: v-drag's options, the area's style, the transition, the tab on screen and the handlers.
+ * @returns What App.vue binds: v-drag's options, the area's style, the transition, the tab on screen, the
+ *   Cassandra bar's place (`barAway`, `barFollows`) and the handlers.
  */
 export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
   const route = useRoute()
@@ -100,6 +115,31 @@ export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
    */
   const busy = ref(false)
   let samples: { t: number; x: number }[] = []
+  /** The holder's sideways offset: live while dragging, then where its slide is headed. */
+  const offsetX = ref(0)
+  /** A finger is on the pages (the bar follows it with no transition). */
+  const dragging = ref(false)
+
+  /** 1 on a tab without the bar, else 0; undefined past the ends. */
+  const awayOn = (i: number) => (TAB_PATHS[i] === undefined ? undefined : BARLESS.has(TAB_PATHS[i]) ? 1 : 0)
+  /**
+   * How far the Cassandra bar is out of sight, 0 (all there) to 1 (gone): the tab
+   * on screen's, blended toward the tab beside in step with the swipe.
+   */
+  const barAway = computed(() => {
+    const here = awayOn(tab.value) ?? 0
+    if (offsetX.value === 0) return here
+    const beside = awayOn(tab.value + (offsetX.value < 0 ? 1 : -1)) ?? here
+    const share = Math.min(Math.abs(offsetX.value) / window.innerWidth, 1)
+    return here + (beside - here) * share
+  })
+  /** The bar moves with the finger (or jumps into place after a swap): no transition. */
+  const barFollows = computed(() => dragging.value || snap.value)
+
+  // Where the finger came down, before v-drag sees it: a start at the edge of a
+  // browser tab is the browser's Back or Forward, so the swipe changes nothing.
+  let edgeStart = false
+  window.addEventListener('pointerdown', (e) => (edgeStart = isBrowserEdge(e.clientX)), { capture: true, passive: true })
 
   /** Where tab i was left scrolled, for showing it beside this one. */
   const scrollOf = (i: number) => scrollByPath.get(TAB_PATHS[i] ?? '') ?? 0
@@ -113,20 +153,24 @@ export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
     cancel: CANCEL,
     onStart() {
       samples = []
+      dragging.value = true
       if (onTab.value) sidesTop.value = window.scrollY
     },
     onMove(s: Point) {
       const t = performance.now()
       samples = [...samples.filter((p) => t - p.t <= FLICK_WINDOW_MS), { t, x: s.x }]
+      if (onTab.value) offsetX.value = s.x
     },
     onEnd(s: Point) {
+      dragging.value = false
+      offsetX.value = 0 // springs back, unless the swipe goes on (below)
       const first = samples[0]
       const last = samples[samples.length - 1]
       const speed = first && last && last.t > first.t ? (last.x - first.x) / (last.t - first.t) : 0
       const pulled = Math.abs(s.x)
       const far = pulled > window.innerWidth * GO_SHARE || (pulled > FLICK_MIN_PX && Math.sign(s.x) * speed > FLICK_PX_PER_MS)
       const toNext = s.x < 0
-      if (!far || (toNext ? !hasNext.value : !hasPrev.value)) return // spring back to 0
+      if (!far || edgeStart || (toNext ? !hasNext.value : !hasPrev.value)) return // spring back to 0
 
       if (inRoom.value) {
         // The room carries on to the right as it goes (its own transition).
@@ -140,6 +184,7 @@ export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
       if (!to) return
       // Slide the rest of the way; settled() swaps the pages when the slide ends.
       position.value = { x: toNext ? -window.innerWidth : window.innerWidth, y: 0 }
+      offsetX.value = position.value.x
       busy.value = true
       pending = () => swapTo(to)
       // With Reduce Motion there's no transition, so no transitionend: swap anyway.
@@ -153,6 +198,7 @@ export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
     await nextTick()
     snap.value = true
     position.value = { x: 0, y: 0 }
+    offsetX.value = 0
     sidesTop.value = null
     window.scrollTo(0, scrollByPath.get(path) ?? 0)
     requestAnimationFrame(() =>
@@ -192,5 +238,5 @@ export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
     )
   }
 
-  return { drag, areaStyle, transition, snap, tab, onTab, sidesTop, scrollOf, settled, afterLeave }
+  return { drag, areaStyle, transition, snap, tab, onTab, sidesTop, scrollOf, settled, afterLeave, barAway, barFollows }
 }

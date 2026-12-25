@@ -1,12 +1,13 @@
 {
   "name": "cassandra",
   "private": true,
-  "description": "npm workspaces for the rebuilt site. mobile/ joins in phase 8.",
+  "description": "npm workspaces for the rebuilt site: shared, server, the desktop site (web) and the mobile app (mobile).",
   "type": "module",
   "workspaces": [
     "shared",
     "server",
-    "web"
+    "web",
+    "mobile"
   ],
   "engines": {
     "node": ">=26"
@@ -20,9 +21,14 @@
     "erd": "npm run erd --workspace server",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
-    "test": "npm run lint && npm run test --workspace server && npm run test --workspace web",
+    "test": "npm run lint && npm run test --workspace server && npm run test --workspace web && npm run test --workspace mobile",
     "test:db": "npm run test:db --workspace server --",
     "e2e": "bash e2e/run.sh"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "14.0.9"
+    }
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

@@ -1,19 +1,25 @@
 <!-- Settings, from the ☰ in the page header: comes in from the right, full height.
      Swipe it right, tap outside it or tap ✕ to close (useSheetSwipe). Theme, how times
      are shown (BGG time or the phone's, 12- or 24-hour), the full site and Log out.
-     Choices take effect at once and are kept on this device (lib/settings.ts). -->
+     Choices take effect at once and are kept on this device (lib/settings.ts).
+     Notifications opens its own screen (views/NotificationsView.vue). -->
 <script setup lang="ts">
-import { mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiOpenInNew, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiBellOutline, mdiChevronRight, mdiShieldAlertOutline, mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { saveTheme, settingsOpen, type ThemeMode } from '@/lib/settings'
+import { showSite } from '@/lib/siteFrame'
 import { displayZone, hourCycle } from '@/lib/time'
 import { BGG_TZ } from '@/lib/signups'
 import { useNow } from '@/composables/useNow'
 import { useSheetSwipe } from '@/composables/useSheetSwipe'
+import { usePushStore } from '@/stores/push'
 import { useSessionStore } from '@/stores/session'
+import { useRouter } from 'vue-router'
 
 const session = useSessionStore()
+const push = usePushStore()
+const router = useRouter()
 const theme = useTheme()
 const now = useNow()
 // Swipe right anywhere on the drawer to close it (Vuetify's own swipe is turned off).
@@ -59,7 +65,26 @@ const clockMode = computed({
 const leaving = ref(false)
 async function logOut() {
   leaving.value = true
+  await push.forgetThisPhone().catch(() => {}) // this phone stops getting notifications first
   await session.logout() // reloads the app on the login screen
+}
+
+// "Ask at login" (step 7.3): the password you logged in with was found in a data
+// breach or is a very common one. Changing it is the site's page, in the app's frame.
+function changePassword() {
+  settingsOpen.value = false
+  void showSite(router, '/password')
+}
+
+/** The full site, in the app's own tab (the player stays in the installed app). */
+function openFullSite() {
+  settingsOpen.value = false
+  void showSite(router)
+}
+
+function openNotifications() {
+  settingsOpen.value = false
+  router.push({ name: 'notifications' })
 }
 </script>
 
@@ -97,6 +122,21 @@ async function logOut() {
           <div class="name display">{{ session.me?.name }}</div>
         </div>
       </div>
+
+      <v-alert
+        v-if="session.me?.passwordBreached"
+        class="breach"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        rounded="lg"
+        :icon="mdiShieldAlertOutline"
+      >
+        The password you logged in with has appeared in a data breach elsewhere or is a very common one.
+        <v-btn class="change" color="warning" variant="flat" size="small" rounded="pill" @click="changePassword">
+          Change it
+        </v-btn>
+      </v-alert>
 
       <div class="eyebrow section">Theme</div>
       <v-radio-group v-model="themeMode" hide-details class="group">
@@ -158,11 +198,21 @@ async function logOut() {
 
       <v-list-item
         class="row link"
-        href="https://cassandrawerewolf.com/"
+        :prepend-icon="mdiBellOutline"
+        title="Notifications"
+        :subtitle="push.thisId ? 'On for this phone' : 'Off for this phone'"
+        @click="openNotifications"
+      >
+        <template #append><v-icon :icon="mdiChevronRight" size="20" class="end" /></template>
+      </v-list-item>
+
+      <v-list-item
+        class="row link"
         :prepend-icon="mdiWeb"
         title="Open the full site"
+        @click="openFullSite"
       >
-        <template #append><v-icon :icon="mdiOpenInNew" size="16" class="end" /></template>
+        <template #append><v-icon :icon="mdiChevronRight" size="20" class="end" /></template>
       </v-list-item>
 
       <div class="out">
@@ -229,6 +279,14 @@ h2 {
 .section {
   margin: 22px 4px 8px;
 }
+.breach {
+  margin: 6px 0 4px;
+  font-size: 0.85rem;
+}
+.change {
+  display: flex;
+  margin-top: 8px;
+}
 /* Each group is one card of rows, like the app's other cards. */
 .group {
   border-radius: 18px;
@@ -254,6 +312,11 @@ h2 {
 }
 .link {
   margin-top: 22px;
+}
+.link + .link {
+  margin-top: 10px;
+}
+.link {
   border-radius: 18px;
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
