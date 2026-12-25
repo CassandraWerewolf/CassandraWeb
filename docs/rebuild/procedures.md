@@ -178,8 +178,12 @@ dump runs that file too.
 - The login accounts start locked. Todd sets each password, which unlocks it:
   `ALTER USER cassy_player@'%' IDENTIFIED BY '…' ACCOUNT UNLOCK;`
 - `root` (everything) and `dbuser` (the old site, until cutover) still run any
-  SQL. Phase 9 narrows the login accounts' `%` to the stack network's pinned
-  address range, and `root` to `localhost`.
+  SQL. In the production stack, rebuild migration 44 narrows the login
+  accounts' `%` to the stack's app network (`10.251.0.0/255.255.255.0`, pinned
+  in `docker-compose.prod.yml`), drops `root@'%'`, and lets `root@localhost`
+  in by password or over the socket as the container's root user
+  (`unix_socket`). Development and test databases keep `%`
+  (`sql/werewolf_accounts.sql`): their APIs come through a published port.
 - The accounts separate levels; they don't stop Node passing a wrong
   `p_user_id` to a procedure its account may call. The permission tests and the
   game-rule checks inside procedures cover that.
@@ -228,9 +232,13 @@ output (`server/scripts/deploy-procedures-vm.sh`). `CASSY_TEST_VM` picks
 another host, `CASSY_VM_DB_CONTAINER` another container (default
 `cassandraweb-db-1`); the old-site copy (`cassy-old-*`) is refused.
 
-Phase 9 decides how it reaches the database once root only accepts
-`localhost` (recommended: the database's local socket on a shared volume,
-rather than a deploy account with root-like rights).
+**Production (phase 9):** `deploy/cassy-deploy` runs it at every deploy, before
+the services update, in a one-off container of the new jobs image: as uid 0
+(which `unix_socket` maps to `root@localhost`), over the database's socket on
+the shared `db_socket` volume, with no network at all (`--network none`). No
+deploy account with root-like rights exists. If the deploy fails later, the
+previous jobs image deploys its own procedures again. The development stack's
+`procedures` service does the same (`docker-compose.yml`).
 
 ## Tests
 
