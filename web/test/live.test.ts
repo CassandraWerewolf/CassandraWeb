@@ -152,6 +152,22 @@ describe('the shared client (openLive)', () => {
     expect(FakeSource.all).toHaveLength(5)
   })
 
+  it('onStatus: up at each hello, down at each error, whether the browser reconnects or gives up', () => {
+    vi.useFakeTimers()
+    const seen: boolean[] = []
+    const live = openLive({}, { EventSource: Source, retryMs: [1000], onStatus: (up) => seen.push(up) })
+    expect(seen).toEqual([])
+    latest().send('hello', { stream: 's', position: 1 })
+    latest().drop()
+    latest().send('hello', { stream: 's2', position: 1 })
+    latest().refuse()
+    expect(seen).toEqual([true, false, true, false])
+    vi.advanceTimersByTime(1000)
+    latest().send('hello', { stream: 's3', position: 1 })
+    expect(seen).toEqual([true, false, true, false, true])
+    live.close()
+  })
+
   it('typing: the open room and this stream, at most once every 2 seconds; nothing without a room or before hello', async () => {
     const api = fakeApi()
     let now = 10_000

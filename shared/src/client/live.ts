@@ -19,6 +19,11 @@ export interface LiveOptions {
   EventSource?: typeof EventSource;
   /** Waits before trying again after a refused stream, in ms (the last one repeats). */
   retryMs?: readonly number[];
+  /**
+   * Told when the stream is up (its `hello`) and when it drops (an error, whether the
+   * browser is reconnecting or has given up), so a screen can say it may be behind.
+   */
+  onStatus?: (up: boolean) => void;
 }
 
 /** An open live stream, as {@link openLive} returns it. */
@@ -93,13 +98,16 @@ export function openLive(handlers: LiveHandlers, options: LiveOptions = {}): Liv
         if (name === 'hello') {
           streamId = (checked.data as LiveEventData<'hello'>).stream;
           failures = 0;
+          options.onStatus?.(true);
         }
         (handlers[name] as ((d: unknown) => void) | undefined)?.(checked.data);
       });
     }
     es.onerror = () => {
+      if (source !== es) return;
+      options.onStatus?.(false);
       // CONNECTING: the browser is reconnecting by itself. CLOSED: it gave up.
-      if (source !== es || es.readyState !== Source.CLOSED) return;
+      if (es.readyState !== Source.CLOSED) return;
       source = null;
       streamId = null;
       const wait = retryMs[Math.min(failures, retryMs.length - 1)] ?? 60_000;

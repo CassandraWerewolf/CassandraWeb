@@ -1,13 +1,15 @@
 // The queries both apps use (Pinia Colada's defineQueryOptions): the key, the
 // API call, and how long an answer stays fresh. A page uses one with
 // useQuery(prefsQuery) or useQuery(() => notesQuery(gameId)). Each page step of
-// phase 7 adds the queries its page needs here, so mobile (phase 8) uses the
-// same ones.
+// phase 7 adds the queries its page needs here, and phase 8 the mobile app's,
+// so both apps use the same ones.
 import { defineQueryOptions } from '@pinia/colada';
 import { me } from '../client/auth.ts';
 import { discordOnline } from '../client/discord.ts';
 import { timezones } from '../client/game.ts';
-import { activePeople, frontMarkers, frontPage, gameList, moderatedGames, searchGames, searchPlayers } from '../client/games.ts';
+import { chatPhases, chatRoomDetail, chatRooms } from '../client/chat.ts';
+import { activePeople, frontMarkers, frontPage, gameList, moderatedGames, myGames, searchGames, searchPlayers, signups } from '../client/games.ts';
+import { orderForm, orderHistory } from '../client/orders.ts';
 import { gameNotes } from '../client/notes.ts';
 import { ranks, wolfyAwards, wolvesOfTheWeek } from '../client/players.ts';
 import { getPrefs } from '../client/prefs.ts';
@@ -160,3 +162,68 @@ export const timezonesQuery = defineQueryOptions({
   query: () => timezones(),
   staleTime: 10 * 60_000,
 });
+
+// The mobile app's screens (phase 8). The lists live under ['lists', …], so a
+// live game, orders or rooms event refreshes them (live.ts); one room's data
+// under ['chat', room], one game's order form under ['game', id].
+
+/** The running games where you hold a living seat, for the My Games cards (logged in only). */
+export const myGamesQuery = defineQueryOptions({
+  key: keys.lists('myGames'),
+  query: () => myGames(),
+  staleTime: 60_000,
+});
+
+/** Every game in Sign-up (logged in only). */
+export const signupsQuery = defineQueryOptions({
+  key: keys.lists('signups'),
+  query: () => signups(),
+  staleTime: 5 * 60_000,
+});
+
+/** Your chat list: your rooms in running games, and every room of the games you moderate (logged in only). */
+export const chatRoomsQuery = defineQueryOptions({
+  key: keys.lists('chatRooms'),
+  query: () => chatRooms(),
+  staleTime: 60_000,
+});
+
+/**
+ * One chat room as you see it, with the members you're shown.
+ * @param room - The room's id.
+ */
+export const chatRoomQuery = defineQueryOptions((room: number) => ({
+  key: keys.chat(room, 'detail'),
+  query: () => chatRoomDetail(room),
+  staleTime: 60_000,
+}));
+
+/**
+ * When each Day and Night of a room's game began, for the chat's phase labels.
+ * @param room - The room's id.
+ */
+export const chatPhasesQuery = defineQueryOptions((room: number) => ({
+  key: keys.chat(room, 'phases'),
+  query: () => chatPhases(room),
+  staleTime: 5 * 60_000,
+}));
+
+/**
+ * Your order form in a game: actions, targets, rooms and today's orders.
+ * @param gameId - The game's id.
+ */
+export const orderFormQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'orders'),
+  query: () => orderForm(gameId),
+  staleTime: 30_000,
+}));
+
+/**
+ * Your seat's (and group's) past orders in a game, newest first.
+ * @param gameId - The game's id.
+ */
+export const orderHistoryQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'orders', 'history'),
+  query: () => orderHistory(gameId),
+  staleTime: 30_000,
+}));
