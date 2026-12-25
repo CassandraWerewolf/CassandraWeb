@@ -17,14 +17,16 @@ export class OutOfRange extends Error {
   }
 }
 
+/** How often the outbox is read whatever happens, in ms. */
 export const POLL_MS = 2000;
+/** The most events read at once. */
 export const PAGE_SIZE = 500;
 
+/** What the outbox reader needs: how to read, what to do with events and resets, a log, and timings. */
 export interface OutboxOptions {
   read: ReadEvents;
   /** New events, in order; awaited before the next page. */
   onEvents: (events: LiveEvent[]) => Promise<void>;
-  /** The outbox jumped (a restored backup): every stream should reload. */
   /** The outbox jumped (a restored backup): every stream starts again from `position`, its newest event. */
   onReset: (position: number) => void;
   log: FastifyBaseLogger;
@@ -32,6 +34,9 @@ export interface OutboxOptions {
   pageSize?: number;
 }
 
+/**
+ * Reads Live_events after the last event seen, when the doorbell rings and every {@link POLL_MS} ms, and hands each event on once.
+ */
 export class Outbox {
   /** The last event handed on (0: none yet). */
   position = 0;
@@ -115,6 +120,7 @@ export class Outbox {
     }
   }
 
+  /** Stops polling. */
   stop(): void {
     this.stopped = true;
     if (this.timer) clearInterval(this.timer);

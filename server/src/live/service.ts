@@ -11,6 +11,7 @@ import { LiveEvent, type TypingNote } from './events.ts';
 import { LiveHub, type LiveFetch } from './hub.ts';
 import { OutOfRange, Outbox, type ReadEvents } from './outbox.ts';
 
+/** What the live layer needs: the doorbell, a log, and stand-ins for tests. */
 export interface LiveServiceOptions {
   doorbell: Doorbell;
   log: FastifyBaseLogger;
@@ -18,8 +19,10 @@ export interface LiveServiceOptions {
   pollMs?: number;
 }
 
+/** A database flag (0 or 1) as a boolean. */
 const flag = (v: unknown) => Number(v) === 1;
 
+/** The live layer of one API copy: the outbox reader, the open streams and the doorbell. */
 export class LiveService {
   readonly hub: LiveHub;
   readonly outbox: Outbox;
@@ -69,6 +72,7 @@ export class LiveService {
     this.doorbell.onTyping((note) => void this.hub.typing(note));
   }
 
+  /** Starts reading the outbox. */
   start(): Promise<void> {
     return this.outbox.start();
   }
@@ -78,10 +82,12 @@ export class LiveService {
     this.doorbell.ring();
   }
 
+  /** Passes a typing note to every copy's streams. */
   typing(note: TypingNote): void {
     this.doorbell.typing(note);
   }
 
+  /** Stops reading, closes every stream and the doorbell. */
   async close(): Promise<void> {
     this.outbox.stop();
     this.hub.closeAll();

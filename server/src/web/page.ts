@@ -2,7 +2,7 @@
 // CSP check; Fastify serves it in phase 9, plan "Serving without nginx").
 //
 // The Content Security Policy allows no inline script at all, and inline
-// styles only with this request's nonce. Vuetify writes its theme colours into
+// styles only with this request's nonce. Vuetify writes its theme colors into
 // one <style> tag at start-up; it marks that tag with the nonce, which the app
 // reads from <meta name="csp-nonce"> (web/src/plugins/vuetify.ts). Vue's own
 // style bindings go through the CSSOM (element.style), which a CSP allows.

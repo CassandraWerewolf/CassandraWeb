@@ -29,7 +29,9 @@
 // the repeated hour in November it takes the second one, and in the skipped
 // hour in March it moves an hour later (Temporal's 'later').
 
+/** BGG time: the zone every time in the database is stored in. */
 export const GAME_TZ = 'America/Chicago';
+/** How long a passed deadline is still shown as due, while the phase hasn't changed, in hours. */
 export const DEADLINE_GRACE_HOURS = 6;
 
 /** The Games columns the rules read (as callProc returns them). */

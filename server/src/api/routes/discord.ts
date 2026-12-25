@@ -10,6 +10,11 @@ import { DiscordAnswer } from 'cassy-shared/api';
 import type { DiscordOnline } from '../../discord/online.ts';
 import { answer } from '../shapes.ts';
 
+/**
+ * Registers GET /api/discord, the footer badge's online count. Logged in only.
+ * @param api - The Fastify app; routes are registered under /api.
+ * @param online - Reads the count (cached; Discord is asked at most every 10 minutes).
+ */
 export function discordRoutes(api: FastifyInstance, online: DiscordOnline): void {
   api.get('/discord', { config: { login: true } }, async () => answer(DiscordAnswer, { online: await online() }));
 }

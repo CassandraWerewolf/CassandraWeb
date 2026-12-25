@@ -14,6 +14,7 @@
 // The best match is every name with the highest similarity; the scanner uses
 // it only when there is exactly one.
 
+/** The fuzzy match's options; the defaults are String::Trigram's as the scanner used it. */
 export interface TrigramOptions {
   /** How to lower-case: the Perl lower-cased ASCII letters only. */
   lower: (s: string) => string;
@@ -29,6 +30,7 @@ interface Entry {
   len: number;
 }
 
+/** The vote scanner's fuzzy name match, a port of String::Trigram 0.12. */
 export class Trigram {
   readonly #ngram: number;
   readonly #warp: number;
@@ -38,6 +40,11 @@ export class Trigram {
   /** trigram -> name -> how many times the name holds it. */
   readonly #index = new Map<string, Map<Entry, number>>();
 
+  /**
+   * Indexes the names to match against.
+   * @param base - The names.
+   * @param options - How to lower-case, and the module's settings.
+   */
   constructor(base: readonly string[], options: TrigramOptions) {
     this.#ngram = options.ngram ?? 3;
     this.#warp = options.warp ?? 1.5;

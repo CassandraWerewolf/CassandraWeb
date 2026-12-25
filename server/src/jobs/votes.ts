@@ -25,6 +25,9 @@ import {
   type ScanSeat,
 } from '../votes/scanner.ts';
 
+/**
+ * The vote scan's options: the scanner's, plus how the scan is saved. Each option is one difference from the old Perl.
+ */
 export interface VoteScanOptions extends ScanOptions {
   /** The comma in an unknown vote's text no longer shifts its fields (src/votes/apply.ts). */
   fixComma: boolean;
@@ -55,6 +58,7 @@ export interface VoteScanOptions extends ScanOptions {
   looseValues: boolean;
 }
 
+/** The options for real games: every approved fix on. */
 export const NEW_VOTE_SCAN: Readonly<VoteScanOptions> = {
   ...NEW_SCAN,
   fixComma: true,
@@ -63,6 +67,7 @@ export const NEW_VOTE_SCAN: Readonly<VoteScanOptions> = {
   looseValues: false,
 };
 
+/** The options that do exactly what the Perl did, for the parity harness. */
 export const PERL_VOTE_SCAN: Readonly<VoteScanOptions> = {
   ...PERL_SCAN,
   fixComma: false,
@@ -110,6 +115,7 @@ interface PostRow {
   num_edits: number;
 }
 
+/** What one game's vote scan did. */
 export interface VoteScanResult {
   gameId: number;
   /** Why nothing was scanned: the game has no vote counter. */
@@ -130,10 +136,12 @@ export interface VoteScanResult {
   votesScannedTo: number | null;
 }
 
+/** Options for one vote scan run. */
 export interface RunVoteScanOptions {
   options?: Readonly<VoteScanOptions>;
   /** Read no post after this one (the parity harness replays a game in the Perl's rounds). */
   upTo?: number | undefined;
+  /** The database account to run as (default jobs). */
   account?: DbAccount;
 }
 

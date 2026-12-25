@@ -39,6 +39,7 @@ import { answer, query } from '../shapes.ts';
 const login = { config: { login: true } } as const;
 const open = { config: { public: true } } as const;
 
+/** The most searches one address may make a minute, per API copy. */
 export const SEARCHES_PER_MINUTE = 60;
 const MINUTE_MS = 60_000;
 
@@ -61,6 +62,11 @@ export function minuteLimiter(limit: number, now: () => number = Date.now) {
   };
 }
 
+/**
+ * Registers the front page, game lists, sign-ups, my games, active people and the two searches.
+ * @param api - The Fastify app; routes are registered under /api.
+ * @param clock - The time in ms, for the search limit (tests pass their own).
+ */
 export function gameRoutes(api: FastifyInstance, clock: () => number = Date.now): void {
   api.get('/front', open, async () => answer(Front, await frontPage()));
 

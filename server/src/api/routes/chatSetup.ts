@@ -51,6 +51,10 @@ const MEMBER =
 const LOCK = 'Send lock: Off, On or Secure.';
 const BULK = 'Send roomMaxPosts and playerMaxPosts (0 to 9999 or null), and playerColor (#rrggbb) or profileColor.';
 
+/**
+ * Registers the chat setup endpoints (rooms, places, locks, windows, resets, bulk rooms) and the broadcast.
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function chatSetupRoutes(api: FastifyInstance): void {
   const base = '/games/:id/chat/setup';
   const game = (req: Parameters<typeof idParam>[0]) => idParam(req, 'id');

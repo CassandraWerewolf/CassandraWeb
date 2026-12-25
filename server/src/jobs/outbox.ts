@@ -27,6 +27,7 @@ import { callProc } from '../db/callProc.ts';
 import { bggWriteFor, type ClaimedAction, passwordMail } from './bggTexts.ts';
 import { parseThread } from './thread.ts';
 
+/** How often the jobs service sends the BGG outbox, in ms. */
 export const OUTBOX_MS = 15_000;
 /** The most rows one round sends. */
 export const OUTBOX_BATCH = 20;
@@ -37,6 +38,7 @@ export const HOLD_MINUTES = 60;
 /** How often a quiet outbox (writing off, or the login failing) says so in the log. */
 export const IDLE_LOG_MS = 3_600_000;
 
+/** What sending the outbox needs: the BGG writer (or why writing is off), the first-post lookup and a log. */
 export interface OutboxDeps {
   /** Null while writing to BGG is off. */
   writer: BggWriter | null;
@@ -50,6 +52,7 @@ export interface OutboxDeps {
   now?: () => number;
 }
 
+/** How many outbox rows one round sent, skipped, failed, gave up on, left unknown or held (writing off). */
 export interface OutboxRound {
   sent: number;
   skipped: number;
@@ -65,14 +68,18 @@ interface DueRow {
   user_name: string | null;
 }
 
+/** An error's message, for the log. */
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
+/** A JSON list of names (text, or already parsed) as strings; anything else is an empty list. */
 function names(value: unknown): string[] {
   const v = typeof value === 'string' ? (JSON.parse(value) as unknown) : value;
   return Array.isArray(v) ? v.map(String) : [];
 }
 
+/** A database value as a number, or null. */
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+/** A database value as text, or null. */
 const str = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
 
 /** bgg_action_claim's row, typed. */

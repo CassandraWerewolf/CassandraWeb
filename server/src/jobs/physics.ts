@@ -25,15 +25,18 @@ const ScheduleRow = z.object({
 
 const RunRow = z.object({ claimed: z.coerce.number(), done: z.coerce.number(), refused: z.coerce.number() });
 
+/** One schedule's run: the game, the kind of orders, the slot (US Central wall time) and what was done. */
 export interface PhysicsRun {
   gameId: number;
   type: 'item' | 'movement';
   slot: string;
+  /** This copy claimed the slot (false: another got it first). */
   claimed: boolean;
   done: number;
   refused: number;
 }
 
+/** One physics round's runs. */
 export interface PhysicsRoundResult {
   runs: PhysicsRun[];
   /** Orders carried out or refused: something changed, so the doorbell should ring. */

@@ -9,6 +9,10 @@ import type { RequestAuth } from '../api/session.ts';
 import { callProc } from '../db/callProc.ts';
 import { PermissionDenied } from '../permissions.ts';
 
+/**
+ * The logged-in admin's user id.
+ * @throws PermissionDenied unless the user is level 1.
+ */
 function adminId(auth: RequestAuth): number {
   if (!auth.user || auth.user.level !== 1) throw new PermissionDenied('Only admins may do this.');
   return auth.user.id;
@@ -111,6 +115,11 @@ export async function addVoteNickname(auth: RequestAuth, userId: number, nicknam
   return NewNicknameRow.parse(raw);
 }
 
+/**
+ * Deletes a vote nickname (DELETE /api/admin/vote-nicknames/:id). Level 1 only.
+ * @param id - The nickname's id.
+ * @throws PermissionDenied unless the user is level 1.
+ */
 export async function deleteVoteNickname(auth: RequestAuth, id: number): Promise<{ ok: true }> {
   adminId(auth);
   await callProc(auth.account, 'admin_nickname_delete', [id]);

@@ -14,7 +14,9 @@
 
 import mysql, { type FieldPacket, type Pool, type PoolOptions, type RowDataPacket } from 'mysql2/promise';
 
+/** The database accounts Node logs in as (cassy_<name>), one per level plus the jobs service and the live stream. */
 export const DB_ACCOUNTS = ['guest', 'player', 'staff', 'admin', 'jobs', 'live'] as const;
+/** A database account: guest, player, staff, admin, jobs or live. */
 export type DbAccount = (typeof DB_ACCOUNTS)[number];
 
 /** A value a procedure parameter can take (undefined is sent as NULL). */
@@ -23,6 +25,7 @@ export type ProcParam = string | number | bigint | boolean | Date | Buffer | nul
 /** The time zone the database stores datetimes in. */
 export const DB_TIME_ZONE = 'America/Chicago';
 
+/** How to reach the database, and each account's password. */
 export interface DbConfig {
   host?: string;
   port?: number;
@@ -60,17 +63,26 @@ export class ProcConflict extends Error {
 let config: DbConfig | undefined;
 const pools = new Map<DbAccount, Pool>();
 
+/**
+ * Sets the database settings, once at start-up, before the first {@link callProc}.
+ * @throws Error if pools are open (call {@link closeDb} first).
+ */
 export function configureDb(next: DbConfig): void {
   if (pools.size > 0) throw new Error('configureDb: close the pools first (closeDb)');
   config = next;
 }
 
+/** Closes every account's connection pool (at shutdown, and in tests). */
 export async function closeDb(): Promise<void> {
   const open = [...pools.values()];
   pools.clear();
   await Promise.all(open.map((p) => p.end()));
 }
 
+/**
+ * The connection pool of an account, made on first use.
+ * @throws Error when the database isn't configured or the account has no password.
+ */
 function pool(account: DbAccount): Pool {
   const existing = pools.get(account);
   if (existing) return existing;
@@ -144,6 +156,9 @@ export function centralToUtcIso(value: string): string {
     .toString();
 }
 
+/**
+ * Turns a driver error into ours: a SIGNAL from a procedure becomes ProcRefusal, a foreign key failure ProcConflict; anything else is passed on.
+ */
 function translate(procedure: string, err: unknown): unknown {
   const e = err as { errno?: number; sqlState?: string; sqlMessage?: string };
   if (e.errno === 1644 && e.sqlState === '45000' && e.sqlMessage) return new ProcRefusal(procedure, e.sqlMessage);

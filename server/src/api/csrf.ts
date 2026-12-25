@@ -2,7 +2,7 @@
 // logged-in user. Ported from werewolf/php/csrf.php (its API half).
 //
 // The login cookie is SameSite=Lax, so browsers already leave it off other
-// sites' POSTs. This is the second line of defence, for every request but
+// sites' POSTs. This is the second line of defense, for every request but
 // GET and HEAD (which never change data):
 //   1. The browser's own labels must not say the request came from another
 //      site: Sec-Fetch-Site must be same-origin or none (typed, bookmarked,
@@ -13,6 +13,9 @@
 
 import type { FastifyRequest } from 'fastify';
 
+/**
+ * Why a request was refused as cross-site: the browser said another site sent it, or the X-Cassy-Request header is missing.
+ */
 export type CsrfRefusal = 'cross-site request' | 'missing X-Cassy-Request';
 
 /** Why this request must be refused, or null when it may go ahead. */

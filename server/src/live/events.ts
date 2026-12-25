@@ -1,7 +1,9 @@
 // The live layer's events (Live_events, rebuild migration 24) and typing notes.
 import { z } from 'zod';
 
+/** The kinds of Live_events rows. */
 export const LIVE_KINDS = ['message', 'edit', 'reaction', 'hide', 'read', 'thread_read', 'order', 'order_lock', 'game', 'room'] as const;
+/** A Live_events row's kind. */
 export type LiveKind = (typeof LIVE_KINDS)[number];
 
 const id = z.coerce.number().int().positive();
@@ -19,6 +21,7 @@ export const LiveEvent = z.object({
   seat_id: maybeId,
   user_id: maybeId,
 });
+/** A Live_events row. */
 export type LiveEvent = z.infer<typeof LiveEvent>;
 
 /**
@@ -32,4 +35,5 @@ export const TypingNote = z.object({
   color: z.string().max(7).nullable(),
   stream: z.string().max(40),
 });
+/** A typing note. */
 export type TypingNote = z.infer<typeof TypingNote>;

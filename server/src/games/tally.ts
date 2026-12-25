@@ -8,6 +8,7 @@ import { gameTally as buildGameTally, dayTally } from '../votes/tally.ts';
 import { loadNonVoters, loadTallyGame, loadTallyRows, tieBreakOf } from '../votes/tallyData.ts';
 import { requireGame } from './page.ts';
 
+/** A game's full vote tally, every day, by votee or by voter (GET /api/games/:id/tally). */
 export async function gameTally(auth: RequestAuth, gameId: number, by: 'votee' | 'voter'): Promise<GameTally> {
   await requireGame(auth, gameId);
   const [game, rows, nonVoters] = await Promise.all([

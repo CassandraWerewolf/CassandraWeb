@@ -19,6 +19,10 @@ import { callProc, closeDb, configureDb, type DbConfig } from '../db/callProc.ts
 
 const Row = z.object({ stat_id: z.number(), title: z.string(), row_count: z.coerce.number(), took_ms: z.coerce.number() });
 
+/**
+ * Runs stats_refresh as the jobs account (or on the dev VM with --vm) and prints each stat's time.
+ * @returns The exit code: 0 done, 1 the database refused, 2 bad setup.
+ */
 async function main(argv: string[]): Promise<number> {
   if (argv.length === 1 && argv[0] === '--vm') {
     const script = resolve(dirname(fileURLToPath(import.meta.url)), '../../scripts/stats-refresh-vm.sh');

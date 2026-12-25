@@ -40,6 +40,7 @@ export async function bggAvatarLink(bggName: string, token: string | null, optio
 
 /** found (with the name as BGG spells it), missing (BGG has no such user), or unknown (BGG couldn't be asked). */
 export type UserCheck = { kind: 'found'; name: string } | { kind: 'missing' } | { kind: 'unknown' };
+/** Looks a user name up on BGG. */
 export type UserChecker = (bggName: string) => Promise<UserCheck>;
 
 /** What a /xmlapi2/user answer says about a name. */
@@ -71,4 +72,8 @@ export async function bggUserCheck(bggName: string, token: string | null, option
   return userFromXml(new TextDecoder().decode(answer.body));
 }
 
+/**
+ * The real user check, through BGG's XML API.
+ * @param token - BGG's XML API token, or null (then BGG can't be asked: unknown).
+ */
 export const realUserChecker = (token: string | null): UserChecker => (bggName) => bggUserCheck(bggName, token);

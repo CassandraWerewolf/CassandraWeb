@@ -18,7 +18,7 @@
 //             old script filled in an HTML form that is gone. The request
 //             here (POST api.geekdo.com/api/article, a form with forumid,
 //             subject and body; JSON answer with the post's id and threadid)
-//             is a guess modelled on the reply. It is off unless
+//             is a guess modeled on the reply. It is off unless
 //             CASSY_BGG_CREATE_THREADS=on, and must stay off until a test
 //             (automod plan, step 1, with Todd's OK) confirms or corrects it.
 // What changed: the answers are read. The old scripts ignored them (the
@@ -41,9 +41,13 @@
 
 import { BGG_USER_AGENT } from './client.ts';
 
+/** Where Cassandra logs in to BGG. */
 export const BGG_LOGIN_URL = 'https://boardgamegeek.com/login/api/v1';
+/** Where posts (articles) are made and edited. */
 export const BGG_ARTICLE_URL = 'https://api.geekdo.com/api/article';
+/** Where GeekMail is sent. */
 export const BGG_GEEKMAIL_URL = 'https://boardgamegeek.com/geekmail_controller.php';
+/** How long one write to BGG may take, in ms. */
 export const WRITE_TIMEOUT_MS = 30_000;
 /** Writes at least this far apart. */
 export const WRITE_GAP_MS = 2_000;
@@ -51,11 +55,15 @@ export const WRITE_GAP_MS = 2_000;
 export const LOGIN_RETRY_MS = 15 * 60_000;
 const ANSWER_MAX_BYTES = 1_000_000;
 
+/** Cassandra's BGG login. Kept in memory only; never logged. */
 export interface BggCredentials {
   username: string;
   password: string;
 }
 
+/**
+ * A write's outcome: sent (BGG answered 2xx), failed (nothing was done; safe to try again) or unknown (it may have happened; never sent again by itself).
+ */
 export type WriteResult =
   /** threadId: only for a new thread (null when BGG's answer didn't say). */
   | { kind: 'sent'; status: number; postId: number | null; threadId?: number | null }
@@ -63,6 +71,7 @@ export type WriteResult =
   | { kind: 'failed'; reason: string; notAllowed?: true; login?: true }
   | { kind: 'unknown'; reason: string };
 
+/** Options for {@link BggWriter}: where writing is allowed, pacing, and stand-ins for tests. */
 export interface BggWriterOptions {
   fetch?: typeof fetch;
   /** Only these threads may get replies and edits (CASSY_BGG_WRITE_THREADS); null: any. */
@@ -71,10 +80,13 @@ export interface BggWriterOptions {
   mailTo?: ReadonlySet<string> | null;
   /** The forum new threads go in (CASSY_BGG_CREATE_THREADS=on, CASSY_BGG_FORUM_ID); null: no new threads. */
   threadForum?: number | null;
+  /** The least time between two writes, in ms. */
   gapMs?: number;
+  /** How long one write may take, in ms (default {@link WRITE_TIMEOUT_MS}). */
   timeoutMs?: number;
   /** For tests. */
   now?: () => number;
+  /** For tests: waits `ms`. */
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -94,6 +106,7 @@ const NOT_SENT_CODES = new Set([
   'CERT_HAS_EXPIRED', 'DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'ERR_TLS_CERT_ALTNAME_INVALID',
 ]);
 
+/** The error code (ECONNRESET, …) of an error or one of its causes, or null. */
 function errorCode(err: unknown): string | null {
   let e: unknown = err;
   for (let i = 0; i < 4 && e && typeof e === 'object'; i++) {
@@ -104,6 +117,7 @@ function errorCode(err: unknown): string | null {
   return null;
 }
 
+/** Reads an answer's text; null when it is larger than ANSWER_MAX_BYTES. */
 async function readText(response: Response): Promise<string | null> {
   if (!response.body) return '';
   const reader = response.body.getReader();
@@ -156,12 +170,18 @@ export function sessionIdFrom(setCookies: readonly string[]): string | null {
   return null;
 }
 
+/** The result for a write to a thread this copy may not write to. */
 const threadNotAllowed = (threadId: number): WriteResult => ({
   kind: 'failed', reason: `thread ${threadId} isn't allowed here (CASSY_BGG_WRITE_THREADS)`, notAllowed: true,
 });
 
+/** Fields as a URL-encoded form body. */
 const form = (fields: Record<string, string>): string => new URLSearchParams(fields).toString();
 
+/**
+ * Writes to BGG as Cassandra: replies, edits, new threads and GeekMail, one at a time, logging in as needed.
+ * @see bggWriterFromEnv, the only way the jobs service makes one.
+ */
 export class BggWriter {
   readonly #credentials: BggCredentials;
   readonly #fetch: typeof fetch;
@@ -209,6 +229,12 @@ export class BggWriter {
     return (await this.#login()) === null;
   }
 
+  /**
+   * Replies in a thread as Cassandra.
+   * @param threadId - The BGG thread.
+   * @param replyToId - The post replied to, or null.
+   * @param body - The post's text, in BGG markup.
+   */
   reply(threadId: number, replyToId: number | null, body: string): Promise<WriteResult> {
     if (!this.allowsThread(threadId)) return Promise.resolve(threadNotAllowed(threadId));
     const fields: Record<string, string> = { rollsEnabled: '0', threadid: String(threadId), body };
@@ -230,6 +256,12 @@ export class BggWriter {
     return this.#write((auth) => this.#send(BGG_ARTICLE_URL, 'POST', auth, 'application/x-www-form-urlencoded', form(fields)), 'thread');
   }
 
+  /**
+   * Edits one of Cassandra's posts.
+   * @param articleId - The post to edit.
+   * @param threadId - Its thread (checked against the threads allowed here).
+   * @param body - The post's new text, in BGG markup.
+   */
   edit(articleId: number, threadId: number, body: string): Promise<WriteResult> {
     if (!this.allowsThread(threadId)) return Promise.resolve(threadNotAllowed(threadId));
     const json = JSON.stringify({ rollsEnabled: 0, body });

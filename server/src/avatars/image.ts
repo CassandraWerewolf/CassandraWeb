@@ -6,6 +6,7 @@ import sharp from 'sharp';
 
 /** Square, in pixels; smaller originals are not enlarged. */
 export const AVATAR_SIZE = 128;
+/** The WebP quality avatars are saved at (0-100). */
 export const AVATAR_WEBP_QUALITY = 85;
 /** Only these are read: never SVG (which can reference other files), TIFF, HEIF and the rest. */
 const READABLE = new Set(['jpeg', 'png', 'gif', 'webp']);
@@ -13,7 +14,7 @@ const READABLE = new Set(['jpeg', 'png', 'gif', 'webp']);
 const MAX_PIXELS = 4096 * 4096;
 
 /**
- * Saves the picture's centre square, scaled down to AVATAR_SIZE, as WebP at
+ * Saves the picture's center square, scaled down to AVATAR_SIZE, as WebP at
  * `path`; transparency is kept, the picture's metadata is not. Written to a
  * temporary name first, then renamed, so a half-written file is never served.
  * Returns false if it isn't a picture we read.

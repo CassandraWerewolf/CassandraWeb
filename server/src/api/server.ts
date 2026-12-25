@@ -26,6 +26,10 @@ if (config.bggCookieKey === null) {
 
 // Stop cleanly: finish the requests in flight, then close the database pools.
 let stopping = false;
+/**
+ * Stops cleanly: finishes the requests in flight, then closes the database pools and exits. Runs once, however many signals come.
+ * @param signal - The signal that asked to stop (logged).
+ */
 async function stop(signal: string): Promise<void> {
   if (stopping) return;
   stopping = true;

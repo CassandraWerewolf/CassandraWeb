@@ -9,6 +9,10 @@
 import { readFileSync } from 'node:fs';
 import type { ConnectionOptions } from 'mysql2/promise';
 
+/**
+ * The admin tools' connection settings, from the CASSY_DB_* environment variables.
+ * @param env - The environment to read (process.env by default).
+ */
 export function adminConnectionOptions(env: NodeJS.ProcessEnv = process.env): ConnectionOptions & { database: string } {
   const opts: ConnectionOptions & { database: string } = {
     user: env.CASSY_DB_USER ?? 'root',

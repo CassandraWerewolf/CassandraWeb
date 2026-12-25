@@ -9,9 +9,12 @@
  */
 export type RequestCookies = Readonly<Record<string, string | undefined>>;
 
+/** The options a site cookie is set with. */
 export interface CookieOptions {
   path: '/';
+  /** Sent over HTTPS only. */
   secure: boolean;
+  /** Hidden from the page's JavaScript. */
   httpOnly: boolean;
   sameSite?: 'lax';
   domain?: string;
@@ -26,6 +29,7 @@ export interface CookieChange {
   options: CookieOptions;
 }
 
+/** Seconds in a day. */
 export const DAY_SECONDS = 86_400;
 
 /** The site's own cookies: HTTPS only, not readable by scripts, sent on links from other sites (Lax). */
@@ -59,6 +63,7 @@ export function phpUrlDecode(raw: string): string {
   return Buffer.from(out).toString('utf8');
 }
 
+/** True for the character code of 0-9, A-F or a-f. */
 function isHexDigit(c: number): boolean {
   return (c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x46) || (c >= 0x61 && c <= 0x66);
 }

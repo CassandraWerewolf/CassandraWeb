@@ -18,11 +18,16 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { hash, parseOptions, verify } from '@node-rs/bcrypt';
 
+/** The bcrypt cost of new hashes (PHP 8.5's default, so the old site could read them). */
 export const BCRYPT_COST = 12;
+/** The prefix of an old MD5 hash wrapped in bcrypt. */
 export const WRAPPED_PREFIX = 'md5bcrypt$';
+/** The shortest new password, in characters. */
 export const PASSWORD_MIN_CHARS = 8;
+/** The longest new password, in UTF-8 bytes (bcrypt reads no further). */
 export const PASSWORD_MAX_BYTES = 72;
 
+/** The result of checking a typed password against the stored one. */
 export interface PasswordCheck {
   /** The password is right. */
   ok: boolean;
@@ -85,6 +90,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return NO_MATCH;
 }
 
+/** Checks a password against a bcrypt hash; a hash that can't be read takes the same time and never matches. */
 async function verifyBcrypt(password: string, stored: string): Promise<boolean> {
   try {
     parseOptions(stored);
@@ -95,6 +101,7 @@ async function verifyBcrypt(password: string, stored: string): Promise<boolean> 
   return verify(password, stored);
 }
 
+/** The MD5 of `text` as 32 lower-case hex digits (the old formats). */
 function md5Hex(text: string): string {
   return createHash('md5').update(text, 'utf8').digest('hex');
 }

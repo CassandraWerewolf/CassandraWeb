@@ -19,6 +19,7 @@ import type { RequestAuth } from '../api/session.ts';
 import { callProc } from '../db/callProc.ts';
 import { PermissionDenied } from '../permissions.ts';
 
+/** Why an order was refused; ORDER_REFUSAL_TEXT has the words for people. */
 export const OrderRefusal = z.enum([
   'no_seat',
   'dead',
@@ -32,6 +33,7 @@ export const OrderRefusal = z.enum([
   'text_too_long',
   'bad_room',
 ]);
+/** Why an order was refused. */
 export type OrderRefusal = z.infer<typeof OrderRefusal>;
 
 /** Why an order was refused, for people (from werewolf/php/game_orders.php ORDER_REFUSALS). */
@@ -52,17 +54,25 @@ export const ORDER_REFUSAL_TEXT: Record<OrderRefusal, string> = {
 /** The longest note an order keeps, in characters (after cleaning). */
 export const ORDER_NOTE_MAX = 255;
 
+/** A database flag (0 or 1) as a boolean. */
 const flag = z.coerce.number().transform((n) => n === 1);
 const time = z.string();
 const TargetType = z.enum(['none', 'alive', 'dead', 'all']);
+/** Whom an action may target: nobody, living players, dead players, or anyone. */
 export type OrderTargetType = z.infer<typeof TargetType>;
+/** A JSON list of strings (text, or already parsed). */
 const stringList = z.union([z.string().transform((text) => JSON.parse(text) as unknown), z.array(z.string())]).pipe(z.array(z.string()));
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in to use game orders.');
   return auth.user.id;
 }
 
+/** Your order form's settings today (order_view). */
 export interface OrderView {
   day: number;
   phase: 'day' | 'night';
@@ -103,6 +113,7 @@ export async function orderView(auth: RequestAuth, gameId: number): Promise<Orde
   };
 }
 
+/** A choice in the order form's target list. */
 export interface OrderTarget {
   /** A person; null for today's day kill victim. */
   targetId: number | null;
@@ -122,6 +133,7 @@ export async function orderTargets(auth: RequestAuth, gameId: number): Promise<O
   });
 }
 
+/** A chat room the order may also be posted to. */
 export interface OrderRoom {
   roomId: number;
   name: string;
@@ -138,6 +150,7 @@ export async function orderRooms(auth: RequestAuth, gameId: number): Promise<Ord
   });
 }
 
+/** An order that counts today. */
 export interface Order {
   id: number;
   /** Who typed it. */
@@ -164,6 +177,7 @@ const OrderRow = z.object({
   at: time,
 });
 
+/** An order row as an {@link Order}. */
 function toOrder(o: z.infer<typeof OrderRow>): Order {
   return { id: o.id, player: o.player, mine: o.mine, action: o.action, target: o.target, daykill: o.daykill, note: o.note, at: o.at };
 }
@@ -174,6 +188,7 @@ export async function orderCurrent(auth: RequestAuth, gameId: number): Promise<O
   return rows.map((row) => toOrder(OrderRow.parse(row)));
 }
 
+/** An order from your seat's history, with its day and whether it was canceled. */
 export interface PastOrder extends Order {
   day: number;
   cancelled: boolean;
@@ -190,6 +205,7 @@ export async function orderHistory(auth: RequestAuth, gameId: number): Promise<P
   });
 }
 
+/** Your order state in one game, for its My Games card. */
 export interface OrderStatus {
   gameId: number;
   actionCount: number;
@@ -210,6 +226,7 @@ export async function orderStatus(auth: RequestAuth): Promise<OrderStatus[]> {
   });
 }
 
+/** An order to give or cancel, as the route passes it on. */
 export interface OrderInput {
   /** One of your actions, as orderView lists it. */
   action: string;
@@ -225,6 +242,7 @@ export interface OrderInput {
   cancel?: boolean;
 }
 
+/** A given order and the chat lines it posted. */
 export interface OrderPosted {
   orderId: number;
   /** The chat line it posted in each room. */
@@ -260,6 +278,7 @@ export async function orderSetLock(auth: RequestAuth, gameId: number, lock: bool
   return z.object({ locked: flag }).parse(rows[0]).locked;
 }
 
+/** An order in the editors' log, with its seat, role type and group. */
 export interface OrderLogEntry extends PastOrder {
   seatId: number | null;
   roleType: string | null;
@@ -284,6 +303,7 @@ export async function orderLog(auth: RequestAuth, gameId: number, day: number | 
   });
 }
 
+/** One seat's order setup, as the editors see and save it. */
 export interface SeatOrderSetup {
   seatId: number;
   /** Who holds the seat now (read only). */

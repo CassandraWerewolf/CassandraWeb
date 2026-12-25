@@ -17,8 +17,10 @@
 
 import { GAME_TZ } from '../games/deadlines.ts';
 
+/** How often a kind of physics order is processed (see the list above). */
 export type Frequency = '7daily' | '5daily' | 'hourly' | '2hourly' | '30mins' | '15mins' | 'immediate';
 
+/** One schedule: its frequency, the minute, and the hour (daily runs only). */
 export interface PhysicsScheduleRow {
   frequency: Frequency;
   minute: number;
@@ -28,6 +30,7 @@ export interface PhysicsScheduleRow {
 /** The furthest a slot can be from now: a weekend plus a day. */
 const MAX_MINUTES = 4 * 24 * 60;
 
+/** True when the game-clock time `t` is one of the schedule's slots. */
 function matches(s: PhysicsScheduleRow, t: Temporal.PlainDateTime): boolean {
   switch (s.frequency) {
     case '15mins':

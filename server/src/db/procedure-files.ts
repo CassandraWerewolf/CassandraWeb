@@ -7,12 +7,15 @@ import { basename, join, sep } from 'node:path';
 
 /** The login accounts a file's Access line may name; `none` means no account. */
 export const ACCOUNTS = ['guest', 'player', 'staff', 'admin', 'jobs', 'live'] as const;
+/** An account a routine's Access line may name. */
 export type Account = (typeof ACCOUNTS)[number];
+/** A routine's kind. */
 export type RoutineKind = 'PROCEDURE' | 'FUNCTION';
 
 /** Every routine runs as this account (`SQL SECURITY DEFINER`). */
 export const OWNER = 'cassy_owner@localhost';
 
+/** One checked routine file, ready to deploy. */
 export interface RoutineFile {
   /** Path inside the procedures folder, with `/` separators: `games/games_signups.sql`. */
   path: string;
@@ -26,6 +29,7 @@ export interface RoutineFile {
   sha256: Buffer;
 }
 
+/** The checked files of a folder, and every problem found. */
 export interface LoadResult {
   files: RoutineFile[];
   /** `path: problem`, one per problem; any problem means nothing may be deployed. */

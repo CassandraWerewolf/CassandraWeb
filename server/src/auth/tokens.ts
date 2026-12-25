@@ -14,7 +14,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { DAY_SECONDS, type CookieChange, deleteSiteCookie, siteCookie } from './cookies.ts';
 
+/** The login cookie's name. */
 export const AUTH_COOKIE = '__Host-cassy_auth';
+/** How long a "Permanent Login" cookie lasts, in days. */
 export const PERSISTENT_DAYS = 365;
 
 /** A token as the cookie carries it (lowercase hex). */
@@ -25,6 +27,7 @@ export interface Token {
 
 const COOKIE_VALUE = /^([0-9a-f]{16})\.([0-9a-f]{64})$/;
 
+/** A new random login token: an 8-byte selector and a 32-byte validator, as hex. */
 export function newToken(): Token {
   return { selector: randomBytes(8).toString('hex'), validator: randomBytes(32).toString('hex') };
 }
@@ -50,6 +53,7 @@ export function authCookie(token: Token, persistent: boolean): CookieChange {
   return siteCookie(AUTH_COOKIE, `${token.selector}.${token.validator}`, persistent ? PERSISTENT_DAYS * DAY_SECONDS : undefined);
 }
 
+/** The cookie change that deletes the login cookie. */
 export function deleteAuthCookie(): CookieChange {
   return deleteSiteCookie(AUTH_COOKIE);
 }

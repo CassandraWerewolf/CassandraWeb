@@ -35,15 +35,21 @@ import type { DbAccount, DbConfig } from '../db/callProc.ts';
 /** The accounts the API uses; cassy_jobs belongs to the jobs service. */
 export const API_ACCOUNTS = ['guest', 'player', 'staff', 'admin'] as const satisfies readonly DbAccount[];
 
+/** The log levels CASSY_LOG_LEVEL accepts (pino's). */
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+/** A log level: fatal, error, warn, info, debug, trace or silent. */
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
+/** The API's checked settings, as {@link loadConfig} returns them. */
 export interface ApiConfig {
+  /** The address to listen on (CASSY_API_HOST). */
   host: string;
+  /** The port to listen on (CASSY_API_PORT, default 3100). */
   port: number;
   logLevel: LogLevel;
   /** false, or the addresses of the proxy in front of the API. */
   trustProxy: false | string;
+  /** How to reach the database, and each account's password. */
   db: DbConfig;
   /** The "Remember BGG password" key, or null: that feature is off. */
   bggCookieKey: Buffer | null;
@@ -59,12 +65,14 @@ export interface ApiConfig {
   valkey: ValkeyConfig | null;
 }
 
+/** How to reach the Valkey doorbell (CASSY_VALKEY_URL, _USER, _PASSWORD). */
 export interface ValkeyConfig {
   url: string;
   user: string;
   password: string;
 }
 
+/** Thrown by {@link loadConfig} when settings are missing or bad: `problems` lists each, never a value. */
 export class ConfigError extends Error {
   constructor(readonly problems: string[]) {
     super(`The API's settings have ${problems.length} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
@@ -74,6 +82,13 @@ export class ConfigError extends Error {
 
 const port = z.coerce.number().int().min(1).max(65535);
 
+/**
+ * Reads and checks the API's settings from the environment.
+ *
+ * @param env - The environment to read (process.env by default; tests pass their own).
+ * @returns The settings; secrets given as `_FILE` are read from their files.
+ * @throws ConfigError listing every problem at once.
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const problems: string[] = [];
 

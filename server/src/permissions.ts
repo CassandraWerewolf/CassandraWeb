@@ -18,6 +18,7 @@ import type { RequestAuth } from './api/session.ts';
 
 /** The tables whose records belong to a game (php record_game_id). */
 export const RECORD_TABLES = ['Chat_rooms', 'Locations', 'Exits', 'Items', 'Item_templates'] as const;
+/** A table whose records belong to a game. */
 export type RecordTable = (typeof RECORD_TABLES)[number];
 
 const MAX_ID = 4_294_967_295;
@@ -44,6 +45,7 @@ export class PermissionDenied extends Error {
   }
 }
 
+/** A database flag (0 or 1) as a boolean. */
 const flag = z.coerce.number().transform((n) => n === 1);
 
 const GameRow = z.object({
@@ -58,6 +60,7 @@ const GameRow = z.object({
 const RoomRow = z.object({ game_id: z.coerce.number(), can_read: flag });
 const RecordRow = z.object({ game_id: z.coerce.number(), can_edit: flag });
 
+/** What the logged-in user may do with a game (perm_game). */
 export interface GameAccess {
   /** The game's status; a sub-thread's is its parent's. Null: no such game. */
   status: string | null;

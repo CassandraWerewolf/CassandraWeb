@@ -10,6 +10,7 @@ import type { RequestAuth } from '../api/session.ts';
 import { callProc } from '../db/callProc.ts';
 import { PermissionDenied } from '../permissions.ts';
 
+/** A JSON column (text, or already parsed by the driver) checked against `shape`. */
 const json = <S extends z.ZodType>(shape: S) =>
   z.union([z.string().transform((text) => JSON.parse(text) as unknown), z.unknown()]).pipe(shape);
 
@@ -33,6 +34,10 @@ const InfoRow = z.object({
 
 const DataRow = z.object({ pos: z.coerce.number(), data: json(StatRow) });
 
+/**
+ * Checks that someone is logged in.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): void {
   if (!auth.user) throw new PermissionDenied('Log in to see this.');
 }

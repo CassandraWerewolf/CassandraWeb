@@ -10,6 +10,7 @@
 
 import { crc32 } from 'node:zlib';
 
+/** Where the avatars folder is served on our site. */
 export const AVATAR_URL_PREFIX = '/avatars/';
 /** Our file names. Anything else is never shown or deleted. */
 export const AVATAR_NAME = /^[0-9]+-[0-9]+\.webp$/;

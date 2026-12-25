@@ -68,6 +68,11 @@ async function threadFound(check: ThreadChecker, threadId: number, reply: Fastif
   return false;
 }
 
+/**
+ * Registers the moderator tools for a game's life and settings (create, schedule, open, cancel, delete, details, dates, deadlines, status, close, winner, moderators, sub-threads, settings, vote counter).
+ * @param api - The Fastify app; routes are registered under /api.
+ * @param checkThread - Looks a thread id up on BGG before it is saved (tests pass a stand-in).
+ */
 export function moderationRoutes(api: FastifyInstance, checkThread: ThreadChecker): void {
   api.post('/games', tools, async (req, reply) => {
     const g = body(req, GameCreate, CREATE_MESSAGE);

@@ -27,10 +27,13 @@ import type { AuthLib } from '../api/session.ts';
 import type { LiveConnection } from './hub.ts';
 import type { LiveService } from './service.ts';
 
+/** How often a ping goes to each stream, in ms. */
 export const HEARTBEAT_MS = 25_000;
+/** How often each stream's login is checked again, in ms. */
 export const RECHECK_MS = 60_000;
 /** Streams per user, and per address when logged out. */
 export const MAX_PER_USER = 10;
+/** The most streams from one address when logged out (see {@link MAX_PER_USER}). */
 export const MAX_PER_ADDRESS = 20;
 /** A stream that falls this far behind (bytes not yet sent) is closed; it reconnects. */
 const MAX_BUFFERED = 1_000_000;
@@ -41,12 +44,21 @@ const StreamQuery = z.object({
   room: z.coerce.number().int().positive().optional(),
 });
 
+/** Timings and a stand-in callProc, for tests. */
 export interface LiveRouteOptions {
   heartbeatMs?: number;
   recheckMs?: number;
   callProc?: typeof realCallProc;
 }
 
+/**
+ * Registers GET /api/live (the Server-Sent Events stream) and POST /api/live/typing.
+ *
+ * @param api - The Fastify app.
+ * @param live - The live layer, or null when it is off (the stream answers 503 live_off).
+ * @param auth - The login library, to check each stream's login again.
+ * @param opts - Timings and stand-ins for tests.
+ */
 export function liveRoutes(api: FastifyInstance, live: LiveService | null, auth: AuthLib, opts: LiveRouteOptions = {}): void {
   const callProc = opts.callProc ?? realCallProc;
   const lastTyping = new Map<number, number>();

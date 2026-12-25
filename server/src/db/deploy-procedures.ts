@@ -37,6 +37,10 @@ interface Options {
   dir: string;
 }
 
+/**
+ * Reads the command line: --check, --drop-orphans and --dir.
+ * @throws SetupError for an unknown argument.
+ */
 function parseArgs(argv: string[]): Options {
   const here = dirname(fileURLToPath(import.meta.url));
   const opts: Options = { check: false, dropOrphans: false, dir: resolve(here, '../../../sql/procedures') };
@@ -54,14 +58,18 @@ interface DbRoutine { name: string; kind: RoutineKind; definer: string }
 interface DbRecord { name: string; kind: RoutineKind; path: string; sha256: Buffer }
 interface DbGrant { user: string; host: string; name: string; kind: RoutineKind; privs: string[] }
 
+/** A routine name as MariaDB compares them (case ignored). */
 const key = (name: string) => name.toLowerCase();
+/** The database user of an account. */
 const accountUser = (a: Account) => `cassy_${a}`;
 
+/** Runs a query and returns its rows. */
 async function rows<T>(db: Connection, sql: string, params: unknown[] = []): Promise<T[]> {
   const [result] = await db.query<RowDataPacket[]>(sql, params);
   return result as T[];
 }
 
+/** The routine grants in a schema (mysql.procs_priv). */
 async function readGrants(db: Connection, schema: string): Promise<DbGrant[]> {
   const list = await rows<{ User: string; Host: string; Routine_name: string; Routine_type: RoutineKind; Proc_priv: string }>(
     db,
@@ -100,6 +108,7 @@ function grantChanges(files: RoutineFile[], grants: DbGrant[], hosts: Map<string
   return changes;
 }
 
+/** The GRANT or REVOKE statement for one change. */
 function grantSql(c: GrantChange, schema: string): string {
   const privs = c.privs.map((p) => PRIV_SQL[p] ?? p).join(', ');
   const target = `${c.kind} ${mysql.escapeId(schema)}.${mysql.escapeId(c.name)}`;
@@ -107,6 +116,10 @@ function grantSql(c: GrantChange, schema: string): string {
   return c.op === 'grant' ? `GRANT ${privs} ON ${target} TO ${who}` : `REVOKE ${privs} ON ${target} FROM ${who}`;
 }
 
+/**
+ * Checks the files, then deploys the routines and grants (or only reports, with --check).
+ * @returns The exit code: 0 done, 1 out of date or a database error part-way, 2 bad files or setup.
+ */
 async function main(): Promise<number> {
   const opts = parseArgs(process.argv.slice(2));
 

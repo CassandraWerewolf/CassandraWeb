@@ -10,6 +10,10 @@ import { answer, body, idParam } from '../shapes.ts';
 
 const players = { config: { login: true } } as const;
 
+/**
+ * Registers GET and PUT /api/me/prefs and the game notes endpoints. Logged in only.
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function prefsRoutes(api: FastifyInstance): void {
   api.get('/me/prefs', players, async (req) => answer(PrefsAnswer, await getPrefs(req.auth)));
 

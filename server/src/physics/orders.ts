@@ -23,11 +23,16 @@ import { PermissionDenied } from '../permissions.ts';
 import { cleanedText } from '../players/pages.ts';
 import { gameClock, nextSlot, slotInstant } from './schedule.ts';
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in to see this.');
   return auth.user.id;
 }
 
+/** A JSON column (text, or already parsed by the driver) checked against `shape`. */
 const json = <S extends z.ZodType>(shape: S) =>
   z.union([z.string().transform((text) => JSON.parse(text) as unknown), z.unknown()]).pipe(shape);
 /** JSON_OBJECT writes a comparison as 1 or 0. */
@@ -115,6 +120,7 @@ export async function physicsMe(auth: RequestAuth, gameId: number, now: Temporal
 
 const MoveRow = z.object({ order_id: num.nullable(), processed: bool, outcome: MoveOutcome.nullable() });
 
+/** A move procedure's row as a {@link MoveOrderResult}, with Cassandra's words for an outcome. */
 function moveResult(row: unknown): MoveOrderResult {
   const r = MoveRow.parse(row);
   return { order: r.order_id, processed: r.processed, outcome: r.outcome, message: r.outcome ? MOVE_OUTCOME_TEXT[r.outcome] : null };

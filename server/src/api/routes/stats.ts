@@ -9,6 +9,10 @@ import { answer, idParam, query } from '../shapes.ts';
 
 const login = { config: { login: true } } as const;
 
+/**
+ * Registers GET /api/stats and GET /api/stats/:id (Fun Statistics). Logged in only.
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function statRoutes(api: FastifyInstance): void {
   api.get('/stats', login, async (req) => answer(Stats, await statsPage(req.auth)));
 

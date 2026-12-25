@@ -25,11 +25,16 @@ import { PermissionDenied } from '../permissions.ts';
 type Ok = { ok: true };
 const OK: Ok = { ok: true };
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in to see this.');
   return auth.user.id;
 }
 
+/** A database flag (0 or 1) as a boolean. */
 const flag = z.coerce.number().transform((n) => n === 1);
 const count = z.coerce.number();
 const maybeNumber = z.coerce.number().nullable();
@@ -155,6 +160,11 @@ export function memberJson(m: MemberInput): Record<string, unknown> {
 
 const idRow = z.object({ id: z.number() });
 
+/**
+ * Creates a chat room in a game with its first members; every moderator is added too (chat_room_create).
+ * @returns The new room's id.
+ * @throws ProcRefusal when SQL refuses (not a moderator, the game's state, a bad value).
+ */
 export async function createRoom(auth: RequestAuth, gameId: number, r: RoomInput): Promise<{ id: number }> {
   const rows = await callProc(auth.account, 'chat_room_create', [
     requireUser(auth),
@@ -166,6 +176,7 @@ export async function createRoom(auth: RequestAuth, gameId: number, r: RoomInput
   return idRow.parse(rows[0]);
 }
 
+/** Renames a room or changes its post limit; only the fields given change (chat_room_set). */
 export async function setRoom(auth: RequestAuth, gameId: number, roomId: number, r: RoomChange): Promise<Ok> {
   const changes: Record<string, unknown> = {};
   if (r.name !== undefined) changes.name = r.name;
@@ -174,16 +185,22 @@ export async function setRoom(auth: RequestAuth, gameId: number, roomId: number,
   return OK;
 }
 
+/** Sets a room's lock (chat_room_lock). */
 export async function lockRoom(auth: RequestAuth, gameId: number, roomId: number, l: LockSet): Promise<Ok> {
   await callProc(auth.account, 'chat_room_lock', [requireUser(auth), gameId, roomId, l.lock]);
   return OK;
 }
 
+/** Gives a room its posts back, up to its limit (chat_room_reset). */
 export async function resetRoom(auth: RequestAuth, gameId: number, roomId: number): Promise<Ok> {
   await callProc(auth.account, 'chat_room_reset', [requireUser(auth), gameId, roomId]);
   return OK;
 }
 
+/**
+ * Adds a seat or a moderator to a room (chat_place_add).
+ * @returns The new place's id.
+ */
 export async function addPlace(auth: RequestAuth, gameId: number, roomId: number, m: MemberInput): Promise<{ id: number }> {
   const rows = await callProc(auth.account, 'chat_place_add', [requireUser(auth), gameId, roomId, JSON.stringify(memberJson(m))]);
   return idRow.parse(rows[0]);
@@ -196,21 +213,25 @@ export function placeChanges(p: PlaceChange): Record<string, unknown> {
   return out;
 }
 
+/** Changes a member's settings in a room (chat_place_set). */
 export async function setPlace(auth: RequestAuth, gameId: number, roomId: number, placeId: number, p: PlaceChange): Promise<Ok> {
   await callProc(auth.account, 'chat_place_set', [requireUser(auth), gameId, roomId, placeId, JSON.stringify(placeChanges(p))]);
   return OK;
 }
 
+/** Removes a member from a room (chat_place_remove). Moderators' places can't be removed. */
 export async function removePlace(auth: RequestAuth, gameId: number, roomId: number, placeId: number): Promise<Ok> {
   await callProc(auth.account, 'chat_place_remove', [requireUser(auth), gameId, roomId, placeId]);
   return OK;
 }
 
+/** Sets one member's lock in a room (chat_place_lock). */
 export async function lockPlace(auth: RequestAuth, gameId: number, roomId: number, placeId: number, l: LockSet): Promise<Ok> {
   await callProc(auth.account, 'chat_place_lock', [requireUser(auth), gameId, roomId, placeId, l.lock]);
   return OK;
 }
 
+/** Sets what a member may read in a room (chat_place_window); times go to the database's clock. */
 export async function setWindow(auth: RequestAuth, gameId: number, roomId: number, placeId: number, w: WindowInput): Promise<Ok> {
   await callProc(auth.account, 'chat_place_window', [
     requireUser(auth),
@@ -224,20 +245,30 @@ export async function setWindow(auth: RequestAuth, gameId: number, roomId: numbe
   return OK;
 }
 
+/** Gives a member their posts back, up to their limit (chat_place_reset). */
 export async function resetPlace(auth: RequestAuth, gameId: number, roomId: number, placeId: number): Promise<Ok> {
   await callProc(auth.account, 'chat_place_reset', [requireUser(auth), gameId, roomId, placeId]);
   return OK;
 }
 
+/**
+ * Deletes rooms of a game, messages and all (chat_rooms_delete).
+ * @returns How many rooms were deleted.
+ */
 export async function deleteRooms(auth: RequestAuth, gameId: number, rooms: number[]): Promise<{ deleted: number }> {
   const rows = await callProc(auth.account, 'chat_rooms_delete', [requireUser(auth), gameId, JSON.stringify(rooms)]);
   return { deleted: z.object({ deleted: count }).parse(rows[0]).deleted };
 }
 
+/** The bulk room settings as chat_mod_chats and chat_pair_chats take them. */
 function bulkParams(b: BulkInput): [number | null, number | null, string | null, number] {
   return [b.roomMaxPosts, b.playerMaxPosts, b.playerColor ?? null, b.profileColor ? 1 : 0];
 }
 
+/**
+ * Makes a room per seat with the moderators (chat_mod_chats); kind 'physics' names them "Physics Chat - <name>".
+ * @returns How many rooms were made.
+ */
 export async function makeModChats(
   auth: RequestAuth,
   gameId: number,
@@ -247,6 +278,10 @@ export async function makeModChats(
   return { created: z.object({ created: count }).parse(rows[0]).created };
 }
 
+/**
+ * Makes a room for every two seats (chat_pair_chats).
+ * @returns How many rooms were made.
+ */
 export async function makePairChats(auth: RequestAuth, gameId: number, b: BulkInput): Promise<{ created: number }> {
   const rows = await callProc(auth.account, 'chat_pair_chats', [requireUser(auth), gameId, ...bulkParams(b)]);
   return { created: z.object({ created: count }).parse(rows[0]).created };

@@ -51,34 +51,41 @@ import { findActions } from './actions.ts';
 import { postScanText, unescapeScanText, utf8Bytes } from './postText.ts';
 import { Trigram } from './trigram.ts';
 
+/** Cassandra's own user id; her posts are read as a moderator's. */
 export const CASSANDRA_USER_ID = 306;
 
+/** An action the scanner finds in a post. */
 export type ActionType = 'vote' | 'unvote' | 'dawn' | 'dusk' | 'killed' | 'tally';
 /** 'close': a holder who took a seat while holding another closes their own open vote (`seatTurns`). */
 export type EventType = ActionType | 'close';
 
+/** The game's vote rules. */
 export interface ScanGame {
   voteByAlias: boolean;
   allowNightfall: boolean;
   allowNoKill: boolean;
 }
 
+/** A person the scanner knows by id and name. */
 export interface ScanPerson {
   userId: number;
   /** The user name as stored. */
   name: string;
 }
 
+/** A holder of a living seat, and the seat's alias. */
 export interface ScanPlayer extends ScanPerson {
   /** The seat's alias, if any. */
   alias: string | null;
 }
 
+/** One holder of a seat, and when they took it. */
 export interface ScanHolder extends ScanPerson {
   /** When they took the seat, in ms since 1970; null when not known (and for the first holder). */
   startedAt: number | null;
 }
 
+/** A seat and who has held it. */
 export interface ScanSeat {
   /** Seats.id (for `seatTurns`: where a death goes). */
   seatId?: number;
@@ -92,6 +99,7 @@ export interface ScanSeat {
   holders: ScanHolder[];
 }
 
+/** One post to scan. */
 export interface ScanPost {
   articleId: number;
   userId: number;
@@ -101,12 +109,15 @@ export interface ScanPost {
   numEdits: number;
 }
 
+/** A vote nickname and the player it stands for. */
 export interface Nickname {
+  /** The nickname, lower case. */
   abbrev: string;
   /** The player's user name. */
   name: string;
 }
 
+/** Everything one scan reads: the game, its people, seats, nicknames and posts. */
 export interface ScanInput {
   game: ScanGame;
   /** Holders of living seats. */
@@ -119,6 +130,7 @@ export interface ScanInput {
   posts: ScanPost[];
 }
 
+/** The scanner's options, each a fix the parity harness can turn off (see the list above). */
 export interface ScanOptions {
   unicode: boolean;
   holderTimes: boolean;
@@ -132,6 +144,7 @@ export const NEW_SCAN: Readonly<ScanOptions> = { unicode: true, holderTimes: tru
 /** Exactly as the Perl scanned the old data (the parity harness). */
 export const PERL_SCAN: Readonly<ScanOptions> = { unicode: false, holderTimes: false, skipEmptyPosts: false, seatTurns: false };
 
+/** One action found, in the shape the saver takes. */
 export interface ScanEvent {
   articleId: number;
   /** The seat's current holder. */
@@ -147,6 +160,7 @@ export interface ScanEvent {
   seat?: number;
 }
 
+/** The events found, and where a Perl-mode scan stopped. */
 export interface ScanResult {
   events: ScanEvent[];
   /**
@@ -165,7 +179,9 @@ export function perlLine(e: ScanEvent): string {
 /** Perl's truth: '' and '0' are false. */
 const perlTrue = (s: string | undefined): s is string => s !== undefined && s !== '' && s !== '0';
 
+/** Lower-cases A-Z only, as the Perl did. */
 const asciiLower = (s: string): string => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+/** Trims Perl's whitespace (space, tab, line feed, carriage return, form feed, vertical tab) from both ends. */
 const perlTrim = (s: string): string => s.replace(/^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g, '');
 const IMG = /<img src=[^\n]*\/([^\n]*?)\.gif[^\n]*?>/i;
 const OLD_TALLY = /The Cassandra Automatic Vote Tally System/;
@@ -192,6 +208,7 @@ interface SeatState {
   turns: SeatTurn[];
 }
 
+/** True when a seat turn covers the time (ms since 1970). */
 const covers = (t: SeatTurn, time: number): boolean =>
   (t.start === null || time >= t.start) && t.end !== null && (t.end === Infinity || time < t.end);
 
@@ -245,6 +262,12 @@ function closesOf(seats: readonly SeatState[]): Close[] {
   return out.sort((a, b) => a.at - b.at);
 }
 
+/**
+ * Lists the actions in a game's posts, one event per action, in the order the Perl printed its lines.
+ * @param input - The game, its people, seats, nicknames and posts.
+ * @param options - Which fixes are on (NEW_SCAN for real games, PERL_SCAN for the parity harness).
+ * @returns The events, and where a Perl-mode scan stopped. Reads and writes nothing.
+ */
 export function scanPosts(input: ScanInput, options: ScanOptions): ScanResult {
   const { unicode } = options;
   // How the Perl held text: database names arrived lower-cased by SQL, as bytes.

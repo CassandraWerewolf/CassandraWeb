@@ -26,12 +26,18 @@ import { gameAccess, PermissionDenied } from '../permissions.ts';
 import { apiTime } from './deadlines.ts';
 import { clockTime, lengthMinutes } from './lists.ts';
 
+/** A database flag (0 or 1) as a boolean. */
 const flag = z.coerce.number().transform((n) => n === 1);
+/** A JSON column (text, or already parsed by the driver) checked against `shape`. */
 const json = <S extends z.ZodType>(shape: S) =>
   z.union([z.string().transform((text) => JSON.parse(text) as unknown), z.unknown()]).pipe(shape);
 const counted = z.array(z.object({ id: z.number(), name: z.string(), posts: z.coerce.number() }));
 const WEEK: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
+/**
+ * The logged-in user's id.
+ * @throws PermissionDenied when logged out.
+ */
 function requireUser(auth: RequestAuth): number {
   if (!auth.user) throw new PermissionDenied('Log in to see this.');
   return auth.user.id;
@@ -51,6 +57,10 @@ function cleaned(text: string | null): string | null {
 // ---------------------------------------------------------------------------
 // The thread number in the web address.
 
+/**
+ * The game a BGG thread number belongs to (game_by_thread).
+ * @throws ProcRefusal game_not_found when no game has that thread.
+ */
 export async function gameByThread(auth: RequestAuth, thread: number): Promise<{ id: number }> {
   requireUser(auth);
   const rows = await callProc(auth.account, 'game_by_thread', [thread]);
@@ -117,6 +127,10 @@ export function calendarEnd(start: string | null, end: string | null, length: nu
   return null;
 }
 
+/**
+ * A game page's summary, as far as the logged-in user may see it (game_summary).
+ * @throws ProcRefusal game_not_found for an unknown game.
+ */
 export async function gameSummary(auth: RequestAuth, gameId: number): Promise<GameSummary> {
   const rows = await callProc(auth.account, 'game_summary', [requireUser(auth), gameId]);
   if (rows.length === 0) throw new ProcRefusal('game_summary', 'game_not_found');
@@ -201,6 +215,7 @@ const SeatRow = z.object({
   missing: flag,
 });
 
+/** A game_seats row as a {@link GameSeat}. */
 function seat(s: z.output<typeof SeatRow>): GameSeat {
   return {
     seatId: s.seat_id,
@@ -230,6 +245,7 @@ function seat(s: z.output<typeof SeatRow>): GameSeat {
   };
 }
 
+/** A game's player table and the thread's other posters (game_seats, game_other_posters). */
 export async function gameSeats(auth: RequestAuth, gameId: number): Promise<GameSeats> {
   await requireGame(auth, gameId);
   const [seats, others] = await Promise.all([
@@ -261,6 +277,7 @@ const VoteRow = z.object({
 });
 const NonVoterRow = z.object({ day: z.number(), user_id: z.number(), name: z.string().nullable() });
 
+/** A game's vote log by day, with who didn't vote (game_votes, game_non_voters). */
 export async function gameVotes(auth: RequestAuth, gameId: number): Promise<GameVotes> {
   await requireGame(auth, gameId);
   const [votes, nonVoters] = await Promise.all([
@@ -308,6 +325,10 @@ const PostRow = z.object({
   pregame: flag,
 });
 
+/**
+ * One page of a game's collected posts, cleaned for showing (game_posts).
+ * @param q - Whose posts (all, players, or a user id), after which article, and how many.
+ */
 export async function gamePosts(
   auth: RequestAuth,
   gameId: number,
@@ -337,6 +358,7 @@ export async function gamePosts(
 const ZoneRow = z.object({ zone: z.string(), gmt: z.number(), description: z.string() });
 const PersonZoneRow = z.object({ id: z.number(), name: z.string(), zone: z.string() });
 
+/** The time zone chart: of one game's people, or of everyone with a zone (gameId null). */
 export async function timezoneChart(auth: RequestAuth, gameId: number | null): Promise<TimezoneChart> {
   if (gameId === null) requireUser(auth);
   else await requireGame(auth, gameId);
@@ -358,6 +380,7 @@ const RoomRow = z.object({
   last_message_at: z.string().nullable(),
 });
 
+/** A game's chat rooms the logged-in user may read (game_chat_rooms). */
 export async function gameChatRooms(auth: RequestAuth, gameId: number): Promise<GameChatRoom[]> {
   await requireGame(auth, gameId);
   const rows = await callProc(auth.account, 'game_chat_rooms', [requireUser(auth), gameId]);

@@ -22,6 +22,10 @@ import { answer, idParam, query } from '../shapes.ts';
 
 const login = { config: { login: true } } as const;
 
+/**
+ * Registers one game's page endpoints (summary, seats, votes, posts, time zones, chat rooms) and GET /api/threads/:thread.
+ * @param api - The Fastify app; routes are registered under /api.
+ */
 export function gamePageRoutes(api: FastifyInstance): void {
   api.get('/threads/:thread', login, async (req) => answer(ThreadGame, await gameByThread(req.auth, idParam(req, 'thread'))));
 
