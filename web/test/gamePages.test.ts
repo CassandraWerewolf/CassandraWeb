@@ -204,4 +204,34 @@ describe('the game pages', () => {
     expect(api.calls.some((c) => c.path.startsWith(`games/${GAME}/posts`))).toBe(false)
     wrapper.unmount()
   })
+
+  it('VoteViewer: opens at the vote in the link, steps forward, and the address follows the tags', async () => {
+    const api = gameApi()
+    const vote = (id: number, voter: string, votee: string) => ({
+      id, type: 'vote' as const, valid: true, edited: false, voter: { id: null, name: voter }, votee: { id: null, name: votee },
+      misc: null, postedAt: '2026-12-02T01:00:00.000Z', articleId: 2000 + id,
+    })
+    api.answers[`GET games/${GAME}/votes`] = {
+      days: [{ day: 1, votes: [vote(1, 'Alder', 'Birch'), vote(2, 'Cedar', 'Alder')], notVoting: [{ id: null, name: 'Dogwood' }] }],
+    } satisfies GameVotes
+    const { wrapper, router } = await mountAt(`/game/${THREAD}/voteviewer?d=1&v=1`)
+    const tally = () => wrapper.findAll('.tally')[0]!.text()
+    expect(tally()).toContain('Player (4/4) - # - Voted by')
+    expect(tally()).toContain('Birch - 1 - Alder(1)')
+    expect(tally()).not.toContain('Cedar(2)')
+    expect(tally()).toContain('Not voting: Birch, Cedar, Dogwood')
+
+    await wrapper.get('button[aria-label="Next vote"]').trigger('click')
+    await settle()
+    expect(tally()).toContain('Alder - 1 - Cedar(2)')
+    expect(router.currentRoute.value.query).toMatchObject({ d: '1', v: '2' })
+
+    // Tag Birch as Evil: the tally colors the name and the link carries the tag.
+    await wrapper.get('select[aria-label="Players"]').setValue(['Birch'])
+    await wrapper.findAll('button').find((b) => b.text() === 'Evil')!.trigger('click')
+    await settle()
+    expect(wrapper.find('.tally .evil').text()).toBe('Birch')
+    expect(router.currentRoute.value.query.a).toBe('IA') // Alder 0, Birch 2, Cedar 0, Dogwood 0: 00 10 00 00, padded to 001000 000000
+    wrapper.unmount()
+  })
 })

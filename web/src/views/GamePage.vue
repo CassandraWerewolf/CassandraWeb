@@ -344,7 +344,8 @@ const calendar = computed(() => (game.value ? calendarGame(game.value) : null))
         <router-link :to="`/game/${thread}/tally`">Vote Tally</router-link> :
         <router-link :to="{ path: `/game/${thread}/tally`, query: { by: 'voter' } }">Inverted Tally</router-link> :
         <router-link :to="`/game/${thread}/votes`">Vote Log</router-link> :
-        <a :href="`/api/games/${g.id}/votes`">JSON</a>
+        <a :href="`/api/games/${g.id}/votes`">JSON</a> :
+        <router-link :to="`/game/${thread}/voteviewer`">VoteViewer</router-link>
       </div>
       <div v-if="g.chatRooms && g.you.canUseChat"><a :href="`/game/${thread}/chat`">Cassandra Communication System</a></div>
     </div>

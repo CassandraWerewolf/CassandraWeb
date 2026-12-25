@@ -37,6 +37,8 @@ export const routes: RouteRecordRaw[] = [
   // The old inverted tally's address is now the tally, by voter.
   { path: '/game/:thread(\\d+)/tally_inverted', redirect: (to) => ({ path: `/game/${to.params.thread}/tally`, query: { ...to.query, by: 'voter' } }) },
   { path: '/game/:thread(\\d+)/votes', component: VotesPage, meta: { login: true } },
+  // VoteViewer (Todd's vote replay tool, once at /voteviewer/?g=): loaded only when opened.
+  { path: '/game/:thread(\\d+)/voteviewer', component: () => import('@/views/VoteViewerPage.vue'), meta: { login: true } },
   // A game's posts: one player's (their name), all, or users (all but Cassandra's). The
   // game's named pages (tally, votes, and chat and VoteViewer once built) are fixed
   // paths, which Vue Router always prefers to this one.
