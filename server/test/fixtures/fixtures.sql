@@ -1202,3 +1202,35 @@ INSERT INTO Games (id, title, status, thread_id, automod_id, automod_state, winn
  (3000,'Am running','In Progress',93000,3001,'day',''),
  (3001,'Am done','Finished',93001,3002,'finished','Good');
 INSERT INTO Seats (id, game_id, automod_role_id) VALUES (300001,3000,3010),(300101,3001,3020);
+-- The engine (step 8; test/db/automod-engine.test.ts). Template 3004
+-- AmOwner's, Active, 5 players (a werewolf, a seer, 3 villagers; roles
+-- 3040-3044). Users 3010-3014 (Amalpha … Amecho) sign up for game 3002, in
+-- Sign-up, full, with Cassandra (306) as its moderator; it is played through
+-- to its end. Users 3015-3017: game 3003, in Sign-up: one seat asked to
+-- confirm two days ago (taken off), one that signed up eight days ago
+-- (asked), one new. Game 3004: in Sign-up, made eight days ago, no one
+-- signed up (canceled). Seats 300201-300205, 300301-300303.
+INSERT INTO AM_template (id, owner_id, name, description, ruleset, num_players, num_player_sets, role_reveal, random_n0, priest_type, mode) VALUES
+ (3004,3000,'Am Engine','','Rules',5,'5','yes','no','none','Active');
+INSERT INTO AM_roles (id, template_id, role_id, side, game_action, action_desc, group_name, n0_view_kind, view_hits_all, view_show,
+                      reveal_kind, parity, require_role) VALUES
+ (3040,3004,2,'Evil','alive','Kill','Wolves','none',0,NULL,'role',1,1),
+ (3041,3004,3,'Good','alive','View',NULL,'user_choice',0,'role','role',0,1),
+ (3042,3004,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3043,3004,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3044,3004,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1);
+INSERT INTO AM_role_lists (am_role_id, list, role_id) VALUES (3041,'view_hits',2);
+INSERT INTO Users (id, name, level) VALUES (3010,'Amalpha',3),(3011,'Ambravo',3),(3012,'Amcharlie',3),(3013,'Amdelta',3),(3014,'Amecho',3),
+ (3015,'Amfoxtrot',3),(3016,'Amgolf',3),(3017,'Amhotel',3);
+INSERT INTO Games (id, title, status, thread_id, automod_id, automod_state, max_players, auto_vt, deadline_speed, lynch_time, na_deadline,
+                   automod_weekend, automod_timestamp, start_date) VALUES
+ (3002,'Am engine game','Sign-up',93002,3004,'signup',5,'lhlv','Standard','17:01:00','09:01:00',1,NOW(),NULL),
+ (3003,'Am signup game','Sign-up',93003,3004,'signup',5,'lhlv','Standard','17:01:00','09:01:00',1,NOW(),NULL),
+ (3004,'Am empty game','Sign-up',93004,3004,'signup',5,'lhlv','Standard','17:01:00','09:01:00',1,NOW() - INTERVAL 8 DAY,NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (306,3002),(306,3003),(306,3004);
+INSERT INTO Seats (id, game_id, signup_checked_at, need_to_confirm) VALUES
+ (300201,3002,NOW(),NULL),(300202,3002,NOW(),NULL),(300203,3002,NOW(),NULL),(300204,3002,NOW(),NULL),(300205,3002,NOW(),NULL),
+ (300301,3003,NOW() - INTERVAL 2 DAY,1),(300302,3003,NOW() - INTERVAL 8 DAY,NULL),(300303,3003,NOW(),NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES
+ (300201,3002,3010,1),(300202,3002,3011,1),(300203,3002,3012,1),(300204,3002,3013,1),(300205,3002,3014,1),
+ (300301,3003,3015,1),(300302,3003,3016,1),(300303,3003,3017,1);

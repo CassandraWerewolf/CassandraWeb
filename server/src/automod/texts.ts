@@ -90,3 +90,26 @@ export function fillRuleset(text: string, v: RulesetValues): string {
     .replace(/<night>/gi, () => v.night)
     .replace(/<tiebreaker>/gi, () => v.tiebreaker);
 }
+
+/** The GeekMail to every player when a game starts (old automod.pl's "Auto-Mod Game Starting"). */
+export function startMail(title: string, threadId: number | null, site: string): { subject: string; body: string } {
+  const page = threadId === null ? site : `${site}/game/${threadId}`;
+  return {
+    subject: `${title} is starting`,
+    body:
+      `${title} is starting, moderated by Cassandra.\n\n` +
+      'Your role is on the game page, and anything your role learns on Night 0 is in your chat with Cassandra.\n' +
+      `${page}\n`,
+  };
+}
+
+/** A line of Cassandra's for a chat room: escaped, line breaks kept. */
+export function noticeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/\n/g, '<br>');
+}

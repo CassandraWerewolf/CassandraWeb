@@ -33,26 +33,7 @@ BEGIN
          t.owner_id = p_user_id AS is_owner, v_level = 1 AS is_admin,
          (SELECT COUNT(*) FROM Games g WHERE g.automod_id = t.id AND g.status NOT IN ('Finished', 'Canceled')) AS unfinished_games,
          am_template_problem(t.id) AS problem,
-         JSON_EXTRACT(COALESCE((
-           SELECT JSON_ARRAYAGG(JSON_OBJECT(
-                    'id', r.id,
-                    'usedByGames', EXISTS (SELECT 1 FROM Seats s WHERE s.automod_role_id = r.id OR s.automod_promoted_id = r.id) = 1,
-                    'roleId', r.role_id, 'side', r.side, 'gameAction', r.game_action, 'actionDesc', r.action_desc,
-                    'groupName', r.group_name, 'n0ViewKind', r.n0_view_kind, 'viewHitsAll', r.view_hits_all = 1,
-                    'viewShow', r.view_show, 'viewShowRoleId', r.view_show_role_id, 'viewShowText', r.view_show_text,
-                    'revealKind', r.reveal_kind, 'revealText', r.reveal_text, 'attribute', r.`attribute`,
-                    'aHidden', r.a_hidden = 1, 'parity', r.parity = 1, 'promotionParity', r.promotion_parity,
-                    'requireRole', r.require_role,
-                    'n0Knows', JSON_EXTRACT(COALESCE((SELECT JSON_ARRAYAGG(l.role_id ORDER BY l.role_id) FROM AM_role_lists l
-                                                        WHERE l.am_role_id = r.id AND l.list = 'n0_knows'), '[]'), '$'),
-                    'n0ViewExclude', JSON_EXTRACT(COALESCE((SELECT JSON_ARRAYAGG(l.role_id ORDER BY l.role_id) FROM AM_role_lists l
-                                                             WHERE l.am_role_id = r.id AND l.list = 'n0_view_exclude'), '[]'), '$'),
-                    'viewHits', JSON_EXTRACT(COALESCE((SELECT JSON_ARRAYAGG(l.role_id ORDER BY l.role_id) FROM AM_role_lists l
-                                                        WHERE l.am_role_id = r.id AND l.list = 'view_hits'), '[]'), '$'),
-                    'promotion', JSON_EXTRACT(COALESCE((SELECT JSON_ARRAYAGG(l.role_id ORDER BY l.role_id) FROM AM_role_lists l
-                                                         WHERE l.am_role_id = r.id AND l.list = 'promotion'), '[]'), '$')
-                  ) ORDER BY r.id)
-             FROM AM_roles r WHERE r.template_id = t.id), '[]'), '$') AS roles,
+         am_roles_json(t.id) AS roles,
          JSON_EXTRACT(COALESCE((
            SELECT JSON_ARRAYAGG(JSON_OBJECT('id', g.id, 'number', g.number, 'title', g.title, 'status', g.status,
                                             'winner', NULLIF(g.winner, '')) ORDER BY g.id DESC)

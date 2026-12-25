@@ -116,11 +116,12 @@ Source: `bin/automod.pl`, `bin/automod_sub.pl`, `bin/game_function_sub.pl`. It r
 | `shared/src/automod/template.ts` | A template's shape and `templateProblems()`: the checks before a template leaves Edit mode. |
 | `shared/src/api/automod.ts` | The endpoint list and request/answer shapes, and the JSON file shape. |
 | `server/src/automod/rules/*.ts` | Pure functions, one file per rule group: `assign`, `schedule` (deadlines, weekends, early dawn and dusk), `signup`, `views`, `night` (blocks, kills, protection, Tough, Brutal), `daykill`, `promotion`, `reveal`, `win`. No database, no clock, no random numbers of their own (all passed in). |
-| `server/src/automod/engine.ts` | `step(snapshot, now, random)`: the state machine. Returns the list of changes, the posts and the log lines. |
+| `server/src/automod/snapshot.ts` | The snapshot's shape (`am_game_snapshot`'s row, checked with zod): the game, its template, seats, orders, rooms and the post it waits for. |
+| `server/src/automod/engine.ts` | `step({ snap, now, random, tally })`: the state machine. Returns the step's name and its list of changes (posts, mail and log lines included), or nothing to do. |
 | `server/src/automod/texts.ts` | Every word Cassandra says: thread posts, chat lines, GeekMail. "Cassandra" and "day kill", never "Cassy" or "lynch" (a test checks). |
 | `server/src/automod/templates.ts`, `games.ts` | The editor's and the new-game rules for the API. |
 | `server/src/api/routes/automod.ts` | The endpoints. |
-| `server/src/jobs/automod.ts` | The round: due games, then for each one, snapshot, `step`, apply. |
+| `server/src/jobs/automod.ts` | The round: due games, then for each one, snapshot, `step`, apply. In the jobs service's rounds only when `CASSY_AUTOMOD=on` (off by default, so it stays off until Todd turns it on); `node src/jobs/cli.ts automod [<game>]` runs one round by hand. A game stopped on a failed post is logged once, not every round. |
 
 ### The state machine (`Games.automod_state`)
 | State | Waits for | Then |
@@ -138,7 +139,8 @@ Source: `bin/automod.pl`, `bin/automod_sub.pl`, `bin/game_function_sub.pl`. It r
 - `am_games_due` (jobs): the automod games to look at this round.
 - `am_game_snapshot(game)` (jobs): one row with JSON columns: the game, its template and roles, the seats with holders, roles, attributes, life and locks, today's and yesterday's orders, the group rooms.
 - The day kill reads the tally through the jobs agent's `server/src/votes/tallyData.ts` and `tally.ts` (read only; no change).
-- `am_step_apply(game, expected state, expected phase, expected day, changes)` (jobs): applies a JSON list of changes in order, as `votes_scan_apply` does. It refuses (`step_conflict`) if the game moved on since the snapshot. Change kinds: `state`, `deadline`, `status` (start, finish with the winner, cancel), `seat_role`, `seat_actions`, `seat_attributes`, `tough_lives`, `lock`, `need_replace`, `need_confirm`, `seat_remove`, `room_create`, `room_place`, `room_place_lock`, `notice` (a line from Cassandra in a room), `order` (the priest's and Random Role Seer's views), `post` (a thread post), `mail` (a GeekMail), `collect_now`, `log`.
+- `am_step_apply(game, expected state, expected day, expected wait, changes)` (jobs): applies a JSON list of changes in order, as `votes_scan_apply` does. It refuses (`step_conflict`) if the game moved on since the snapshot (another state, day or awaited post), and `bad_automod_change` for a kind it doesn't know or a seat of another game; nothing is saved then. Change kinds (built in step 8; the procedure's header has each one's fields): `state`, `deadline`, `phase_at`, `made_at`, `start`, `finish` (the winner), `cancel`, `seat_setup` (the dealt role, actions, attributes), `seat_promote`, `tough`, `lock`, `need_replace` (with the thread's replacement request), `ask_confirm` (with the GeekMail), `seat_remove`, `mod_room`, `room`, `place`, `place_lock`, `notice` (a line from Cassandra in a room), `order` (the priest's and Random Role Seer's views), `post` (a thread post with stored text; `wait` makes it the post the game waits for), `mail_players`, `outbox` (`player_list`, `vote_counter_rules`), `wait_clear`, `collect_now`, `log`.
+- Helper routines (Access none): `am_roles_json` (a template's roles, shared with `am_template_get`), `am_seat_holder`, `am_room_id` (a room by `mod:<seat>` or `name:<room>`), `am_room_moderators`.
 - Chat changes use the existing helpers: `chat_setup_place_insert` (a place in a room) and `physics_notice` (a line from Cassandra). The room insert from `chat_room_create` is split out as a helper (`chat_room_insert`, a classic file: see section 10).
 
 ### How it posts
@@ -355,7 +357,7 @@ Already in the inventory: role ids as text after migration 03, the broken Reset 
 **Engine tests:** `step()` through a whole game: sign-up, start, Night 0, three days, a win. Each state change and each wait.
 
 **Database tests** (`server/test/db/`, on the VM throwaway database). The fixtures go in their own section at the end of `fixtures.sql`: **users 3000-3099, games 3000-3099, rooms 3000-3499, templates 3000-3049, template roles 3000-3999, seats `game × 100 + n`**.
-- `am-procedures.test.ts`: the snapshot, every change kind of `am_step_apply`, `step_conflict`, deletes.
+- `automod-engine.test.ts` (built in step 8, in place of `am-procedures.test.ts` and `automod-game.test.ts` below): the snapshot, the change kinds of `am_step_apply`, `step_conflict` and `bad_automod_change`, sign-up (removed, asked, canceled), and a whole game through the real procedures: each of Cassandra's posts is marked sent, added to `Posts` and read back by the real scanner. Deletes are in `game_delete.test.ts`.
 - `api-automod.test.ts`: every endpoint, with the permission matrix (logged out, blocked, another player, the owner, staff, admin) and the mode rules.
 - `automod-game.test.ts`: a whole game through the real procedures, with a fake BGG writer that "sends" outbox rows by adding them to `Posts`, and the real scanner reading them back.
 - The generated access test covers each new procedure as soon as its file exists.

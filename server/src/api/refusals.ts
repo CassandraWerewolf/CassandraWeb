@@ -194,6 +194,9 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_range: { status: 500, message: 'Something went wrong on the server. Please try again.' },
   bad_write: { status: 500, message: 'Something went wrong on the server. Please try again.' },
   bad_posts: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  // Automod's step (sql/procedures/automod/am_step_apply.sql): never a route's.
+  step_conflict: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  bad_automod_change: { status: 500, message: 'Something went wrong on the server. Please try again.' },
 };
 
 /** How the API answers a procedure's refusal, with a route's own statuses applied. */

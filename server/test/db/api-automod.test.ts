@@ -19,6 +19,8 @@ const U = { owner: 3000, other: 3001, staff: 3002, admin: 3003 } as const;
 const NAMES: Record<number, string> = { [U.owner]: 'AmOwner', [U.other]: 'AmOther', [U.staff]: 'AmStaff', [U.admin]: 'AmAdmin' };
 const JS = { 'x-cassy-request': '1', 'sec-fetch-site': 'same-origin' };
 const FIXTURE_TEMPLATES = [3000, 3001, 3002, 3003];
+/** Fixture templates the clean-up keeps: these, and 3004 (the engine's, test/db/automod-engine.test.ts). */
+const KEEP_TEMPLATES = [...FIXTURE_TEMPLATES, 3004];
 
 const app = buildApp({ logLevel: 'silent', trustProxy: false }, {
   live: null,
@@ -101,7 +103,7 @@ describe.runIf(withFixtures)('automod templates (step 4)', () => {
   });
 
   afterAll(async () => {
-    const made = `SELECT id FROM AM_template WHERE owner_id BETWEEN 3000 AND 3003 AND id NOT IN (${FIXTURE_TEMPLATES.join(',')})`;
+    const made = `SELECT id FROM AM_template WHERE owner_id BETWEEN 3000 AND 3003 AND id NOT IN (${KEEP_TEMPLATES.join(',')})`;
     await rootQuery(`DELETE l FROM AM_role_lists l JOIN AM_roles r ON r.id = l.am_role_id WHERE r.template_id IN (${made})`);
     await rootQuery(`DELETE FROM AM_roles WHERE template_id IN (${made})`);
     await rootQuery(`DELETE FROM AM_template WHERE id IN (SELECT id FROM (${made}) x)`);

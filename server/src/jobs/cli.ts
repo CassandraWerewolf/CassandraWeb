@@ -8,6 +8,9 @@
 //   npm run jobs -- physics [<game>]
 //       carry out the physics orders whose time has come now (one physics
 //       round, src/jobs/physics.ts; <game>: that game's only)
+//   npm run jobs -- automod [<game>]
+//       one automod round now: each automod game (or that one) takes the
+//       step that is due (src/jobs/automod.ts)
 //   npm run jobs -- collect <game>
 //       fetch the game's thread from BGG now, due or not, save its new posts,
 //       scan them for votes and post a changed tally (one collector round for
@@ -38,6 +41,8 @@
 //   CASSY_BGG_CREATE_THREADS      on: Cassandra may make new threads (automod's thread_create), in
 //                                 the forum CASSY_BGG_FORUM_ID; anything else: never (keep it off
 //                                 until the request is confirmed: src/bgg/write.ts)
+//   CASSY_AUTOMOD                 on: the service runs automod's round after the collector (run);
+//                                 anything else: it doesn't (the automod command still runs)
 //   CASSY_VALKEY_URL              optional (run, physics): the live doorbell (redis://host:port),
 //                                 rung after each round's work; missing: the API's 2 s poll alone
 //   CASSY_VALKEY_USER             its ACL user (jobs)
@@ -51,6 +56,7 @@ import { bggWriterFromEnv } from '../bgg/write.ts';
 import { bggThreadFetcher, collectRound, type CollectDeps } from './collector.ts';
 import { ValkeyRinger } from '../live/doorbell.ts';
 import { bggFirstArticleFinder, outboxSender, type OutboxDeps } from './outbox.ts';
+import { automodRound } from './automod.ts';
 import { physicsRound } from './physics.ts';
 import { runService } from './service.ts';
 import { tallyPoster } from './tallyPost.ts';
@@ -59,6 +65,7 @@ import { NEW_VOTE_SCAN, PERL_VOTE_SCAN, runVoteScan } from './votes.ts';
 const USAGE = `usage: jobs <command> [<game>] [options]
   run
   physics [<game>]
+  automod [<game>]
   collect <game>
   outbox
   scan-votes <game> [--perl] [--up-to <article>]
@@ -147,6 +154,7 @@ export async function main(argv: string[]): Promise<number> {
       process.once('SIGTERM', onSignal);
       process.once('SIGINT', onSignal);
       log(`[bgg] ${bgg.why}`);
+      log(`[automod] ${process.env.CASSY_AUTOMOD === 'on' ? 'on' : 'off (CASSY_AUTOMOD is not on)'}`);
       const outbox = outboxSender({ writer: bgg.writer, why: bgg.why, firstArticle: bggFirstArticleFinder(bgg.token), log });
       const bell = openRinger();
       await runService({
@@ -154,7 +162,10 @@ export async function main(argv: string[]): Promise<number> {
         signal: stop.signal,
         heartbeatUrl: process.env.CASSY_HEARTBEAT_URL || null,
         outbox,
-        tasks: [{ name: 'physics', at: 'start', run: () => physicsRound(log) }],
+        tasks: [
+          { name: 'physics', at: 'start', run: () => physicsRound(log) },
+          ...(process.env.CASSY_AUTOMOD === 'on' ? [{ name: 'automod', run: () => automodRound(log) }] : []),
+        ],
         ...(bell ? { ring: () => bell.ring() } : {}),
       });
     } else if (command === 'physics') {
@@ -165,6 +176,14 @@ export async function main(argv: string[]): Promise<number> {
       const round = await physicsRound(log, only === undefined ? {} : { gameId: only });
       if (round.changed > 0) await bell?.ring();
       console.log(JSON.stringify({ runs: round.runs.length, changed: round.changed }));
+    } else if (command === 'automod') {
+      const only = game === undefined ? undefined : gameId(game);
+      if (rest.length > 0) throw new UsageError(`unknown option ${rest[0]}`);
+      configureDb(jobsDbConfig());
+      const bell = openRinger();
+      const round = await automodRound(log, only === undefined ? {} : { gameId: only });
+      if (round.steps.length > 0) await bell?.ring();
+      console.log(JSON.stringify({ steps: round.steps.length, stuck: round.stuck.length }));
     } else if (command === 'outbox') {
       if (game !== undefined) throw new UsageError(`unknown option ${game}`);
       const bgg = bggSetup();

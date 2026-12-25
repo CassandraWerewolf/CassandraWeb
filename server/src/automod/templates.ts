@@ -30,7 +30,8 @@ const bool = z.union([z.boolean(), z.number(), z.string()]).transform((v) => v =
 const num = z.coerce.number();
 const NewIdRow = z.object({ id: num });
 
-const RoleRow = z.object({
+/** A template role as am_roles_json sends it. */
+export const RoleRow = z.object({
   id: num,
   usedByGames: bool,
   roleId: num,
@@ -123,7 +124,7 @@ async function loadTemplate(auth: RequestAuth, templateId: number): Promise<Temp
   return TemplateRow.parse(rows[0]);
 }
 
-function apiRole(r: z.infer<typeof RoleRow>): AmRole & { id: number; usedByGames: boolean } {
+export function apiRole(r: z.infer<typeof RoleRow>): AmRole & { id: number; usedByGames: boolean } {
   const { id, usedByGames, ...row } = r;
   return { ...roleFromRow(row as AmRoleRow), id, usedByGames };
 }
