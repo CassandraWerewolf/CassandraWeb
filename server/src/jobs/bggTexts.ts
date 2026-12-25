@@ -23,6 +23,7 @@
 
 import { VOTE_RULES_TEXT } from './voteRulesText.ts';
 
+/** The site's address, used in links inside BGG posts and GeekMails. */
 export const SITE = 'https://cassandrawerewolf.com';
 
 /** A claimed outbox row (bgg_action_claim's columns). */
@@ -53,6 +54,10 @@ export interface ClaimedAction {
   body: string | null;
 }
 
+/**
+ * One thing to do on BGG for an outbox row: a thread reply, a post edit, a GeekMail, a new thread,
+ * nothing (skip, marked done) or not yet (hold, tried again later).
+ */
 export type BggWrite =
   | { type: 'reply'; threadId: number; body: string }
   | { type: 'edit'; articleId: number; threadId: number; body: string }
@@ -64,7 +69,13 @@ export type BggWrite =
   /** Not now: try again later (never given up for it). */
   | { type: 'hold'; reason: string; minutes: number };
 
-/** The sign-up post's text (edit_playerlist_post). */
+/**
+ * The sign-up post's text (edit_playerlist_post).
+ *
+ * @param threadId - the game's BGG thread, for the sign-up link
+ * @param players - the players' names in sign-up order
+ * @returns the post body in BGG markup
+ */
 export function playerListText(threadId: number, players: readonly string[]): string {
   return (
     'Player List According to Cassandra:\n' +
@@ -75,9 +86,18 @@ export function playerListText(threadId: number, players: readonly string[]): st
   );
 }
 
+/** What the player-list post is edited to say when the game is canceled. */
 export const CANCELED_TEXT = 'This game has been canceled. Sign-ups are closed.\n';
 
-/** The vote counter's rules post (vote_tally.php action=on). */
+/**
+ * The vote counter's rules post (vote_tally.php action=on).
+ *
+ * @param threadId - the game's BGG thread
+ * @param autoVt - the tiebreak method: `lhv` (longest held vote) or another value (longest held last vote)
+ * @param allowNightfall - `No` to disallow Nightfall votes; anything else allows them
+ * @param allowNoKill - `No` to disallow "no day kill" votes; anything else allows them
+ * @returns the post body in BGG markup
+ */
 export function voteRulesText(threadId: number, autoVt: string, allowNightfall: string, allowNoKill: string): string {
   const tiebreak =
     autoVt === 'lhv'
@@ -94,7 +114,16 @@ export function voteRulesText(threadId: number, autoVt: string, allowNightfall: 
   );
 }
 
-/** The moderators' GeekMail after a join or a leave (notify_moderator). */
+/**
+ * The moderators' GeekMail after a join or a leave (notify_moderator).
+ *
+ * @param title - the game's title
+ * @param threadId - the game's BGG thread, or null for no link
+ * @param players - the players signed up now
+ * @param who - the player who joined or left
+ * @param action - `added` for a join, `removed` for a leave
+ * @returns the GeekMail's subject and body
+ */
 export function playerListMail(title: string, threadId: number | null, players: readonly string[], who: string, action: 'added' | 'removed') {
   return {
     subject: `Player List for ${title} has been updated`,
@@ -107,7 +136,14 @@ export function playerListMail(title: string, threadId: number | null, players: 
   };
 }
 
-/** The password GeekMail (signup.php). */
+/**
+ * The password GeekMail (signup.php).
+ *
+ * @param name - the new account's user name
+ * @param password - the generated first password
+ * @returns the GeekMail's subject and body
+ * @remarks The body holds a password: never log it.
+ */
 export function passwordMail(name: string, password: string) {
   return {
     subject: 'Cassandra Project Password',
@@ -131,8 +167,19 @@ const aliasReplaced = (alias: string) =>
   `r{ A new player has replaced ${alias}.  If you have (un)voted ${alias} since the last Cassandra vote tally, ` +
   'please [b][unvote all][/b] and revote your current choice just to make sure Cassandra counts it correctly.}r';
 
-/** What to send for a claimed outbox row (not password GeekMail: see passwordMail). */
+/**
+ * What to send for a claimed outbox row (not password GeekMail: see {@link passwordMail}).
+ *
+ * @param a - the claimed row, as bgg_action_claim returns it
+ * @returns the BGG write to make, or a skip or hold with its reason
+ */
 export function bggWriteFor(a: ClaimedAction): BggWrite {
+  // A GeekMail to one person needs no game (the stale-game job's mails cover several).
+  if (a.kind === 'mail_user_text') {
+    if (!a.body) return { type: 'skip', reason: 'no stored text' };
+    if (a.user_name === null) return { type: 'skip', reason: 'no player named' };
+    return { type: 'mail', to: [a.user_name], subject: a.subject || a.title || 'Cassandra', body: a.body };
+  }
   if (a.game_id === null || a.title === null) return { type: 'skip', reason: 'no game' };
   const thread = a.thread_id && a.thread_id > 0 ? a.thread_id : null;
   const toModerators = (subject: string, body: string): BggWrite =>
@@ -193,10 +240,6 @@ export function bggWriteFor(a: ClaimedAction): BggWrite {
       if (!a.body) return { type: 'skip', reason: 'no stored text' };
       if (a.players.length === 0) return { type: 'skip', reason: 'no player to write to' };
       return { type: 'mail', to: a.players, subject: a.subject || a.title, body: a.body };
-    case 'mail_user_text':
-      if (!a.body) return { type: 'skip', reason: 'no stored text' };
-      if (needUser) return { type: 'skip', reason: 'no player named' };
-      return { type: 'mail', to: [a.user_name!], subject: a.subject || a.title, body: a.body };
     case 'thread_create':
       if (thread) return { type: 'skip', reason: 'the game has a thread already' };
       if (!a.body || !a.subject) return { type: 'skip', reason: 'no stored subject and text' };

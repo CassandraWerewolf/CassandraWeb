@@ -16,12 +16,15 @@
 -- effect at once: in each browser, the player's next request is refused
 -- with the blocked message and that login ends (the session hook, as the
 -- old site did); an open live stream closes at its next check (within a
--- minute). After unblocking, they log in again.
+-- minute). After unblocking, they log in again. Blocking also deletes their
+-- Web Push devices (Push_subscriptions, rebuild migration 42), so nothing is
+-- sent to a blocked player; they subscribe again after unblocking.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `admin_user_level_set`(
   IN p_admin_id int unsigned,
   IN p_user_id int unsigned,
   IN p_level int
 )
+  COMMENT 'Change a player''s level (block, unblock, staff, admin), and record the change'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN
@@ -53,6 +56,9 @@ BEGIN
     UPDATE Users SET level = p_level WHERE id = p_user_id;
     INSERT INTO User_level_changes (user_id, changed_by, from_level, to_level)
       VALUES (p_user_id, p_admin_id, v_from, p_level);
+  END IF;
+  IF p_level = 0 THEN
+    DELETE FROM Push_subscriptions WHERE user_id = p_user_id;
   END IF;
   COMMIT;
 

@@ -149,6 +149,10 @@ describe('what each outbox row says', () => {
     expect(bggWriteFor(a({ kind: 'mail_players_text', body, players: [] }))).toEqual({ type: 'skip', reason: 'no player to write to' });
     expect(bggWriteFor(a({ kind: 'mail_user_text', subject: 'Confirm', body }))).toEqual({ type: 'mail', to: ['Jc New'], subject: 'Confirm', body });
     expect(bggWriteFor(a({ kind: 'mail_user_text', body, user_name: null }))).toEqual({ type: 'skip', reason: 'no player named' });
+    // Not about a game (the stale-game job's mails): no game needed.
+    expect(bggWriteFor(a({ kind: 'mail_user_text', game_id: null, title: null, status: null, subject: 'Stale', body }))).toEqual({ type: 'mail', to: ['Jc New'], subject: 'Stale', body });
+    expect(bggWriteFor(a({ kind: 'mail_user_text', game_id: null, title: null, status: null, body }))).toMatchObject({ subject: 'Cassandra' });
+    expect(bggWriteFor(a({ kind: 'mail_user_text', game_id: null, body: null }))).toEqual({ type: 'skip', reason: 'no stored text' });
     expect(bggWriteFor(a({ kind: 'thread_create', subject: 'Game 1', body, thread_id: null }))).toEqual({ type: 'create', subject: 'Game 1', body });
     expect(bggWriteFor(a({ kind: 'thread_create', subject: 'Game 1', body }))).toEqual({ type: 'skip', reason: 'the game has a thread already' });
     expect(bggWriteFor(a({ kind: 'thread_create', body, thread_id: null }))).toEqual({ type: 'skip', reason: 'no stored subject and text' });

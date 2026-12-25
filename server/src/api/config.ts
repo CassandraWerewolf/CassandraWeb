@@ -25,25 +25,37 @@
 //                             API copy finds new events by its 2-second poll alone
 //   CASSY_VALKEY_USER         its ACL user (api)
 //   CASSY_VALKEY_PASSWORD     its password (or CASSY_VALKEY_PASSWORD_FILE)
+//   CASSY_VAPID_PUBLIC_KEY    optional: Web Push's VAPID public key (base64url, 65 bytes), sent
+//                             to browsers by GET /api/push/key; missing: that answers null and
+//                             the apps offer no notifications. Its private key belongs to the
+//                             jobs service alone (src/jobs/cli.ts)
 
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { parseCookieKey } from '../auth/bggCookie.ts';
 import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
+import { P256DH_BYTES, pushKey } from '../push/subscription.ts';
 import type { DbAccount, DbConfig } from '../db/callProc.ts';
 
 /** The accounts the API uses; cassy_jobs belongs to the jobs service. */
 export const API_ACCOUNTS = ['guest', 'player', 'staff', 'admin'] as const satisfies readonly DbAccount[];
 
+/** The log levels CASSY_LOG_LEVEL may name, most severe first. */
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+/** One of {@link LOG_LEVELS}. */
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
+/** The API's settings, checked (loadConfig). */
 export interface ApiConfig {
+  /** The address to listen on. */
   host: string;
+  /** The port to listen on. */
   port: number;
+  /** How much the request log says. */
   logLevel: LogLevel;
   /** false, or the addresses of the proxy in front of the API. */
   trustProxy: false | string;
+  /** Where the database is, and the accounts' passwords. */
   db: DbConfig;
   /** The "Remember BGG password" key, or null: that feature is off. */
   bggCookieKey: Buffer | null;
@@ -57,23 +69,39 @@ export interface ApiConfig {
   live: boolean;
   /** The Valkey doorbell, or null: the poll alone. */
   valkey: ValkeyConfig | null;
+  /** Web Push's VAPID public key (base64url), or null: GET /api/push/key answers null. */
+  vapidPublicKey: string | null;
 }
 
+/** The Valkey doorbell's address and login. */
 export interface ValkeyConfig {
+  /** redis://host:port (or rediss://). */
   url: string;
+  /** Its ACL user ('api' or 'jobs'). */
   user: string;
   password: string;
 }
 
+/** Settings that are missing or wrong: the API doesn't start, and prints each problem (never a value). */
 export class ConfigError extends Error {
+  /**
+   * @param problems - one sentence per setting to fix
+   */
   constructor(readonly problems: string[]) {
     super(`The API's settings have ${problems.length} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     this.name = 'ConfigError';
   }
 }
 
+/** A port number, 1-65535. */
 const port = z.coerce.number().int().min(1).max(65535);
 
+/**
+ * The API's settings from the environment, checked once at start-up.
+ * @param env - the environment (server/.env in development)
+ * @returns the settings
+ * @throws ConfigError listing every setting that is missing or wrong
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const problems: string[] = [];
 
@@ -130,6 +158,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     }
   }
 
+  let vapidPublicKey: string | null = null;
+  if (env.CASSY_VAPID_PUBLIC_KEY) {
+    vapidPublicKey = pushKey(env.CASSY_VAPID_PUBLIC_KEY.trim(), P256DH_BYTES);
+    if (!vapidPublicKey) problems.push('CASSY_VAPID_PUBLIC_KEY must be a VAPID public key (65 bytes, base64url)');
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   const db: DbConfig = { database: env.CASSY_DB_NAME || 'werewolf', passwords };
@@ -150,10 +184,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     discordWidget: env.CASSY_DISCORD_WIDGET !== 'off',
     live: livePassword !== null,
     valkey,
+    vapidPublicKey,
   };
 }
 
-/** An optional secret: NAME, or NAME_FILE (a file holding it); null when neither is set. */
+/**
+ * An optional secret: NAME, or NAME_FILE (a file holding it); null when neither is set.
+ * @param env - the environment
+ * @param name - the setting's name, without _FILE
+ * @param problems - where an unreadable file is reported
+ */
 export function secret(env: NodeJS.ProcessEnv, name: string, problems: string[]): string | null {
   const file = env[`${name}_FILE`];
   if (file) {

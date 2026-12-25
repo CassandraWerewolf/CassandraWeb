@@ -17,10 +17,13 @@
 import { CANNOT_POST_REASONS, type CannotPostReason } from 'cassy-shared/chat';
 import { ORDER_REFUSAL_TEXT } from '../orders/rules.ts';
 
+/** The statuses a refusal can answer with (500: a refusal no route should meet). */
 export type RefusalStatus = 400 | 403 | 404 | 409 | 500;
 
+/** How the API answers one refusal code. */
 export interface RefusalAnswer {
   status: RefusalStatus;
+  /** A sentence for players. */
   message: string;
 }
 
@@ -34,8 +37,10 @@ export const CANNOT_POST_TEXT: Record<CannotPostReason, string> = {
   game_not_started: "The game hasn't started yet.",
 };
 
+/** The one answer for "doesn't exist" and "you may not see it". */
 const NOT_FOUND = "There's nothing here, or you can't see it.";
 
+/** Every procedure refusal code, with its status and words (the code is the error the apps see). */
 export const REFUSALS: Record<string, RefusalAnswer> = {
   // Chat (sql/procedures/chat/).
   not_allowed: { status: 404, message: NOT_FOUND },
@@ -149,6 +154,13 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_prefs: { status: 400, message: "Those saved choices don't fit (at most 64 KB)." },
   note_too_long: { status: 400, message: 'A note is at most 1,000 characters.' },
 
+  // Web Push (sql/procedures/push/; rebuild migration 42).
+  push_bad_subscription: { status: 400, message: "That isn't a browser's push subscription Cassandra can use." },
+  push_device_limit: { status: 409, message: 'You have 10 devices with notifications already: remove one first.' },
+  push_try_again: { status: 409, message: 'This browser was being set up at the same moment. Please try again.' },
+  push_no_device: { status: 409, message: 'Turn notifications on for this device first.' },
+  push_test_wait: { status: 409, message: 'One test a minute: wait a moment and try again.' },
+
   // Players and their pages (sql/procedures/players/, step 5.4a).
   player_not_found: { status: 404, message: "There's no player by that name." },
   game_in_signup: { status: 409, message: "The game hasn't started yet: comments open once it has." },
@@ -156,7 +168,7 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   seat_required: { status: 400, message: 'You held two seats in this game: say which one the comment is for.' },
   not_moderator: { status: 403, message: 'You can only comment on games you moderated.' },
   bad_time_zone: { status: 400, message: "That isn't one of the time zones." },
-  bad_color: { status: 400, message: 'A chat colour is # and six hex digits, like #3366cc.' },
+  bad_color: { status: 400, message: 'A chat color is # and six hex digits, like #3366cc.' },
   bad_birthday: { status: 400, message: "That birthday can't be right." },
   bad_number: { status: 400, message: "That number can't be below 0." },
   bad_gender: { status: 400, message: 'Choose M, F or nothing.' },
@@ -183,7 +195,12 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_posts: { status: 500, message: 'Something went wrong on the server. Please try again.' },
 };
 
-/** How the API answers a procedure's refusal, with a route's own statuses applied. */
+/**
+ * How the API answers a procedure's refusal, with a route's own statuses applied.
+ * @param code - the SIGNAL's MESSAGE_TEXT
+ * @param overrides - the route's config.refusals (a status per code)
+ * @returns the answer, or null for an unknown code (a server bug: 500, logged)
+ */
 export function refusalAnswer(code: string, overrides: Partial<Record<string, RefusalStatus>> = {}): RefusalAnswer | null {
   const known = REFUSALS[code];
   if (!known) return null;

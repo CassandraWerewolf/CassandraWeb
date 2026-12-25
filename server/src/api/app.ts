@@ -38,6 +38,7 @@ import { physicsRoutes } from './routes/physics.ts';
 import { prefsRoutes } from './routes/prefs.ts';
 import { physicsOrderRoutes } from './routes/physicsOrders.ts';
 import { discordRoutes } from './routes/discord.ts';
+import { pushRoutes } from './routes/push.ts';
 import { discordOnline, type DiscordOnline } from '../discord/online.ts';
 import { gamePageRoutes } from './routes/game.ts';
 import { playerRoutes } from './routes/players.ts';
@@ -49,8 +50,11 @@ import { addSessionHook, type AuthLib, type RequestAuth } from './session.ts';
 
 export { apiError } from './errors.ts';
 
+/** The app's settings (src/api/config.ts ApiConfig fits; tests pass their own). */
 export interface AppOptions {
+  /** How much the request log says. */
   logLevel: LogLevel;
+  /** false, or the addresses of the proxy in front of the API. */
   trustProxy: false | string;
   /** Where the log goes (tests capture it); stdout by default. */
   logStream?: NodeJS.WritableStream;
@@ -66,6 +70,8 @@ export interface AppOptions {
   bggToken?: string | null;
   /** Read Discord's count for the footer badge; false: the badge shows no count. */
   discordWidget?: boolean;
+  /** Web Push's VAPID public key (GET /api/push/key); null or missing: push is off. */
+  vapidPublicKey?: string | null;
 }
 
 /** What the app calls; tests replace parts. */
@@ -93,6 +99,13 @@ declare module 'fastify' {
 
 const realAuth: AuthLib = { resolveSession, attemptLogin, logout, deleteToken };
 
+/**
+ * The API as a Fastify app, every route registered, not yet listening.
+ * @param options - the settings (log level, proxy, live stream, keys)
+ * @param overrides - parts tests replace (database calls, logins, BGG, the live layer)
+ * @returns the app: server.ts calls listen(); tests call inject()
+ * @throws at start-up (onRoute) when a route declares no access rule
+ */
 export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}): FastifyInstance {
   const base = {
     callProc: realCallProc,
@@ -229,6 +242,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       prefsRoutes(api);
       physicsOrderRoutes(api);
       discordRoutes(api, deps.discordOnline);
+      pushRoutes(api, options.vapidPublicKey ?? null);
       passwordRequestRoutes(api, deps.checkUser);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:
