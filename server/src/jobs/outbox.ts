@@ -1,9 +1,10 @@
 // Sending the BGG outbox (Bgg_actions, rebuild migrations 30-31): the posts,
 // edits and GeekMail the site's changes asked for (the player-list post, a
 // canceled game, the vote counter's rules, replacement requests and
-// hand-overs, the moderators' GeekMail, password GeekMail). The rows hold ids
-// only; each post's text is written as it goes, from the game as it is then
-// (src/jobs/bggTexts.ts).
+// hand-overs, the moderators' GeekMail, password GeekMail). Most rows hold
+// ids only; each post's text is written as it goes, from the game as it is
+// then (src/jobs/bggTexts.ts). The *_text kinds and thread_create carry the
+// text they were given (Bgg_action_texts, rebuild migration 40).
 //
 // Every 15 s (src/jobs/service.ts), oldest first, one at a time:
 //   take the row (bgg_action_claim; for a password, bgg_password_claim, which
@@ -94,6 +95,8 @@ export function claimedAction(row: Record<string, unknown>): ClaimedAction {
     players: names(row.players),
     first_article: num(row.first_article),
     list_post_unknown: Number(row.list_post_unknown) === 1,
+    subject: str(row.subject),
+    body: str(row.body),
   };
 }
 
@@ -184,6 +187,11 @@ export function outboxSender(deps: OutboxDeps): () => Promise<OutboxRound> {
             result = await writer.reply(w.threadId, replyTo, w.body);
           } else if (w.type === 'edit') {
             result = await writer.edit(w.articleId, w.threadId, w.body);
+          } else if (w.type === 'create') {
+            await callProc('jobs', 'bgg_action_failed', [id, 'creating threads is off', HOLD_MINUTES]);
+            deps.log(`${tag}, game ${a.game_id}: held for ${HOLD_MINUTES} min: creating threads is off`);
+            r.held++;
+            continue;
           } else {
             result = await writer.geekmail(w.to, w.subject, w.body);
           }

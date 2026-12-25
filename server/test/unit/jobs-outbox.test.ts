@@ -28,6 +28,7 @@ const base: ClaimedAction = {
   id: 1, kind: 'player_list', game_id: 10, seat_id: null, user_id: null, attempts: 1, title: 'Jc Game', status: 'Sign-up', thread_id: 555,
   player_list_id: null, auto_vt: 'No', allow_nightfall: 'Yes', allow_nolynch: 'No', user_name: 'Jc New', replaced_name: 'Jc Old', seat_alias: null,
   moderators: ['Jc Mod A', 'Jc Mod B'], players: ['Jc P1', 'Jc P2'], first_article: 700, list_post_unknown: false,
+  subject: null, body: null,
 };
 const a = (over: Partial<ClaimedAction>): ClaimedAction => ({ ...base, ...over });
 
@@ -136,6 +137,21 @@ describe('what each outbox row says', () => {
     const texts = kinds.map((kind) => JSON.stringify(bggWriteFor(a({ kind, auto_vt: 'lhv', player_list_id: 9 }))));
     texts.push(JSON.stringify(passwordMail('X', 'y')));
     for (const t of texts) expect(t).not.toMatch(/cassy|lynch/i);
+  });
+
+  it('stored text (migration 40): sent as stored, to the thread, the players or one player; a new thread', () => {
+    const body = '[b]Dawn[/b]\nNobody died.';
+    expect(bggWriteFor(a({ kind: 'thread_text', body }))).toEqual({ type: 'reply', threadId: 555, body });
+    expect(bggWriteFor(a({ kind: 'thread_text', body, thread_id: null }))).toEqual({ type: 'skip', reason: 'the game has no thread' });
+    expect(bggWriteFor(a({ kind: 'thread_text' }))).toEqual({ type: 'skip', reason: 'no stored text' });
+    expect(bggWriteFor(a({ kind: 'mail_players_text', subject: 'Starting', body }))).toEqual({ type: 'mail', to: ['Jc P1', 'Jc P2'], subject: 'Starting', body });
+    expect(bggWriteFor(a({ kind: 'mail_players_text', body }))).toMatchObject({ subject: 'Jc Game' });
+    expect(bggWriteFor(a({ kind: 'mail_players_text', body, players: [] }))).toEqual({ type: 'skip', reason: 'no player to write to' });
+    expect(bggWriteFor(a({ kind: 'mail_user_text', subject: 'Confirm', body }))).toEqual({ type: 'mail', to: ['Jc New'], subject: 'Confirm', body });
+    expect(bggWriteFor(a({ kind: 'mail_user_text', body, user_name: null }))).toEqual({ type: 'skip', reason: 'no player named' });
+    expect(bggWriteFor(a({ kind: 'thread_create', subject: 'Game 1', body, thread_id: null }))).toEqual({ type: 'create', subject: 'Game 1', body });
+    expect(bggWriteFor(a({ kind: 'thread_create', subject: 'Game 1', body }))).toEqual({ type: 'skip', reason: 'the game has a thread already' });
+    expect(bggWriteFor(a({ kind: 'thread_create', body, thread_id: null }))).toEqual({ type: 'skip', reason: 'no stored subject and text' });
   });
 
   it('reads bgg_action_claim rows whatever form the JSON arrives in', () => {

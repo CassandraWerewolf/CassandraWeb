@@ -17,7 +17,8 @@
 --   game's moderators but "Cassandra Project", and the seats' current
 --   holders); first_article (the game's first stored post, the post a reply
 --   answers); list_post_unknown (1: an earlier player-list row of this game
---   was sent with an unknown result)
+--   was sent with an unknown result); subject and body (the stored text of
+--   the *_text kinds and thread_create, rebuild migration 40; else NULL)
 -- Errors: none
 --
 -- Taking it sets sending_at and counts the attempt, in one statement: from
@@ -54,8 +55,10 @@ BEGIN
            (SELECT MIN(po.article_id) FROM Posts po WHERE po.game_id = a.game_id) AS first_article,
            EXISTS (SELECT 1 FROM Bgg_actions e
                     WHERE e.game_id = a.game_id AND e.kind = 'player_list' AND e.id <> a.id
-                      AND e.sending_at IS NOT NULL AND e.sent_at IS NULL AND e.gave_up_at IS NULL) AS list_post_unknown
+                      AND e.sending_at IS NOT NULL AND e.sent_at IS NULL AND e.gave_up_at IS NULL) AS list_post_unknown,
+           t.subject, t.body
       FROM Bgg_actions a
+      LEFT JOIN Bgg_action_texts t ON t.action_id = a.id
       LEFT JOIN Games g ON g.id = a.game_id
       LEFT JOIN Users u ON u.id = a.user_id
      WHERE a.id = p_id;

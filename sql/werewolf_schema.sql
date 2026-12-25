@@ -127,8 +127,9 @@ CREATE TABLE `Bgg_actions` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `kind` enum('player_list','game_canceled','vote_counter_rules','thread_replacement_wanted','thread_replacement_withdrawn',
               'mail_player_joined','mail_player_left','mail_replacement_wanted','mail_replacement_withdrawn','password_geekmail',
-              'thread_player_replaced','mail_player_replaced') NOT NULL
-    COMMENT 'What to tell BGG; the jobs service writes the text when it sends',
+              'thread_player_replaced','mail_player_replaced',
+              'thread_text','mail_players_text','mail_user_text','thread_create') NOT NULL
+    COMMENT 'What to tell BGG; the jobs service writes the text when it sends (the *_text kinds and thread_create: Bgg_action_texts)',
   `game_id` int(10) unsigned DEFAULT NULL,
   `seat_id` int(10) unsigned DEFAULT NULL,
   `user_id` int(10) unsigned DEFAULT NULL COMMENT 'The player it is about (who joined, left or asks to be replaced; whose password)',
@@ -156,6 +157,14 @@ CREATE TABLE `Bgg_actions` (
   CONSTRAINT `fk_Bgg_actions_requested_by` FOREIGN KEY (`requested_by`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_Bgg_actions_sent` CHECK (`sent_at` IS NULL OR `sending_at` IS NOT NULL)
 ) COMMENT='What to tell BGG (posts, GeekMail), ids only; sent by the jobs service; rebuild migration 30';
+
+CREATE TABLE `Bgg_action_texts` (
+  `action_id` int(10) unsigned NOT NULL,
+  `subject` varchar(250) DEFAULT NULL COMMENT 'A GeekMail''s or a new thread''s subject; NULL for a reply',
+  `body` mediumtext NOT NULL COMMENT 'BGG markup, as it will be sent',
+  PRIMARY KEY (`action_id`),
+  CONSTRAINT `fk_Bgg_action_texts_action_id` FOREIGN KEY (`action_id`) REFERENCES `Bgg_actions` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) COMMENT='The stored text of an outbox row (rebuild migration 40)';
 
 --
 -- Table structure for table `Bio`

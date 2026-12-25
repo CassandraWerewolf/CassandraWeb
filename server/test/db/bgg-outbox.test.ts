@@ -70,6 +70,24 @@ describe.runIf(withFixtures)('the BGG outbox', () => {
     expect((await action(id)).sending_at).not.toBeNull();
   });
 
+  it('stored text (migration 40): bgg_action_add_text keeps it; the claim returns it; it goes with its row', async () => {
+    /** Adds a row with stored text as root; returns its id (the newest row, as add() does). */
+    const addText = async (kind: string, user: number | null, subject: string | null, body: string) => {
+      await rootQuery('CALL bgg_action_add_text(?, 2018, NULL, ?, ?, ?, NULL, @id)', [kind, user, subject, body]);
+      const [row] = await rootQuery<{ id: number }>('SELECT MAX(id) AS id FROM Bgg_actions');
+      return Number(row!.id);
+    };
+    const id = await addText('mail_user_text', 2020, 'Confirm', 'Body [b]x[/b]');
+    expect(await claim(id)).toMatchObject({ kind: 'mail_user_text', user_name: 'Jb Zed', subject: 'Confirm', body: 'Body [b]x[/b]' });
+    const id2 = await addText('thread_text', null, null, 'Dawn');
+    expect(id2).toBeGreaterThan(id);
+    expect(await claim(id2)).toMatchObject({ kind: 'thread_text', subject: null, body: 'Dawn' });
+    // Ids-only rows have no text.
+    expect(await claim(await add('player_list', 2018, null, null))).toMatchObject({ subject: null, body: null });
+    await rootQuery('DELETE FROM Bgg_actions WHERE id IN (?, ?)', [id, id2]);
+    expect(await rootQuery('SELECT * FROM Bgg_action_texts WHERE action_id IN (?, ?)', [id, id2])).toEqual([]);
+  });
+
   it('a hand-over: the replaced player is the holder just before; the players are the current holders', async () => {
     const row = await claim(await add('thread_player_replaced', 2019, 201901, 2023));
     expect(row).toMatchObject({ user_name: 'Jb New', replaced_name: 'Jb Old', seat_alias: null, players: ['Jb New'], first_article: 201901, auto_vt: 'lhv', allow_nightfall: 'No' });
