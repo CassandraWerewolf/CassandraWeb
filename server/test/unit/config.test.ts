@@ -14,6 +14,12 @@ const PASSWORDS = {
 
 const KEY = Buffer.alloc(32, 7).toString('base64');
 
+/**
+ * The problems loadConfig finds in an environment.
+ *
+ * @param env - the environment to check
+ * @returns the problem lines; empty when the settings are fine
+ */
 function problemsOf(env: NodeJS.ProcessEnv): string[] {
   try {
     loadConfig(env);
@@ -49,6 +55,13 @@ describe('loadConfig', () => {
     expect(c).toMatchObject({ host: '0.0.0.0', port: 8080, logLevel: 'warn', trustProxy: '10.0.0.0/8' });
     expect(c.db).toMatchObject({ socketPath: '/run/mysqld/mysqld.sock', database: 'werewolf_x' });
     expect(c.db.host).toBeUndefined();
+  });
+
+  it('switches automod on only for CASSY_AUTOMOD=on', () => {
+    expect(loadConfig({ ...PASSWORDS }).automod).toBe(false);
+    expect(loadConfig({ ...PASSWORDS, CASSY_AUTOMOD: 'off' }).automod).toBe(false);
+    expect(loadConfig({ ...PASSWORDS, CASSY_AUTOMOD: 'ON' }).automod).toBe(false);
+    expect(loadConfig({ ...PASSWORDS, CASSY_AUTOMOD: 'on' }).automod).toBe(true);
   });
 
   it("doesn't need the jobs account's password", () => {

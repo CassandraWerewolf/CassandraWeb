@@ -25,6 +25,8 @@
 //                             API copy finds new events by its 2-second poll alone
 //   CASSY_VALKEY_USER         its ACL user (api)
 //   CASSY_VALKEY_PASSWORD     its password (or CASSY_VALKEY_PASSWORD_FILE)
+//   CASSY_AUTOMOD             on: new automod games may be started (the jobs service
+//                             reads the same switch to run them); anything else: refused
 
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -35,9 +37,12 @@ import type { DbAccount, DbConfig } from '../db/callProc.ts';
 /** The accounts the API uses; cassy_jobs belongs to the jobs service. */
 export const API_ACCOUNTS = ['guest', 'player', 'staff', 'admin'] as const satisfies readonly DbAccount[];
 
+/** Fastify's log levels, quietest last; CASSY_LOG_LEVEL must be one of them. */
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+/** One of {@link LOG_LEVELS}. */
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
+/** The API's settings, as {@link loadConfig} reads them from the environment. */
 export interface ApiConfig {
   host: string;
   port: number;
@@ -55,15 +60,22 @@ export interface ApiConfig {
   live: boolean;
   /** The Valkey doorbell, or null: the poll alone. */
   valkey: ValkeyConfig | null;
+  /** Automod is switched on (CASSY_AUTOMOD=on): new automod games may be started. */
+  automod: boolean;
 }
 
+/** How to reach the Valkey doorbell: its address, ACL user and password. */
 export interface ValkeyConfig {
   url: string;
   user: string;
   password: string;
 }
 
+/** The settings are missing or wrong: every problem found, by setting name (never a value). */
 export class ConfigError extends Error {
+  /**
+   * @param problems - one line per problem, naming the setting
+   */
   constructor(readonly problems: string[]) {
     super(`The API's settings have ${problems.length} problem(s):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     this.name = 'ConfigError';
@@ -72,6 +84,13 @@ export class ConfigError extends Error {
 
 const port = z.coerce.number().int().min(1).max(65535);
 
+/**
+ * Reads and checks the API's settings.
+ *
+ * @param env - the environment to read (process.env by default; tests give their own)
+ * @returns the settings, with defaults filled in
+ * @throws ConfigError - listing every missing or bad setting
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const problems: string[] = [];
 
@@ -147,10 +166,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     avatarDir: env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR,
     live: livePassword !== null,
     valkey,
+    automod: env.CASSY_AUTOMOD === 'on',
   };
 }
 
-/** An optional secret: NAME, or NAME_FILE (a file holding it); null when neither is set. */
+/**
+ * An optional secret: NAME, or NAME_FILE (a file holding it).
+ *
+ * @param env - the environment to read
+ * @param name - the setting's name, such as CASSY_DB_PASSWORD_LIVE
+ * @param problems - where an unreadable file is reported
+ * @returns the secret, or null when neither is set (or the file can't be read)
+ */
 export function secret(env: NodeJS.ProcessEnv, name: string, problems: string[]): string | null {
   const file = env[`${name}_FILE`];
   if (file) {

@@ -63,6 +63,9 @@ const GAME =
   'deadlines (speed Standard with dusk and dawn, two different times like "16:00"; or Fast with dayMinutes and nightMinutes), ' +
   'startsWhenFull, start (a UTC time, or null when it starts when full) and weekends (true or false).';
 
+/** The answer to a new automod game while automod is switched off (409 `automod_off`). */
+export const AUTOMOD_OFF = "Cassandra isn't running automod games right now, so a new one can't be started. Please try again later.";
+
 /**
  * Looks a thread up on BGG; answers the request itself (and returns false) unless it's there.
  *
@@ -89,8 +92,10 @@ async function threadFound(check: ThreadChecker, threadId: number, reply: Fastif
  *
  * @param api - the /api scope to add the routes to
  * @param checkThread - looks a BGG thread up (a test gives a fake)
+ * @param automodOn - automod is switched on (CASSY_AUTOMOD=on); when off,
+ *   POST /api/automod/games answers 409 `automod_off` (Todd, 2026-12-25)
  */
-export function automodRoutes(api: FastifyInstance, checkThread: ThreadChecker): void {
+export function automodRoutes(api: FastifyInstance, checkThread: ThreadChecker, automodOn: boolean): void {
   const base = '/automod/templates';
   const tpl = (req: Parameters<typeof idParam>[0]) => idParam(req, 'id');
   const role = (req: Parameters<typeof idParam>[0]) => idParam(req, 'role');
@@ -126,6 +131,8 @@ export function automodRoutes(api: FastifyInstance, checkThread: ThreadChecker):
   // Starting a game (step 9).
   api.get('/automod/start', tools, async (req) => answer(AmStartable, await startableTemplates(req.auth)));
   api.post('/automod/games', tools, async (req, reply) => {
+    // Nothing would run the game: refuse before anything is checked or written.
+    if (!automodOn) return reply.code(409).send(apiError('automod_off', AUTOMOD_OFF));
     const g = body(req, AmGameCreate, GAME);
     if (g.threadId !== null && !(await threadFound(checkThread, g.threadId, reply))) return reply;
     return answer(AmGameCreated, await createAutomodGame(req.auth, g));

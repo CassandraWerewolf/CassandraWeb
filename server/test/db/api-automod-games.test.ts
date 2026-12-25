@@ -21,7 +21,7 @@ const U = { owner: 3000, other: 3001, staff: 3002, admin: 3003 } as const;
 const NAMES: Record<number, string> = { [U.owner]: 'AmOwner', [U.other]: 'AmOther', [U.staff]: 'AmStaff', [U.admin]: 'AmAdmin' };
 const JS = { 'x-cassy-request': '1', 'sec-fetch-site': 'same-origin' };
 
-const app = buildApp({ logLevel: 'silent', trustProxy: false }, {
+const app = buildApp({ logLevel: 'silent', trustProxy: false, automod: true }, {
   live: null,
   refreshAvatar: async () => ({ result: 'unchanged', file: null }),
   checkThread: async (id) => (id === 93199 ? 'missing' : id === 93198 ? 'unknown' : 'found'),
@@ -160,6 +160,26 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
       expect((await call(U.owner, 'POST', '/automod/games', bad)).statusCode).toBe(400);
     }
     expect(await rootQuery("SELECT id FROM Games WHERE title LIKE 'Auto-mod: Moonrise%'")).toEqual([]);
+  });
+
+  it('refuses a new game while automod is switched off (CASSY_AUTOMOD not on), writing nothing', async () => {
+    const off = buildApp({ logLevel: 'silent', trustProxy: false }, { live: null, checkThread: async () => 'found' });
+    try {
+      const games = async () => Number((await rootQuery<{ n: number }>("SELECT COUNT(*) AS n FROM Games WHERE title LIKE 'Auto-mod:%'"))[0]!.n);
+      const before = await games();
+      const res = await off.inject({
+        method: 'POST',
+        url: '/api/automod/games',
+        headers: { ...JS, cookie: cookies[U.owner]! },
+        payload: standard({ title: 'Switched off' }),
+      });
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toMatchObject({ error: 'automod_off' });
+      expect((res.json() as { message: string }).message).toContain('Cassandra');
+      expect(await games()).toBe(before);
+    } finally {
+      await off.close();
+    }
   });
 
   it('a Standard game with your thread: Sign-up, Cassandra moderates, deadlines a minute later, the rules post then the player list', async () => {

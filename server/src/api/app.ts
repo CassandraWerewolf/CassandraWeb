@@ -66,6 +66,8 @@ export interface AppOptions {
   avatarDir?: string;
   /** BGG's XML API token, or null: avatar refreshes report an error. */
   bggToken?: string | null;
+  /** Automod is switched on (CASSY_AUTOMOD=on); off (the default): new automod games are refused. */
+  automod?: boolean;
 }
 
 /** What the app calls; tests replace parts. */
@@ -233,7 +235,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       physicsRoutes(api);
       prefsRoutes(api);
       physicsOrderRoutes(api);
-      automodRoutes(api, deps.checkThread);
+      automodRoutes(api, deps.checkThread, options.automod ?? false);
       passwordRequestRoutes(api, deps.checkUser);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:
