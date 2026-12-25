@@ -17,8 +17,8 @@
 --   p_self: not_allowed (blocked); not_in_progress; seat_not_found;
 --     no_longer_needed (the seat doesn't ask for a replacement any more: of
 --     two players racing, the second gets this)
---   moderator: not_editor; game_not_started (Sign-up or Scheduled: add and
---     remove players instead); bad_user; bad_period; seat_not_found
+--   moderator: not_editor; game_not_started (Sign-up: add and remove
+--     players instead); bad_user; bad_period; seat_not_found
 --   both: already_holds_seat; player_blocked; moderator_cant_join;
 --     already_in_game (holds a living seat in the game)
 --
@@ -85,7 +85,7 @@ BEGIN
      WHERE g.id = p_game_id;
   ELSE
     CALL game_lock_for_edit(p_user_id, p_game_id, 0, v_status);
-    IF perm_effective_status(p_game_id) IN ('Sign-up', 'Scheduled') THEN
+    IF perm_effective_status(p_game_id) = 'Sign-up' THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'game_not_started';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM Users WHERE id = p_new_user_id) THEN

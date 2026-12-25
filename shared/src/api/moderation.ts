@@ -4,10 +4,7 @@
 // changes a Canceled game).
 //
 //   POST /api/games            GameCreate     → {id}  any player: a new game in Sign-up, you moderate it
-//   POST /api/games/scheduled  GameSchedule   → {id}  any player: a game on the calendar, no thread yet
 //   GET  /api/games/:id/edit                  → GameEdit  editors: everything the forms show
-//   PUT  /api/games/:id/schedule      GameSchedule   editors; Scheduled games
-//   POST /api/games/:id/signup-open   GameCreate     moderators; Scheduled → Sign-up
 //   POST /api/games/:id/cancel                       moderators, level 1; Sign-up games
 //   DELETE /api/games/:id                            moderators, level 1; before it starts
 //   PUT  /api/games/:id/details       GameDetails    title, description, thread, player limit, complexity
@@ -72,7 +69,7 @@ export const GameDeadlines = z.discriminatedUnion('speed', [
 /** A game's deadlines: dusk and dawn, or day and night lengths. */
 export type GameDeadlines = z.infer<typeof GameDeadlines>;
 
-/** A new game in Sign-up, or a Scheduled game opening for sign-ups. `start` is required unless it starts when full (then it is today). */
+/** A new game in Sign-up. `start` is required unless it starts when full (then it is today). */
 export const GameCreate = z
   .strictObject({
     title,
@@ -86,15 +83,8 @@ export const GameCreate = z
     deadlines: GameDeadlines,
   })
   .refine((g) => g.startsWhenFull || g.start !== null, { message: 'start is required unless the game starts when full' });
-/** The body of POST /api/games and POST /api/games/:id/signup-open, as sent. */
+/** The body of POST /api/games, as sent. */
 export type GameCreate = z.input<typeof GameCreate>;
-
-/**
- * The body of POST /api/games/scheduled and PUT /api/games/:id/schedule: a game on the calendar, with no thread yet.
- */
-export const GameSchedule = z.strictObject({ title, start: at, description, approxLength });
-/** A Scheduled game's details, as sent. */
-export type GameSchedule = z.input<typeof GameSchedule>;
 
 /** The body of PUT /api/games/:id/details: only the fields sent are changed; at least one. */
 export const GameDetails = z

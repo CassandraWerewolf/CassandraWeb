@@ -124,36 +124,6 @@ describe.runIf(withFixtures)('the 5.5a moderator tools', () => {
     it('a thread BGG doesn\'t have is refused before the database is asked', async () => {
       await expectStatus(await call('out', 'POST', '/games', { ...NEW_GAME, threadId: MISSING_THREAD }), 400, 'bad_thread');
     });
-
-    it('a Scheduled game has no thread and no BGG post', async () => {
-      const res = await call('player', 'POST', '/games/scheduled', { title: 'Md later', start: '2027-06-01T23:00:00Z', description: null, approxLength: null });
-      await expectStatus(res, 200);
-      const id = res.json().id as number;
-      expect(await game(id)).toMatchObject({ status: 'Scheduled', thread_id: null, title: 'Md later' });
-      expect(await moderators(id)).toEqual([{ user_id: U.player, comment: null }]);
-      expect(await actions(id)).toEqual([]);
-    });
-  });
-
-  describe('Scheduled games', () => {
-    const SCHEDULE = { title: 'Md moved', start: '2027-04-01T23:00:00Z', description: 'Soon', approxLength: 10 };
-
-    it('an editor changes one; others may not; a game in Sign-up is not Scheduled', async () => {
-      await expectStatus(await call('out', 'PUT', '/games/600/schedule', SCHEDULE), 403, 'not_editor');
-      await expectStatus(await call('comod', 'PUT', '/games/600/schedule', SCHEDULE), 200);
-      expect(await game(600)).toMatchObject({ title: 'Md moved', description: 'Soon', aprox_length: 10 });
-      await expectStatus(await call('mod', 'PUT', '/games/601/schedule', SCHEDULE), 409, 'not_scheduled');
-    });
-
-    it('a moderator opens sign-ups: co-moderators stay (REPLACE INTO dropped them), the player-list post waits', async () => {
-      const open = { ...NEW_GAME, threadId: 1610, title: 'Md opened' };
-      await expectStatus(await call('admin', 'POST', '/games/610/signup-open', open), 403, 'moderators_only');
-      await expectStatus(await call('comod', 'POST', '/games/610/signup-open', open), 200);
-      expect(await game(610)).toMatchObject({ status: 'Sign-up', thread_id: 1610, title: 'Md opened', max_players: 15 });
-      expect((await moderators(610)).map((m) => m.user_id)).toEqual([U.mod, U.comod]);
-      expect(await actions(610)).toEqual([{ kind: 'player_list', requested_by: U.comod }]);
-      await expectStatus(await call('comod', 'POST', '/games/610/signup-open', open), 409, 'not_scheduled');
-    });
   });
 
   describe('cancel and delete', () => {
@@ -350,7 +320,7 @@ describe.runIf(withFixtures)('the 5.5a moderator tools', () => {
     const res = await call('comod', 'GET', '/games/600/edit');
     await expectStatus(res, 200);
     const e = res.json() as GameEdit;
-    expect(e).toMatchObject({ id: 600, status: 'Scheduled', threadId: null, speed: 'Standard', you: { isModerator: true, canClose: false } });
+    expect(e).toMatchObject({ id: 600, status: 'Sign-up', threadId: 1600, speed: 'Standard', you: { isModerator: true, canClose: false } });
     expect(e.moderators.map((m) => m.name)).toEqual(['MdCoMod', 'MdMod']);
     const staff = (await call('staff', 'GET', '/games/604/edit')).json() as GameEdit;
     expect(staff.you).toEqual({ isModerator: false, canClose: false });

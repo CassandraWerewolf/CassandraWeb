@@ -200,7 +200,7 @@ export async function moderatedGames(auth: RequestAuth): Promise<ModeratedGame[]
         id: z.number(),
         thread_id: z.number().nullable(),
         title: z.string(),
-        status: z.enum(['Sign-up', 'Scheduled', 'Unknown']),
+        status: z.enum(['Sign-up', 'Unknown']),
         start_date: z.string().nullable(),
       })
       .parse(row);

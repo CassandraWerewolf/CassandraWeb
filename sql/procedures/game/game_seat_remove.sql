@@ -31,7 +31,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM Seats WHERE id = p_seat_id AND game_id = p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'seat_not_found';
   END IF;
-  IF perm_effective_status(p_game_id) NOT IN ('Sign-up', 'Scheduled') THEN
+  IF perm_effective_status(p_game_id) <> 'Sign-up' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'seat_game_started';
   END IF;
   CALL seat_delete_rows(p_seat_id);

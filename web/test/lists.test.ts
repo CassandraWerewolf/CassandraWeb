@@ -165,7 +165,7 @@ describe('the list pages', () => {
 
   it('My Stuff: [delete] asks first, then deletes and reloads the list', async () => {
     const api = fakeApi({ me: PLAYER })
-    const games: ModeratedGame[] = [{ id: 77, threadId: null, title: 'Lanterns at Dusk', status: 'Scheduled', startDate: '2027-01-08T06:00:00Z' }]
+    const games: ModeratedGame[] = [{ id: 77, threadId: 3400777, title: 'Lanterns at Dusk', status: 'Sign-up', startDate: '2027-01-08T06:00:00Z' }]
     api.answers['GET me/games'] = games
     api.answers['DELETE games/77'] = { deleted: 77 }
     const { wrapper } = await mountAt('/me/games')

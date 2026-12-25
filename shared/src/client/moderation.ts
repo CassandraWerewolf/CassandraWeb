@@ -6,7 +6,6 @@ import {
   type GameDeadlines,
   type GameDetails,
   GameEdit,
-  type GameSchedule,
   type GameSettings,
   type GameStatusChange,
   NewId,
@@ -20,17 +19,8 @@ const Ok = z.object({ ok: z.literal(true) });
 /** A new game in Sign-up, moderated by you; its thread must exist on BGG. */
 export const createGame = (game: GameCreate) => apiCall('POST', 'games', game, NewId);
 
-/** A game on the calendar, before it has a sign-up thread. */
-export const scheduleGame = (game: GameSchedule) => apiCall('POST', 'games/scheduled', game, NewId);
-
 /** Everything the edit forms show (the game's editors). */
 export const gameEdit = (game: number) => apiCall('GET', `games/${game}/edit`, undefined, GameEdit);
-
-/** Changes a Scheduled game's title, start, description and length (PUT /api/games/:id/schedule). */
-export const setSchedule = (game: number, schedule: GameSchedule) => apiCall('PUT', `games/${game}/schedule`, schedule, Ok);
-
-/** A Scheduled game gets its thread and opens for sign-ups (its moderators). */
-export const openSignup = (game: number, details: GameCreate) => apiCall('POST', `games/${game}/signup-open`, details, Ok);
 
 /**
  * Cancels a game in Sign-up (POST /api/games/:id/cancel; moderators and level 1). `canceled` is false when it already was.

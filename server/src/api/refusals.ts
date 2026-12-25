@@ -84,7 +84,6 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   moderators_only: { status: 403, message: "Only this game's moderators can do that." },
   bad_title: { status: 400, message: 'A game needs a title of 1 to 200 characters.' },
   thread_in_use: { status: 409, message: 'Another game already uses that BGG thread.' },
-  not_scheduled: { status: 409, message: 'Only a Scheduled game can be changed this way.' },
   not_in_progress: { status: 409, message: 'That can only be done while the game is In Progress.' },
   vote_counter_off: { status: 409, message: "Cassandra's vote counter is off for this game: turn it on first." },
   recount_wait: { status: 409, message: 'One recount a minute: wait a moment and try again.' },

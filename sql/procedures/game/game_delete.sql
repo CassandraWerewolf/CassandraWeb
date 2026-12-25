@@ -6,8 +6,7 @@
 -- Parameters: p_user_id (the logged-in user), p_game_id
 -- Returns: one row: games_deleted (the game plus its sub-threads)
 -- Errors: game_not_found; not_allowed (not a moderator of the game, and not
---   an Admin); game_started (only Sign-up, Scheduled and Unknown games can be
---   deleted)
+--   an Admin); game_started (only Sign-up and Unknown games can be deleted)
 --
 -- The same rules as delete_game.php: a moderator of the game, or an Admin
 -- (level 1), may delete it before it starts. The checks run here too, on the
@@ -41,7 +40,7 @@ BEGIN
      AND NOT EXISTS (SELECT 1 FROM Users WHERE id = p_user_id AND level = 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_allowed';
   END IF;
-  IF v_status NOT IN ('Sign-up', 'Scheduled', 'Unknown') THEN
+  IF v_status NOT IN ('Sign-up', 'Unknown') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'game_started';
   END IF;
 

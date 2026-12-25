@@ -236,7 +236,7 @@ describe.runIf(withFixtures)('the 5.2 lists', () => {
 
   it('My Stuff: the games you moderate that have not started, Sign-up first', async () => {
     const list = await json<{ id: number; status: string }[]>('mod', '/me/games');
-    expect(list.filter((g) => ours(g.id)).map((g) => [g.id, g.status])).toEqual([[549, 'Sign-up'], [550, 'Scheduled']]);
+    expect(list.filter((g) => ours(g.id)).map((g) => [g.id, g.status])).toEqual([[549, 'Sign-up']]);
     expect((await json<Item[]>('player', '/me/games')).filter((g) => ours(g.id))).toEqual([]);
   });
 
@@ -275,7 +275,7 @@ describe.runIf(withFixtures)('the 5.2 lists', () => {
       expect(await games('List canceled')).toEqual([]);
       expect(await games('100%')).toEqual([]);
       const list = await games('list ');
-      expect(list.filter(ours)).toEqual([550, 549, 548, 547, 546, 545, 544, 543, 542, 541, 540]);
+      expect(list.filter(ours)).toEqual([549, 548, 547, 546, 545, 544, 543, 542, 541, 540]);
       expect(list).toEqual([...list].sort((a, b) => b - a));
       expect(list.length).toBeLessThanOrEqual(20);
     });

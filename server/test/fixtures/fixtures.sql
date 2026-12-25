@@ -18,7 +18,7 @@
 -- Users 1050-1060, games 560-565, rooms 680-682: the game page (test/db/api-game.test.ts).
 -- Users 1070-1079, games 570-578: players and their pages (test/db/api-players.test.ts).
 -- Users 1080-1085, games 580-593, rooms 690-693: Fun Statistics (test/db/api-stats.test.ts).
--- Users 1090-1096, games 600-611, rooms 700-701: moderator tools, part one (test/db/api-moderation.test.ts).
+-- Users 1090-1096, games 600-611 and 2950-2951, rooms 700-701: moderator tools, part one (test/db/api-moderation.test.ts).
 -- Users 1097-1106, games 612-619, room 710: moderator tools, part two (test/db/api-seats.test.ts).
 -- Users 1107-1118, games 620-628, rooms 711-720: chat room setup (test/db/api-chat-setup.test.ts).
 -- Users 1120-1125: the admin pages (test/db/api-admin.test.ts).
@@ -505,7 +505,7 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
 --   reply, reaction, mention, edit and read pointers; location 720 points
 --   at it), 712 CsA's mod chat (Seats.modchat_id), 713 Secure (CsC, hidden
 --   CsB, CsMod). 621 Sign-up with CsA, CsB (mod and pair chats). 622
---   Finished with room 714; 623 Canceled; 624 Scheduled; 625 a sub-thread of
+--   Finished with room 714; 623 Canceled; 625 a sub-thread of
 --   620; 626 a sub-thread of 622. 627 In Progress with room 715 (another
 --   game's room). 628 In Progress with CsA, CsB, CsC and room 716 holding
 --   exactly CsA's and CsB's seats (a pair that exists).
@@ -518,12 +518,11 @@ INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id,
  (621,NULL,'Cs signup','Sign-up','',16201,NULL,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0),
  (622,9622,'Cs finished','Finished','Good',16202,NULL,'Standard','2026-01-01 18:00:00','2026-02-01 18:00:00',NULL,'day',4),
  (623,NULL,'Cs canceled','Canceled','',16203,NULL,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0),
- (624,NULL,'Cs scheduled','Scheduled','',NULL,NULL,'Standard','2027-04-01 18:00:00',NULL,NULL,'night',0),
  (625,NULL,'Cs running sub','Sub-Thread','',16205,620,'Standard',NULL,NULL,NULL,'night',0),
  (626,NULL,'Cs finished sub','Sub-Thread','',16206,622,'Standard',NULL,NULL,NULL,'night',0),
  (627,9627,'Cs other','In Progress','',16207,NULL,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1),
  (628,9628,'Cs pairs','In Progress','',16208,NULL,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1);
-INSERT INTO Moderators (user_id, game_id) VALUES (1107,620),(1108,620),(1107,621),(1107,622),(1107,623),(1107,624),(1107,625),
+INSERT INTO Moderators (user_id, game_id) VALUES (1107,620),(1108,620),(1107,621),(1107,622),(1107,623),(1107,625),
  (1108,625),(1107,626),(1107,627),(1107,628);
 INSERT INTO Chat_rooms (id, game_id, name, `lock`, max_post, remaining_post, created) VALUES
  (711,620,'Wolves','On',10,0,'2026-12-01 18:00:00'),(712,620,'Mod chat - CsA','Off',NULL,NULL,'2026-12-01 18:00:00'),
@@ -631,15 +630,14 @@ INSERT INTO Tally (id, game_id, day, voter, votee, vote_article, vote_count) VAL
 -- Before the 5.4b block, so the jobs branch's section at the end merges
 -- cleanly. Each test changes its own game.
 --   Users: 1090 MdMod (moderates every game here), 1091 MdCoMod (co-moderates
---   600, 601, 610), 1092 MdPlayer (a seat in 601 and 602), 1093 MdOut (in
+--   600 and 601), 1092 MdPlayer (a seat in 601 and 602), 1093 MdOut (in
 --   nothing), 1094 MdStaff (level 2), 1095 MdAdmin (level 1), 1096 MdBlocked.
---   Games: 600 Scheduled (schedule_set); 601 Sign-up, max 3 (details,
+--   Games: 600 Sign-up (edit view); 601 Sign-up, max 3 (details,
 --   moderators, edit view); 602 In Progress, night 1, dawn chat reset on,
 --   with sub-thread 603 and room 700 (posts used up, locked), room 701
 --   (Secure); 604 Finished; 605 Canceled; 606 Sign-up (cancel); 607 Sign-up
 --   with a waiting BGG action (delete); 608 In Progress (close); 609 In
---   Progress with queued physics (finish and reopen); 610 Scheduled (open
---   sign-up); 611 Sign-up (start).
+--   Progress with queued physics (finish and reopen); 611 Sign-up (start).
 --   Vote tally recount (step 7.4): 2950 In Progress with the vote counter on
 --   (moderated by MdMod and MdCoMod; MdPlayer holds seat 295001), 2951 In
 --   Progress with it off (MdMod).
@@ -648,7 +646,7 @@ INSERT INTO Users (id, name, level) VALUES (1090,'MdMod',3),(1091,'MdCoMod',3),(
  (1094,'MdStaff',2),(1095,'MdAdmin',1),(1096,'MdBlocked',0);
 INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id, deadline_speed, swf, start_date, end_date, complex,
                    max_players, phase, day, dawn_chat_reset) VALUES
- (600,NULL,'Md scheduled','Scheduled','',NULL,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No'),
+ (600,NULL,'Md waiting','Sign-up','',1600,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No'),
  (601,NULL,'Md signup','Sign-up','',1601,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',3,'night',0,'No'),
  (602,9602,'Md running','In Progress','',1602,NULL,'Standard','No','2026-12-01 18:00:00',NULL,'Low',NULL,'night',1,'Yes'),
  (603,NULL,'Sub-Thread','Sub-Thread','',1603,602,'Standard','No',NULL,NULL,'Low',NULL,'night',0,'No'),
@@ -658,11 +656,10 @@ INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id,
  (607,NULL,'Md to delete','Sign-up','',1607,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No'),
  (608,9608,'Md abandoned','In Progress','',1608,NULL,'Standard','No','2026-11-01 18:00:00',NULL,'Low',NULL,'day',4,'No'),
  (609,9609,'Md to finish','In Progress','',1609,NULL,'Standard','No','2026-11-01 18:00:00',NULL,'Low',NULL,'day',6,'No'),
- (610,NULL,'Md to open','Scheduled','',NULL,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No'),
  (611,NULL,'Md to start','Sign-up','',1611,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No');
 INSERT INTO Moderators (user_id, game_id, comment) VALUES
  (1090,600,NULL),(1091,600,NULL),(1090,601,'kept'),(1091,601,NULL),(1090,602,NULL),(1090,603,NULL),(1090,604,NULL),
- (1090,605,NULL),(1090,606,NULL),(1090,607,NULL),(1090,608,NULL),(1090,609,NULL),(1090,610,NULL),(1091,610,NULL),
+ (1090,605,NULL),(1090,606,NULL),(1090,607,NULL),(1090,608,NULL),(1090,609,NULL),
  (1090,611,NULL);
 INSERT INTO Seats (id, game_id, role_id, role_name, side) VALUES (60101,601,1,NULL,NULL),(60201,602,1,'Villager','Good');
 INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (60101,601,1092,1),(60201,602,1092,1);
@@ -876,7 +873,7 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
 -- The front page, game lists, sign-ups, my games, active people and search
 -- (step 5.2; test/db/api-games.test.ts). Fixed dates far ahead, so the
 -- recently-ended panel always starts with these.
---   Users: 1030 ListMod (moderates 540-543, 549, 550), 1031 ListPlayer
+--   Users: 1030 ListMod (moderates 540-543 and 549), 1031 ListPlayer
 --   (living seats in 540, 541, 542 and 549), 1032 ListFirst (replaced out of
 --   seat 54002), 1033 ListSecond (holds 54002 now), 1034 ListDead (dead in
 --   540), 1035 ListBlocked (level 0), 1036 'List_Under', 1037 'ListPct%'.
@@ -884,7 +881,7 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
 --   a seat needing a replacement); 542 its sub-thread; 543 In Progress with
 --   no number; 544 Evil, 545 Good, 546 Other wins; 547 Good win with a seat
 --   whose side was never set; 548 Finished with no number; 549 Sign-up;
---   550 Scheduled; 551 Canceled.
+--   551 Canceled.
 --   Rooms: 670 in 541 (unread for ListPlayer), 671 in sub-thread 542 (unread),
 --   672 in 540 (read to the end).
 -- ---------------------------------------------------------------------------
@@ -902,11 +899,10 @@ INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id,
  (547,9547,'List missing info','Finished','Good',1547,NULL,'Standard','No','2029-12-01 00:00:00','2030-01-01 00:00:00',10,5,'day','18:00:00','10:00:00',NULL,NULL,'Medium'),
  (548,NULL,'List unnumbered end','Finished','Evil',1548,NULL,'Standard','No','2029-12-01 00:00:00','2030-01-05 00:00:00',10,5,'day',NULL,NULL,NULL,NULL,'Medium'),
  (549,NULL,'List signup','Sign-up','',1549,NULL,'Standard','No',NOW() + INTERVAL 5 DAY,NULL,12,0,'night','18:00:00','10:00:00',NULL,NULL,'Newbie'),
- (550,NULL,'List scheduled','Scheduled','',1550,NULL,'Standard','No',NOW() + INTERVAL 40 DAY,NULL,12,0,'night',NULL,NULL,NULL,NULL,'Medium'),
  (551,NULL,'List canceled','Canceled','',1551,NULL,'Standard','No',NULL,NULL,12,0,'night',NULL,NULL,NULL,NULL,'Medium');
 INSERT INTO Auto_dusk (game_id, mon, tue, wed, thu, fri, sat, sun) VALUES (541,1,1,1,1,1,0,0);
 INSERT INTO Moderators (user_id, game_id) VALUES (1030,540),(1030,541),(1030,542),(1030,543),(1030,544),(1030,545),
- (1030,546),(1030,547),(1030,549),(1030,550);
+ (1030,546),(1030,547),(1030,549);
 INSERT INTO Seats (id, game_id, role_id, side, death_phase, death_day, need_replace) VALUES
  (54001,540,2,'Evil',NULL,NULL,NULL),(54002,540,1,'Good',NULL,NULL,NULL),(54003,540,1,'Good','Day',1,NULL),
  (54101,541,1,'Good',NULL,NULL,NULL),(54102,541,1,'Good',NULL,NULL,1),
@@ -946,8 +942,8 @@ INSERT INTO Users (id, name, level) VALUES (1120,'AdAdmin',1),(1121,'AdAdminTwo'
 --   into PhA's seat), 1135 PhOut (in nothing), 1136 PhStaff (level 2), 1137
 --   PhAdmin (level 1), 1138 PhBlocked (level 0).
 --   Games: 730 In Progress, day 1: PhA 73001 (mod chat 7360), PhB 73002 (mod
---   chat 7361); 731 Sign-up with PhA's seat 73101; 732 Finished; 733
---   Scheduled; 734 a sub-thread of 730; 735 In Progress (PhCoMod's, a world
+--   chat 7361); 731 Sign-up with PhA's seat 73101; 732 Finished; 734 a
+--   sub-thread of 730; 735 In Progress (PhCoMod's, a world
 --   to copy); 736 Canceled.
 -- ---------------------------------------------------------------------------
 INSERT INTO Users (id, name, level) VALUES (1130,'PhMod',3),(1131,'PhCoMod',3),(1132,'PhA',3),(1133,'PhB',3),(1134,'PhRep',3),
@@ -956,11 +952,10 @@ INSERT INTO Games (id, number, title, status, winner, thread_id, deadline_speed,
  (730,9730,'Ph running','In Progress','',1730,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,NULL),
  (731,NULL,'Ph signup','Sign-up','',1731,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0,NULL),
  (732,9732,'Ph finished','Finished','Good',1732,'Standard','2026-01-01 18:00:00','2026-02-01 18:00:00',NULL,'day',4,NULL),
- (733,NULL,'Ph scheduled','Scheduled','',NULL,'Standard','2027-04-01 18:00:00',NULL,NULL,'night',0,NULL),
  (734,NULL,'Ph sub','Sub-Thread','',1734,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,730),
  (735,9735,'Ph source','In Progress','',1735,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,NULL),
  (736,NULL,'Ph canceled','Canceled','',1736,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0,NULL);
-INSERT INTO Moderators (user_id, game_id) VALUES (1130,730),(1131,730),(1130,731),(1130,732),(1130,733),(1130,734),(1131,734),(1131,735),(1130,736);
+INSERT INTO Moderators (user_id, game_id) VALUES (1130,730),(1131,730),(1130,731),(1130,732),(1130,734),(1131,734),(1131,735),(1130,736);
 INSERT INTO Chat_rooms (id, game_id, name, created) VALUES (7360,730,'Mod chat - PhA','2026-12-01 18:00:00'),(7361,730,'Mod chat - PhB','2026-12-01 18:00:00');
 INSERT INTO Seats (id, game_id, role_id, alias_color, modchat_id) VALUES (73001,730,1,'#000000',7360),(73002,730,1,'#000000',7361),(73101,731,1,'#000000',NULL);
 INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (73001,730,1132,1),(73002,730,1133,1),(73101,731,1132,1);

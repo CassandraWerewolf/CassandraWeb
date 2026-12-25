@@ -12,8 +12,8 @@
 -- be set to Sub-Thread or Unknown by mistake): Sign-up to In Progress, In
 -- Progress to Finished, Finished back to In Progress (to correct a mistake;
 -- the game keeps its number and loses its end date until it finishes again),
--- or the same status with a new phase and day. Scheduled games open through
--- game_open_signup, Sign-up games are canceled through game_cancel.
+-- or the same status with a new phase and day. Sign-up games are canceled
+-- through game_cancel.
 --
 -- As the old page: a new phase or day is logged in Game_day_log as starting
 -- now (game_day_log_manual); finishing deletes the game's queued physics

@@ -71,7 +71,7 @@ END
 ## Names
 
 - `snake_case`; the subject first, then the action: `game_delete`,
-  `game_open_signup`, `chat_post`. A list across many rows uses the plural:
+  `game_set_status`, `chat_post`. A list across many rows uses the plural:
   `games_signups`, `games_moderated_by`.
 - Parameters start with `p_`, local variables with `v_`.
 - Result columns are named as the API sends them (`snake_case`).

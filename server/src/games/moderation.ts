@@ -4,7 +4,7 @@
 // (the database's zone), clock times and lengths become TIME values,
 // descriptions are cleaned.
 
-import type { GameCreate, GameDates, GameDeadlines, GameDetails, GameEdit, GameSchedule, GameSettings, VoteCounter } from 'cassy-shared/api';
+import type { GameCreate, GameDates, GameDeadlines, GameDetails, GameEdit, GameSettings, VoteCounter } from 'cassy-shared/api';
 import { z } from 'zod';
 import type { RequestAuth } from '../api/session.ts';
 import { callProc } from '../db/callProc.ts';
@@ -54,10 +54,9 @@ const idRow = z.object({ id: z.coerce.number() });
 
 // The requests as the routes hand them over (checked, titles trimmed).
 type CreateInput = z.output<typeof GameCreate>;
-type ScheduleInput = z.output<typeof GameSchedule>;
 type DetailsInput = z.output<typeof GameDetails>;
 
-/** A new game's fields as game_create and game_open_signup take them: the description cleaned, times in BGG time. */
+/** A new game's fields as game_create takes them: the description cleaned, times in BGG time. */
 function createParams(g: CreateInput) {
   return [
     g.title,
@@ -81,27 +80,6 @@ function createParams(g: CreateInput) {
 export async function createGame(auth: RequestAuth, g: CreateInput): Promise<{ id: number }> {
   const rows = await callProc(auth.account, 'game_create', [requireUser(auth), ...createParams(g)]);
   return idRow.parse(rows[0]);
-}
-
-/**
- * Puts a game on the calendar, before it has a thread (game_schedule).
- * @returns The new game's id.
- */
-export async function scheduleGame(auth: RequestAuth, g: ScheduleInput): Promise<{ id: number }> {
-  const rows = await callProc(auth.account, 'game_schedule', [requireUser(auth), g.title, dbDateTime(g.start), cleanedText(g.description), g.approxLength]);
-  return idRow.parse(rows[0]);
-}
-
-/** Changes a Scheduled game's title, start, description and length (game_schedule_set). */
-export async function setSchedule(auth: RequestAuth, gameId: number, g: ScheduleInput): Promise<Ok> {
-  await callProc(auth.account, 'game_schedule_set', [requireUser(auth), gameId, g.title, dbDateTime(g.start), cleanedText(g.description), g.approxLength]);
-  return OK;
-}
-
-/** Gives a Scheduled game its thread and opens it for sign-ups (game_open_signup). */
-export async function openSignup(auth: RequestAuth, gameId: number, g: CreateInput): Promise<Ok> {
-  await callProc(auth.account, 'game_open_signup', [requireUser(auth), gameId, ...createParams(g)]);
-  return OK;
 }
 
 /**
@@ -242,7 +220,7 @@ const json = <S extends z.ZodType>(shape: S) =>
 const EditRow = z.object({
   id: z.number(),
   title: z.string(),
-  status: z.enum(['Finished', 'In Progress', 'Sign-up', 'Scheduled', 'Sub-Thread', 'Unknown', 'Canceled']),
+  status: z.enum(['Finished', 'In Progress', 'Sign-up', 'Sub-Thread', 'Unknown', 'Canceled']),
   parent_game_id: z.number().nullable(),
   thread_id: z.number().nullable(),
   phase: z.enum(['day', 'night']),

@@ -119,7 +119,6 @@ describe.runIf(withFixtures)('physics setup (5.7)', () => {
       }
       await refused(U.mod, 'PUT', '/games/732/physics/settings', body, 409, 'physics_setup_closed');
       await refused(U.admin, 'PUT', '/games/732/physics/settings', body, 409, 'physics_setup_closed');
-      await refused(U.mod, 'PUT', '/games/733/physics/settings', body, 409, 'physics_setup_closed');
       expect((await call(U.mod, 'PUT', '/games/736/physics/settings', body)).statusCode).toBe(409);
       await refused(U.mod, 'POST', '/games/732/physics/locations', { name: 'Late' }, 409, 'physics_setup_closed');
     });

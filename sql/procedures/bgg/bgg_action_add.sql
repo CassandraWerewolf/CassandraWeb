@@ -2,7 +2,7 @@
 -- GeekMail), for the jobs service to send (rebuild migration 30).
 --
 -- Access: none
--- Called by: game_create, game_open_signup, game_set_details, game_cancel,
+-- Called by: game_create, game_set_details, game_cancel,
 --   game_cancel_stale, game_set_vote_counter (inside their transactions);
 --   the sign-up and replacement procedures from step 5.5b; password_request
 -- Parameters: p_kind (Bgg_actions.kind); p_game_id, p_seat_id, p_user_id: the

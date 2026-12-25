@@ -80,10 +80,7 @@ const ENDPOINTS: [string, string][] = [
   ['GET', '/api/stats'],
   ['GET', '/api/stats/1'],
   ['POST', '/api/games'],
-  ['POST', '/api/games/scheduled'],
   ['GET', '/api/games/5/edit'],
-  ['PUT', '/api/games/5/schedule'],
-  ['POST', '/api/games/5/signup-open'],
   ['POST', '/api/games/5/cancel'],
   ['DELETE', '/api/games/5'],
   ['PUT', '/api/games/5/details'],
@@ -554,7 +551,6 @@ describe('BGG thread check (step 5.5a)', () => {
 
   it.each([
     ['POST', '/api/games', NEW_GAME],
-    ['POST', '/api/games/5/signup-open', NEW_GAME],
     ['PUT', '/api/games/5/details', { threadId: 123456 }],
     ['POST', '/api/games/5/subthreads', { threadId: 123456 }],
   ])('%s %s: a thread BGG doesn\'t have is 400, BGG not answering 502, and nothing is saved', async (method, url, payload) => {

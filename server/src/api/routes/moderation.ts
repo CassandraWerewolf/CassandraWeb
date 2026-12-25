@@ -15,7 +15,6 @@ import {
   GameDetails,
   GameEdit,
   GameModerators,
-  GameSchedule,
   GameSettings,
   GameStatusChange,
   GameWinner,
@@ -33,13 +32,10 @@ import {
   deleteGame,
   deleteSubthread,
   gameEdit,
-  openSignup,
-  scheduleGame,
   setDates,
   setDeadlines,
   setDetails,
   setModerators,
-  setSchedule,
   setSettings,
   setStatus,
   recountVotes,
@@ -70,7 +66,7 @@ async function threadFound(check: ThreadChecker, threadId: number, reply: Fastif
 }
 
 /**
- * Registers the moderator tools for a game's life and settings (create, schedule, open, cancel, delete, details, dates, deadlines, status, close, winner, moderators, sub-threads, settings, vote counter and its recount).
+ * Registers the moderator tools for a game's life and settings (create, cancel, delete, details, dates, deadlines, status, close, winner, moderators, sub-threads, settings, vote counter and its recount).
  * @param api - The Fastify app; routes are registered under /api.
  * @param checkThread - Looks a thread id up on BGG before it is saved (tests pass a stand-in).
  */
@@ -81,25 +77,7 @@ export function moderationRoutes(api: FastifyInstance, checkThread: ThreadChecke
     return answer(NewId, await createGame(req.auth, g));
   });
 
-  api.post('/games/scheduled', tools, async (req) => {
-    const g = body(req, GameSchedule, 'Send title (1 to 200 characters), start (a UTC time), description (or null) and approxLength (or null).');
-    return answer(NewId, await scheduleGame(req.auth, g));
-  });
-
   api.get('/games/:id/edit', tools, async (req) => answer(GameEdit, await gameEdit(req.auth, idParam(req, 'id'))));
-
-  api.put('/games/:id/schedule', tools, async (req) => {
-    const game = idParam(req, 'id');
-    const g = body(req, GameSchedule, 'Send title (1 to 200 characters), start (a UTC time), description (or null) and approxLength (or null).');
-    return answer(Ok, await setSchedule(req.auth, game, g));
-  });
-
-  api.post('/games/:id/signup-open', tools, async (req, reply) => {
-    const game = idParam(req, 'id');
-    const g = body(req, GameCreate, CREATE_MESSAGE);
-    if (!(await threadFound(checkThread, g.threadId, reply))) return reply;
-    return answer(Ok, await openSignup(req.auth, game, g));
-  });
 
   api.post('/games/:id/cancel', tools, async (req) =>
     answer(z.object({ canceled: z.boolean() }), await cancelGame(req.auth, idParam(req, 'id'))),

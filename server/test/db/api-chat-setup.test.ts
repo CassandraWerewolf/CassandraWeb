@@ -111,7 +111,6 @@ describe.runIf(withFixtures)('the 5.5c chat room setup', () => {
       ['mod', 622, 409, 'chat_setup_closed'], // Finished
       ['admin', 622, 409, 'chat_setup_closed'], // an editor of a Finished game, but its rooms are closed to setup
       ['mod', 623, 409, 'game_canceled'],
-      ['mod', 624, 409, 'chat_setup_closed'], // Scheduled
       ['mod', 625, 200, undefined], // a sub-thread of a running game
       ['co', 625, 200, undefined],
       ['mod', 626, 409, 'chat_setup_closed'], // a sub-thread of a Finished game

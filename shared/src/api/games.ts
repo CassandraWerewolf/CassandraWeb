@@ -209,7 +209,7 @@ export const ModeratedGame = z.object({
   id,
   threadId: id.nullable(),
   title: z.string(),
-  status: z.enum(['Sign-up', 'Scheduled', 'Unknown']),
+  status: z.enum(['Sign-up', 'Unknown']),
   /** The planned start (UTC, ISO 8601), or null. */
   startDate: time.nullable(),
 });

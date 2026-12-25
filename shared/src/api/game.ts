@@ -28,7 +28,7 @@ const time = z.string();
 const clock = z.string().regex(/^\d\d:\d\d$/);
 
 /** A game's status. Sub-Thread marks a game's side thread, whose effective status is its main game's. */
-export const GameStatus = z.enum(['Finished', 'In Progress', 'Sign-up', 'Scheduled', 'Sub-Thread', 'Unknown', 'Canceled']);
+export const GameStatus = z.enum(['Finished', 'In Progress', 'Sign-up', 'Sub-Thread', 'Unknown', 'Canceled']);
 /** A game's status. */
 export type GameStatus = z.infer<typeof GameStatus>;
 /** A day of the week, as the game's dusk days use it. */

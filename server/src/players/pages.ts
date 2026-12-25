@@ -40,7 +40,7 @@ const person = z.object({ id: z.number(), name: z.string() });
 /** A JSON list of people ({id, name}); null becomes an empty list. */
 const people = json(z.array(person).nullable()).transform((p) => p ?? []);
 const complex = z.enum(['Newbie', 'Low', 'Medium', 'High', 'Extreme', 'Kima']);
-const status = z.enum(['Finished', 'In Progress', 'Sign-up', 'Scheduled', 'Sub-Thread', 'Unknown', 'Canceled']);
+const status = z.enum(['Finished', 'In Progress', 'Sign-up', 'Sub-Thread', 'Unknown', 'Canceled']);
 const wotwWins = json(
   z.array(z.object({ num: z.number(), start_date: z.string().nullable(), thread_id: z.number() })).nullable(),
 ).transform((w) => (w ?? []).map((x) => ({ num: x.num, startDate: x.start_date, threadId: x.thread_id })));

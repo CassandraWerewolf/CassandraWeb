@@ -8,7 +8,8 @@
 -- so a game gets at most one a minute. The old page had no limit.
 --
 -- New column only, NULL for every game. Run as root, after rebuild migration
--- 47. Running it again changes nothing.
+-- 46; it doesn't need 47 (on the dev VM, 47 waits for the rehearsal). Running
+-- it again changes nothing.
 -- Rollback: 2026-12-rebuild-48-tally-recount-rollback.sql (a development
 -- tool: there is no rollback after go-live).
 
