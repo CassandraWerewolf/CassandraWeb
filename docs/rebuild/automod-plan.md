@@ -181,8 +181,8 @@ All follow `docs/rebuild/api.md`: ids are numbers, fields camelCase, every chang
 | `GET /api/automod/start` (templates you may start) | logged in | `am_templates_startable` |
 | `POST /api/automod/games` → `{gameId}` | logged in, a template you may start | `am_game_create` |
 | `GET /api/admin/automod-games` | level 1 | `am_admin_games` |
-| `POST /api/admin/automod-games/:id/resume` | level 1 | `am_admin_resume` |
-| `POST /api/admin/automod-post` `{message}` | level 1 | `am_admin_notice` |
+| `POST /api/admin/automod-games/:id/resume` `{postId}` (the post's article id, or null to send it again) → `{ok: true}` | level 1 | `am_admin_resume` |
+| `POST /api/admin/automod-post` `{message}` → `{games}` | level 1 | `am_admin_notice` |
 
 One edit per role (not the old whole-table form), so each role's editor opens next to its row.
 
@@ -211,6 +211,7 @@ What the old pages showed but didn't check (old bugs; Decision I says whether to
 - The thread (Decision B):
   - **Recommended:** Cassandra makes the thread through the outbox (new kind; the jobs agent's writer gets `createThread`, section 10). When it is made, the game gets its thread id and the player-list post follows (existing `player_list` kind). Until then the game page says the thread is on its way.
   - Fallback, if BGG's thread API won't work for us: the starter makes the thread on BGG and gives its id (checked as the game editor already checks thread ids), and Cassandra posts the rule set as the first reply.
+- **Built in step 9:** `am_templates_startable`, `am_game_create`, `am_admin_games`, `am_admin_resume`, `am_admin_notice`; the logic in `server/src/automod/games.ts`, the post's text in `server/src/automod/texts.ts` (`rulesPost`), the routes in `server/src/api/routes/automod.ts`. Both ways in: with a thread id (checked with a BGG read, as the game editor does) the rules post and then the player list go to that thread; with none, a `thread_create` is queued, which the jobs service holds until `CASSY_BGG_CREATE_THREADS` is on, and `bgg_action_thread_made` then gives the game its thread and queues the player list. Fast games keep their start time (bug 21). Every game gets a `created` line in `AM_game_log`. Refusals: `am_cannot_start` (403), `bad_automod_game` and `bad_automod_post` (400), `am_not_stuck` (409), plus `am_template_not_found`, `am_template_not_ready`, `bad_title`, `bad_thread`, `thread_in_use`. A game is **stuck** when the post it waits for was given up, or was sent with no answer (the result unknown); an admin resumes it with the post's article id (found by hand in the thread) or has it sent again.
 
 ### JSON shapes (in `shared/src/api/automod.ts`)
 The export file follows the physics file's pattern:

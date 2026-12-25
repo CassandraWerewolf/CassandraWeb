@@ -18,13 +18,18 @@
 //   POST   /api/automod/templates/import               AmTemplateDocument → {id}
 //   GET    /api/automod/start                          → AmStartable
 //   POST   /api/automod/games                          AmGameCreate → {gameId}
-//   GET    /api/admin/automod-games                    → AmAdminGames
-//   POST   /api/admin/automod-games/:id/resume         → {ok}
-//   POST   /api/admin/automod-post                     AmAdminPost → {ok}
+//   GET    /api/admin/automod-games                    → AmAdminGames   level 1
+//   POST   /api/admin/automod-games/:id/resume         AmAdminResume → {ok}   level 1
+//   POST   /api/admin/automod-post                     AmAdminPost → AmAdminPosted   level 1
 //
 // Roles are named by catalog key ("werewolf"), never by number, in the
 // requests, the answers and the file (shared/src/automod/catalog.ts).
-// The shapes for starting a game and the admin page come with step 9.
+//
+// Starting a game (step 9): times are UTC (ISO 8601 with Z or an offset);
+// dusk and dawn are BGG clock times ("16:00"), each deadline one minute
+// later, as on the old site; a Fast game's day and night are in minutes.
+// Without a threadId, Cassandra makes the thread (held until creating
+// threads is switched on: CASSY_BGG_CREATE_THREADS).
 import { z } from 'zod';
 import {
   ACTIONS,
@@ -35,6 +40,7 @@ import {
   TARGETS,
   TEMPLATE_MODES,
 } from '../automod/catalog.ts';
+import { Clock, ThreadId } from './moderation.ts';
 
 const id = z.number().int().positive();
 const html = z.string().max(65_535);
@@ -256,3 +262,129 @@ export const AmTemplate = z.object({
 });
 /** One template whole: see {@link AmTemplate}. */
 export type AmTemplate = z.infer<typeof AmTemplate>;
+
+// ---- Starting a game (step 9) ----
+
+/** GET /api/automod/start: the templates you may start a game from, by name. */
+export const AmStartable = z.array(
+  z.object({
+    id,
+    name: z.string(),
+    ownerName: z.string(),
+    /** The players a game of it needs. */
+    players: z.number().int(),
+    /** Active, or Test (yours, or any for an admin). */
+    mode: AmMode,
+    /** HTML. */
+    description: z.string(),
+  }),
+);
+/** The startable templates: see {@link AmStartable}. */
+export type AmStartable = z.infer<typeof AmStartable>;
+
+/** A Fast game's day or night, in minutes: up to 838 hours, the database's limit. */
+const amMinutes = z.number().int().min(1).max(50_339);
+
+/** An automod game's deadlines: Standard, dusk and dawn at BGG clock times (not the same); Fast, how long a day and a night last. */
+export const AmDeadlines = z.discriminatedUnion('speed', [
+  z.strictObject({ speed: z.literal('Standard'), dusk: Clock, dawn: Clock }).refine((d) => d.dusk !== d.dawn, { message: 'Dusk and dawn need different times.' }),
+  z.strictObject({ speed: z.literal('Fast'), dayMinutes: amMinutes, nightMinutes: amMinutes }),
+]);
+/** An automod game's deadlines: see {@link AmDeadlines}. */
+export type AmDeadlines = z.infer<typeof AmDeadlines>;
+
+/** POST /api/automod/games: a new automod game from a template you may start. */
+export const AmGameCreate = z
+  .strictObject({
+    templateId: id,
+    /** The game's name; its title becomes "Auto-mod: <title>". */
+    title: z
+      .string()
+      .transform((t) => t.trim())
+      .pipe(z.string().min(1).max(189)),
+    /** The BGG thread you made for it, or null: Cassandra makes one. */
+    threadId: ThreadId.nullable(),
+    /** The tie break: longest held vote (lhv) or longest held last vote (lhlv). */
+    tieBreak: z.enum(['lhv', 'lhlv']),
+    deadlines: AmDeadlines,
+    /** It starts as soon as it is full; else from `start`. */
+    startsWhenFull: z.boolean(),
+    /** When it may start (UTC); null when it starts when full. A Standard game starts from that day. */
+    start: z.iso.datetime({ offset: true }).nullable(),
+    /** Deadlines may fall on Saturday and Sunday. */
+    weekends: z.boolean(),
+  })
+  .refine((g) => g.startsWhenFull || g.start !== null, { message: 'start is required unless the game starts when full' });
+/** A new automod game: see {@link AmGameCreate}. */
+export type AmGameCreate = z.input<typeof AmGameCreate>;
+
+/** POST /api/automod/games answers with the new game's id. */
+export const AmGameCreated = z.object({ gameId: id });
+/** The new game: see {@link AmGameCreated}. */
+export type AmGameCreated = z.infer<typeof AmGameCreated>;
+
+// ---- The admin automod page (step 9, level 1) ----
+
+/** One line of a game's automod log. */
+export const AmLogLine = z.object({
+  /** When (UTC). */
+  at: z.string(),
+  /** The engine step (start, dawn, dusk, daykill, admin, …). */
+  step: z.string(),
+  message: z.string(),
+});
+/** A log line: see {@link AmLogLine}. */
+export type AmLogLine = z.infer<typeof AmLogLine>;
+
+/** GET /api/admin/automod-games: the automod games still going, newest first. */
+export const AmAdminGames = z.array(
+  z.object({
+    id,
+    title: z.string(),
+    threadId: z.number().int().nullable(),
+    status: z.string(),
+    phase: z.enum(['day', 'night']),
+    day: z.number().int(),
+    /** Where automod is (Games.automod_state). */
+    state: z.string(),
+    /** The next phase change (UTC), or null. */
+    deadline: z.string().nullable(),
+    template: z.object({ id, name: z.string() }),
+    /** The post the game waits for, or null. */
+    wait: z
+      .object({
+        id,
+        kind: z.string(),
+        /** When it was asked for (UTC). */
+        createdAt: z.string(),
+        sentAt: z.string().nullable(),
+        /** BGG refused it for good. */
+        gaveUpAt: z.string().nullable(),
+        /** Sent to BGG with no answer: it may or may not be in the thread. */
+        unknown: z.boolean(),
+        error: z.string().nullable(),
+      })
+      .nullable(),
+    /** Stopped on that post until an admin resumes it. */
+    stuck: z.boolean(),
+    /** Its 20 latest log lines, newest first. */
+    log: z.array(AmLogLine),
+  }),
+);
+/** The admin's automod games: see {@link AmAdminGames}. */
+export type AmAdminGames = z.infer<typeof AmAdminGames>;
+
+/** POST /api/admin/automod-games/:id/resume: the post's BGG article id if you found it in the thread; null: post it again. */
+export const AmAdminResume = z.strictObject({ postId: z.number().int().positive().max(2_147_483_647).nullable() });
+/** A resume: see {@link AmAdminResume}. */
+export type AmAdminResume = z.input<typeof AmAdminResume>;
+
+/** POST /api/admin/automod-post: a message Cassandra posts in every automod game still going (BBCode). */
+export const AmAdminPost = z.strictObject({ message: z.string().trim().min(1).max(10_000) });
+/** An admin's message: see {@link AmAdminPost}. */
+export type AmAdminPost = z.input<typeof AmAdminPost>;
+
+/** POST /api/admin/automod-post answers with how many threads it goes to. */
+export const AmAdminPosted = z.object({ games: z.number().int() });
+/** The admin post's answer: see {@link AmAdminPosted}. */
+export type AmAdminPosted = z.infer<typeof AmAdminPosted>;

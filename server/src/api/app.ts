@@ -233,7 +233,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       physicsRoutes(api);
       prefsRoutes(api);
       physicsOrderRoutes(api);
-      automodRoutes(api);
+      automodRoutes(api, deps.checkThread);
       passwordRequestRoutes(api, deps.checkUser);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:

@@ -1234,3 +1234,24 @@ INSERT INTO Seats (id, game_id, signup_checked_at, need_to_confirm) VALUES
 INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES
  (300201,3002,3010,1),(300202,3002,3011,1),(300203,3002,3012,1),(300204,3002,3013,1),(300205,3002,3014,1),
  (300301,3003,3015,1),(300302,3003,3016,1),(300303,3003,3017,1);
+-- Starting automod games (step 9; test/db/api-automod-games.test.ts).
+-- Templates 3005 AmOwner's, Active, and 3006 AmOther's, Test: 5 players
+-- each (a werewolf, a seer, 3 villagers; roles 3050-3054, 3060-3064), with
+-- a rule set that uses every placeholder. The test deletes the games it
+-- makes.
+INSERT INTO AM_template (id, owner_id, name, description, ruleset, num_players, num_player_sets, role_reveal, random_n0, priest_type, mode) VALUES
+ (3005,3000,'Am Start','<p>Start me.</p>','Day kill at <daykill>, night at <night>, ties: <tiebreaker>.',5,'5','yes','no','none','Active'),
+ (3006,3001,'Am Start Test','','Rules <lynch>',5,'5','yes','no','none','Test');
+INSERT INTO AM_roles (id, template_id, role_id, side, game_action, action_desc, group_name, n0_view_kind, view_hits_all, view_show,
+                      reveal_kind, parity, require_role) VALUES
+ (3050,3005,2,'Evil','alive','Kill','Wolves','none',0,NULL,'role',1,1),
+ (3051,3005,3,'Good','alive','View',NULL,'user_choice',0,'role','role',0,1),
+ (3052,3005,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3053,3005,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3054,3005,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3060,3006,2,'Evil','alive','Kill','Wolves','none',0,NULL,'role',1,1),
+ (3061,3006,3,'Good','alive','View',NULL,'user_choice',0,'role','role',0,1),
+ (3062,3006,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3063,3006,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3064,3006,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1);
+INSERT INTO AM_role_lists (am_role_id, list, role_id) VALUES (3051,'view_hits',2),(3061,'view_hits',2);

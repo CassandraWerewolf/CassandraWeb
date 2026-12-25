@@ -129,3 +129,86 @@ export function noticeHtml(text: string): string {
     .replace(/'/g, '&#39;')
     .replace(/\n/g, '<br>');
 }
+
+/** A new game's settings, as its rules post states them. */
+export interface GameSettingsText {
+  /** The day kill's tie break. */
+  tieBreak: 'lhv' | 'lhlv';
+  /** Standard: the dusk and dawn clock times chosen ("16:00"); Fast: day and night lengths in minutes. */
+  deadlines: { speed: 'Standard'; dusk: string; dawn: string } | { speed: 'Fast'; dayMinutes: number; nightMinutes: number };
+  /** null: it starts when full; else when it may start. */
+  start: Temporal.ZonedDateTime | null;
+  /** Deadlines may fall on Saturday and Sunday. */
+  weekends: boolean;
+}
+
+/**
+ * A BGG clock time as the posts say it.
+ *
+ * @param clock - "16:00"
+ * @returns "4:00 PM"
+ */
+export function clockText(clock: string): string {
+  const [h, m] = clock.split(':').map(Number) as [number, number];
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/**
+ * A length of time in words.
+ *
+ * @param minutes - the length, in minutes
+ * @returns "1 hour 30 minutes", "45 minutes", "2 hours"
+ */
+export function lengthText(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const parts = [h > 0 ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '', m > 0 ? `${m} ${m === 1 ? 'minute' : 'minutes'}` : ''];
+  return parts.filter((p) => p !== '').join(' ');
+}
+
+/**
+ * The tie break in words.
+ *
+ * @param tieBreak - lhv or lhlv
+ * @returns "longest held vote" or "longest held last vote"
+ */
+export const tieBreakText = (tieBreak: 'lhv' | 'lhlv'): string => (tieBreak === 'lhv' ? 'longest held vote' : 'longest held last vote');
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * A new automod game's rules post (old new.php): the template's rule set
+ * with its placeholders filled, the notice, the "Important Information"
+ * block and when the game starts.
+ *
+ * @param ruleset - the template's rule set (BBCode)
+ * @param g - the game's settings
+ * @returns the post's BBCode
+ */
+export function rulesPost(ruleset: string, g: GameSettingsText): string {
+  const d = g.deadlines;
+  const tiebreaker = tieBreakText(g.tieBreak);
+  const values: RulesetValues =
+    d.speed === 'Standard'
+      ? { daykill: clockText(d.dusk), night: clockText(d.dawn), tiebreaker }
+      : { daykill: `${lengthText(d.dayMinutes)} after Dawn`, night: `${lengthText(d.nightMinutes)} after Dusk`, tiebreaker };
+  const times =
+    d.speed === 'Standard'
+      ? `Dusk: ${values.daykill}\nDawn: ${values.night}\n`
+      : `This is a Fast game.\nDay length: ${lengthText(d.dayMinutes)}\nNight length: ${lengthText(d.nightMinutes)}\n`;
+  const weekend = g.weekends ? 'This game will run over the weekend.' : 'This game will not run over the weekend.';
+  let starts = '[b]This game will start when full.[/b]';
+  if (g.start !== null) {
+    const s = g.start;
+    const date = `${DAYS[s.dayOfWeek - 1]}. ${MONTHS[s.month - 1]} ${s.day}, ${s.year}`;
+    const when = d.speed === 'Fast' ? `${date} at ${clockText(`${s.hour}:${String(s.minute).padStart(2, '0')}`)}` : date;
+    starts = `[b]This game will not start until ${when}. If it isn't full by then, it will start as soon as it is full.[/b]`;
+  }
+  return (
+    fillRuleset(ruleset, values) +
+    GAME_NOTICE +
+    `\nr{[b]Important Information:[/b]\nTiebreaker: ${tiebreaker}\n${times}Weekend Policy: ${weekend}\n}r\n` +
+    `\n${starts}\n`
+  );
+}

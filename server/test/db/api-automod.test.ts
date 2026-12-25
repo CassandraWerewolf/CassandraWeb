@@ -19,8 +19,8 @@ const U = { owner: 3000, other: 3001, staff: 3002, admin: 3003 } as const;
 const NAMES: Record<number, string> = { [U.owner]: 'AmOwner', [U.other]: 'AmOther', [U.staff]: 'AmStaff', [U.admin]: 'AmAdmin' };
 const JS = { 'x-cassy-request': '1', 'sec-fetch-site': 'same-origin' };
 const FIXTURE_TEMPLATES = [3000, 3001, 3002, 3003];
-/** Fixture templates the clean-up keeps: these, and 3004 (the engine's, test/db/automod-engine.test.ts). */
-const KEEP_TEMPLATES = [...FIXTURE_TEMPLATES, 3004];
+/** Fixture templates the clean-up keeps: these, 3004 (the engine's, test/db/automod-engine.test.ts) and 3005-3006 (api-automod-games.test.ts). */
+const KEEP_TEMPLATES = [...FIXTURE_TEMPLATES, 3004, 3005, 3006];
 
 const app = buildApp({ logLevel: 'silent', trustProxy: false }, {
   live: null,

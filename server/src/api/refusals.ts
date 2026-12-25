@@ -156,6 +156,11 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   am_template_not_ready: { status: 409, message: "This template isn't ready to leave Edit mode: see the problems on its page." },
   am_games_running: { status: 409, message: "A game made from this template isn't finished, so it can't go back to Edit mode." },
   bad_automod_value: { status: 400, message: "One of those template values doesn't fit." },
+  // Starting an automod game and the admin automod page (step 9).
+  am_cannot_start: { status: 403, message: "You can't start a game from this template: it isn't Active, or it is in Test and isn't yours." },
+  bad_automod_game: { status: 400, message: "One of those game settings doesn't fit." },
+  am_not_stuck: { status: 409, message: "This game isn't stopped on a failed post." },
+  bad_automod_post: { status: 400, message: 'Send a message of 1 to 10,000 characters.' },
 
   // Admin pages (sql/procedures/admin/, step 5.6).
   own_level: { status: 403, message: "You can't change your own level." },
