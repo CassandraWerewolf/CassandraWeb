@@ -59,6 +59,7 @@ export const REFRESH_EVERY_MS = 60_000;
 export function meRoutes(api: FastifyInstance, refresher: AvatarRefresher): void {
   const lastRefresh = new Map<number, number>();
 
+  // Fetches your BGG avatar again now (at most once a minute).
   api.post('/me/avatar/refresh', { config: { login: true } }, async (req, reply) => {
     const user = req.auth.user!;
     const now = Date.now();

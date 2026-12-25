@@ -23,6 +23,7 @@ function me(user: AuthUser): Me {
  * @param auth - The login library (password checks, tokens and cookies).
  */
 export function authRoutes(api: FastifyInstance, auth: AuthLib): void {
+  // Logs in with a BGG user name and the site password; sets the login cookie.
   api.post('/login', { config: { public: true } }, async (req, reply) => {
     const body = LoginRequest.safeParse(req.body);
     if (!body.success) {
@@ -49,10 +50,12 @@ export function authRoutes(api: FastifyInstance, auth: AuthLib): void {
     }
   });
 
+  // Logs out this browser (204, also when already logged out).
   api.post('/logout', { config: { public: true } }, async (req, reply) => {
     applyCookies(reply, await auth.logout(req.cookies, req.auth.token));
     return reply.code(204).send();
   });
 
+  // Who is logged in.
   api.get('/me', { config: { login: true } }, async (req) => me(req.auth.user!));
 }

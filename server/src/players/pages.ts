@@ -428,7 +428,7 @@ export async function saveModeratorComment(auth: RequestAuth, gameId: number, te
 
 const RankRow = z.object({ id: z.number(), name: z.string(), games: z.coerce.number(), rank: z.coerce.number() });
 
-/** Public: the guest account runs it for everyone. */
+/** The Ranks page: players by games played and moderated. Public: the guest account runs it for everyone. */
 export async function ranks(auth: RequestAuth): Promise<Ranks> {
   const [played, moderated] = await Promise.all([
     callProc(auth.account, 'ranks_played', []),
@@ -490,7 +490,7 @@ export async function wolvesOfTheWeek(auth: RequestAuth): Promise<WotwWeek[]> {
   });
 }
 
-/** Levels 1-2 (the route's maxLevel; the procedure is granted to staff and admin only). */
+/** Adds a Wolf of the Week. Levels 1-2 (the route's maxLevel; the procedure is granted to staff and admin only). */
 export async function addWolfOfTheWeek(auth: RequestAuth, w: WotwInput): Promise<{ id: number }> {
   requireUser(auth);
   const rows = await callProc(auth.account, 'wotw_add', [w.player, w.num, w.startDate, w.threadId]);

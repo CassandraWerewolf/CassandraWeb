@@ -63,6 +63,7 @@ export function liveRoutes(api: FastifyInstance, live: LiveService | null, auth:
   const callProc = opts.callProc ?? realCallProc;
   const lastTyping = new Map<number, number>();
 
+  // The live stream: Server-Sent Events (hello, chat, read, orders, game, typing, reset, login, ping).
   api.get('/live', { config: { public: true } }, async (req, reply) => {
     if (!live) return reply.code(503).send(apiError('live_off', 'Live updates are off on this server.'));
     const query = StreamQuery.safeParse(req.query);
@@ -134,6 +135,7 @@ export function liveRoutes(api: FastifyInstance, live: LiveService | null, auth:
     await live.hub.add(conn, after, live.read, () => live.outbox.position);
   });
 
+  // Tells the room you're typing (204; at most every 2 seconds).
   api.post('/live/typing', { config: { login: true } }, async (req, reply) => {
     if (!live) return reply.code(503).send(apiError('live_off', 'Live updates are off on this server.'));
     const body = TypingRequest.safeParse(req.body);

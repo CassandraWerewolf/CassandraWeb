@@ -28,6 +28,7 @@ const players = { config: { login: true } } as const;
  * @param publicKey - the VAPID public key (CASSY_VAPID_PUBLIC_KEY), or null: push is off
  */
 export function pushRoutes(api: FastifyInstance, publicKey: string | null): void {
+  // The server's VAPID public key, which a browser needs to subscribe to Web Push.
   api.get('/push/key', { config: { public: true } }, async () => answer(PushKey, { publicKey }));
 
   api.post('/me/push/subscriptions', players, async (req) => {
