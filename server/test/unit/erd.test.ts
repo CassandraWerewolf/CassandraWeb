@@ -52,7 +52,7 @@ describe('parseSchema', () => {
   });
 
   it('refuses a table with no end', () => {
-    expect(() => parseSchema('CREATE TABLE `A` (\n  `id` int NOT NULL,\nCREATE TABLE `B` (\n')).toThrow('CREATE TABLE A has no end.');
+    expect(() => parseSchema('CREATE TABLE `A` (\n  `id` int NOT NULL,\nCREATE TABLE `B` (\n')).toThrow('Table A: its CREATE TABLE has no end.');
   });
 });
 
