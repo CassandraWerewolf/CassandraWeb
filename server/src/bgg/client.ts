@@ -21,6 +21,16 @@ export interface BggGetOptions {
 
 /** GETs a URL from BGG: the body of a 200 answer, or null on any failure (never throws). */
 export async function bggGet(url: string, options: BggGetOptions = {}): Promise<Uint8Array | null> {
+  const answer = await bggFetch(url, options);
+  return answer?.status === 200 ? answer.body : null;
+}
+
+/**
+ * GETs a URL from BGG: the status, and the body of a 200 answer (else null);
+ * null when BGG couldn't be reached, didn't answer in time or sent too much
+ * (never throws). For callers that tell "not there" (404) from "BGG is down".
+ */
+export async function bggFetch(url: string, options: BggGetOptions = {}): Promise<{ status: number; body: Uint8Array | null } | null> {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -39,7 +49,7 @@ export async function bggGet(url: string, options: BggGetOptions = {}): Promise<
     });
     if (response.status !== 200 || !response.body) {
       await response.body?.cancel();
-      return null;
+      return { status: response.status, body: null };
     }
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -60,7 +70,7 @@ export async function bggGet(url: string, options: BggGetOptions = {}): Promise<
       body.set(chunk, at);
       at += chunk.byteLength;
     }
-    return body;
+    return { status: 200, body };
   } catch {
     return null;
   }

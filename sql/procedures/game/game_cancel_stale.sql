@@ -11,7 +11,9 @@
 --                   or doesn't exist
 --   reason          game_stale_reason when canceled ('date', 'full', 'open'),
 --                   else NULL
---   player_list_id  Cassandra's sign-up post, which Node edits to say so
+--   player_list_id  Cassandra's sign-up post; the edit saying the game is
+--                   canceled is recorded in Bgg_actions (game_canceled) and
+--                   sent by the jobs service
 -- Errors: none
 --
 -- The job picks the games; this re-checks them on the locked row, so a bug in
@@ -42,6 +44,8 @@ BEGIN
     SELECT 0 AS canceled, NULL AS reason, v_player_list_id AS player_list_id;
   ELSE
     UPDATE Games SET status = 'Canceled' WHERE id = p_game_id;
+    CALL bgg_action_add('game_canceled', p_game_id, NULL, NULL, NULL);
+    CALL live_event_add('game', p_game_id, NULL, NULL, NULL, NULL, NULL, NULL);
     COMMIT;
     SELECT 1 AS canceled, v_reason AS reason, v_player_list_id AS player_list_id;
   END IF;

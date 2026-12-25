@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/api/app.ts';
 import { REFUSALS, refusalAnswer } from '../../src/api/refusals.ts';
 import type { AvatarRefresher } from '../../src/api/routes/me.ts';
+import type { ThreadChecker } from '../../src/bgg/thread.ts';
 import { answer } from '../../src/api/shapes.ts';
 import { composeMessage, STORED_MAX_BYTES } from '../../src/chat/rules.ts';
 import { ProcConflict, ProcRefusal } from '../../src/db/callProc.ts';
@@ -19,7 +20,7 @@ import { fakeAuth } from '../support/fake-auth.ts';
 
 const JS = { 'x-cassy-request': '1', 'sec-fetch-site': 'same-origin' };
 
-function app(over: { live?: LiveService | null; refreshAvatar?: AvatarRefresher } = {}) {
+function app(over: { live?: LiveService | null; refreshAvatar?: AvatarRefresher; checkThread?: ThreadChecker } = {}) {
   return buildApp({ logLevel: 'silent', trustProxy: false }, { auth: fakeAuth(), live: null, ...over });
 }
 
@@ -77,7 +78,38 @@ const ENDPOINTS: [string, string][] = [
   ['POST', '/api/wotw'],
   ['GET', '/api/stats'],
   ['GET', '/api/stats/1'],
+  ['POST', '/api/games'],
+  ['POST', '/api/games/scheduled'],
+  ['GET', '/api/games/5/edit'],
+  ['PUT', '/api/games/5/schedule'],
+  ['POST', '/api/games/5/signup-open'],
+  ['POST', '/api/games/5/cancel'],
+  ['DELETE', '/api/games/5'],
+  ['PUT', '/api/games/5/details'],
+  ['PUT', '/api/games/5/dates'],
+  ['PUT', '/api/games/5/deadlines'],
+  ['PUT', '/api/games/5/status'],
+  ['POST', '/api/games/5/close'],
+  ['PUT', '/api/games/5/winner'],
+  ['PUT', '/api/games/5/moderators'],
+  ['POST', '/api/games/5/subthreads'],
+  ['DELETE', '/api/games/5/subthreads/6'],
+  ['PUT', '/api/games/5/settings'],
+  ['PUT', '/api/games/5/vote-counter'],
 ];
+
+/** A good new game (POST /api/games). */
+const NEW_GAME = {
+  title: 'A test game',
+  threadId: 123456,
+  description: null,
+  startsWhenFull: false,
+  start: '2027-01-05T00:00:00Z',
+  approxLength: 14,
+  maxPlayers: 15,
+  complexity: 'Medium',
+  deadlines: { speed: 'Standard', dusk: '18:00', dawn: '09:00' },
+};
 
 const call = (a: ReturnType<typeof app>, method: string, url: string, who?: string, payload?: unknown) =>
   a.inject({
@@ -188,6 +220,22 @@ describe('requests and answers', () => {
     ['PUT', '/api/games/5/orders/lock', {}],
     ['PUT', '/api/games/5/orders/setup', { seats: [] }],
     ['GET', '/api/games/5/orders/log?day=x', undefined],
+    ['POST', '/api/games', { ...NEW_GAME, title: '   ' }],
+    ['POST', '/api/games', { ...NEW_GAME, start: null }],
+    ['POST', '/api/games', { ...NEW_GAME, start: '2027-01-05 18:00' }],
+    ['POST', '/api/games', { ...NEW_GAME, deadlines: { speed: 'Standard', dusk: '25:00', dawn: null } }],
+    ['POST', '/api/games', { ...NEW_GAME, deadlines: { speed: 'Fast', dayMinutes: 0, nightMinutes: 60 } }],
+    ['POST', '/api/games', { ...NEW_GAME, extra: 1 }],
+    ['PUT', '/api/games/5/details', {}],
+    ['PUT', '/api/games/5/details', { maxPlayers: 0 }],
+    ['PUT', '/api/games/5/status', { status: 'Sub-Thread', phase: 'day', day: 1 }],
+    ['PUT', '/api/games/5/status', { status: 'Finished', phase: 'dusk', day: 1 }],
+    ['PUT', '/api/games/5/winner', { winner: 'Wolves' }],
+    ['PUT', '/api/games/5/moderators', { userIds: [] }],
+    ['PUT', '/api/games/5/settings', { aliasDisplay: 'Some', voteByAlias: false, physByAlias: false, missingHours: null, dawnChatReset: false }],
+    ['PUT', '/api/games/5/settings', { aliasDisplay: 'None', voteByAlias: false, physByAlias: false, missingHours: 0, dawnChatReset: false }],
+    ['PUT', '/api/games/5/vote-counter', { mode: 'on', nightfall: true, noKill: true }],
+    ['POST', '/api/games/5/subthreads', { threadId: -3 }],
   ])('%s %s %j: 400 before anything is asked of the database', async (method, url, payload) => {
     const res = await call(app(), method, url, 'player', payload);
     expect(res.statusCode).toBe(400);
@@ -288,5 +336,36 @@ describe('POST /api/me/avatar/refresh', () => {
     const res = await call(broken, 'POST', '/api/me/avatar/refresh', 'player');
     expect(res.statusCode).toBe(502);
     expect(res.json().error).toBe('bgg_error');
+  });
+});
+
+describe('BGG thread check (step 5.5a)', () => {
+  const checker = (result: 'found' | 'missing' | 'unknown', asked: number[] = []): ThreadChecker => async (id) => {
+    asked.push(id);
+    return result;
+  };
+
+  it.each([
+    ['POST', '/api/games', NEW_GAME],
+    ['POST', '/api/games/5/signup-open', NEW_GAME],
+    ['PUT', '/api/games/5/details', { threadId: 123456 }],
+    ['POST', '/api/games/5/subthreads', { threadId: 123456 }],
+  ])('%s %s: a thread BGG doesn\'t have is 400, BGG not answering 502, and nothing is saved', async (method, url, payload) => {
+    const asked: number[] = [];
+    const missing = await call(app({ checkThread: checker('missing', asked) }), method, url, 'player', payload);
+    expect(missing.statusCode).toBe(400);
+    expect(missing.json()).toEqual({ error: 'bad_thread', message: "There's no BGG thread with that number." });
+    const down = await call(app({ checkThread: checker('unknown', asked) }), method, url, 'player', payload);
+    expect(down.statusCode).toBe(502);
+    expect(down.json().error).toBe('bgg_error');
+    expect(asked).toEqual([123456, 123456]);
+  });
+
+  it('a change that names no thread asks BGG nothing', async () => {
+    const asked: number[] = [];
+    const a = app({ checkThread: checker('missing', asked) });
+    // No database in these tests: the call fails after the check would have run.
+    await call(a, 'PUT', '/api/games/5/details', 'player', { title: 'New' });
+    expect(asked).toEqual([]);
   });
 });

@@ -8,7 +8,8 @@ write any table directly.
 ## Where they live
 
 - One routine per file: `sql/procedures/<group>/<name>.sql`, file name = routine name.
-- Groups follow the inventory: `admin`, `auth`, `automod`, `chat`, `collector`,
+- Groups follow the inventory: `admin`, `auth`, `automod`, `bgg` (`bgg_action_add`:
+  what BGG should be told, recorded for the jobs service), `chat`, `collector`,
   `competition`, `game` (one game: page, settings, moderator tools), `games`
   (lists across games), `perm` (the permission rules: helper functions that
   every procedure applying a rule calls, and `perm_game`, `perm_chat_room`,

@@ -18,6 +18,7 @@
 -- Users 1050-1060, games 560-565, rooms 680-682: the game page (test/db/api-game.test.ts).
 -- Users 1070-1079, games 570-578: players and their pages (test/db/api-players.test.ts).
 -- Users 1080-1085, games 580-593, rooms 690-693: Fun Statistics (test/db/api-stats.test.ts).
+-- Users 1090-1096, games 600-611, rooms 700-701: moderator tools, part one (test/db/api-moderation.test.ts).
 -- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -481,6 +482,48 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
  (66002,660,1012,53002,'before I left',NOW() - INTERVAL 2 HOUR),
  (66101,661,1011,53001,'a secret',NOW() - INTERVAL 1 HOUR),
  (66201,662,1011,53001,'sub hello',NOW() - INTERVAL 1 HOUR);
+
+-- ---------------------------------------------------------------------------
+-- Moderator tools, part one (step 5.5a; test/db/api-moderation.test.ts).
+-- Before the 5.4b block, so the jobs branch's section at the end merges
+-- cleanly. Each test changes its own game.
+--   Users: 1090 MdMod (moderates every game here), 1091 MdCoMod (co-moderates
+--   600, 601, 610), 1092 MdPlayer (a seat in 601 and 602), 1093 MdOut (in
+--   nothing), 1094 MdStaff (level 2), 1095 MdAdmin (level 1), 1096 MdBlocked.
+--   Games: 600 Scheduled (schedule_set); 601 Sign-up, max 3 (details,
+--   moderators, edit view); 602 In Progress, night 1, dawn chat reset on,
+--   with sub-thread 603 and room 700 (posts used up, locked), room 701
+--   (Secure); 604 Finished; 605 Canceled; 606 Sign-up (cancel); 607 Sign-up
+--   with a waiting BGG action (delete); 608 In Progress (close); 609 In
+--   Progress with queued physics (finish and reopen); 610 Scheduled (open
+--   sign-up); 611 Sign-up (start).
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1090,'MdMod',3),(1091,'MdCoMod',3),(1092,'MdPlayer',3),(1093,'MdOut',3),
+ (1094,'MdStaff',2),(1095,'MdAdmin',1),(1096,'MdBlocked',0);
+INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id, deadline_speed, swf, start_date, end_date, complex,
+                   max_players, phase, day, dawn_chat_reset) VALUES
+ (600,NULL,'Md scheduled','Scheduled','',NULL,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No'),
+ (601,NULL,'Md signup','Sign-up','',1601,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',3,'night',0,'No'),
+ (602,9602,'Md running','In Progress','',1602,NULL,'Standard','No','2026-12-01 18:00:00',NULL,'Low',NULL,'night',1,'Yes'),
+ (603,NULL,'Sub-Thread','Sub-Thread','',1603,602,'Standard','No',NULL,NULL,'Low',NULL,'night',0,'No'),
+ (604,9604,'Md finished','Finished','Evil',1604,NULL,'Standard','No','2026-01-01 18:00:00','2026-02-01 18:00:00','Low',NULL,'day',5,'No'),
+ (605,NULL,'Md canceled','Canceled','',1605,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No'),
+ (606,NULL,'Md to cancel','Sign-up','',1606,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No'),
+ (607,NULL,'Md to delete','Sign-up','',1607,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No'),
+ (608,9608,'Md abandoned','In Progress','',1608,NULL,'Standard','No','2026-11-01 18:00:00',NULL,'Low',NULL,'day',4,'No'),
+ (609,9609,'Md to finish','In Progress','',1609,NULL,'Standard','No','2026-11-01 18:00:00',NULL,'Low',NULL,'day',6,'No'),
+ (610,NULL,'Md to open','Scheduled','',NULL,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No'),
+ (611,NULL,'Md to start','Sign-up','',1611,NULL,'Standard','No','2027-03-01 18:00:00',NULL,'Medium',NULL,'night',0,'No');
+INSERT INTO Moderators (user_id, game_id, comment) VALUES
+ (1090,600,NULL),(1091,600,NULL),(1090,601,'kept'),(1091,601,NULL),(1090,602,NULL),(1090,603,NULL),(1090,604,NULL),
+ (1090,605,NULL),(1090,606,NULL),(1090,607,NULL),(1090,608,NULL),(1090,609,NULL),(1090,610,NULL),(1091,610,NULL),
+ (1090,611,NULL);
+INSERT INTO Seats (id, game_id, role_id, role_name, side) VALUES (60101,601,1,NULL,NULL),(60201,602,1,'Villager','Good');
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (60101,601,1092,1),(60201,602,1092,1);
+INSERT INTO Chat_rooms (id, game_id, name, `lock`, max_post, remaining_post) VALUES
+ (700,602,'Md room','On',5,0),(701,602,'Md secure room','Secure',5,0);
+INSERT INTO Physics_processing (game_id, type, frequency, minute) VALUES (609,'movement','hourly',5);
+INSERT INTO Bgg_actions (kind, game_id, requested_by) VALUES ('player_list',607,1090);
 
 -- ---------------------------------------------------------------------------
 -- Fun Statistics (step 5.4b; test/db/api-stats.test.ts). Before the 5.4a

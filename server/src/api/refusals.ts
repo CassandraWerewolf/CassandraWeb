@@ -71,8 +71,24 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   // Games (sql/procedures/game/; the game page is step 5.3, the changes 5.5).
   game_not_found: { status: 404, message: NOT_FOUND },
   bad_mode: { status: 400, message: "Show everyone's posts, the players' posts or one person's." },
-  game_started: { status: 409, message: 'The game has started, so it can only be canceled.' },
+  game_started: { status: 409, message: "The game has started, so it can't be deleted." },
   not_in_signup: { status: 409, message: 'Only a game in Sign-up can be canceled.' },
+  // Moderator tools (step 5.5a).
+  game_canceled: { status: 409, message: "This game was canceled, so it can't be changed." },
+  not_editor: { status: 403, message: "Only this game's moderators can change it." },
+  moderators_only: { status: 403, message: "Only this game's moderators can do that." },
+  bad_title: { status: 400, message: 'A game needs a title of 1 to 200 characters.' },
+  thread_in_use: { status: 409, message: 'Another game already uses that BGG thread.' },
+  not_scheduled: { status: 409, message: 'Only a Scheduled game can be changed this way.' },
+  not_in_progress: { status: 409, message: 'Only a game In Progress can be closed.' },
+  not_for_subthread: { status: 409, message: "A sub-thread can't do that: change its main game instead." },
+  bad_status_move: {
+    status: 409,
+    message: 'A game can go from Sign-up to In Progress, from In Progress to Finished, or back from Finished to In Progress.',
+  },
+  moderator_required: { status: 400, message: 'A game needs at least one moderator.' },
+  bad_user: { status: 400, message: "One of those players doesn't exist." },
+  subthread_not_found: { status: 404, message: "That isn't one of this game's sub-threads." },
 
   // Players and their pages (sql/procedures/players/, step 5.4a).
   player_not_found: { status: 404, message: "There's no player by that name." },
