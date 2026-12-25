@@ -1,11 +1,14 @@
 // The API as a Fastify app, without listening: server.ts starts it, and the
 // tests drive it with app.inject() (no network).
 //
-// Every answer is JSON, never cached (Cache-Control: no-store). Errors are
+// Every API answer is JSON, never cached (Cache-Control: no-store). Errors are
 // {"error": "<code>", "message": "<for people>"}. Every /api request goes
-// through the auth hook (session.ts) first. The request log (stdout, JSON) has
-// the method, address, status, time and user id; never a cookie, a token or
-// a password.
+// through the auth hook (session.ts) first. The app-wide hooks
+// (src/web/hooks.ts) come before everything: the visitor's address, the Host
+// guard, the security headers and one access-log line per request (stdout,
+// JSON: time, duration, host, user id, method, path, status, address); never
+// a query string, a cookie, a token or a password. In production the app also
+// serves the site's files and pages (src/web/site.ts).
 //
 // Every route declares who may call it (config login, maxLevel or public):
 // the app refuses to start otherwise. A procedure's refusal answers as
@@ -13,7 +16,7 @@
 // the other API copies read the outbox at once.
 
 import cookie from '@fastify/cookie';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, LogController } from 'fastify';
 import { attemptLogin, deleteToken, logout, resolveSession } from '../auth/login.ts';
 import { callProc as realCallProc, ProcConflict, ProcRefusal } from '../db/callProc.ts';
 import { LocalDoorbell, ValkeyDoorbell } from '../live/doorbell.ts';
@@ -46,7 +49,10 @@ import { statRoutes } from './routes/stats.ts';
 import { gameRoutes } from './routes/games.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { BadRequest } from './shapes.ts';
-import { addSessionHook, type AuthLib, type RequestAuth } from './session.ts';
+import { addSiteHooks } from '../web/hooks.ts';
+import { KEEP_ALIVE_MS } from '../web/net.ts';
+import { siteRoutes, type SiteOptions } from '../web/site.ts';
+import { addSessionHook, type AuthLib } from './session.ts';
 
 export { apiError } from './errors.ts';
 
@@ -54,8 +60,15 @@ export { apiError } from './errors.ts';
 export interface AppOptions {
   /** How much the request log says. */
   logLevel: LogLevel;
-  /** false, or the addresses of the proxy in front of the API. */
+  /**
+   * The tunnel network's address ranges (CASSY_TRUST_PROXY), whose CF-Connecting-IP header is
+   * believed; false: the socket address only (src/web/net.ts).
+   */
   trustProxy: false | string;
+  /** The site names answered for; null or unset: any (development and tests). */
+  allowedHosts?: readonly string[] | null;
+  /** The site's files and pages; null or unset: not served (development uses Vite). */
+  site?: SiteOptions | null;
   /** Where the log goes (tests capture it); stdout by default. */
   logStream?: NodeJS.WritableStream;
   /** The live stream is on (cassy_live's password is set). */
@@ -119,22 +132,23 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
   const app = Fastify({
     logger: {
       level: options.logLevel,
-      serializers: {
-        // The finished-request line: its status, and who asked (an id only).
-        res: (reply: { statusCode: number; request?: { auth?: RequestAuth | null } }) => ({
-          statusCode: reply.statusCode,
-          ...(reply.request?.auth?.user ? { uid: reply.request.auth.user.id } : {}),
-        }),
-      },
       // Belt and braces: the default request log has no headers, but nothing that
       // logs a request or reply in full may print these.
       redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
       ...(options.logStream ? { stream: options.logStream } : {}),
     },
-    trustProxy: options.trustProxy,
+    // One access-log line per request comes from src/web/hooks.ts instead of Fastify's two.
+    logController: new LogController({ disableRequestLogging: true }),
+    // The visitor's address comes from CF-Connecting-IP (src/web/net.ts), never X-Forwarded-For.
+    trustProxy: false,
+    // Longer than cloudflared's, so it always closes an idle connection first.
+    keepAliveTimeout: KEEP_ALIVE_MS,
     // Ids from the browser stay short; nothing big is posted to this API.
     bodyLimit: 1_048_576,
   });
+
+  // First of all: the visitor's address, the Host guard, the headers and the access log.
+  addSiteHooks(app, { trustProxy: options.trustProxy, allowedHosts: options.allowedHosts ?? null });
 
   const live =
     overrides.live !== undefined
@@ -164,21 +178,8 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
   const rawCookies = { decode: (value: string) => value } as unknown as cookie.CookieSerializeOptions;
   void app.register(cookie, { parseOptions: rawCookies });
 
-  // Every API answer is data, never a page or a script: nosniff stops a browser from
-  // guessing another type, and this policy lets nothing in an answer run, load or be
-  // framed even if one were opened directly. (Phase 9's page and file serving sends
-  // its own headers: server/src/web/page.ts.)
-  app.addHook('onSend', async (_req, reply) => {
-    if (!reply.hasHeader('cache-control')) void reply.header('Cache-Control', 'no-store');
-    void reply.header('X-Content-Type-Options', 'nosniff');
-    if (!reply.hasHeader('content-security-policy')) {
-      void reply.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
-    }
-  });
-
-  app.setNotFoundHandler((_req, reply) => {
-    void reply.code(404).send(apiError('not_found', 'There is nothing at this address.'));
-  });
+  // The site's files and pages, and the answer to every miss (the API's JSON 404 under /api).
+  siteRoutes(app, options.site ?? null);
 
   // Every /api route says who may call it; a route that doesn't is a bug, caught at start-up.
   app.addHook('onRoute', (route) => {

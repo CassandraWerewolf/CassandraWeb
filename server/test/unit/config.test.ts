@@ -51,6 +51,36 @@ describe('loadConfig', () => {
     expect(c.db.host).toBeUndefined();
   });
 
+  it('serving the site: off by default, any Host only when asked', () => {
+    const c = loadConfig({ ...PASSWORDS });
+    expect(c.site).toBeNull();
+    expect(c.allowedHosts).toEqual(['cassandrawerewolf.com']);
+    expect(loadConfig({ ...PASSWORDS, CASSY_ALLOWED_HOSTS: '*' }).allowedHosts).toBeNull();
+  });
+
+  it('reads the build folders, the shared assets folder and the avatars folder', () => {
+    const c = loadConfig({
+      ...PASSWORDS,
+      CASSY_WEB_DIST: '/app/web/dist',
+      CASSY_MOBILE_DIST: '/app/mobile/dist',
+      CASSY_WEB_ASSETS_DIR: '/var/lib/cassy-web-assets',
+      CASSY_AVATAR_DIR: '/var/lib/cassy-avatars',
+    });
+    expect(c.site).toEqual({
+      webDist: '/app/web/dist',
+      mobileDist: '/app/mobile/dist',
+      sharedAssets: '/var/lib/cassy-web-assets',
+      avatarDir: '/var/lib/cassy-avatars',
+    });
+  });
+
+  it('refuses relative folders and malformed tunnel ranges', () => {
+    expect(problemsOf({ ...PASSWORDS, CASSY_WEB_DIST: 'web/dist', CASSY_TRUST_PROXY: '10.250.0.0/40' })).toEqual([
+      'CASSY_TRUST_PROXY must be address ranges like 10.250.0.0/24, separated by commas',
+      'CASSY_WEB_DIST must be an absolute path',
+    ]);
+  });
+
   it("doesn't need the jobs account's password", () => {
     expect(loadConfig({ ...PASSWORDS }).db.passwords.jobs).toBeUndefined();
   });

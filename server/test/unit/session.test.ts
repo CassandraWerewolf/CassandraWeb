@@ -71,13 +71,13 @@ describe('the auth hook', () => {
     expect(auth.calls.seenCookies[0]).toMatchObject({ cassy_pwd: 'a+b%21', who: 'player' });
   });
 
-  it('marks answers with the user id for the access log, and logs it', async () => {
+  it('logs the user id in the access log, never in a header the browser sees', async () => {
     const { app, log } = appWith();
     const res = await app.inject({ method: 'GET', url: '/api/health', headers: { cookie: 'who=player' } });
-    expect(res.headers['x-cassy-uid']).toBe('3');
+    expect(res.headers['x-cassy-uid']).toBeUndefined();
     expect(log()).toContain('"uid":3');
-    const anon = await app.inject({ method: 'GET', url: '/api/health' });
-    expect(anon.headers['x-cassy-uid']).toBeUndefined();
+    await app.inject({ method: 'GET', url: '/api/health' });
+    expect(log()).toContain('"uid":null');
   });
 
   it('logs out a user blocked after logging in, and says so', async () => {
@@ -147,7 +147,6 @@ describe('POST /api/login', () => {
     expect(res.headers['set-cookie']).toBe(
       `${AUTH_COOKIE}=${NEW_TOKEN.selector}.${NEW_TOKEN.validator}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax`,
     );
-    expect(res.headers['x-cassy-uid']).toBe('3');
     expect(auth.calls.logins).toEqual([{ ...good, ip: '127.0.0.1' }]);
     expect(auth.calls.deleted).toEqual([]);
     expect(log()).toContain('"uid":3');

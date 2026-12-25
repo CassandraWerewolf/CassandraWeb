@@ -5,7 +5,7 @@
 -- Access: jobs
 -- Called by: the jobs service's daily loop (server/src/jobs/daily.ts)
 -- Parameters: p_name (the job: 'stale_games', 'avatars',
---   'live_events_trim'); p_day: the day of the run due (UTC)
+--   'live_events_trim', 'web_assets'); p_day: the day of the run due (UTC)
 -- Returns: one row: claimed (1: run it now; 0: it already ran that day, or
 --   a later one)
 -- Errors: none

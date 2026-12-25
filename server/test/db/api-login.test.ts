@@ -55,7 +55,8 @@ describe.runIf(withFixtures)('the login endpoints, through real requests', () =>
     const who = await me(a, cookie);
     expect(who.statusCode).toBe(200);
     expect(who.json()).toEqual({ id: U.y, name: 'LoginY', level: 3, avatar: null });
-    expect(who.headers['x-cassy-uid']).toBe(String(U.y));
+    expect(who.headers['x-cassy-uid']).toBeUndefined();
+    expect(log()).toContain(`"uid":${U.y}`);
 
     const out = await a.inject({ method: 'POST', url: '/api/logout', headers: { ...JS, cookie } });
     expect(out.statusCode).toBe(204);
