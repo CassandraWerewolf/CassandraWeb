@@ -130,7 +130,7 @@ pointers, 5-minute edits, order rules). Every 25 seconds another player types, t
 reaches a build.
 
 - Log in as **Todd / wolf**. **Banned / wolf** shows the blocked message; three wrong passwords show
-  the 2-minute wait. "Request one" only says a password would be sent.
+  the 2-minute wait. "Create an account" and "Forgot your password?" only say a password would be sent.
 - Switches, added to the address (kept for the visit):
 
 | Switch | What it shows |
