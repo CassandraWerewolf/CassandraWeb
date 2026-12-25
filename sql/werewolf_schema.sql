@@ -32,26 +32,61 @@ CREATE TABLE `AM_roles` (
   `template_id` int(10) unsigned NOT NULL,
   `role_id` int(2) unsigned NOT NULL,
   `side` enum('Good','Evil','Other') NOT NULL,
-  `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none',
-  `action_desc` mediumtext,
-  `group_name` varchar(100) DEFAULT NULL,
-  `n0_knows` varchar(50) NOT NULL DEFAULT 'none',
-  `n0_view` varchar(100) NOT NULL DEFAULT 'none',
-  `view_result` mediumtext,
-  `reveal_as` varchar(50) NOT NULL DEFAULT 'role',
-  `attribute` enum('','Brutal','Tough','Tinker','White Hat') NOT NULL,
-  `a_hidden` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0=false, 1=true',
-  `parity` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0=false,1=true',
-  `promotion` varchar(50) NOT NULL DEFAULT 'none',
-  `promotion_parity` enum('yes','no') NOT NULL DEFAULT 'no' COMMENT 'Yes means keeps current parity status after promotion, does not gain promoted roles parity status.',
-  `require_role` tinyint(4) NOT NULL DEFAULT '1',
+  `game_action` enum('none','alive','dead','all') NOT NULL DEFAULT 'none' COMMENT 'Who the action may target (Seats.game_action)',
+  `action_desc` enum('Kill','View','Guard','Protect','Block') DEFAULT NULL COMMENT 'The role''s action (Seats.ga_desc): Kill (with its group), View, Guard (bodyguard), Protect (martyr), Block (witch); NULL: none',
+  `group_name` varchar(100) DEFAULT NULL COMMENT 'The order group and chat room shared with the same group''s roles; NULL: none',
+  `n0_view_kind` enum('none','user_choice','random') NOT NULL DEFAULT 'none' COMMENT 'Night 0 view: none; user_choice (an ordinary View order on night 0); random (a random player, not of the roles in AM_role_lists n0_view_exclude nor a Tinker, when the template has random N0 views)',
+  `view_hits_all` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1: a view of any player is a hit; else the roles in AM_role_lists view_hits',
+  `view_show` enum('role','side','named','text') DEFAULT NULL COMMENT 'What a view shows: role (the role, or "can not determine"), side (likewise), named (is / is not view_show_role_id), text (is / is not view_show_text); NULL: no view',
+  `view_show_role_id` int(10) unsigned DEFAULT NULL COMMENT 'view_show named: the role a hit is shown as',
+  `view_show_text` varchar(100) DEFAULT NULL COMMENT 'view_show text: the owner''s words for a hit',
+  `reveal_kind` enum('none','role','side','both','text') NOT NULL DEFAULT 'role' COMMENT 'What the thread is told at this role''s death, when the template reveals: nothing, the role, the side, both, or reveal_text',
+  `reveal_text` varchar(50) DEFAULT NULL COMMENT 'reveal_kind text: the owner''s words ("X was …")',
+  `attribute` enum('Brutal','Tough','Tinker','White Hat') DEFAULT NULL COMMENT 'Brutal: takes a player with them at death; Tough: survives one kill; Tinker: views reversed; White Hat: revealed even when the template doesn''t reveal; NULL: none',
+  `a_hidden` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1: the player isn''t told of the attribute',
+  `parity` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1: counts with the wolves for parity',
+  `promotion_parity` enum('yes','no') NOT NULL DEFAULT 'no' COMMENT 'yes: a promoted player keeps their own parity count; no: takes the new role''s',
+  `require_role` tinyint(4) NOT NULL DEFAULT 1 COMMENT 'The player set (1, 2, …; AM_template.num_player_sets) the role is drawn from',
   PRIMARY KEY (`id`),
   KEY `fk_AM_roles_role_id` (`role_id`),
   KEY `fk_AM_roles_template_id` (`template_id`),
+  KEY `fk_AM_roles_view_show_role_id` (`view_show_role_id`),
   CONSTRAINT `fk_AM_roles_role_id` FOREIGN KEY (`role_id`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_AM_roles_template_id` FOREIGN KEY (`template_id`) REFERENCES `AM_template` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+  CONSTRAINT `fk_AM_roles_template_id` FOREIGN KEY (`template_id`) REFERENCES `AM_template` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_AM_roles_view_show_role_id` FOREIGN KEY (`view_show_role_id`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='The roles of an automod template; lists in AM_role_lists (rebuild migration 39)';
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `AM_role_lists`
+-- (rebuild migration 39)
+--
+
+CREATE TABLE `AM_role_lists` (
+  `am_role_id` int(10) unsigned NOT NULL COMMENT 'The template role the list belongs to',
+  `list` enum('n0_knows','n0_view_exclude','view_hits','promotion') NOT NULL COMMENT 'n0_knows: learns at the start who holds these roles; n0_view_exclude: a random N0 view never falls on these; view_hits: a view of these is a hit; promotion: takes over the role of a dead player of these',
+  `role_id` int(10) unsigned NOT NULL COMMENT 'A role (Roles.id) in the list',
+  PRIMARY KEY (`am_role_id`,`list`,`role_id`),
+  KEY `fk_AM_role_lists_role_id` (`role_id`),
+  CONSTRAINT `fk_AM_role_lists_am_role_id` FOREIGN KEY (`am_role_id`) REFERENCES `AM_roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_AM_role_lists_role_id` FOREIGN KEY (`role_id`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='The role lists of an automod template role, one row per role (rebuild migration 39)';
+
+--
+-- Table structure for table `AM_game_log`
+-- (rebuild migration 39)
+--
+
+CREATE TABLE `AM_game_log` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `game_id` int(10) unsigned NOT NULL,
+  `logged_at` datetime(3) NOT NULL DEFAULT current_timestamp(3) COMMENT 'When (US Central)',
+  `step` varchar(30) NOT NULL COMMENT 'The engine step that wrote it (start, dawn, dusk, daykill, …)',
+  `message` varchar(1000) NOT NULL COMMENT 'What automod did and why',
+  PRIMARY KEY (`id`),
+  KEY `AM_game_log_game` (`game_id`,`id`),
+  CONSTRAINT `fk_AM_game_log_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='What automod did in each game, for the admin page (rebuild migration 39; replaces the zCassyDebug rooms)';
 
 --
 -- Table structure for table `AM_template`
@@ -64,18 +99,19 @@ CREATE TABLE `AM_template` (
   `owner_id` int(10) unsigned NOT NULL,
   `name` varchar(80) NOT NULL,
   `description` mediumtext NOT NULL,
+  `ruleset` mediumtext NOT NULL DEFAULT '' COMMENT 'The rules post (BBCode) Cassandra puts at the head of each game; <daykill> (or <lynch>), <night> and <tiebreaker> are filled in',
   `num_players` int(2) NOT NULL,
-  `num_player_sets` varchar(50) NOT NULL DEFAULT '0',
+  `num_player_sets` varchar(50) NOT NULL DEFAULT '0' COMMENT 'How many roles are drawn from each player set, comma-separated ("7,1,1"); they add up to num_players',
   `role_reveal` enum('yes','no') NOT NULL DEFAULT 'yes' COMMENT 'If changed edit "expand_role_reveal" in edit_functions.php',
   `random_n0` enum('yes','no') NOT NULL DEFAULT 'yes',
-  `priest_type` enum('none','choose','lynch','all','passive') NOT NULL DEFAULT 'none' COMMENT 'if changed edit expand_priest_type in edit_functions.php',
+  `priest_type` enum('none','choose','daykill','all','passive') NOT NULL DEFAULT 'none' COMMENT 'none; choose (the priest views a dead player); daykill (gets the day kill victims'' views); all (also the night kill victims''); passive (roles are revealed while a priest lives)',
   `random_tinker` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0=false, 1=true',
   `random_whitehat` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0=false, 1=true',
-  `mode` enum('Edit','Test','Active') NOT NULL DEFAULT 'Edit',
+  `mode` enum('Edit','Test','Active') NOT NULL DEFAULT 'Edit' COMMENT 'Edit: being changed; Test: its owner (and admins) may start games; Active: anyone may',
   PRIMARY KEY (`id`),
   KEY `fk_AM_template_owner_id` (`owner_id`),
   CONSTRAINT `fk_AM_template_owner_id` FOREIGN KEY (`owner_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Automod templates: the rules Cassandra moderates a game by (rebuild migration 39)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -545,12 +581,12 @@ CREATE TABLE `Games` (
   `night_length` time DEFAULT NULL,
   `auto_deadline` time DEFAULT NULL COMMENT 'if this is set dawn and dusk will be automatically posted by cassy.  This time is the mimimum length that day should last on day1 and if there is a delay posting a deadline.',
   `automod_id` int(10) unsigned DEFAULT NULL,
-  `automod_state` varchar(50) DEFAULT NULL,
-  `automod_phase_change` datetime DEFAULT NULL,
+  `automod_state` enum('signup','night0','night','dawn_wait','day','dusk_wait','daykill_wait','finished') DEFAULT NULL COMMENT 'Where automod is in the game (docs/rebuild/automod-plan.md); NULL: not an automod game',
+  `automod_wait_action_id` int(10) unsigned DEFAULT NULL COMMENT 'Automod: the outbox post (Bgg_actions) the game waits for: sent, and read by the vote scanner',
+  `automod_phase_change` datetime DEFAULT NULL COMMENT 'Automod: when the current phase began (Fast games time their deadlines from it)',
   `automod_nextdeadline` datetime DEFAULT NULL COMMENT 'used by any game with auto dawn/dusk selected to indicate when the next one should be posted.',
-  `automod_weekend` tinyint(1) DEFAULT NULL,
-  `automod_running` datetime DEFAULT NULL,
-  `automod_timestamp` datetime DEFAULT NULL,
+  `automod_weekend` tinyint(1) DEFAULT NULL COMMENT 'Automod: 1 runs over weekends; NULL: no deadline falls on Saturday or Sunday (US Central)',
+  `automod_timestamp` datetime DEFAULT NULL COMMENT 'Automod: when the game was made, then each dawn (activity checks, empty sign-ups)',
   `phys_move_limit` tinyint(3) unsigned DEFAULT NULL,
   `phys_item_limit` tinyint(3) unsigned DEFAULT NULL,
   `phys_reset_moves` enum('none','dawn','dusk') NOT NULL DEFAULT 'none',
@@ -566,7 +602,9 @@ CREATE TABLE `Games` (
   KEY `fk_Games_automod_id` (`automod_id`),
   KEY `fk_Games_parent_game_id` (`parent_game_id`),
   KEY `fk_Games_series_id` (`series_id`),
+  KEY `fk_Games_automod_wait_action_id` (`automod_wait_action_id`),
   CONSTRAINT `fk_Games_automod_id` FOREIGN KEY (`automod_id`) REFERENCES `AM_template` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Games_automod_wait_action_id` FOREIGN KEY (`automod_wait_action_id`) REFERENCES `Bgg_actions` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Games_parent_game_id` FOREIGN KEY (`parent_game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Games_series_id` FOREIGN KEY (`series_id`) REFERENCES `Game_series` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
@@ -989,7 +1027,9 @@ CREATE TABLE `Seats` (
   `need_replace` tinyint(1) DEFAULT NULL,
   `automod_role_id` int(10) unsigned DEFAULT NULL,
   `automod_promoted_id` int(10) unsigned DEFAULT NULL,
+  `automod_attributes` set('Brutal','Tough','Tinker','White Hat') DEFAULT NULL COMMENT 'Automod: the attributes the seat''s role carries (its template role''s, plus a random Tinker or White Hat)',
   `need_to_confirm` tinyint(4) DEFAULT NULL,
+  `signup_checked_at` datetime DEFAULT NULL COMMENT 'When the player signed up or last confirmed they''re still coming (automod asks after 7 days)',
   `tough_lives` tinyint(1) NOT NULL DEFAULT '0',
   `player_alias` varchar(50) DEFAULT NULL,
   `alias_color` varchar(7) NOT NULL DEFAULT '#000000',

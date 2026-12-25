@@ -274,7 +274,7 @@ Recommended:
 ### Changed (one migration, with a rollback)
 - **`AM_roles` lists become rows.** Four text columns hold role ids as text, some zero-padded (`'02','03'`, `none,03,08`, `02 or 21 as 02`), compared as text by the Perl. New table `AM_role_lists (am_role_id, list, role_id)`, `list` one of `n0_knows`, `n0_view_exclude`, `view_hits`, `promotion`, with foreign keys to `AM_roles` and `Roles`. Rows today: 239 N0-knows lists, 208 N0-view lists, 333 view lists, 12 promotion lists.
 - **`AM_roles` options become typed columns:** `n0_view` → enum (none, user_choice, random); `view_result` → `view_hits_all`, `view_show` (role, side, named role, text), `view_show_role_id` (FK `Roles`), `view_show_text`; `reveal_as` → `reveal_kind` (none, role, side, both, text) and `reveal_text` (219 roles use their own words); `action_desc` → enum (Kill, View, Guard, Protect, Block; 95 empty strings become NULL). Then the old text columns go. The rollback rebuilds them from the new ones.
-- Three view settings with no hit list (roles 204, 365, 830; Edit templates, no game used them) become "no view". 130 empty-string view settings mean "no view", as today.
+- Seven view settings with no hit list or nothing to show (roles 204, 365, 830, 768, 1107, 2042, 2043; Edit templates, no game used them) become "no view". 130 empty-string view settings mean "no view", as today.
 - **`AM_template.ruleset`** (text, empty by default).
 - **`AM_template.priest_type` 'lynch' → 'daykill'** (4 templates).
 - **`Games.automod_state`** becomes an enum of the states in section 2. The 257 old games become `finished`.

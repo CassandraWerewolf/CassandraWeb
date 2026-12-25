@@ -823,7 +823,7 @@ INSERT INTO Auto_dusk (game_id, mon, tue, wed, thu, fri, sat, sun) VALUES (560,1
 UPDATE Games SET posts_collected_at = NOW() - INTERVAL 30 MINUTE WHERE id = 560;
 INSERT INTO Moderators (user_id, game_id) VALUES (1050,560),(1050,561),(1050,562),(1050,563),(1050,564);
 INSERT INTO Wolfy_games (award_id, game_id, award_post, year) VALUES (1,562,5620001,2026);
-INSERT INTO AM_roles (id, template_id, role_id, side, `attribute`) VALUES (560,1,1,'Good','');
+INSERT INTO AM_roles (id, template_id, role_id, side, `attribute`) VALUES (560,1,1,'Good',NULL);
 INSERT INTO Seats (id, game_id, role_id, role_name, side, result_override, automod_role_id, mod_comment, death_phase, death_day,
                    need_replace, need_to_confirm, player_alias, alias_color) VALUES
  (56001,560,1,'Seer','Good',NULL,NULL,'watch <script>x()</script>her',NULL,NULL,NULL,NULL,'Wolf One','#aa0000'),
