@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/api/app.ts';
 import type { BggWriter, WriteResult } from '../../src/bgg/write.ts';
+import { hashPassword } from '../../src/auth/passwords.ts';
 import { callProc } from '../../src/db/callProc.ts';
 import { playerListText } from '../../src/jobs/bggTexts.ts';
 import { outboxSender } from '../../src/jobs/outbox.ts';
@@ -218,13 +219,27 @@ describe.runIf(withFixtures)('the BGG outbox', () => {
     await rootQuery("UPDATE Users SET password = 'old-hash' WHERE id = 2024");
     const id = await add('password_geekmail', null, null, 2024);
     expect(await claim(id)).toBeUndefined();
-    const [row] = await callProc<Record<string, unknown>>('jobs', 'bgg_password_claim', [id, '$2y$12$newhash']);
+    const fresh = await hashPassword('a generated password');
+    const [row] = await callProc<Record<string, unknown>>('jobs', 'bgg_password_claim', [id, fresh]);
     expect(row).toMatchObject({ id, attempts: 1, user_name: 'Jb Known' });
-    expect((await rootQuery<{ p: string }>('SELECT password AS p FROM Users WHERE id = 2024'))[0]!.p).toBe('$2y$12$newhash');
-    expect(await callProc('jobs', 'bgg_password_claim', [id, 'again'])).toEqual([]);
-    expect((await rootQuery<{ p: string }>('SELECT password AS p FROM Users WHERE id = 2024'))[0]!.p).toBe('$2y$12$newhash');
+    expect((await rootQuery<{ p: string }>('SELECT password AS p FROM Users WHERE id = 2024'))[0]!.p).toBe(fresh);
+    expect(await callProc('jobs', 'bgg_password_claim', [id, await hashPassword('again')])).toEqual([]);
+    expect((await rootQuery<{ p: string }>('SELECT password AS p FROM Users WHERE id = 2024'))[0]!.p).toBe(fresh);
     const other = await add('player_list', 2018, null, null);
-    expect(await callProc('jobs', 'bgg_password_claim', [other, 'nope'])).toEqual([]);
+    expect(await callProc('jobs', 'bgg_password_claim', [other, await hashPassword('nope')])).toEqual([]);
+  });
+
+  it.each([
+    ['plain text', 'test-only plain'],
+    ['bcrypt (no longer made)', '$2y$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234'],
+    ['Argon2i, not Argon2id', 'ARGON2I'],
+  ])('bgg_password_claim refuses a new password hash in %s, and leaves the GeekMail waiting', async (_label, hash) => {
+    await rootQuery("UPDATE Users SET password = 'old-hash' WHERE id = 2024");
+    const id = await add('password_geekmail', null, null, 2024);
+    const bad = hash === 'ARGON2I' ? (await hashPassword('x y z w v u')).replace('$argon2id$', '$argon2i$') : hash;
+    await expect(callProc('jobs', 'bgg_password_claim', [id, bad])).rejects.toMatchObject({ name: 'ProcRefusal', code: 'bad_hash' });
+    expect((await rootQuery<{ p: string }>('SELECT password AS p FROM Users WHERE id = 2024'))[0]!.p).toBe('old-hash');
+    expect(await action(id)).toMatchObject({ sending_at: null, attempts: 0 });
   });
 
   it('password_request: an account is queued; a new name gets an account first; names with spaces at an end are refused', async () => {

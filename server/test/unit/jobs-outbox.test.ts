@@ -131,6 +131,11 @@ describe('what each outbox row says', () => {
     expect(randomPassword()).toMatch(/^[A-Za-z0-9_-]{20}$/);
   });
 
+  it('the generated password passes the password rules (step 7.3), for any account name', async () => {
+    const { passwordProblem } = await vi.importActual<typeof import('../../src/auth/passwords.ts')>('../../src/auth/passwords.ts');
+    for (let i = 0; i < 2000; i++) expect(passwordProblem(randomPassword(), 'Jc New')).toBeNull();
+  });
+
   it('no text says "Cassy" or "lynch"', () => {
     const kinds = ['player_list', 'game_canceled', 'vote_counter_rules', 'thread_replacement_wanted', 'thread_replacement_withdrawn', 'thread_player_replaced',
       'mail_player_joined', 'mail_player_left', 'mail_replacement_wanted', 'mail_replacement_withdrawn', 'mail_player_replaced'];
