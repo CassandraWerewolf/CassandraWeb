@@ -17,7 +17,11 @@
 --
 -- As the old page: a new phase or day is logged in Game_day_log as starting
 -- now (game_day_log_manual); finishing deletes the game's queued physics
--- (Physics_processing). The Games_bu trigger numbers a game when it starts,
+-- (Physics_processing). A new phase or day also resets every seat's physics
+-- moves when the game resets them at that change (Games.phys_reset_moves:
+-- 'dawn' for a new day phase, 'dusk' for a new night phase), as the vote
+-- scanner does for Cassandra's [Dawn] and [Dusk] (Todd, 2026-12-25; the old
+-- page didn't). The Games_bu trigger numbers a game when it starts,
 -- stamps its start and end, and does the dawn chat reset.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_status`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_status varchar(20), IN p_phase varchar(5), IN p_day int)
@@ -49,6 +53,12 @@ BEGIN
   IF NOT (v_phase <=> p_phase AND v_day <=> p_day) THEN
     INSERT INTO Game_day_log (game_id, phase, day, change_time) VALUES (p_game_id, p_phase, p_day, NOW())
       ON DUPLICATE KEY UPDATE id = id;
+    IF p_status = 'In Progress' AND EXISTS (
+         SELECT 1 FROM Games
+          WHERE id = p_game_id
+            AND ((p_phase = 'day' AND phys_reset_moves = 'dawn') OR (p_phase = 'night' AND phys_reset_moves = 'dusk'))) THEN
+      UPDATE Seats SET phys_moves = 0 WHERE game_id = p_game_id;
+    END IF;
   END IF;
   UPDATE Games
      SET status = p_status, phase = p_phase, day = p_day,

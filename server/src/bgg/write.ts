@@ -1,8 +1,9 @@
 // Writing to BGG as Cassandra: logging in, replying in a thread, editing a
 // post, and GeekMail (inventory: bin/bgg/authenticate.pl, reply_thread.pl,
-// edit_article.pl, send_geekmail.pl, bin/post_thread_pipe.pl and the BGG
-// class in werewolf/php/bgg.php). Used only by the jobs service (phase 6,
-// step 6): the tally posts and the BGG outbox (Bgg_actions).
+// edit_article.pl, send_geekmail.pl, bin/post_thread_pipe.pl,
+// create_thread.pl and the BGG class in werewolf/php/bgg.php). Used only by
+// the jobs service (phase 6, step 6): the tally posts and the BGG outbox
+// (Bgg_actions).
 //
 // The same requests the Perl made:
 //   log in    POST https://boardgamegeek.com/login/api/v1, JSON credentials;
@@ -13,6 +14,13 @@
 //   edit      PATCH https://api.geekdo.com/api/article/<id>, JSON (rollsEnabled, body)
 //   GeekMail  POST https://boardgamegeek.com/geekmail_controller.php, a form
 //             (action=save, B1=Send, touser, subject, body[, savecopy=1])
+//   thread    NOT CONFIRMED: BGG documents no way to make a thread, and the
+//             old script filled in an HTML form that is gone. The request
+//             here (POST api.geekdo.com/api/article, a form with forumid,
+//             subject and body; JSON answer with the post's id and threadid)
+//             is a guess modelled on the reply. It is off unless
+//             CASSY_BGG_CREATE_THREADS=on, and must stay off until a test
+//             (automod plan, step 1, with Todd's OK) confirms or corrects it.
 // What changed: the answers are read. The old scripts ignored them (the
 // player-list edit and GeekMail even ran in the background), logged in again
 // for every script, and passed the password on command lines. Here the login
@@ -49,7 +57,8 @@ export interface BggCredentials {
 }
 
 export type WriteResult =
-  | { kind: 'sent'; status: number; postId: number | null }
+  /** threadId: only for a new thread (null when BGG's answer didn't say). */
+  | { kind: 'sent'; status: number; postId: number | null; threadId?: number | null }
   /** notAllowed: stopped here by CASSY_BGG_WRITE_THREADS or _MAIL_TO; login: logging in failed. */
   | { kind: 'failed'; reason: string; notAllowed?: true; login?: true }
   | { kind: 'unknown'; reason: string };
@@ -60,6 +69,8 @@ export interface BggWriterOptions {
   threads?: ReadonlySet<number> | null;
   /** Only these BGG names may get GeekMail (CASSY_BGG_MAIL_TO, compared ignoring case); null: anyone. */
   mailTo?: ReadonlySet<string> | null;
+  /** The forum new threads go in (CASSY_BGG_CREATE_THREADS=on, CASSY_BGG_FORUM_ID); null: no new threads. */
+  threadForum?: number | null;
   gapMs?: number;
   timeoutMs?: number;
   /** For tests. */
@@ -123,6 +134,19 @@ export function postIdFromAnswer(text: string | null): number | null {
   }
 }
 
+/** The thread id in a new thread's answer ({"threadid": "123"} or {"thread": {"id": 123}}), or null. */
+export function threadIdFromAnswer(text: string | null): number | null {
+  if (!text) return null;
+  try {
+    const a = JSON.parse(text) as { threadid?: unknown; threadId?: unknown; thread?: { id?: unknown } } | null;
+    const id = a?.threadid ?? a?.threadId ?? a?.thread?.id;
+    const n = typeof id === 'number' ? id : typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : NaN;
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The SessionID cookie BGG sets at login, or null. */
 export function sessionIdFrom(setCookies: readonly string[]): string | null {
   for (const c of setCookies) {
@@ -143,6 +167,7 @@ export class BggWriter {
   readonly #fetch: typeof fetch;
   readonly #threads: ReadonlySet<number> | null;
   readonly #mailTo: ReadonlySet<string> | null;
+  readonly #threadForum: number | null;
   readonly #gapMs: number;
   readonly #timeoutMs: number;
   readonly #now: () => number;
@@ -157,6 +182,7 @@ export class BggWriter {
     this.#fetch = options.fetch ?? fetch;
     this.#threads = options.threads ?? null;
     this.#mailTo = options.mailTo ? new Set([...options.mailTo].map((n) => n.toLowerCase())) : null;
+    this.#threadForum = options.threadForum ?? null;
     this.#gapMs = options.gapMs ?? WRITE_GAP_MS;
     this.#timeoutMs = options.timeoutMs ?? WRITE_TIMEOUT_MS;
     this.#now = options.now ?? Date.now;
@@ -173,6 +199,11 @@ export class BggWriter {
     return this.#mailTo === null || names.every((n) => this.#mailTo!.has(n.toLowerCase()));
   }
 
+  /** The forum new threads may go in; null: making threads is off. */
+  get threadForum(): number | null {
+    return this.#threadForum;
+  }
+
   /** Logged in, or able to log in now. False after BGG refused the login, for LOGIN_RETRY_MS. */
   async ready(): Promise<boolean> {
     return (await this.#login()) === null;
@@ -182,13 +213,27 @@ export class BggWriter {
     if (!this.allowsThread(threadId)) return Promise.resolve(threadNotAllowed(threadId));
     const fields: Record<string, string> = { rollsEnabled: '0', threadid: String(threadId), body };
     if (replyToId !== null) fields.replytoid = String(replyToId);
-    return this.#write((auth) => this.#send(BGG_ARTICLE_URL, 'POST', auth, 'application/x-www-form-urlencoded', form(fields)), true);
+    return this.#write((auth) => this.#send(BGG_ARTICLE_URL, 'POST', auth, 'application/x-www-form-urlencoded', form(fields)), 'post');
+  }
+
+  /**
+   * A new thread in the forum (only the one CASSY_BGG_FORUM_ID names, and
+   * only with CASSY_BGG_CREATE_THREADS=on). Sent: postId is its first post,
+   * threadId the thread (null when BGG's answer didn't say). The request is
+   * not confirmed yet: see the top of this file.
+   */
+  createThread(forumId: number, subject: string, body: string): Promise<WriteResult> {
+    if (this.#threadForum === null || forumId !== this.#threadForum) {
+      return Promise.resolve({ kind: 'failed', reason: `new threads in forum ${forumId} aren't allowed here (CASSY_BGG_CREATE_THREADS)`, notAllowed: true });
+    }
+    const fields = { rollsEnabled: '0', forumid: String(forumId), subject, body };
+    return this.#write((auth) => this.#send(BGG_ARTICLE_URL, 'POST', auth, 'application/x-www-form-urlencoded', form(fields)), 'thread');
   }
 
   edit(articleId: number, threadId: number, body: string): Promise<WriteResult> {
     if (!this.allowsThread(threadId)) return Promise.resolve(threadNotAllowed(threadId));
     const json = JSON.stringify({ rollsEnabled: 0, body });
-    return this.#write((auth) => this.#send(`${BGG_ARTICLE_URL}/${articleId}`, 'PATCH', auth, 'application/json', json), false);
+    return this.#write((auth) => this.#send(`${BGG_ARTICLE_URL}/${articleId}`, 'PATCH', auth, 'application/json', json), 'none');
   }
 
   /** GeekMail from Cassandra to one or more BGG names. */
@@ -198,12 +243,12 @@ export class BggWriter {
     if (saveCopy) fields.savecopy = '1';
     return this.#write(
       (auth) => this.#send(BGG_GEEKMAIL_URL, 'POST', auth, 'application/x-www-form-urlencoded', form(fields), 'https://boardgamegeek.com/geekmail'),
-      false,
+      'none',
     );
   }
 
   /** One write at a time, at least the gap apart; logs in first, and once more after a 401 or 403. */
-  #write(send: (auth: string) => Promise<Sent>, wantsPostId: boolean): Promise<WriteResult> {
+  #write(send: (auth: string) => Promise<Sent>, ids: 'post' | 'thread' | 'none'): Promise<WriteResult> {
     const run = async (): Promise<WriteResult> => {
       const wait = this.#lastWriteAt + this.#gapMs - this.#now();
       if (wait > 0) await this.#sleep(wait);
@@ -215,7 +260,10 @@ export class BggWriter {
           if ('failed' in sent) return { kind: 'failed', reason: sent.failed };
           if ('unknown' in sent) return { kind: 'unknown', reason: sent.unknown };
           const { status, text } = sent.answer;
-          if (status >= 200 && status < 300) return { kind: 'sent', status, postId: wantsPostId ? postIdFromAnswer(text) : null };
+          if (status >= 200 && status < 300) {
+            if (ids === 'thread') return { kind: 'sent', status, postId: postIdFromAnswer(text), threadId: threadIdFromAnswer(text) };
+            return { kind: 'sent', status, postId: ids === 'post' ? postIdFromAnswer(text) : null };
+          }
           if (status === 401 || status === 403) {
             this.#token = null; // the session ran out: log in again, once
             continue;
@@ -299,6 +347,11 @@ function listSetting(value: string | undefined): string[] | null {
  *   BGG_PASSWORD                her password, or BGG_PASSWORD_FILE
  *   CASSY_BGG_WRITE_THREADS     optional: only these thread ids (comma-separated)
  *   CASSY_BGG_MAIL_TO           optional: GeekMail only to these BGG names
+ *   CASSY_BGG_CREATE_THREADS    on: Cassandra may make new threads (automod), in
+ *                               the forum CASSY_BGG_FORUM_ID names; anything
+ *                               else: never. Keep it off until the request is
+ *                               confirmed (see the top of this file).
+ *   CASSY_BGG_FORUM_ID          the forum's id, when CASSY_BGG_CREATE_THREADS=on
  */
 export function bggWriterFromEnv(
   env: NodeJS.ProcessEnv,
@@ -312,11 +365,22 @@ export function bggWriterFromEnv(
   const threads = listSetting(env.CASSY_BGG_WRITE_THREADS);
   if (threads && threads.some((t) => !/^[1-9]\d*$/.test(t))) return { writer: null, why: 'CASSY_BGG_WRITE_THREADS must be thread ids, comma-separated' };
   const mailTo = listSetting(env.CASSY_BGG_MAIL_TO);
+  let threadForum: number | null = null;
+  if (env.CASSY_BGG_CREATE_THREADS === 'on') {
+    const forum = (env.CASSY_BGG_FORUM_ID ?? '').trim();
+    if (!/^[1-9]\d*$/.test(forum)) return { writer: null, why: 'CASSY_BGG_CREATE_THREADS is on, but CASSY_BGG_FORUM_ID is not a forum id' };
+    threadForum = Number(forum);
+  }
   const writer = new BggWriter({ username, password }, {
     ...options,
     threads: threads ? new Set(threads.map(Number)) : null,
     mailTo: mailTo ? new Set(mailTo) : null,
+    threadForum,
   });
-  const limits = [threads ? `threads ${threads.join(', ')} only` : '', mailTo ? `GeekMail to ${mailTo.length} names only` : ''].filter(Boolean);
+  const limits = [
+    threads ? `threads ${threads.join(', ')} only` : '',
+    mailTo ? `GeekMail to ${mailTo.length} names only` : '',
+    threadForum !== null ? `new threads in forum ${threadForum}` : '',
+  ].filter(Boolean);
   return { writer, why: `writing to BGG is on${limits.length ? ` (${limits.join('; ')})` : ''}` };
 }

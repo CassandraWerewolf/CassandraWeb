@@ -196,6 +196,26 @@ describe('the BGG write client', () => {
   });
 });
 
+describe('making a thread (unconfirmed request, off by default)', () => {
+  it('only in the forum CASSY_BGG_FORUM_ID names; nothing is sent otherwise', async () => {
+    const bgg = fakeBgg({});
+    expect(await writer(bgg.fetchImpl).createThread(7, 'S', 'B')).toMatchObject({ kind: 'failed', notAllowed: true });
+    expect(await writer(bgg.fetchImpl, { threadForum: 8 }).createThread(7, 'S', 'B')).toMatchObject({ kind: 'failed', notAllowed: true });
+    expect(bgg.seen).toHaveLength(0);
+  });
+
+  it('posts the forum, subject and body; reads the post and thread ids from the answer', async () => {
+    const bgg = fakeBgg({ login: [loggedIn()], article: [json({ id: '900010', threadid: '3300001' }), json({ id: 900011 })] });
+    const w = writer(bgg.fetchImpl, { threadForum: 76 });
+    expect(w.threadForum).toBe(76);
+    expect(await w.createThread(76, 'Game 1: Village', 'Rules [b]here[/b]')).toEqual({ kind: 'sent', status: 200, postId: 900010, threadId: 3300001 });
+    expect(Object.fromEntries(new URLSearchParams(bgg.seen[1]!.body))).toEqual({ rollsEnabled: '0', forumid: '76', subject: 'Game 1: Village', body: 'Rules [b]here[/b]' });
+    expect(bgg.seen[1]!.headers['User-Agent']).toBe(BGG_USER_AGENT);
+    // An answer without the thread's id: sent, thread unknown.
+    expect(await w.createThread(76, 'S', 'B')).toEqual({ kind: 'sent', status: 200, postId: 900011, threadId: null });
+  });
+});
+
 describe('the CASSY_BGG_WRITE switch', () => {
   const read = (env: Record<string, string>) => (name: string) => env[name] ?? null;
 
@@ -219,5 +239,16 @@ describe('the CASSY_BGG_WRITE switch', () => {
     expect(on.writer!.allowsMail(['beowulf'])).toBe(true);
     expect(on.why).toBe('writing to BGG is on (threads 12, 34 only; GeekMail to 1 names only)');
     expect(on.why).not.toMatch(/Secret Name|hunter22/);
+  });
+
+  it('new threads need CASSY_BGG_CREATE_THREADS=on and a forum id', () => {
+    const env = { CASSY_BGG_WRITE: 'on', BGG_USERNAME: 'C' };
+    expect(bggWriterFromEnv(env, read({ BGG_PASSWORD: 'x' })).writer!.threadForum).toBeNull();
+    expect(bggWriterFromEnv({ ...env, CASSY_BGG_FORUM_ID: '76' }, read({ BGG_PASSWORD: 'x' })).writer!.threadForum).toBeNull();
+    const bad = bggWriterFromEnv({ ...env, CASSY_BGG_CREATE_THREADS: 'on' }, read({ BGG_PASSWORD: 'x' }));
+    expect(bad).toEqual({ writer: null, why: 'CASSY_BGG_CREATE_THREADS is on, but CASSY_BGG_FORUM_ID is not a forum id' });
+    const on = bggWriterFromEnv({ ...env, CASSY_BGG_CREATE_THREADS: 'on', CASSY_BGG_FORUM_ID: '76' }, read({ BGG_PASSWORD: 'x' }));
+    expect(on.writer!.threadForum).toBe(76);
+    expect(on.why).toBe('writing to BGG is on (new threads in forum 76)');
   });
 });

@@ -132,6 +132,10 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_physics_value: { status: 400, message: "One of those physics values doesn't fit." },
   bad_import: { status: 400, message: "That isn't a physics setup file Cassandra can read, or a part of it doesn't fit." },
 
+  // Physics orders (sql/procedures/physics/, phase 6).
+  bad_exit: { status: 400, message: "You can't go that way from where you are." },
+  bad_item_order: { status: 400, message: 'Each item order is pickup, pass (with a target), drop or keep, once per item.' },
+
   // Admin pages (sql/procedures/admin/, step 5.6).
   own_level: { status: 403, message: "You can't change your own level." },
   bad_level: { status: 400, message: 'A level is 0 (Blocked), 1 (Admin), 2 (Staff) or 3 (Player).' },

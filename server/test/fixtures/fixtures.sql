@@ -77,7 +77,7 @@ INSERT INTO Chat_message_edits (message_id, message) VALUES (1101,'hello');
 INSERT INTO Chat_reactions (message_id, user_id, seat_id, emoji) VALUES (1101,3,1001,'👍');
 INSERT INTO Chat_mentions (message_id, seat_id) VALUES (1104,1001);
 INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (3,100,1104);
-INSERT INTO Item_orders (user_id, game_id, item_id, target_id, target_type) VALUES (3,10,270,201,'loc');
+INSERT INTO Item_orders (user_id, game_id, item_id, kind) VALUES (3,10,270,'drop');
 INSERT INTO Move_orders (user_id, game_id, exit_id) VALUES (3,10,250);
 INSERT INTO Game_orders (user_id, game_id, `desc`, target_id, user_text, day) VALUES (3,10,'kill',6,'',0);
 INSERT INTO Auto_dusk (game_id) VALUES (10);
@@ -1127,3 +1127,35 @@ INSERT INTO Seats (id, game_id) VALUES (202201,2022),(202202,2022),(202203,2022)
 INSERT INTO Players (seat_id, game_id, user_id, holder_number, started_at) VALUES
  (202201,2022,2027,1,NULL),(202202,2022,2028,1,NULL),(202203,2022,2029,1,NULL),
  (202301,2023,2027,1,NULL),(202302,2023,2028,1,NULL),(202303,2023,2029,1,NULL),(202304,2023,2030,1,NULL);
+
+-- Users 2032-2039, games 2024-2026: physics orders (test/db/physics-orders.test.ts).
+-- Game 2024 In Progress, day 1, moves reset at dawn, moderated by 2032:
+-- seats 202401-202404 held by 2033-2036 (202403 died at night 1), mod chats
+-- 202401-202404; 2037 steps into 202404 in a test; 2038 has no seat; 2039 is
+-- staff. World: Hall 202401, Garden 202402, Vault 202403; the Garden gate
+-- 202401 joins Hall and Garden both ways; the Vault door 202402 leads from
+-- the Hall to the Vault and needs a Vault key (template 202401). The items
+-- and where the seats stand are set by the test. Game 2025 is in Sign-up
+-- with 2033 in seat 202501; 2026 In Progress (2032's) for the jobs round.
+INSERT INTO Users (id, name, level) VALUES (2032,'Po Mod',3),(2033,'Po Ann',3),(2034,'Po Ben',3),(2035,'Po Cal',3),
+ (2036,'Po Dan',3),(2037,'Po Eve',3),(2038,'Po Out',3),(2039,'Po Staff',2);
+INSERT INTO Games (id, number, title, status, thread_id, phase, day, phys_reset_moves) VALUES
+ (2024,2024,'Physics orders','In Progress',92024,'day',1,'dawn'),
+ (2025,NULL,'Physics sign-up','Sign-up',92025,'night',0,'none'),
+ (2026,2026,'Physics rounds','In Progress',92026,'day',1,'none');
+INSERT INTO Moderators (user_id, game_id) VALUES (2032,2024),(2032,2025),(2032,2026);
+INSERT INTO Chat_rooms (id, game_id, name, created) VALUES
+ (202401,2024,'Mod chat - Ann','2026-12-01 18:00:00'),(202402,2024,'Mod chat - Ben','2026-12-01 18:00:00'),
+ (202403,2024,'Mod chat - Cal','2026-12-01 18:00:00'),(202404,2024,'Mod chat - Dan','2026-12-01 18:00:00'),
+ (202601,2026,'Mod chat - Ann','2026-12-01 18:00:00');
+INSERT INTO Seats (id, game_id, modchat_id, death_phase, death_day) VALUES
+ (202401,2024,202401,NULL,NULL),(202402,2024,202402,NULL,NULL),(202403,2024,202403,'Night',1),(202404,2024,202404,'Alive',NULL),
+ (202501,2025,NULL,NULL,NULL),(202601,2026,202601,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES
+ (202401,2024,2033,1),(202402,2024,2034,1),(202403,2024,2035,1),(202404,2024,2036,1),(202501,2025,2033,1),(202601,2026,2033,1);
+INSERT INTO Locations (id, game_id, name, description) VALUES
+ (202401,2024,'Hall','A <i>long</i> hall'),(202402,2024,'Garden',NULL),(202403,2024,'Vault',NULL),(202601,2026,'Lobby',NULL);
+INSERT INTO Item_templates (id, game_id, name, visibility, mobility) VALUES (202401,2024,'Vault key','conceal','mobile');
+INSERT INTO Exits (id, game_id, name, travel_text, template_id) VALUES
+ (202401,2024,'Garden gate','You walk through the gate.',NULL),(202402,2024,'Vault door','The door creaks open.',202401);
+INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (202401,202402,202401),(202402,202401,202401),(202401,202403,202402);

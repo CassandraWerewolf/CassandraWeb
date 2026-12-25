@@ -70,6 +70,52 @@ describe.runIf(withFixtures)('the BGG outbox', () => {
     expect((await action(id)).sending_at).not.toBeNull();
   });
 
+  it('stored text (migration 40): bgg_action_add_text keeps it; the claim returns it; it goes with its row', async () => {
+    /** Adds a row with stored text as root; returns its id (the newest row, as add() does). */
+    const addText = async (kind: string, user: number | null, subject: string | null, body: string) => {
+      await rootQuery('CALL bgg_action_add_text(?, 2018, NULL, ?, ?, ?, NULL, @id)', [kind, user, subject, body]);
+      const [row] = await rootQuery<{ id: number }>('SELECT MAX(id) AS id FROM Bgg_actions');
+      return Number(row!.id);
+    };
+    const id = await addText('mail_user_text', 2020, 'Confirm', 'Body [b]x[/b]');
+    expect(await claim(id)).toMatchObject({ kind: 'mail_user_text', user_name: 'Jb Zed', subject: 'Confirm', body: 'Body [b]x[/b]' });
+    const id2 = await addText('thread_text', null, null, 'Dawn');
+    expect(id2).toBeGreaterThan(id);
+    expect(await claim(id2)).toMatchObject({ kind: 'thread_text', subject: null, body: 'Dawn' });
+    // Ids-only rows have no text.
+    expect(await claim(await add('player_list', 2018, null, null))).toMatchObject({ subject: null, body: null });
+    await rootQuery('DELETE FROM Bgg_actions WHERE id IN (?, ?)', [id, id2]);
+    expect(await rootQuery('SELECT * FROM Bgg_action_texts WHERE action_id IN (?, ?)', [id, id2])).toEqual([]);
+  });
+
+  it("bgg_action_thread_made: the game takes the new thread and queues its player list; only once; never another game's thread", async () => {
+    await rootQuery('UPDATE Games SET thread_id = NULL WHERE id = 2018');
+    try {
+      await rootQuery("CALL bgg_action_add_text('thread_create', 2018, NULL, NULL, 'Game', 'Rules', NULL, @id)");
+      const [row] = await rootQuery<{ id: number }>('SELECT MAX(id) AS id FROM Bgg_actions');
+      const id = Number(row!.id);
+      // Not taken yet: nothing happens.
+      expect(await callProc('jobs', 'bgg_action_thread_made', [id, 95018, 950181])).toEqual([{ game_id: null, thread_set: 0 }]);
+      expect(await claim(id)).toMatchObject({ kind: 'thread_create', thread_id: null, subject: 'Game', body: 'Rules' });
+      // Another game's thread id is never taken.
+      await rootQuery("CALL bgg_action_add_text('thread_create', 2018, NULL, NULL, 'Game', 'Rules', NULL, @id)");
+      const [row2] = await rootQuery<{ id: number }>('SELECT MAX(id) AS id FROM Bgg_actions');
+      const id2 = Number(row2!.id);
+      await claim(id2);
+      expect(await callProc('jobs', 'bgg_action_thread_made', [id2, 92019, 1])).toEqual([{ game_id: 2018, thread_set: 0 }]);
+      expect((await action(id2)).sent_at).not.toBeNull();
+
+      expect(await callProc('jobs', 'bgg_action_thread_made', [id, 95018, 950181])).toEqual([{ game_id: 2018, thread_set: 1 }]);
+      expect((await rootQuery<{ thread_id: number }>('SELECT thread_id FROM Games WHERE id = 2018'))[0]!.thread_id).toBe(95018);
+      expect(await action(id)).toMatchObject({ result_post_id: 950181 });
+      expect(await rootQuery("SELECT id FROM Bgg_actions WHERE game_id = 2018 AND kind = 'player_list' AND sent_at IS NULL")).toHaveLength(1);
+      // Once only.
+      expect(await callProc('jobs', 'bgg_action_thread_made', [id, 95019, 1])).toEqual([{ game_id: null, thread_set: 0 }]);
+    } finally {
+      await rootQuery('UPDATE Games SET thread_id = 92018 WHERE id = 2018');
+    }
+  });
+
   it('a hand-over: the replaced player is the holder just before; the players are the current holders', async () => {
     const row = await claim(await add('thread_player_replaced', 2019, 201901, 2023));
     expect(row).toMatchObject({ user_name: 'Jb New', replaced_name: 'Jb Old', seat_alias: null, players: ['Jb New'], first_article: 201901, auto_vt: 'lhv', allow_nightfall: 'No' });

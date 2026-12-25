@@ -1,9 +1,13 @@
 // Sending the BGG outbox (Bgg_actions, rebuild migrations 30-31): the posts,
 // edits and GeekMail the site's changes asked for (the player-list post, a
 // canceled game, the vote counter's rules, replacement requests and
-// hand-overs, the moderators' GeekMail, password GeekMail). The rows hold ids
-// only; each post's text is written as it goes, from the game as it is then
-// (src/jobs/bggTexts.ts).
+// hand-overs, the moderators' GeekMail, password GeekMail). Most rows hold
+// ids only; each post's text is written as it goes, from the game as it is
+// then (src/jobs/bggTexts.ts). The *_text kinds and thread_create carry the
+// text they were given (Bgg_action_texts, rebuild migration 40). A new
+// thread (thread_create) is made only with CASSY_BGG_CREATE_THREADS=on, and
+// then recorded with bgg_action_thread_made (the game's thread id, and its
+// player-list post queued).
 //
 // Every 15 s (src/jobs/service.ts), oldest first, one at a time:
 //   take the row (bgg_action_claim; for a password, bgg_password_claim, which
@@ -94,6 +98,8 @@ export function claimedAction(row: Record<string, unknown>): ClaimedAction {
     players: names(row.players),
     first_article: num(row.first_article),
     list_post_unknown: Number(row.list_post_unknown) === 1,
+    subject: str(row.subject),
+    body: str(row.body),
   };
 }
 
@@ -184,6 +190,26 @@ export function outboxSender(deps: OutboxDeps): () => Promise<OutboxRound> {
             result = await writer.reply(w.threadId, replyTo, w.body);
           } else if (w.type === 'edit') {
             result = await writer.edit(w.articleId, w.threadId, w.body);
+          } else if (w.type === 'create') {
+            const forum = writer.threadForum ?? null;
+            if (forum === null) {
+              await callProc('jobs', 'bgg_action_failed', [id, 'creating threads is off (CASSY_BGG_CREATE_THREADS)', HOLD_MINUTES]);
+              deps.log(`${tag}, game ${a.game_id}: held for ${HOLD_MINUTES} min: creating threads is off`);
+              r.held++;
+              continue;
+            }
+            result = await writer.createThread(forum, w.subject, w.body);
+            if (result.kind === 'sent') {
+              if (result.threadId) {
+                const [made] = await callProc<{ thread_set: number }>('jobs', 'bgg_action_thread_made', [id, result.threadId, result.postId]);
+                const set = Number(made?.thread_set) === 1;
+                deps.log(`${tag}, game ${a.game_id}: thread ${result.threadId} made${set ? '' : "; the game didn't take it (it has a thread, or another game has that id)"}`);
+                r.sent++;
+                continue;
+              }
+              // Made, but where? Never made again by itself: an admin looks.
+              result = { kind: 'unknown', reason: "BGG made a thread but its answer didn't say which" };
+            }
           } else {
             result = await writer.geekmail(w.to, w.subject, w.body);
           }
