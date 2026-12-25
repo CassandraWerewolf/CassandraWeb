@@ -56,7 +56,8 @@ const router = createRouter({
     },
     { path: '/signups', name: 'signups', component: InApp, meta: { tab: true } },
     // The full site (the pill's 🌐): the main site in a frame, views/SiteView.vue.
-    { path: '/site', name: 'site', component: InApp, meta: { tab: true } },
+    // Open to the logged out too, as the site is (the login screen links here).
+    { path: '/site', name: 'site', component: InApp, meta: { tab: true, public: true } },
     {
       path: '/settings/notifications',
       name: 'notifications',

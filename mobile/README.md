@@ -63,7 +63,9 @@ It answers one question: **what needs me right now?**
   filling the screen below the phone's status bar. The Cassandra bar isn't shown there (the site's menu is at
   the top): it slides up and fades with the swipe from Sign-ups, and comes back with the swipe back. It loads the first time it's shown (on the front page), then stays wherever you
   browsed to while the app is open. Swipe right to go back to Sign-ups; pull down at the top to reload it;
-  tapping the globe again scrolls it to the top. The frame is the same site, so the app listens to touches inside
+  tapping the globe again scrolls it to the top. "Open the full site" (Settings, the login screen) and the Games
+  tab's "Go to the full Cassandra site" come here too, so the player stays in the installed app; the tab is open
+  to the logged out, as the site is (`showSite` in `lib/siteFrame.ts`). The frame is the same site, so the app listens to touches inside
   it and passes swipes and pulls on (`composables/useFrameRelay.ts`). A sideways swipe on a wide table scrolls
   the table first, and goes back only once the table is at its left end. The site knows when it's framed
   (`web/src/lib/appFrame.ts`): no "new mobile experience" banner, other sites open in a new tab, and links

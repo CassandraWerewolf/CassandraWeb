@@ -110,9 +110,10 @@ const headline = computed(() => {
         </v-slide-group>
       </section>
 
-      <a class="classic muted" href="https://cassandrawerewolf.com/">
+      <!-- The app's Full site tab, as the pill's 🌐: the player stays in the app. -->
+      <router-link class="classic muted" to="/site" replace>
         <v-icon :icon="mdiWeb" size="16" /> Go to the full Cassandra site
-      </a>
+      </router-link>
     </div>
     <GameActionSheet v-model="sheetOpen" :game-id="sheetGame" />
   </v-pull-to-refresh>

@@ -151,7 +151,8 @@ async function ask() {
 
     <div class="links">
       <a href="#" @click.prevent="openAsk">Need a password? Request one</a>
-      <a class="muted" href="/"><v-icon :icon="mdiWeb" size="15" /> Open the full site</a>
+      <!-- The app's Full site tab (open to the logged out too): the player stays in the app. -->
+      <router-link class="muted" to="/site"><v-icon :icon="mdiWeb" size="15" /> Open the full site</router-link>
     </div>
 
     <AppSheet v-model="askOpen">

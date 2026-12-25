@@ -122,3 +122,21 @@ test('the full site: opened by a swipe, swiped back, a wide table first, pulled 
   await drag(cdp, page, { x: 200, y: top + 60 }, { x: 201, y: top + 260 });
   await expect.poll(async () => (await siteFrame(page)).evaluate(() => (window as unknown as { mark?: number }).mark)).toBeUndefined();
 });
+
+test('"Open the full site" stays in the app: from the login screen (logged out), and from Settings', async ({ page }) => {
+  await page.goto(`${appUrl()}/m/login`);
+  await page.getByRole('link', { name: 'Open the full site' }).click();
+  await expect(page).toHaveURL(`${appUrl()}/m/site`); // the app's tab, open to the logged out
+  await expect(page.frameLocator('iframe.frame').getByText('Cassandra Home').first()).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(`${appUrl()}/m/login`);
+
+  await page.getByLabel('User name').fill('Mb Ann');
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: /log in/i }).click();
+  await expect(page).toHaveURL(`${appUrl()}/m/`);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Settings' }).getByText('Open the full site', { exact: true }).click();
+  await expect(page).toHaveURL(`${appUrl()}/m/site`);
+  await expect(page.frameLocator('iframe.frame').getByText('Cassandra Home').first()).toBeVisible();
+});

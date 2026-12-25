@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch, watchEffect, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, ref, watch, watchEffect, type ComponentPublicInstance } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppBar from '@/components/AppBar.vue'
 import AppNav from '@/components/AppNav.vue'
@@ -49,6 +49,10 @@ watchEffect(() => {
   if (shown(SITE_TAB)) siteOpened.value = true
 })
 const mounts = (i: number) => i !== SITE_TAB || siteOpened.value
+/** The tabs to render: all when logged in; logged out, only the full site's (the login screen links to it). */
+const tabsShown = computed(() =>
+  session.status === 'in' ? TAB_VIEWS.map((_, i) => i) : session.status === 'out' ? [SITE_TAB] : [],
+)
 watch(swipe.sidesTop, async (top) => {
   if (top === null) return
   await nextTick() // now shown: scroll each to where it was left
@@ -101,20 +105,19 @@ watch(
       @transitionend="swipe.settled"
       @transitioncancel="swipe.settled"
     >
-      <template v-if="session.status === 'in'">
-        <section
-          v-for="(view, i) in TAB_VIEWS"
-          v-show="shown(i)"
-          :key="i"
-          :ref="setTabEl(i)"
-          class="tab"
-          :class="{ bare: i === SITE_TAB, before: isBeside(i) && i < swipe.tab.value, after: isBeside(i) && i > swipe.tab.value }"
-          :style="besideStyle(i)"
-          :aria-hidden="i !== swipe.tab.value || undefined"
-        >
-          <component :is="view" v-if="mounts(i)" />
-        </section>
-      </template>
+      <!-- Logged out, only the full site's tab (open to all, as the site is). -->
+      <section
+        v-for="i in tabsShown"
+        v-show="shown(i)"
+        :key="i"
+        :ref="setTabEl(i)"
+        class="tab"
+        :class="{ bare: i === SITE_TAB, before: isBeside(i) && i < swipe.tab.value, after: isBeside(i) && i > swipe.tab.value }"
+        :style="besideStyle(i)"
+        :aria-hidden="i !== swipe.tab.value || undefined"
+      >
+        <component :is="TAB_VIEWS[i]" v-if="mounts(i)" />
+      </section>
       <!-- Other screens: a chat room, the login screen. -->
       <router-view v-slot="{ Component, route: page }">
         <transition v-bind="swipe.transition.value" mode="out-in" @after-leave="swipe.afterLeave">

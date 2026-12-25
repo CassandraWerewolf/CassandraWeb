@@ -4,23 +4,22 @@
      Choices take effect at once and are kept on this device (lib/settings.ts).
      Notifications opens its own screen (views/NotificationsView.vue). -->
 <script setup lang="ts">
-import { mdiBellOutline, mdiChevronRight, mdiShieldAlertOutline, mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiOpenInNew, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiBellOutline, mdiChevronRight, mdiShieldAlertOutline, mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { saveTheme, settingsOpen, type ThemeMode } from '@/lib/settings'
-import { openOnSite } from '@/lib/siteFrame'
+import { showSite } from '@/lib/siteFrame'
 import { displayZone, hourCycle } from '@/lib/time'
 import { BGG_TZ } from '@/lib/signups'
 import { useNow } from '@/composables/useNow'
 import { useSheetSwipe } from '@/composables/useSheetSwipe'
 import { usePushStore } from '@/stores/push'
 import { useSessionStore } from '@/stores/session'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
 const session = useSessionStore()
 const push = usePushStore()
 const router = useRouter()
-const route = useRoute()
 const theme = useTheme()
 const now = useNow()
 // Swipe right anywhere on the drawer to close it (Vuetify's own swipe is turned off).
@@ -74,9 +73,13 @@ async function logOut() {
 // breach or is a very common one. Changing it is the site's page, in the app's frame.
 function changePassword() {
   settingsOpen.value = false
-  openOnSite('/password')
-  if (route.meta.tab) router.replace('/site')
-  else router.push('/site')
+  void showSite(router, '/password')
+}
+
+/** The full site, in the app's own tab (the player stays in the installed app). */
+function openFullSite() {
+  settingsOpen.value = false
+  void showSite(router)
 }
 
 function openNotifications() {
@@ -205,11 +208,11 @@ function openNotifications() {
 
       <v-list-item
         class="row link"
-        href="/"
         :prepend-icon="mdiWeb"
         title="Open the full site"
+        @click="openFullSite"
       >
-        <template #append><v-icon :icon="mdiOpenInNew" size="16" class="end" /></template>
+        <template #append><v-icon :icon="mdiChevronRight" size="20" class="end" /></template>
       </v-list-item>
 
       <div class="out">
