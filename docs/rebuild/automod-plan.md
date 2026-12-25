@@ -234,7 +234,7 @@ The export file follows the physics file's pattern:
       "group": null,
       "n0Knows": ["werewolf"],
       "n0View": { "kind": "random", "exclude": ["seer"] },
-      "view": { "hits": ["werewolf"], "show": { "kind": "role", "role": "werewolf" } },
+      "view": { "hits": ["werewolf"], "show": { "kind": "named", "role": "werewolf" } },
       "revealAs": { "kind": "both" },
       "attribute": null,
       "attributeHidden": false,
@@ -248,7 +248,8 @@ The export file follows the physics file's pattern:
 ```
 
 - Roles are named by catalogue key (`"werewolf"`), not number (Decision F).
-- `view.hits` is a list of keys or `"all"`; `view.show.kind` is `role`, `side`, `role` with a named role, or `text` with the owner's words. `revealAs.kind` is `none`, `role`, `side`, `both` or `text`.
+- `view.hits` is a list of keys or `"all"`; `view.show.kind` is `role`, `side`, `named` (with `role`, a key) or `text` (with `text`, the owner's words). `view` is null for no view. `revealAs.kind` is `none`, `role`, `side`, `both` or `text` (with `text`).
+- Built in step 3: `shared/src/api/automod.ts` (the shapes), `shared/src/automod/` (the catalogue, `templateProblems`, and the change between the database's and the API's form). `templateProblems` gives two levels: **block** (the template can't leave Edit: the sets add up, each set has enough roles, a rule set, a parity role, a Kill role has a group, no group called Dead Chat, a View action or N0 view has a view, an action has targets, N0 views match the template's random N0 setting, Brutal isn't hidden) and **warn** (the old editor's help notes: bodyguard Guard, martyr Protect, witch Block, vigilante Brutal, wolves and masons grouped, random role seer view, latent seer promotion, priest type). The 7 Test and Active templates pass every block check (VM counts, 2026-12-25).
 - The API's template answer uses the same role shape plus ids and `usedByGames`.
 
 ---
