@@ -111,7 +111,9 @@ describe('which misses get the page', () => {
     ['GET', '/m/assets/gone', HTML.accept, null],
     ['GET', '/avatars/gone', HTML.accept, null],
     ['GET', '/game/123', 'application/json', null],
-    ['GET', '/game/123', undefined, null],
+    ['GET', '/game/123', undefined, 'web'],
+    ['GET', '/game/123', '*/*', 'web'],
+    ['GET', '/game/123', 'application/json, text/plain', null],
     ['POST', '/game/123', HTML.accept, null],
   ])('%s %s (%s): %s', (method, path, accept, which) => {
     expect(pageFor(method, path, accept)).toBe(which);

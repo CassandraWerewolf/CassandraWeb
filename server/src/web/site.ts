@@ -9,12 +9,13 @@
 //   /avatars/    CASSY_AVATAR_DIR: only names like 123-456789.webp (never a
 //                .tmp file or a listing), kept a year (a new picture gets a
 //                new name).
-//   pages        a GET or HEAD that accepts HTML, outside /api and the file
+//   pages        a GET or HEAD that accepts HTML (text/html, */* or no Accept
+//                header at all), outside /api and the file
 //                folders, with no file extension, gets the app's index.html
 //                with a fresh nonce (src/web/page.ts); the Vue router shows
 //                its own "not found". Under /m/ it is the mobile app's page.
 //   misses       /api answers its JSON 404; a path with a file extension
-//                (.php, .txt, …) or a request that doesn't want HTML gets a
+//                (.php, .txt, …) or a request that wants only other types gets a
 //                plain 404, never the app's page.
 //
 // With CASSY_WEB_ASSETS_DIR set, the versioned files come from the shared
@@ -82,7 +83,7 @@ export function mobilePolicy(nonce: string | null): string {
  *
  * @param method - the request method
  * @param path - the address path, without the query string
- * @param accept - the Accept header
+ * @param accept - the Accept header: text/html, the any-type wildcard, or no header at all counts as accepting HTML
  * @returns `web` or `mobile` for the app's page, or null for a real 404
  * @example
  *   pageFor('GET', '/game/123', 'text/html') // 'web'
@@ -92,7 +93,7 @@ export function mobilePolicy(nonce: string | null): string {
 export function pageFor(method: string, path: string, accept: string | undefined): 'web' | 'mobile' | null {
   if (method !== 'GET' && method !== 'HEAD') return null;
   if (path === '/api' || NOT_PAGES.some((p) => path.startsWith(p))) return null;
-  if (!accept?.includes('text/html')) return null;
+  if (accept !== undefined && !accept.includes('text/html') && !accept.includes('*/*')) return null;
   const last = path.slice(path.lastIndexOf('/') + 1);
   if (/\.[A-Za-z0-9]+$/.test(last)) return null;
   return path.startsWith('/m/') ? 'mobile' : 'web';
