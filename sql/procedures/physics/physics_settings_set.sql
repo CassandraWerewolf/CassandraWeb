@@ -3,9 +3,10 @@
 -- Access: player, staff, admin
 -- Called by: PUT /api/games/:id/physics/settings (inventory:
 --   werewolf/configure_physics_functions.php submit_phys_settings)
--- Parameters: p_user_id (the logged-in user), p_game_id; p_move_limit,
---   p_item_limit: moves and item actions a seat may make per phase (NULL:
---   no limit; 0-255); p_reset_moves: 'none', 'dawn' or 'dusk'
+-- Parameters: p_user_id (the logged-in user), p_game_id; p_move_limit:
+--   moves a seat may make until moves reset; p_item_limit: the most items a
+--   seat may hold at once (both NULL: no limit; 0-255); p_reset_moves:
+--   'none', 'dawn' or 'dusk'
 -- Returns: nothing
 -- Errors: game_not_found; game_canceled; not_editor; physics_setup_closed;
 --   bad_physics_value

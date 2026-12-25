@@ -41,7 +41,7 @@
     },
     {
       "name": "health",
-      "description": "The API as a Fastify app, without listening: server.ts starts it, and the tests drive it with app.inject() (no network).\n Every answer is JSON, never cached (Cache-Control: no-store). Errors are {\"error\": \"<code>\", \"message\": \"<for people>\"}. Every /api request goes through the auth hook (session.ts) first. The request log (stdout, JSON) has the method, address, status, time and user id; never a cookie, a token or a password.\n Every route declares who may call it (config login, maxLevel or public): the app refuses to start otherwise. A procedure's refusal answers as refusals.ts says; every change that succeeds rings the live doorbell, so the other API copies read the outbox at once."
+      "description": "The API as a Fastify app, without listening: server.ts starts it, and the tests drive it with app.inject() (no network).\n Every API answer is JSON, never cached (Cache-Control: no-store). Errors are {\"error\": \"<code>\", \"message\": \"<for people>\"}. Every /api request goes through the auth hook (session.ts) first. The app-wide hooks (src/web/hooks.ts) come before everything: the visitor's address, the Host guard, the security headers and one access-log line per request (stdout, JSON: time, duration, host, user id, method, path, status, address); never a query string, a cookie, a token or a password. In production the app also serves the site's files and pages (src/web/site.ts).\n Every route declares who may call it (config login, maxLevel or public): the app refuses to start otherwise. A procedure's refusal answers as refusals.ts says; every change that succeeds rings the live doorbell, so the other API copies read the outbox at once."
     },
     {
       "name": "live",
@@ -31288,7 +31288,7 @@
                 "type": "null"
               }
             ],
-            "description": "Moves per phase for each seat (0-255); null: no limit."
+            "description": "Moves each seat may make until its moves reset (0-255); null: no limit."
           },
           "itemLimit": {
             "anyOf": [
@@ -31301,7 +31301,7 @@
                 "type": "null"
               }
             ],
-            "description": "Item actions per phase for each seat (0-255); null: no limit."
+            "description": "The most items each seat may hold at once (0-255); null: no limit."
           },
           "resetMoves": {
             "$ref": "#/components/schemas/ResetMoves"
@@ -31329,7 +31329,7 @@
                 "type": "null"
               }
             ],
-            "description": "Moves per phase for each seat (0-255); null: no limit."
+            "description": "Moves each seat may make until its moves reset (0-255); null: no limit."
           },
           "itemLimit": {
             "anyOf": [
@@ -31342,7 +31342,7 @@
                 "type": "null"
               }
             ],
-            "description": "Item actions per phase for each seat (0-255); null: no limit."
+            "description": "The most items each seat may hold at once (0-255); null: no limit."
           },
           "resetMoves": {
             "$ref": "#/components/schemas/ResetMovesInput"
