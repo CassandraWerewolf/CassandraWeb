@@ -4,11 +4,14 @@
 import type { Me } from 'cassy-shared/api'
 import { vi } from 'vitest'
 
+/** A level 3 player with an avatar. */
 export const PLAYER: Me = { id: 3, name: 'Player One', level: 3, avatar: '/avatars/3-55.webp' }
+/** An admin with no avatar. */
 export const ADMIN: Me = { id: 1, name: 'Admin', level: 1, avatar: null }
 /** The password the fake accepts for every user. */
 export const PASSWORD = 'secret pw'
 
+/** One request the page made to the fake API. */
 export interface Call {
   method: string
   path: string
@@ -16,11 +19,13 @@ export interface Call {
   body: unknown
 }
 
+/** The fake API's state: who is logged in, what it answers, and every call made. Tests change it to set up a case. */
 export interface FakeApi {
   /** Who the browser's login cookie belongs to. */
   me: Me | null
   /** Users the login accepts, by name. */
   users: Me[]
+  /** Every request so far, in order. */
   calls: Call[]
   /** The next /api/me answers 401 blocked (and logs out), as the server does once. */
   blockNext: boolean
@@ -38,9 +43,16 @@ export interface FakeApi {
   search: { players: { id: number; name: string }[]; games: { id: number; number: number | null; title: string; threadId: number | null; status: string }[] }
 }
 
+/** A JSON response. */
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
 
+/**
+ * Replaces fetch (and BroadcastChannel) with the fake API for this test.
+ *
+ * @param start - Who is logged in at first, and which users the login accepts.
+ * @returns The fake's state, which the test may change.
+ */
 export function fakeApi(start: Partial<Pick<FakeApi, 'me' | 'users'>> = {}): FakeApi {
   const api: FakeApi = {
     me: start.me ?? null,

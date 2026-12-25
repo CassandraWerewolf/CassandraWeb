@@ -1,22 +1,36 @@
 // Reads a Server-Sent Events stream (GET /api/live) in tests, as a browser's
 // EventSource would: event name, id and JSON data.
+/** One event from the stream. */
 export interface SseEvent {
+  /** The event's name (frames without one are skipped). */
   event: string;
+  /** The event's id, if it had one. */
   id: string | undefined;
+  /** The event's data, parsed as JSON. */
   data: unknown;
 }
 
+/** An open stream in a test: the response's status and headers, and the events so far. */
 export interface SseStream {
   status: number;
   headers: Headers;
+  /** Every event received so far, in order. */
   events: SseEvent[];
   /** The next event (after those already taken) that matches, within `ms`. */
   next(match?: (e: SseEvent) => boolean, ms?: number): Promise<SseEvent>;
   /** Waits `ms` and returns the events that arrived and match. */
   during(ms: number, match?: (e: SseEvent) => boolean): Promise<SseEvent[]>;
+  /** Stops reading and closes the connection. */
   close(): void;
 }
 
+/**
+ * Opens an SSE stream and keeps reading events in the background.
+ *
+ * @param url - The stream's full address.
+ * @param headers - Request headers, such as the login cookie.
+ * @returns The open stream; call `close()` when done.
+ */
 export async function openStream(url: string, headers: Record<string, string> = {}): Promise<SseStream> {
   const abort = new AbortController();
   const res = await fetch(url, { headers, signal: abort.signal });

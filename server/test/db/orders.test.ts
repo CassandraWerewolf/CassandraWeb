@@ -1,6 +1,6 @@
 // The game order rules (sql/procedures/orders/, through src/orders/rules.ts):
 // your order form, targets, rooms, today's orders and history, giving and
-// cancelling orders, locking, the game card status, and the moderator's log
+// canceling orders, locking, the game card status, and the moderator's log
 // and setup. Test data: users 984-993, game 524, rooms 640-645 (fixtures.sql).
 // The reads run first; then the changes: test data only.
 import { describe, expect, it } from 'vitest';

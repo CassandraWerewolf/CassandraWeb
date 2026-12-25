@@ -2,8 +2,11 @@
 // users; e2e/run.sh gives them this run's password (E2E_PASSWORD).
 import { expect, type Page } from '@playwright/test';
 
+/** This run's password for the test users (empty when unset). */
 export const PASSWORD = process.env.E2E_PASSWORD ?? '';
+/** Where e2e/serve-dist.ts serves the built site. */
 export const DIST_URL = process.env.E2E_DIST_URL ?? 'http://localhost:5198';
+/** The two test users' names. */
 export const USERS = { a: 'PnA', b: 'PnB' } as const;
 
 /** Logs in through the menu's Log In link and the login dialog, on the page that's open. */
