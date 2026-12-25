@@ -104,14 +104,12 @@ describe.runIf(withFixtures)('the tally', () => {
     expect((await get('/games/9999/tally')).statusCode).toBe(404);
   });
 
-  it('the card tally: the current day by votee', async () => {
-    expect(await cardTally('player', 2005, 'lhv', 2)).toEqual({
-      day: 2,
-      tieBreak: 'lhv',
-      lines: [{ id: 2008, name: 'Wolfish', count: 1, votes: [{ id: 2009, name: 'Jt Ben', voteNumber: 1, unvoted: false, nightfall: false }] }],
-    });
-    expect(await cardTally('player', 2005, 'No', 2)).toBeNull();
-    expect(await cardTally('player', 2005, 'lhv', 0)).toBeNull();
+  it('the card tally: the current day by votee, your own line marked (by id, so under an alias too)', async () => {
+    const line = { id: 2008, name: 'Wolfish', count: 1, votes: [{ id: 2009, name: 'Jt Ben', voteNumber: 1, unvoted: false, nightfall: false }] };
+    expect(await cardTally('player', 2005, 'lhv', 2, 2008)).toEqual({ day: 2, tieBreak: 'lhv', lines: [{ ...line, mine: true }] });
+    expect(await cardTally('player', 2005, 'lhv', 2, 2009)).toEqual({ day: 2, tieBreak: 'lhv', lines: [{ ...line, mine: false }] });
+    expect(await cardTally('player', 2005, 'No', 2, 2008)).toBeNull();
+    expect(await cardTally('player', 2005, 'lhv', 0, 2008)).toBeNull();
   });
 
   it("Cassandra's post for the current day", async () => {

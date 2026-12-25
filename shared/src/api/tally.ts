@@ -66,7 +66,15 @@ export const GameTally = z.object({
 /** A game's full vote tally, every day. */
 export type GameTally = z.infer<typeof GameTally>;
 
+/** A line of the card tally: a tally line, and whether it is you (so an alias game's card can find you). */
+export const CardTallyLine = TallyLine.extend({
+  /** This line is the votes on you (only you are told, on your own card). */
+  mine: z.boolean(),
+});
+/** One line of the card tally. */
+export type CardTallyLine = z.infer<typeof CardTallyLine>;
+
 /** The card tally: today's lines by votee. */
-export const CardTally = z.object({ day: z.number().int(), tieBreak: TieBreak, lines: z.array(TallyLine) });
+export const CardTally = z.object({ day: z.number().int(), tieBreak: TieBreak, lines: z.array(CardTallyLine) });
 /** The tally shown on a My Games card: today's lines by votee. */
 export type CardTally = z.infer<typeof CardTally>;

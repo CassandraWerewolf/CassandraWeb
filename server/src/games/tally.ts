@@ -28,10 +28,20 @@ export async function gameTally(auth: RequestAuth, gameId: number, by: 'votee' |
   };
 }
 
-/** The current day's lines by votee; null before Day 1 or with no vote counter. */
-export async function cardTally(account: DbAccount, gameId: number, autoVt: string, day: number): Promise<CardTally | null> {
+/**
+ * The current day's lines by votee for a player's game card.
+ *
+ * @param account - the database account to read with
+ * @param gameId - the game
+ * @param autoVt - the game's vote counter setting (No: no tally)
+ * @param day - the game's current day
+ * @param userId - the player whose card it is: their own line is marked `mine`
+ *   (found by id, so it works in a game that votes by alias)
+ * @returns the tally; null before Day 1 or with no vote counter
+ */
+export async function cardTally(account: DbAccount, gameId: number, autoVt: string, day: number, userId: number): Promise<CardTally | null> {
   if (autoVt === 'No' || day < 1) return null;
   const tieBreak = tieBreakOf(autoVt);
   const rows = await loadTallyRows(account, gameId, day);
-  return { day, tieBreak, lines: dayTally(day, rows, [], tieBreak).byVotee };
+  return { day, tieBreak, lines: dayTally(day, rows, [], tieBreak).byVotee.map((line) => ({ ...line, mine: line.id === userId })) };
 }

@@ -24403,7 +24403,7 @@
           "lines": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TallyLine"
+              "$ref": "#/components/schemas/CardTallyLine"
             },
             "description": "The card tally: today's lines by votee."
           }
@@ -24415,6 +24415,50 @@
         ],
         "additionalProperties": false,
         "description": "The card tally: today's lines by votee."
+      },
+      "CardTallyLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "votes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TallyVote"
+            }
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "This line is the votes on you (only you are told, on your own card)."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "count",
+          "votes",
+          "mine"
+        ],
+        "additionalProperties": false,
+        "description": "A line of the card tally: a tally line, and whether it is you (so an alias game's card can find you)."
       },
       "Changed": {
         "type": "object",
