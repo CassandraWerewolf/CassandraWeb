@@ -43,12 +43,12 @@ export const routes: RouteRecordRaw[] = [
   // game's named pages (tally, votes, and chat and VoteViewer once built) are fixed
   // paths, which Vue Router always prefers to this one.
   { path: '/game/:thread(\\d+)/:who', component: PostsPage, meta: { login: true } },
-  { path: '/player/:name', component: PlayerPage },
-  { path: '/player/:name/games-played', component: PlayerGamesPlayed },
-  { path: '/player/:name/games-modded', component: PlayerGamesModded },
-  // Step 7.3 (mockups on sample data until they move to real data): who a player has
+  // The player pages (step 7.3): stats, games played and moderated, who a player has
   // played with (and the games two players shared), the profile and its editors, and
   // changing your password. All need a login, as the old pages did.
+  { path: '/player/:name', component: PlayerPage, meta: { login: true } },
+  { path: '/player/:name/games-played', component: PlayerGamesPlayed, meta: { login: true } },
+  { path: '/player/:name/games-modded', component: PlayerGamesModded, meta: { login: true } },
   { path: '/player/:name/with', component: () => import('@/views/PlayedWithPage.vue'), meta: { login: true } },
   { path: '/player/:name/with/:other', component: () => import('@/views/PlayedWithPage.vue'), meta: { login: true } },
   { path: '/profile/:name', component: () => import('@/views/ProfilePage.vue'), meta: { login: true } },

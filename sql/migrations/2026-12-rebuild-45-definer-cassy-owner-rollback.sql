@@ -4,9 +4,10 @@
 --
 -- dbuser must still exist (before cutover step C2's DROP USER); if it is gone,
 -- create it again first, or each object fails when used. Replacements_ai's
--- table must still exist (before C3).
+-- table must still exist (before rebuild migration 47).
 --
--- Run as root. Running it again changes nothing.
+-- A development tool: the cutover never runs it (there is no rollback to the
+-- old site). Run as root. Running it again changes nothing.
 
 SET NAMES utf8mb4 COLLATE utf8mb4_uca1400_ai_ci;
 SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';

@@ -30,6 +30,11 @@ export const Me = z.object({
   level: z.literal([1, 2, 3]),
   /** Your BGG avatar as a link on our site (/avatars/...), or null for none. */
   avatar: z.string().nullable(),
+  /**
+   * Your password was found in a data breach or on a common-password list when you last logged in
+   * with it: the site asks you to change it. Cleared when you change it.
+   */
+  passwordBreached: z.boolean(),
 });
 /** The logged-in user, as GET /api/me and POST /api/login answer. */
 export type Me = z.infer<typeof Me>;

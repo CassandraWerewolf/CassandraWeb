@@ -126,8 +126,8 @@ export function bggFirstArticleFinder(token: string | null, fetchImpl?: typeof f
   };
 }
 
-/** The old page's password: 12 random hex digits (bin2hex(random_bytes(6))). */
-export const randomPassword = (): string => randomBytes(6).toString('hex');
+/** A new password for the GeekMail: 20 random characters (120 bits; the old page made 12 hex digits). */
+export const randomPassword = (): string => randomBytes(15).toString('base64url');
 
 /** Makes the outbox round the service runs every OUTBOX_MS. */
 export function outboxSender(deps: OutboxDeps): () => Promise<OutboxRound> {

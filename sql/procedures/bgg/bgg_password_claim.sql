@@ -34,7 +34,8 @@ BEGIN
                  FOR UPDATE);
   IF v_user IS NOT NULL THEN
     UPDATE Bgg_actions SET sending_at = NOW(3), attempts = attempts + 1 WHERE id = p_id;
-    UPDATE Users SET password = p_hash WHERE id = v_user;
+    -- A new password: the breach notice (step 7.3) no longer applies.
+    UPDATE Users SET password = p_hash, password_breached_at = NULL WHERE id = v_user;
   END IF;
   COMMIT;
   IF v_user IS NOT NULL THEN

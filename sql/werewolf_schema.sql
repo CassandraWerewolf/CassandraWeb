@@ -383,8 +383,6 @@ CREATE TABLE `Chat_users` (
   `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat this place belongs to (whoever holds it); NULL for a person''s own place',
   `user_id` int(3) unsigned DEFAULT NULL COMMENT 'The person this place belongs to; NULL for a seat''s place',
   `alias` varchar(50) DEFAULT NULL COMMENT 'The name the place posts under; NULL: the user name',
-  `secret` enum('on','') DEFAULT NULL COMMENT 'Not used since rebuild migration 21 (the old copy mode); dropped at cutover',
-  `last_view` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'The old read time; not used since rebuild migration 21 (read pointers are in Chat_reads)',
   `color` varchar(7) NOT NULL DEFAULT '#000000' COMMENT 'The color of the place''s name in the room (#rrggbb)',
   `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off' COMMENT 'Off; On (a reset lifts it); Secure (only a moderator lifts it)',
   `max_post` int(11) DEFAULT NULL COMMENT 'Posts this place may make between resets; NULL: no limit',
@@ -1128,20 +1126,6 @@ CREATE TABLE `Stat_rows` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `Stats`
---
-
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `Stats` (
-  `id` int(3) unsigned NOT NULL AUTO_INCREMENT COMMENT 'The stat''s number',
-  `title` varchar(100) NOT NULL DEFAULT 'Untitled' COMMENT 'The stat''s title',
-  `sql` mediumtext NOT NULL COMMENT 'The old query',
-  PRIMARY KEY (`id`)
-) COMMENT='The old Fun Statistics: title and the query the old page ran; the rebuild uses stat_<id> procedures (Stat_results)';
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
 -- Table structure for table `Tally`
 --
 
@@ -1343,6 +1327,7 @@ CREATE TABLE `Users` (
   `id` int(3) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id; 306 is Cassandra',
   `name` varchar(50) NOT NULL DEFAULT '' COMMENT 'Their BGG user name',
   `password` varchar(255) NOT NULL DEFAULT 'none' COMMENT 'The password hash; ''none'': no password yet',
+  `password_breached_at` datetime DEFAULT NULL COMMENT 'When a login found the password in a data breach or on the common-password list; NULL: not found. A new password clears it',
   `level` tinyint(3) unsigned NOT NULL DEFAULT 3 COMMENT '1 admin, 2 staff, 3 player, 0 blocked (User_levels)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`),

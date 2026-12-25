@@ -5,9 +5,9 @@ import type { Me } from 'cassy-shared/api'
 import { vi } from 'vitest'
 
 /** A level 3 player with an avatar. */
-export const PLAYER: Me = { id: 3, name: 'Player One', level: 3, avatar: '/avatars/3-55.webp' }
+export const PLAYER: Me = { id: 3, name: 'Player One', level: 3, avatar: '/avatars/3-55.webp', passwordBreached: false }
 /** An admin with no avatar. */
-export const ADMIN: Me = { id: 1, name: 'Admin', level: 1, avatar: null }
+export const ADMIN: Me = { id: 1, name: 'Admin', level: 1, avatar: null, passwordBreached: false }
 /** The password the fake accepts for every user. */
 export const PASSWORD = 'secret pw'
 

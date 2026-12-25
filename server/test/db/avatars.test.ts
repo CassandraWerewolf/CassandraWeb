@@ -71,6 +71,6 @@ describe.runIf(withFixtures)('the login carries the avatar', () => {
       [RECENT, selectorBytes(token), validatorHash(token)],
     );
     const session = await resolveSession({ [AUTH_COOKIE]: `${token.selector}.${token.validator}` }, null);
-    expect(session.user).toEqual({ id: RECENT, name: 'AvatarRecent', level: 3, avatar: '994-5001.webp' });
+    expect(session.user).toEqual({ id: RECENT, name: 'AvatarRecent', level: 3, avatar: '994-5001.webp', password_breached: false });
   });
 });

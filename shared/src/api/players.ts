@@ -253,8 +253,17 @@ export const Profile = z.object({
 /** A player's profile. */
 export type Profile = z.infer<typeof Profile>;
 
-/** The body of PUT /api/me/password: your current password and the new one. Logs out your other browsers. */
-export const PasswordChange = z.object({ current: z.string().min(1).max(1000), new: z.string().min(1).max(1000) });
+/** The shortest new password, in characters (Unicode code points, after NFKC normalization). */
+export const PASSWORD_MIN_CHARS = 12;
+/** The longest new password, in characters (Argon2 has no limit of its own; this keeps a request small). */
+export const PASSWORD_MAX_CHARS = 1000;
+
+/**
+ * The body of PUT /api/me/password: your current password and the new one. Logs out your other browsers.
+ * The lengths here only bound the request (a character can be several UTF-16 units); the server applies
+ * the password rules (PASSWORD_MIN_CHARS, PASSWORD_MAX_CHARS and the rest).
+ */
+export const PasswordChange = z.object({ current: z.string().min(1).max(4096), new: z.string().min(1).max(4096) });
 /** A password change. */
 export type PasswordChange = z.infer<typeof PasswordChange>;
 

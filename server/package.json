@@ -19,6 +19,7 @@
   "dependencies": {
     "@fastify/cookie": "11.1.6",
     "@fastify/static": "11.0.0",
+    "@node-rs/argon2": "2.2.2",
     "@node-rs/bcrypt": "2.0.0",
     "cassy-shared": "0.1.0",
     "fast-xml-parser": "5.12.2",

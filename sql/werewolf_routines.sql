@@ -247,7 +247,7 @@ Begin
 			CLOSE cur_1;
 			LEAVE my_loop;
 		END IF;
-		INSERT INTO Chat_users(user_id,room_id,open,last_view) VALUES(new.user_id,l_room_id,l_open,l_open);
+		INSERT INTO Chat_users(user_id,room_id,open) VALUES(new.user_id,l_room_id,l_open);
 	END LOOP;	
 END;
   END IF;

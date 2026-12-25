@@ -38,6 +38,8 @@ export const useUserStore = defineStore('user', () => {
   const name = computed(() => me.value?.name ?? '')
   /** Your BGG avatar's link, or null. */
   const avatar = computed(() => me.value?.avatar ?? null)
+  /** Your last login found your password in a data breach or on the common list: the site asks you to change it. */
+  const passwordBreached = computed(() => me.value?.passwordBreached === true)
   /** 1 Admin, 2 Staff, 3 Player (as in werewolf/php/permissions.php); 0 when logged out. */
   const level = computed(() => (me.value ? Math.max(me.value.level, preview ?? 0) : 0))
   /** Logged in (levels 1-3; a blocked user is never logged in). */
@@ -117,5 +119,5 @@ export const useUserStore = defineStore('user', () => {
     void reloadPageData()
   })
 
-  return { id, name, avatar, level, loggedIn, isAdmin, loginOpen, notice, ready, openLogin, login, logout }
+  return { id, name, avatar, passwordBreached, level, loggedIn, isAdmin, loginOpen, notice, ready, openLogin, login, logout }
 })

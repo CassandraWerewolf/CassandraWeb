@@ -151,7 +151,7 @@ export function passwordMail(name: string, password: string) {
       'Welcome to Cassandra Werewolf.\n\n' +
       'You can now log in and edit your data, and have access to some very cool, fun, and useful tools for playing BGG Werewolf.\n\n' +
       `Your username is ${name} \n and your password is = ${password}\n\n` +
-      `Please [url=${SITE}/me/password]login and change[/url] it to something easier to remember. ` +
+      `Please [url=${SITE}/password]login and change[/url] it to something easier to remember. ` +
       'Feel free to swing by [url=https://boardgamegeek.com/thread/1897478]this thread[/url] and say hi.\n\n' +
       'Enjoy,\nCassandra\n',
   };

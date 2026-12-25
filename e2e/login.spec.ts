@@ -23,3 +23,13 @@ test('logging in on a Fun Stats address keeps the stat and the row count', async
   const url = new URL(page.url());
   expect(url.pathname + url.search).toBe(address);
 });
+
+test('logging in on a player page keeps its address', async ({ page }) => {
+  const address = '/player/PnB/games-played?x=1#top';
+  await page.goto(address);
+  await expect(page.getByText('Login Required')).toBeVisible();
+  await fillLogin(page, USERS.a);
+  await expect(page.getByRole('heading', { name: 'Games Played Stats for PnB' })).toBeVisible();
+  const url = new URL(page.url());
+  expect(url.pathname + url.search + url.hash).toBe(address);
+});

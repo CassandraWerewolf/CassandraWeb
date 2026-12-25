@@ -20280,8 +20280,8 @@
     "/api/me/password": {
       "put": {
         "operationId": "putMePassword",
-        "summary": "Change the logged-in user's own password (PUT /api/me/password; the old password.php): the new one must pass the password rules, the current one is checked like a login (a wrong one counts towards the login limit), then one transaction stores the new hash, logs out every other browser and device, and gives this one a new token, kept the way it was (\"Permanent Login\" or not).",
-        "description": "Change the logged-in user's own password (PUT /api/me/password; the old password.php): the new one must pass the password rules, the current one is checked like a login (a wrong one counts towards the login limit), then one transaction stores the new hash, logs out every other browser and device, and gives this one a new token, kept the way it was (\"Permanent Login\" or not). If the password changed between the check and the save, the answer is \"wrong\" and nothing changes.\n\nPUT /api/me/password PasswordChange → {ok} logs out your other browsers\n\nAccess: login.",
+        "summary": "Change the logged-in user's own password (PUT /api/me/password; the old password.php): the new one must pass the password rules, the current one is checked like a login (a wrong one counts towards the login limit), the new one must not be in Pwned Passwords (when it answers), then one transaction stores the new hash, logs out every other browser and device, and gives this one a new token, kept the way it was (\"Permanent Login\" or not).",
+        "description": "Change the logged-in user's own password (PUT /api/me/password; the old password.php): the new one must pass the password rules, the current one is checked like a login (a wrong one counts towards the login limit), the new one must not be in Pwned Passwords (when it answers), then one transaction stores the new hash, logs out every other browser and device, and gives this one a new token, kept the way it was (\"Permanent Login\" or not). If the password changed between the check and the save, the answer is \"wrong\" and nothing changes.\n\nPUT /api/me/password PasswordChange → {ok} logs out your other browsers\n\nAccess: login.",
         "tags": [
           "players"
         ],
@@ -28933,13 +28933,18 @@
               "null"
             ],
             "description": "Your BGG avatar as a link on our site (/avatars/...), or null for none."
+          },
+          "passwordBreached": {
+            "type": "boolean",
+            "description": "Your password was found in a data breach or on a common-password list when you last logged in with it: the site asks you to change it. Cleared when you change it."
           }
         },
         "required": [
           "id",
           "name",
           "level",
-          "avatar"
+          "avatar",
+          "passwordBreached"
         ],
         "additionalProperties": false,
         "description": "The logged-in user."
@@ -29879,21 +29884,21 @@
           "current": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000,
-            "description": "The body of PUT /api/me/password: your current password and the new one. Logs out your other browsers."
+            "maxLength": 4096,
+            "description": "The body of PUT /api/me/password: your current password and the new one. Logs out your other browsers. The lengths here only bound the request (a character can be several UTF-16 units); the server applies the password rules (PASSWORD_MIN_CHARS, PASSWORD_MAX_CHARS and the rest)."
           },
           "new": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000,
-            "description": "The body of PUT /api/me/password: your current password and the new one. Logs out your other browsers."
+            "maxLength": 4096,
+            "description": "The body of PUT /api/me/password: your current password and the new one. Logs out your other browsers. The lengths here only bound the request (a character can be several UTF-16 units); the server applies the password rules (PASSWORD_MIN_CHARS, PASSWORD_MAX_CHARS and the rest)."
           }
         },
         "required": [
           "current",
           "new"
         ],
-        "description": "The body of PUT /api/me/password: your current password and the new one. Logs out your other browsers."
+        "description": "The body of PUT /api/me/password: your current password and the new one. Logs out your other browsers. The lengths here only bound the request (a character can be several UTF-16 units); the server applies the password rules (PASSWORD_MIN_CHARS, PASSWORD_MAX_CHARS and the rest)."
       },
       "PasswordRequestInput": {
         "type": "object",

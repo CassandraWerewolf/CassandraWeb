@@ -4,8 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { DIST_URL, logIn, USERS } from './helpers';
 
-// The player pages come back here when step 7.3 moves them to real data: until then
-// they read git-ignored sample files (web/public/mock/), missing from a fresh checkout.
+// Public pages; the pages that need a login are checked below, after logging in.
 const PAGES = ['/', '/active', '/ranks', '/pledge', '/changes'];
 
 test.describe('the Content Security Policy', () => {
@@ -55,6 +54,30 @@ test.describe('the Content Security Policy', () => {
     for (const path of ['/game/1740', '/game/1740/tally', '/game/1740/tally?by=voter', '/game/1740/votes', '/game/1740/voteviewer', '/game/1740/all']) {
       await page.goto(DIST_URL + path);
       await expect(page.getByText('Pn running').first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+    }
+    expect(violations).toEqual([]);
+  });
+
+  test('the player pages (login only) break no rule', async ({ page }) => {
+    const violations: string[] = [];
+    page.on('console', (m) => {
+      if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
+    });
+    await page.goto(DIST_URL + '/');
+    await logIn(page, USERS.a);
+    const pages: [string, string | RegExp][] = [
+      ['/player/PnA', 'Player Stats for PnA'],
+      ['/player/PnA/games-played', 'Games Played Stats for PnA'],
+      ['/player/PnA/games-modded', 'Moderator Stats for PnA'],
+      ['/player/PnA/with', 'PnA has played with...'],
+      ['/player/PnA/with/PnB', /PnA has played with/],
+      ['/profile/PnA', 'Profile for PnA'],
+      ['/password', 'Change Password'],
+    ];
+    for (const [path, heading] of pages) {
+      await page.goto(DIST_URL + path);
+      await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible();
       await page.waitForLoadState('networkidle');
     }
     expect(violations).toEqual([]);

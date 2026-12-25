@@ -1,17 +1,21 @@
 // The login library (src/auth/login.ts) against the auth procedures, on the
 // test data only (users 900-906, fixtures.sql). Hashes were made by PHP
-// (fixtures/php-auth-reference.json); every test starts from them again.
-import { beforeEach, describe, expect, it } from 'vitest';
+// (fixtures/php-auth-reference.json); every test starts from them again. A
+// right password in any of them is replaced with Argon2id at login (step 7.3).
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { BreachAnswer } from '../../src/auth/breached.ts';
 import {
   attemptLogin,
+  BREACHED_PROBLEM,
   changeOwnPassword,
   checkOwnPassword,
   logout,
   resolveSession,
+  setPwnedCheck,
   type LoginResult,
 } from '../../src/auth/login.ts';
 import { BGG_COOKIE, BGG_LEGACY_COOKIE } from '../../src/auth/bggCookie.ts';
-import { verifyPassword } from '../../src/auth/passwords.ts';
+import { hashPassword, verifyPassword } from '../../src/auth/passwords.ts';
 import { AUTH_COOKIE, newToken, parseAuthCookie, selectorBytes, type Token, validatorHash } from '../../src/auth/tokens.ts';
 import { callProc } from '../../src/db/callProc.ts';
 import { php } from '../support/php-reference.ts';
@@ -19,6 +23,20 @@ import { rootQuery, useCallProc, withFixtures } from './helpers.ts';
 import { attempts, failures, IP1, IP2, IP3, PW, resetLoginUsers, storedHash, tokensOf, U, YEAR } from './login-users.ts';
 
 useCallProc();
+
+/** A valid Argon2id hash (of a test-only password), for the database's own checks. */
+const ARGON2 = '$argon2id$v=19$m=65536,t=3,p=1$doqX+xYryZoDrLLdJ3N6ww$N3t5hHAS+NZKvSeYRxnRHd/mywfJrtY89hQY47yYeow';
+/** Stored hashes made from step 7.3 on. */
+const ARGON2_NOW = /^\$argon2id\$v=19\$m=65536,t=3,p=1\$/;
+/** Pwned Passwords answers "unknown" unless a test says otherwise (CASSY_PWNED_PASSWORDS=off). */
+const pwnedSays = (answer: BreachAnswer | ((password: string) => Promise<BreachAnswer>)) =>
+  setPwnedCheck(typeof answer === 'function' ? answer : async () => answer);
+afterEach(() => pwnedSays('unknown'));
+
+/** When a login last found the user's password breached, or null. */
+async function breachedAt(id: number): Promise<Date | null> {
+  return (await rootQuery<{ at: Date | null }>('SELECT password_breached_at AS at FROM Users WHERE id = ?', [id]))[0]!.at;
+}
 
 function cookieOf(result: LoginResult): string {
   if (result.status !== 'ok') throw new Error(`expected a login, got ${result.status}`);
@@ -41,8 +59,14 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
         { name: AUTH_COOKIE, value, options: { path: '/', secure: true, httpOnly: true, sameSite: 'lax', maxAge: YEAR } },
       ]);
       expect(await tokensOf(U.y)).toEqual([{ persistent: 1, days: 365, selector: value.slice(0, 16) }]);
-      expect(await storedHash(U.y)).toBe(php.bcrypt_y.hash);
-      expect((await resolveSession({ [AUTH_COOKIE]: value }, IP1)).user).toEqual({ id: U.y, name: 'LoginY', level: 3, avatar: null });
+      expect(await storedHash(U.y)).toMatch(ARGON2_NOW);
+      expect((await resolveSession({ [AUTH_COOKIE]: value }, IP1)).user).toEqual({
+        id: U.y,
+        name: 'LoginY',
+        level: 3,
+        avatar: null,
+        password_breached: false,
+      });
     });
 
     it('without it, the cookie ends with the browser and the token in 30 days', async () => {
@@ -56,15 +80,17 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
     });
 
     it.each([
+      ['bcrypt $2y$ cost 12', U.y, 'LoginY', PW],
       ['md5bcrypt$ wrapper', U.wrapped, 'LoginWrapped', php.wrapped.password],
       ['plain MD5', U.md5, 'LoginMd5', php.md5.password],
       ['bcrypt cost 10', U.cost10, 'LoginCost10', php.cost10.password],
-    ])('replaces a %s hash with $2y$ cost 12', async (_label, id, name, password) => {
+    ])('replaces a %s hash with Argon2id', async (_label, id, name, password) => {
       expect((await login(name, password)).status).toBe('ok');
       const now = await storedHash(id);
-      expect(now).toMatch(/^\$2y\$12\$/);
+      expect(now).toMatch(ARGON2_NOW);
       expect(await verifyPassword(password, now)).toEqual({ ok: true, rehash: false });
       expect((await login(name, password)).status).toBe('ok');
+      expect(await storedHash(id)).toBe(now);
     });
 
     it('gives an unknown name and a wrong password the same answer, and counts both', async () => {
@@ -165,7 +191,13 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
     it('keeps a user blocked after logging in identified, as level 0', async () => {
       const value = cookieOf(await login('LoginY', PW));
       await rootQuery('UPDATE Users SET level = 0 WHERE id = ?', [U.y]);
-      expect((await resolveSession({ [AUTH_COOKIE]: value }, IP1)).user).toEqual({ id: U.y, name: 'LoginY', level: 0, avatar: null });
+      expect((await resolveSession({ [AUTH_COOKIE]: value }, IP1)).user).toEqual({
+        id: U.y,
+        name: 'LoginY',
+        level: 0,
+        avatar: null,
+        password_breached: false,
+      });
     });
   });
 
@@ -174,7 +206,7 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
 
     it('are moved to a "Permanent Login" token once, the password decoded as PHP did', async () => {
       const s = await resolveSession({ cassy_uid: String(U.y), cassy_pwd: encodedPw, PHPSESSID: 'x' }, IP1);
-      expect(s.user).toEqual({ id: U.y, name: 'LoginY', level: 3, avatar: null });
+      expect(s.user).toEqual({ id: U.y, name: 'LoginY', level: 3, avatar: null, password_breached: false });
       expect(s.cookies.map((c) => [c.name, c.options.domain ?? '', c.options.maxAge])).toEqual([
         ['cassy_uid', '', 0],
         ['cassy_uid', 'cassandrawerewolf.com', 0],
@@ -190,7 +222,7 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
     it('replace an old-format hash on the way', async () => {
       const s = await resolveSession({ cassy_uid: String(U.md5), cassy_pwd: php.md5.password.replaceAll(' ', '+') }, IP1);
       expect(s.user?.id).toBe(U.md5);
-      expect(await storedHash(U.md5)).toMatch(/^\$2y\$12\$/);
+      expect(await storedHash(U.md5)).toMatch(ARGON2_NOW);
     });
 
     it('with a wrong password are refused, counted and deleted', async () => {
@@ -298,6 +330,87 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
       expect(r.maxAge).toBeUndefined();
       expect(await tokensOf(U.y)).toMatchObject([{ persistent: 0, days: 30 }]);
     });
+
+    it('refuses a new password Pwned Passwords knows, after checking the current one, and changes nothing', async () => {
+      const t = await token(true);
+      const before = await storedHash(U.y);
+      pwnedSays('breached');
+      expect(await changeOwnPassword('player', U.y, 'wrong', NEW, t, IP1)).toEqual({ status: 'wrong' });
+      expect(await changeOwnPassword('player', U.y, PW, NEW, t, IP1)).toEqual({ status: 'rejected', problem: BREACHED_PROBLEM });
+      expect(await storedHash(U.y)).toBe(before);
+      pwnedSays('unknown');
+      expect((await changeOwnPassword('player', U.y, PW, NEW, t, IP1)).status).toBe('ok');
+    });
+
+    it('refuses a common or short new password before checking anything else', async () => {
+      const t = await token(true);
+      expect(await changeOwnPassword('player', U.y, 'wrong', 'iloveyou1234', t, IP1)).toMatchObject({ status: 'rejected' });
+      expect(await changeOwnPassword('player', U.y, 'wrong', 'short one', t, IP1)).toMatchObject({ status: 'rejected' });
+      expect(await attempts()).toEqual([]);
+    });
+
+    it('a new password clears the breach notice', async () => {
+      pwnedSays('breached');
+      await login('LoginY', PW);
+      expect(await breachedAt(U.y)).not.toBeNull();
+      pwnedSays('unknown');
+      await change(await token(true));
+      expect(await breachedAt(U.y)).toBeNull();
+    });
+  });
+
+  describe('ask at login: the password is checked for breaches (step 7.3)', () => {
+    it('a breached password is recorded and the login answer says so; the cookie login says so too', async () => {
+      pwnedSays('breached');
+      const r = await login('LoginY', PW);
+      expect(r).toMatchObject({ status: 'ok', user: { password_breached: true } });
+      expect(await breachedAt(U.y)).not.toBeNull();
+      expect((await resolveSession({ [AUTH_COOKIE]: cookieOf(r) }, IP1)).user?.password_breached).toBe(true);
+    });
+
+    it('a clean answer clears it; no answer leaves it as it was', async () => {
+      pwnedSays('breached');
+      await login('LoginY', PW);
+      pwnedSays('unknown');
+      expect(await login('LoginY', PW)).toMatchObject({ user: { password_breached: true } });
+      pwnedSays('clean');
+      expect(await login('LoginY', PW)).toMatchObject({ user: { password_breached: false } });
+      expect(await breachedAt(U.y)).toBeNull();
+    });
+
+    it('the common-password list counts as breached without asking Pwned Passwords', async () => {
+      let asked = 0;
+      pwnedSays(async () => {
+        asked++;
+        return 'clean';
+      });
+      await rootQuery('UPDATE Users SET password = ? WHERE id = ?', [await hashPassword('iloveyou1234'), U.y]);
+      expect(await login('LoginY', 'iloveyou1234')).toMatchObject({ user: { password_breached: true } });
+      expect(asked).toBe(0);
+    });
+
+    it('a slow answer is recorded in the background; the login answers without waiting for it', async () => {
+      let answer: (a: BreachAnswer) => void = () => undefined;
+      pwnedSays(() => new Promise((resolve) => (answer = resolve)));
+      const t0 = Date.now();
+      expect(await login('LoginY', PW)).toMatchObject({ status: 'ok', user: { password_breached: false } });
+      expect(Date.now() - t0).toBeLessThan(5000);
+      answer('breached');
+      await expect.poll(() => breachedAt(U.y)).not.toBeNull();
+    }, 15_000);
+
+    it('the old cookies are checked too', async () => {
+      pwnedSays('breached');
+      const s = await resolveSession({ cassy_uid: String(U.y), cassy_pwd: PW.replaceAll(' ', '+') }, IP1);
+      expect(s.user?.password_breached).toBe(true);
+    });
+
+    it('auth_password_breach_set changes nothing once the password has changed', async () => {
+      await callProc('player', 'auth_password_breach_set', [U.y, ARGON2, true]);
+      expect(await breachedAt(U.y)).toBeNull();
+      await callProc('player', 'auth_password_breach_set', [U.y, php.bcrypt_y.hash, true]);
+      expect(await breachedAt(U.y)).not.toBeNull();
+    });
   });
 
   describe("the database's own checks", () => {
@@ -308,8 +421,9 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
 
     it.each([
       ['plain text', 'test-only plain'],
+      ['bcrypt $2y$ cost 12 (no longer made)', php.bcrypt_y.hash],
       ['bcrypt cost 10', php.cost10.hash],
-      ['bcrypt $2b$', php.bcrypt_y.hash.replace('$2y$', '$2b$')],
+      ['Argon2i, not Argon2id', ARGON2.replace('$argon2id$', '$argon2i$')],
     ])('auth_login refuses a replacement hash in %s', async (_label, newHash) => {
       await expect(callProc('guest', 'auth_login', [U.y, php.bcrypt_y.hash, newHash, true, ...tokenArgs(), IP1])).rejects.toMatchObject({
         name: 'ProcRefusal',
@@ -329,10 +443,10 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
     });
 
     it.each([
-      ['the new hash is not a bcrypt hash of cost 12 or more', U.y, php.bcrypt_y.hash, php.cost10.hash, 'bad_hash'],
-      ['the hash changed since it was checked (compared byte for byte)', U.y, php.bcrypt_y.hash.toUpperCase(), php.bcrypt_y.hash, 'password_changed'],
-      ['the user is blocked', U.blocked, php.bcrypt_y.hash, php.bcrypt_y.hash, 'blocked'],
-      ['the user is unknown', 999_999, php.bcrypt_y.hash, php.bcrypt_y.hash, 'user_not_found'],
+      ['the new hash is not an Argon2id hash', U.y, php.bcrypt_y.hash, php.bcrypt_y.hash, 'bad_hash'],
+      ['the hash changed since it was checked (compared byte for byte)', U.y, php.bcrypt_y.hash.toUpperCase(), ARGON2, 'password_changed'],
+      ['the user is blocked', U.blocked, php.bcrypt_y.hash, ARGON2, 'blocked'],
+      ['the user is unknown', 999_999, php.bcrypt_y.hash, ARGON2, 'user_not_found'],
     ])('auth_password_change refuses when %s, and changes nothing', async (_label, id, checked, newHash, code) => {
       const before = id === 999_999 ? null : await storedHash(id);
       await expect(callProc('player', 'auth_password_change', [id, checked, newHash, null, null, ...tokenArgs()])).rejects.toMatchObject({

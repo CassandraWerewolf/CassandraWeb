@@ -102,7 +102,7 @@ const HOUR = 60 * MIN
 const at = (offsetMs: number): IsoTime => new Date(now + offsetMs).toISOString()
 
 /** The mock's logged-in user. */
-export const me: Me = { id: 7, name: 'Todd', level: 3, avatar: avatars[7] ?? null }
+export const me: Me = { id: 7, name: 'Todd', level: 3, avatar: avatars[7] ?? null, passwordBreached: false }
 
 /**
  * Users the fake login knows (any other name is refused, as a wrong password is).

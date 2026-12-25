@@ -19,7 +19,13 @@ import { accountFor, applyCookies, type AuthLib, MESSAGES } from '../session.ts'
  * @returns the answer's shape
  */
 function me(user: AuthUser): Me {
-  return Me.parse({ id: user.id, name: user.name, level: user.level, avatar: avatarUrl(user.avatar ?? null) });
+  return Me.parse({
+    id: user.id,
+    name: user.name,
+    level: user.level,
+    avatar: avatarUrl(user.avatar ?? null),
+    passwordBreached: user.password_breached === true,
+  });
 }
 
 /**

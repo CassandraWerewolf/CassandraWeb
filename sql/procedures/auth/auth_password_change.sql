@@ -8,11 +8,12 @@
 --   (inventory: werewolf/password.php; werewolf/php/auth.php auth_password_changed)
 -- Parameters: p_user_id (the logged-in user); p_checked_hash: the stored hash
 --   the current password was checked against; p_new_hash: the new password's
---   bcrypt hash; p_selector, p_validator_hash: this browser's current token
+--   Argon2id hash; p_selector, p_validator_hash: this browser's current token
 --   (NULL: none); p_new_selector, p_new_validator_hash: the new token
 -- Returns: one row, persistent (0 or 1)
 -- Errors: user_not_found; password_changed (the hash changed since it was
---   checked); blocked (level 0); bad_hash (p_new_hash isn't a bcrypt hash)
+--   checked); blocked (level 0); bad_hash (p_new_hash isn't an Argon2id hash)
+-- A new password clears Users.password_breached_at (step 7.3).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_password_change`(
   p_user_id int unsigned,
   p_checked_hash varchar(255),
@@ -37,7 +38,7 @@ BEGIN
   END;
 
   IF p_new_hash IS NULL
-     OR CAST(p_new_hash AS BINARY) NOT REGEXP '^\\$2y\\$(1[2-9]|2[0-9]|3[01])\\$[./A-Za-z0-9]{53}$' THEN
+     OR CAST(p_new_hash AS BINARY) NOT REGEXP '^\\$argon2id\\$v=19\\$m=[0-9]{5,7},t=[0-9]{1,2},p=[0-9]{1,2}\\$[A-Za-z0-9+/]{22}\\$[A-Za-z0-9+/]{43}$' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bad_hash';
   END IF;
 
@@ -62,7 +63,7 @@ BEGIN
      AND t.validator_hash = p_validator_hash
      AND t.expires > NOW();
 
-  UPDATE Users SET password = p_new_hash WHERE id = p_user_id;
+  UPDATE Users SET password = p_new_hash, password_breached_at = NULL WHERE id = p_user_id;
   DELETE FROM Remember_tokens WHERE user_id = p_user_id;
   CALL auth_token_insert(p_user_id, v_persistent, p_new_selector, p_new_validator_hash);
   COMMIT;

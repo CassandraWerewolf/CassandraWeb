@@ -3,6 +3,7 @@
      goes through PageGate (Login Required / Access Denied); the login dialog is here once. -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import LoginDialog from '@/components/LoginDialog.vue'
 import MockActionDialog from '@/components/MockActionDialog.vue'
 import MockSaveSnackbar from '@/components/MockSaveSnackbar.vue'
@@ -31,6 +32,17 @@ const noticeShown = computed({
   },
 })
 
+// "Ask at login" (step 7.3): your password was found in a breach or is very common.
+// Closing the bar hides it for this visit; it goes for good once the password changes.
+const route = useRoute()
+const breachClosed = ref(false)
+const showBreach = computed({
+  get: () => user.passwordBreached && !breachClosed.value && route.path !== '/password',
+  set: (shown) => {
+    if (!shown) breachClosed.value = true
+  },
+})
+
 // One live stream per tab: game changes refresh what's on screen (stores/live.ts).
 void useLiveStore().start()
 
@@ -45,6 +57,10 @@ usePrefsStore()
     <v-alert v-model="showBanner" color="announcement" density="compact" rounded="0" closable class="announcement text-center">
       <span class="moon" aria-hidden="true">&#9790;</span> Cassandra has a new mobile experience!
       <a href="/m/" class="banner-link">Try it on your phone &rarr;</a>
+    </v-alert>
+    <v-alert v-model="showBreach" type="warning" density="compact" rounded="0" closable class="breach text-center">
+      The password you logged in with has appeared in a data breach elsewhere or is a very common one.
+      <router-link to="/password">Please change it</router-link>.
     </v-alert>
     <v-main>
       <v-sheet class="page mx-auto pa-6">
@@ -72,6 +88,11 @@ usePrefsStore()
   border-bottom: 2px solid #c9b8ff;
   /* Vuetify's v-alert has flex: 1 1, so in v-app's full-height column it would grow
      to share the empty space with the page. */
+  flex: 0 0 auto;
+}
+/* The breach notice: the same height rules as the announcement. */
+.breach {
+  font-size: 15px;
   flex: 0 0 auto;
 }
 .moon {

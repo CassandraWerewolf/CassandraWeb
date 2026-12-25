@@ -5,7 +5,8 @@
 -- Parameters: p_selector (8 bytes), p_validator_hash (SHA-256 of the cookie's
 --   validator, 32 bytes)
 -- Returns: id, name, level, avatar (the BGG avatar file Bio names, step
---   4.5e, or NULL); no row when the token is unknown, expired,
+--   4.5e, or NULL), password_breached (1: the last login found the password
+--   breached or common, step 7.3); no row when the token is unknown, expired,
 --   revoked or the validator doesn't match
 -- Errors: none
 --
@@ -21,7 +22,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_token_user
   SQL SECURITY DEFINER
   COMMENT 'Who a login cookie belongs to, on every request.'
 BEGIN
-  SELECT u.id, u.name, u.level, b.avatar
+  SELECT u.id, u.name, u.level, b.avatar, u.password_breached_at IS NOT NULL AS password_breached
     FROM Remember_tokens t
     JOIN Users u ON u.id = t.user_id
     LEFT JOIN Bio b ON b.user_id = u.id
