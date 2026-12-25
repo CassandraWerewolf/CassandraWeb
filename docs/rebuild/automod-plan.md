@@ -81,7 +81,7 @@ Source: `bin/automod.pl`, `bin/automod_sub.pl`, `bin/game_function_sub.pl`. It r
 
 ### Blocks (witch)
 - A living witch blocks her target's night action: views, bodyguard, martyr, Brutal Kill. Not the wolves' kill.
-- She can't block the same player two nights running. A blocked witch blocks nothing. A witch whose block works is locked.
+- She can't block the same player two nights running. A blocked witch blocks nothing. A witch whose block works is locked (old code; the port doesn't lock her at dawn: see old bug 12 in section 6, flagged for Todd to watch).
 
 ### Views
 - A role's view says which roles are a hit (or "all") and what a hit shows: the role, the side, a named role ("X is a Werewolf" / "X is not a Werewolf"), or the owner's own words.
@@ -313,6 +313,10 @@ Each is fixed in the port (Decision C), since there are no parity tests.
 10. **Random Tinker / White Hat never picks the last villager** (`rand($#villagers)`).
 11. **Weekend:** a Sunday deadline moves 48 hours, to Tuesday.
 12. At dawn, a witch whose block works gets "Your order ability has been locked", possibly several times. The dawn reset clears the lock at once.
+    - **Note for Todd (2026-12-25), to watch in the first automod test game.**
+    - *Old:* when a witch's block worked, her orders were locked at dawn and she got "Your order ability has been locked" in her chat. She could get it several times, because the check ran once for each view, guard, protect or Brutal Kill it touched. The dawn reset then cleared the lock straight away, so the lock did nothing. Only the message was left, and it hinted that her block had landed.
+    - *Port:* no lock and no message at dawn. The other lock stays: at the day kill, a witch whose order that night aims at the victim is locked and told so, as before.
+    - *For players:* a witch isn't told at dawn whether her block worked, and she can give orders the next night as usual. The blocked player still sees "A witch blocked your view." when a view is blocked.
 13. **Early dusk counts nightfall votes that were taken back** (the leader's and runner-up's counts don't skip unvotes).
 14. **Brutal "already killed" check** uses a regex on ids (5 matches 15).
 15. Players with no action get **no moderator chat**, so their attribute and N0 messages are lost.

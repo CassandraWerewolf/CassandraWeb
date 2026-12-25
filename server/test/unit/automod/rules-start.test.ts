@@ -2,7 +2,7 @@
 // database): dealing roles, Night 0, phase ends, early dawn and dusk, and
 // sign-up.
 import { describe, expect, it } from 'vitest';
-import { dealRoles, startGame } from '../../../src/automod/rules/assign.ts';
+import { dealRoles, NO_N0_VIEW, startGame } from '../../../src/automod/rules/assign.ts';
 import { actionsFor, seatRole } from '../../../src/automod/rules/model.ts';
 import {
   dawnText,
@@ -90,6 +90,31 @@ describe('starting a game', () => {
       // The seer's view never lands on a wolf, so it always says "not".
       expect(view).toMatch(/^Player\d is not a Werewolf\.$/);
     }
+  });
+
+  it('a random N0 view never lands on the viewer; with no one else to view, a notice says so', () => {
+    // The seer excludes villagers only: without the rule it could see itself.
+    const t = starterTemplate({
+      randomN0: true,
+      roles: starterTemplate().roles.map((r) => (r.id === 3 ? { ...r, n0View: { kind: 'random' as const, exclude: ['villager' as const] } } : r)),
+    });
+    for (let seed = 1; seed <= 60; seed++) {
+      const out = startGame(t, seats9, seeded(seed));
+      const seer = out.dealt.find((d) => d.roleId === 3)!;
+      const name = seats9.find((s) => s.id === seer.seatId)!.name;
+      const view = out.notices.filter((n) => n.seatId === seer.seatId).at(-1)!.text;
+      expect(view.startsWith(`${name} `)).toBe(false);
+    }
+    // Two seats: a seer that excludes the wolf has no one left.
+    const two = starterTemplate({
+      players: 2,
+      playerSets: [2],
+      randomN0: true,
+      roles: [role({ id: 1, role: 'werewolf', side: 'Evil' }), role({ id: 3, role: 'seer', n0View: { kind: 'random', exclude: ['werewolf'] }, view: { hits: ['werewolf'], show: { kind: 'role' } } })],
+    });
+    const out = startGame(two, seats9.slice(0, 2), seeded(1));
+    const seer = out.dealt.find((d) => d.roleId === 3)!;
+    expect(out.notices).toContainEqual({ seatId: seer.seatId, text: NO_N0_VIEW });
   });
 
   it('the random Tinker and White Hat can land on any villager, the last included (bug 10)', () => {

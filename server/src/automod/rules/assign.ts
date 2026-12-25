@@ -2,6 +2,9 @@
 // and the start in bin/automod.pl): deal the roles, give each seat its
 // actions and attributes, and work out the Night 0 information.
 //
+// A random Night 0 view never falls on the viewer (Todd, 2026-12-25; the old
+// code could show a player their own role).
+//
 // Fixed old bugs: spare roles in a set are drawn at random, not the first in
 // table order (9); a random Tinker or White Hat can land on any villager,
 // the last included (10); every seat gets a moderator chat, so a player
@@ -41,6 +44,9 @@ export interface StartOutcome {
 
 /** The order form line every seat with an action gets. */
 export const ORDER_FORM_NOTICE = 'Use the game order form to give your orders. You can change your mind until the deadline; the last one you give counts.';
+
+/** The line for a random Night 0 view with no one it may fall on. */
+export const NO_N0_VIEW = 'There was no one your Night 0 view could fall on, so you have no Night 0 view.';
 
 /**
  * Deal the template's roles to the seats: from each player set, as many
@@ -107,15 +113,18 @@ export function startGame(template: RuleTemplate, seats: readonly StartSeat[], r
     if (role.attribute && !role.attributeHidden) notices.push({ seatId: s.id, text: `You have ${withArticle(role.attribute)} attribute.` });
   }
 
-  // Random Night 0 views: a random seat, not of the listed roles nor a Tinker.
+  // Random Night 0 views: a random other seat, not of the listed roles nor a
+  // Tinker (Todd, 2026-12-25: never the viewer, whatever the template says).
   if (template.randomN0) {
     for (const s of ruleSeats) {
       const role = roleOf.get(s.id)!;
       if (role.n0View.kind !== 'random' || !role.view) continue;
       const exclude = role.n0View.exclude;
-      const candidates = ruleSeats.filter((t) => !exclude.includes(roleOf.get(t.id)!.role) && !t.attributes.includes('Tinker'));
+      const candidates = ruleSeats.filter(
+        (t) => t.id !== s.id && !exclude.includes(roleOf.get(t.id)!.role) && !t.attributes.includes('Tinker'),
+      );
       const target = pick(candidates, random);
-      if (target) notices.push({ seatId: s.id, text: viewText(role, target, template) });
+      notices.push({ seatId: s.id, text: target ? viewText(role, target, template) : NO_N0_VIEW });
     }
   }
 
