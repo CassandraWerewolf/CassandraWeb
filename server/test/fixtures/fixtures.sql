@@ -1105,3 +1105,46 @@ INSERT INTO Seats (id, game_id) VALUES (202201,2022),(202202,2022),(202203,2022)
 INSERT INTO Players (seat_id, game_id, user_id, holder_number, started_at) VALUES
  (202201,2022,2027,1,NULL),(202202,2022,2028,1,NULL),(202203,2022,2029,1,NULL),
  (202301,2023,2027,1,NULL),(202302,2023,2028,1,NULL),(202303,2023,2029,1,NULL),(202304,2023,2030,1,NULL);
+-- Automod templates (docs/rebuild/automod-plan.md; test/db/api-automod.test.ts).
+-- Users 3000 AmOwner, 3001 AmOther, 3002 AmStaff (level 2), 3003 AmAdmin
+-- (level 1). The catalogue's Cassandra roles (Roles 3-27; 1 and 2 are
+-- above). Templates, roles 3000-3099:
+--   3000 AmOwner's, Edit, ready (5 players: a werewolf, a seer, 3 villagers;
+--        roles 3000-3004), no games;
+--   3001 AmOwner's, Active, roles 3010-3014; game 3000 (In Progress) uses it,
+--        seat 300001 holds role 3010;
+--   3002 AmOther's, Test, roles 3020-3024; game 3001 (Finished, Good won),
+--        seat 300101 holds role 3020;
+--   3003 AmOther's, Edit, not ready (sets add up to 4 of 5), no roles.
+INSERT INTO Users (id, name, level) VALUES (3000,'AmOwner',3),(3001,'AmOther',3),(3002,'AmStaff',2),(3003,'AmAdmin',1);
+INSERT IGNORE INTO Roles (id, type) VALUES (3,'Seer'),(4,'Villager'),(5,'Hunter'),(6,'Bodyguard'),(7,'Priest'),(8,'Sorcerer'),(10,'Mason'),
+ (13,'Vigilante'),(14,'Witch'),(15,'Traitor'),(21,'Wolf Cub'),(22,'Cultist'),(23,'Martyr'),(24,'Aux Seer'),(25,'White Hat'),
+ (26,'Random Role Seer'),(27,'Latent Seer');
+INSERT INTO AM_template (id, owner_id, name, description, ruleset, num_players, num_player_sets, role_reveal, random_n0, priest_type, mode) VALUES
+ (3000,3000,'Am Basic','<p>Five players.</p>','[b]Rules[/b] <daykill>',5,'5','yes','no','none','Edit'),
+ (3001,3000,'Am Live','','Rules',5,'5','yes','no','none','Active'),
+ (3002,3001,'Am Trial','','Rules',5,'4,1','no','yes','none','Test'),
+ (3003,3001,'Am Draft','','',5,'4','yes','yes','none','Edit');
+INSERT INTO AM_roles (id, template_id, role_id, side, game_action, action_desc, group_name, n0_view_kind, view_hits_all, view_show,
+                      reveal_kind, parity, require_role) VALUES
+ (3000,3000,2,'Evil','alive','Kill','Wolves','none',0,NULL,'role',1,1),
+ (3001,3000,3,'Good','alive','View',NULL,'none',0,'role','both',0,1),
+ (3002,3000,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3003,3000,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3004,3000,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3010,3001,2,'Evil','alive','Kill','Wolves','none',0,NULL,'role',1,1),
+ (3011,3001,3,'Good','alive','View',NULL,'none',0,'role','both',0,1),
+ (3012,3001,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3013,3001,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3014,3001,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3020,3002,2,'Evil','alive','Kill','Wolves','none',0,NULL,'role',1,1),
+ (3021,3002,3,'Good','alive','View',NULL,'random',0,'role','both',0,2),
+ (3022,3002,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3023,3002,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
+ (3024,3002,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1);
+INSERT INTO AM_role_lists (am_role_id, list, role_id) VALUES
+ (3001,'view_hits',2),(3011,'view_hits',2),(3021,'view_hits',2),(3021,'n0_view_exclude',3),(3021,'n0_knows',10);
+INSERT INTO Games (id, title, status, thread_id, automod_id, automod_state, winner) VALUES
+ (3000,'Am running','In Progress',93000,3001,'day',''),
+ (3001,'Am done','Finished',93001,3002,'finished','Good');
+INSERT INTO Seats (id, game_id, automod_role_id) VALUES (300001,3000,3010),(300101,3001,3020);

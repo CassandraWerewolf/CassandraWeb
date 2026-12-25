@@ -35,6 +35,7 @@ import { seatRoutes } from './routes/seats.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { chatSetupRoutes } from './routes/chatSetup.ts';
 import { physicsRoutes } from './routes/physics.ts';
+import { automodRoutes } from './routes/automod.ts';
 import { gamePageRoutes } from './routes/game.ts';
 import { playerRoutes } from './routes/players.ts';
 import { statRoutes } from './routes/stats.ts';
@@ -209,6 +210,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       chatSetupRoutes(api);
       adminRoutes(api);
       physicsRoutes(api);
+      automodRoutes(api);
       passwordRequestRoutes(api, deps.checkUser);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:

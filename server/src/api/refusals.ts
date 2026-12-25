@@ -132,6 +132,20 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_physics_value: { status: 400, message: "One of those physics values doesn't fit." },
   bad_import: { status: 400, message: "That isn't a physics setup file Cassandra can read, or a part of it doesn't fit." },
 
+  // Automod templates (sql/procedures/automod/; docs/rebuild/automod-plan.md).
+  am_template_not_found: { status: 404, message: "There's no such automod template." },
+  am_role_not_found: { status: 404, message: "That isn't one of this template's roles." },
+  am_not_owner: { status: 403, message: "Only the template's owner or an admin can change it." },
+  am_copy_owner_only: { status: 403, message: "Only the template's owner can copy its roles." },
+  am_not_in_edit: { status: 409, message: 'A template can only be changed in Edit mode.' },
+  role_in_use: { status: 409, message: 'A game was played with this role, so it stays: copy the template to change it.' },
+  am_template_in_use: { status: 409, message: "Games were made from this template, so it can't be deleted." },
+  am_bad_mode_move: { status: 409, message: 'A template goes from Edit to Test, and only then to Active.' },
+  am_test_needs_admin: { status: 403, message: 'Only an admin can move a template from Edit to Test.' },
+  am_template_not_ready: { status: 409, message: "This template isn't ready to leave Edit mode: see the problems on its page." },
+  am_games_running: { status: 409, message: "A game made from this template isn't finished, so it can't go back to Edit mode." },
+  bad_automod_value: { status: 400, message: "One of those template values doesn't fit." },
+
   // Admin pages (sql/procedures/admin/, step 5.6).
   own_level: { status: 403, message: "You can't change your own level." },
   bad_level: { status: 400, message: 'A level is 0 (Blocked), 1 (Admin), 2 (Staff) or 3 (Player).' },

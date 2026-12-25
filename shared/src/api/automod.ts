@@ -8,7 +8,7 @@
 //   PUT    /api/automod/templates/:id/info             AmTemplateInfoInput → {ok}
 //   PUT    /api/automod/templates/:id/ruleset          AmRulesetInput → {ok}
 //   POST   /api/automod/templates/:id/roles            AmRole → {id}
-//   PUT    /api/automod/templates/:id/roles/:role      AmRole → {ok}   replaces the role
+//   PUT    /api/automod/templates/:id/roles/:role      AmRole → {id}   replaces the role
 //   DELETE /api/automod/templates/:id/roles/:role      → {ok}   409 role_in_use if a game's seat had it
 //   POST   /api/automod/templates/:id/roles/:role/copy → {id}   the owner only
 //   PUT    /api/automod/templates/:id/mode             AmModeInput → {ok}
@@ -200,7 +200,8 @@ export const AmTemplate = z.object({
   ruleset: z.string(),
   mode: AmMode,
   roles: z.array(AmRole.extend({ id, /** A game's seat had it: it can't be deleted. */ usedByGames: z.boolean() })),
-  games: z.array(z.object({ id, number: z.string().nullable(), title: z.string(), status: z.string() })),
+  /** The games made from it, newest first. */
+  games: z.array(z.object({ id, number: z.number().int().nullable(), title: z.string(), status: z.string(), winner: AmSide.nullable() })),
   /** What you may do. */
   can: z.object({
     edit: z.boolean(),

@@ -167,8 +167,8 @@ All follow `docs/rebuild/api.md`: ids are numbers, fields camelCase, every chang
 | `POST /api/automod/templates` → `{id}` | logged in | `am_template_create` |
 | `PUT /api/automod/templates/:id/info` (name, description, players, sets, reveal, N0, priest, Tinker, White Hat) | owner or level 1, Edit mode | `am_template_set_info` |
 | `PUT /api/automod/templates/:id/ruleset` | owner or level 1, Edit mode | `am_template_set_ruleset` |
-| `POST /api/automod/templates/:id/roles` → `{id}` | owner or level 1, Edit mode | `am_role_add` |
-| `PUT /api/automod/templates/:id/roles/:role` | owner or level 1, Edit mode | `am_role_set` |
+| `POST /api/automod/templates/:id/roles` → `{id}` | owner or level 1, Edit mode | `am_role_save` |
+| `PUT /api/automod/templates/:id/roles/:role` → `{id}` (replaces the whole role) | owner or level 1, Edit mode | `am_role_save` |
 | `DELETE /api/automod/templates/:id/roles/:role` | owner or level 1, Edit mode; refused (409 `role_in_use`) if a past game's seat used it | `am_role_delete` |
 | `POST /api/automod/templates/:id/roles/:role/copy` | owner only (as today), Edit mode | `am_role_copy` |
 | `PUT /api/automod/templates/:id/mode` `{mode}` | owner or level 1, with the mode rules below | `am_template_set_mode` |
@@ -183,6 +183,8 @@ All follow `docs/rebuild/api.md`: ids are numbers, fields camelCase, every chang
 | `POST /api/admin/automod-post` `{message}` | level 1 | `am_admin_notice` |
 
 One edit per role (not the old whole-table form), so each role's editor opens next to its row.
+
+Built in step 4: the procedures above plus helpers (`am_template_lock`, `am_template_info_write`, `am_role_write`, `am_role_list_write`, `am_template_problem`, `am_catalogue_role`, `am_json_bool`, `am_json_text`); routes in `server/src/api/routes/automod.ts`, the logic in `server/src/automod/templates.ts`. Refusals: `am_template_not_found`, `am_role_not_found` (404); `am_not_owner`, `am_copy_owner_only`, `am_test_needs_admin` (403); `am_not_in_edit`, `role_in_use`, `am_template_in_use`, `am_bad_mode_move`, `am_template_not_ready`, `am_games_running` (409); `bad_automod_value` (400). Descriptions are cleaned like physics text (only links kept). A role is in use when a seat holds it or was promoted to it.
 
 ### Who may do what (the old rules, exactly)
 - **See** the list and any template: anyone logged in.
