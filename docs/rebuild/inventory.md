@@ -298,13 +298,25 @@ The new routes drop `.php` (`/api/me.php` → `/api/me`) and keep every JSON sha
 
 ## Database objects
 
-**Before `DROP USER dbuser` at cutover** (found in rebuild step 4.4): 7 views (18 before migration 32)
-and 16 functions, procedures and triggers (`sql/werewolf_schema.sql`,
-`sql/werewolf_routines.sql`) run as `DEFINER=dbuser`. Once the account is gone,
-each of them fails ("the user specified as a definer does not exist"). The
-views the new procedures read are recreated with `DEFINER = cassy_owner` by a
-migration in phase 10, before the `DROP USER`: `Players_all` first, which the
-`perm_*` rules read. Old routines that are dropped anyway need nothing.
+**Before `DROP USER dbuser` at cutover** (found in rebuild step 4.4; recounted on the VM
+2026-12-25): 20 objects still ran as `DEFINER=dbuser`, and once the account is gone each
+would fail ("the user specified as a definer does not exist"): 7 views (18 before migration
+32), the old site's 4 functions and 9 triggers. **Rebuild migration 45** (cutover step B5)
+recreates all 20 with `DEFINER = cassy_owner`, same code, and gives `cassy_owner` the
+`TRIGGER` right a trigger's definer needs; `sql/werewolf_schema.sql`,
+`sql/werewolf_routines.sql` and `sql/werewolf_accounts.sql` do the same for a new database, and
+the test databases no longer create `dbuser`. Nothing was dropped; these look unused by the
+rebuild, each for Todd to decide (his OK per removal):
+- the functions `Get_name`, `get_non_voters`, `get_non_voters_count` and `Get_tally`: no
+  procedure, view, trigger or server, shared or web code calls them (only comments name
+  them, as the old names of `game_vote_name`, `game_non_voters`, `tally_rows` and
+  `server/src/votes/tally.ts`); only the old PHP pages and Perl scripts did, and
+  `Get_name` only from the other three. `npm run db:procedures` lists them as orphans
+  (`cassy_owner`, no file) and keeps them;
+- the trigger `Replacements_ai`, on the parking table `Rebuild21_replacements` that nothing
+  writes; cutover step C3 drops it with the table;
+- the view `Users_series_result`: nothing reads it, but game series were kept for a future
+  feature (2026-12-21).
 
 **Views dropped by rebuild migration 32** (Todd, 2026-12-24: "trim any view no longer being used"). Nothing in the rebuild reads them: no procedure, view, routine, server, shared or web code, or test. Only the old PHP pages and Perl scripts did, and those run on `~/cassy-old`, which keeps its own copies. The rollback recreates them exactly as they were.
 - `Moderators_active`, `Players_active` (`show_active.php`): procedure `active_people` (5.2). It lists only people holding a seat now; the view also listed players replaced out of a running game (Todd, 2026-12-24).

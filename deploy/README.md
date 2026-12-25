@@ -271,11 +271,16 @@ EOF
    The dump drops and recreates each table, so it replaces the current data. Loading took
    126 s on the dev VM; expect a few minutes on the server.
 
+   Into an **empty** database (a new server with no copy of the old one), run
+   `cassy-stack accounts` **before** loading the dump: a dump taken after rebuild migration 45
+   names `cassy_owner` as its views' definer, and MariaDB refuses a view on another view
+   whose definer doesn't exist yet.
+
 To test a dump without touching live data, load it into a scratch database instead (for
 example `werewolf_restore_test`) after `GRANT ALL PRIVILEGES ON werewolf_restore_test.* TO
-dbuser@'%'`. The views run as `dbuser`, which otherwise only has rights on `werewolf`, so
-without the grant the load stops at the first view. Revoke the grant and drop the database
-afterwards.
+cassy_owner@localhost` (`dbuser@'%'` for a dump taken before rebuild migration 45). The views
+run as that account, which otherwise only has rights on `werewolf`, so without the grant the
+load stops at the first view. Revoke the grant and drop the database afterwards.
 
 ## Audit reports (read-only access for Claude)
 

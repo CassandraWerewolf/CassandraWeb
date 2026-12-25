@@ -7,141 +7,120 @@ in forum threads on [BoardGameGeek](https://boardgamegeek.com) (BGG).
 Players and moderators use it to:
 
 - find games, sign up, and schedule new ones
-- see vote tallies, which are built automatically by reading posts from the BGG game threads,
-  and replay a game's votes in the VoteViewer (`/voteviewer/`)
-- run game chat, moderator tools, and automated moderation ("automod")
+- see vote tallies, built automatically by reading posts from the BGG game threads
+- run game chat, game actions, moderator tools, and automated moderation ("automod")
 - browse player stats, rankings, awards, and profiles (with each player's BGG avatar)
+- get notifications on their phone (Web Push), and use the mobile app at `/m/`
 
-There is also a mobile app at `/m/` (see [mobile/README.md](mobile/README.md)). It covers your
-games, chat, game actions and sign-ups. It isn't linked from the site yet.
+The site is TypeScript on Node: one API serves the desktop site, the mobile app and the
+avatars, and a separate jobs service collects BGG posts and runs the daily work. The old PHP
+site it replaces lives on in git history (the `main` branch before the rebuild was merged).
+Until go-live its folders (`werewolf/`, `bin/`, `php/`, `psalm/`) are still in this branch for
+reference; the new site never runs them, and they go at go-live.
 
 ## What's in this repo
 
 | Path | What it is |
 | --- | --- |
-| `werewolf/` | The PHP web app (served by Apache). `index.php` is the home page. `werewolf/api/` is the JSON API the mobile app uses. |
-| `mobile/` | The mobile app (Vue 3 + Vuetify), built into the site image and served at `/m/`. See [mobile/README.md](mobile/README.md). |
-| `bin/` | Background scripts (Perl, shell and PHP) that collect BGG posts, count votes, run automod, update rankings, and run the daily jobs. Also the test scripts (`test_*`). |
-| `sql/` | Database schema (`werewolf_schema.sql`), stored routines and triggers (`werewolf_routines.sql`), migrations (`migrations/`), and the place to put the data dump. |
-| `php/` | The Docker image (`Dockerfile`) and Apache configs for development and production (`/m/` in `mobile.conf`, `/avatars/` in `avatars.conf`). |
-| `deploy/` | The production deploy script and how deploys work. |
-| `docs/` | Plans and security notes: the mobile API plan, CI security setup, quarterly review. |
-| `docker-compose.yml` | Local development setup. |
-| `docker-compose.prod.yml` | Production stack. Portainer holds the copy production actually runs (see [deploy/README.md](deploy/README.md)). |
+| `server/` | The server side: the API (`src/api/`, Fastify), the database layer (`src/db/`, the only code that talks to MariaDB), the jobs (`src/jobs/`), and one folder per area (games, votes, chat, physics, push, stats …). See [server/README.md](server/README.md). |
+| `web/` | The desktop site: Vue 3, Vuetify 4, Pinia and Vue Router, in the classic look. See [web/README.md](web/README.md). |
+| `mobile/` | The mobile app (Vue 3 + Vuetify), served at `/m/`. See [mobile/README.md](mobile/README.md). |
+| `shared/` | Code both sides use: the API's request and answer shapes (zod), the API client, chat logic and queries. |
+| `sql/` | The schema (`werewolf_schema.sql`), the old triggers and functions (`werewolf_routines.sql`), the database accounts (`werewolf_accounts.sql`), the stored procedures (`procedures/`, one file each), and the migrations (`migrations/`). |
+| `e2e/` | Browser tests (Playwright). |
+| `docker/` | The images (`Dockerfile`, targets `api` and `jobs`) and the development stack's database setup and secrets script (`dev/`). |
+| `deploy/` | The production scripts (`cassy-deploy`, `cassy-stack`, `cassy-backup`, `cassy-audit`, `cassy-migrate`, `new-server.sh`) and how deploys work. |
+| `docs/` | The rebuild's notes (`rebuild/`: procedures, API, cutover, inventory, data model diagrams), the API reference (`api/`), guides and security notes. |
+| `bin/rebuild-inventory-check.mjs` | Checks that every page, script and database object of the old site has a row in `docs/rebuild/inventory.md`. |
+| `docker-compose.yml` | The development stack: the production stack's shape on your machine. |
+| `docker-compose.prod.yml` | The production stack. Portainer holds the copy production runs (see [deploy/README.md](deploy/README.md)). |
 
-The stack is PHP 8.5 on Apache with MariaDB 12.3. The database runs on MariaDB's own defaults
-(strict SQL mode, utf8mb4); the rebuild migrations in `sql/migrations/` moved it off the old
-MySQL 5.6 settings the code was written for.
+## The stack
+
+| Part | What |
+| --- | --- |
+| Language | TypeScript, run by Node 26 through `tsx` (no build step on the server) |
+| API | Fastify 5, three copies behind Docker Swarm's load balancing |
+| Jobs | One copy: the BGG post collector and vote counting, physics, automod, posts to BGG, Fun Statistics, Web Push, and the daily jobs (stale sign-ups, avatars) |
+| Database | MariaDB 12.3 in strict mode. The site calls only stored procedures. Each login account (`cassy_guest`, `cassy_player`, `cassy_staff`, `cassy_admin`, `cassy_jobs`, `cassy_live`) may run only the procedures its level needs, and has no table rights ([docs/rebuild/procedures.md](docs/rebuild/procedures.md)). |
+| Cache and live updates | Valkey 9 |
+| Front ends | Vue 3, Vuetify 4 and Pinia, built with Vite |
+| Production | Docker Swarm on one server, managed in Portainer, reached only through a Cloudflare Tunnel |
 
 ## Running it locally
 
-You need Docker (for example Docker Desktop or OrbStack).
+You need Node 26 and Docker (OrbStack or Docker Desktop). Install the packages once, from the
+repo root:
 
-1. **Get the data dump.** Ask the maintainer for a recent copy of `werewolf_data.sql`.
-   It contains real user data, so it is git-ignored. Never commit it.
-2. **Put it at `sql/werewolf_data.sql`.**
-3. **Build and start:**
+```bash
+npm install
+```
 
-   ```bash
-   docker compose up -d --build
-   ```
+**Day to day**, run the API and the desktop site's development server. Both restart on every
+change.
 
-   The first start creates the database and loads the schema, then the data, then the
-   triggers. This takes a few minutes. You can watch progress with `docker compose logs -f db`.
-4. **Open <http://localhost:8080>.**
+1. The API (`npm run dev:api`) uses the dev VM's database through an SSH tunnel. Its settings go
+   in `server/.env` (copy `server/env.example`; `.env` is git-ignored, never commit it). The
+   steps: [server/README.md](server/README.md), "Running the API in development".
+2. The desktop site: `cd web && npm run dev`, then open <http://localhost:5180>. It sends `/api`
+   on to the API.
 
-Local development uses port 8080 (and 8443 for HTTPS) so it won't clash with anything else
-using the standard ports on your machine. Production uses the standard ports 80 and 443. To use
-a different local port, change the `ports` lines in `docker-compose.yml`.
+**The development stack** runs the production images and wiring (api, jobs, Valkey, MariaDB)
+on your machine, with no tunnel and no BGG traffic:
 
-Your edits to `werewolf/` and `bin/` take effect right away without a rebuild, because those
-folders are mounted into the container.
+```bash
+bash docker/dev/make-secrets.sh   # once: random development passwords and keys
+docker compose up -d --build      # then open http://localhost:8080
+docker compose logs -f api jobs
+```
 
-Optional settings go in a `.env` file next to `docker-compose.yml`. It's git-ignored: never commit it.
-
-| Setting | What it's for |
-| --- | --- |
-| `CASSY_COOKIE_KEY` | Encrypts the "Remember BGG password" cookie. Without it, that option is off. |
-| `BGG_API_TOKEN` | BGG's XML API answers 401 without it. Needed for the profile's "Refresh from BGG" avatar button and the daily avatar job. |
-
-### Common tasks
-
-| Task | Command |
-| --- | --- |
-| Stop (keeps the database) | `docker compose down` |
-| Reload the database from the dump (**deletes all local DB changes and saved avatars**) | `docker compose down -v && docker compose up -d` |
-| Rebuild after changing `php/Dockerfile` | `docker compose up -d --build` |
-| Start the BGG post collector | `docker compose --profile scripts up -d` |
-
-The post collector does not start by default because it contacts BoardGameGeek. Start it only
-when you need it.
-
-## Background jobs
-
-In production the `scripts` service runs a loop (`docker-compose.prod.yml`):
-
-| Job | How often | What it does |
-| --- | --- | --- |
-| `bin/run_collect_posts.sh` | Every minute | Reads new posts from the BGG game threads, counts votes, and logs when each day and night begins (`Game_day_log`). |
-| `bin/stale_games.php` | Once a day | Warns moderators of stale sign-ups by geekmail, then cancels them 14 days later. Stale means the start date passed, or a starts-when-full game has been full for 30 days or open for a year. |
-| `bin/avatars.php` | Once a day | Refreshes the BGG avatars of active players and deletes avatar files nothing uses. |
-
-The daily jobs are dry runs unless given `--apply`: run one by hand without it to see what it would
-do. With `--apply` each runs at most once in 23 hours. The loop also starts them when the
-container starts, so they run once after every deploy. Physics and automod are switched off in
-production.
-
-## BGG avatars
-
-Players' avatars come from BGG but are never hotlinked. Each one is fetched once and saved as a
-small WebP file in the `avatars` volume, served at `/avatars/`; `Bio.avatar` holds only the file
-name (`<user id>-<BGG avatar id>.webp`). The profile's **Refresh from BGG** button and the daily
-job keep them current (`werewolf/php/avatar.php`). The mobile app never shows an avatar beside an
-alias, because the picture would show who it is.
+The database's first start loads the accounts, the schema, and either your data dump
+(`sql/werewolf_data.sql`, git-ignored: it holds real user data, so never commit it) or the test
+fixtures. To start again from nothing: `docker compose down -v`. More in the comments at the
+top of `docker-compose.yml`.
 
 ## Database changes
 
-Change the schema with a migration in `sql/migrations/` (with a rollback file), and update
-`werewolf_schema.sql` to match so a fresh database gets it too. Existing databases (the dev VM,
-production) don't pick up migrations by themselves: run each one by hand. Write migrations so they
-are safe to run **before** the code that uses them is deployed, and run them on production before
-merging.
+- **Stored procedures** live in `sql/procedures/`, one file per routine, with a header that
+  names the accounts allowed to run it. `npm run db:procedures` installs what changed and sets
+  each routine's grants to match its header; production does this on every deploy. The rules:
+  [docs/rebuild/procedures.md](docs/rebuild/procedures.md).
+- **Tables, views and triggers** change through a migration in `sql/migrations/`, with a
+  rollback file, and `sql/werewolf_schema.sql` (or `werewolf_routines.sql`) updated to match,
+  so a fresh database gets the change too. Existing databases (the dev VM, production) don't
+  pick up migrations by themselves: each is run by hand, before the code that needs it is
+  deployed.
 
 ## Tests
 
-Test scripts live in `bin/` and run against the dev database, inside the web container:
+Run these from the repo root.
 
-```bash
-docker compose exec -T web php /opt/werewolf/test_safe_html.php
-```
-
-| Script | Checks |
+| Command | What it checks |
 | --- | --- |
-| `test_api.sh` | The mobile API's login, logout and blocked-user handling (needs a test account; see the script's header) |
-| `test_api_chat.php`, `test_api_chat_write.php`, `test_api_chat_phases.php`, `test_api_game_actions.php` | The chat and game-action API: who may see what, and that no alias or hidden member leaks |
-| `test_safe_html.php`, `test_chat_markup.php` | HTML cleaning and the chat's Discord-style formatting |
-| `test_game_deadlines.php`, `test_game_day_log.php`, `test_close_game.php` | Deadlines, the day/night log, and closing an abandoned game |
-| `test_avatar.php` | Avatar file names, allowed download links, and WebP conversion |
-| `test_login_limit.php` | The limit on failed logins: from one IP, to one user, through the API, the login form and the old cookies |
-| `test_password_rules.php` | The rules for new passwords, and the change-password page (current password, limits) |
+| `npm test` | ESLint (including the doc-comment rules and "no SQL outside `server/src/db/`"), then the server's and the web app's unit tests. No database. |
+| `npm run typecheck` | TypeScript, in every workspace |
+| `npm run test:db` | The database tests, on a throwaway database with the test data on the dev VM. `npm run test:db -- --local` runs them on your machine in Docker instead; `-- --real` runs the read-only ones on the VM's real data. |
+| `npm run e2e` | The browser tests: a throwaway database, the API and the site, then Playwright. Needs Docker, and `npx playwright install chromium` once. |
+| `node bin/rebuild-inventory-check.mjs` | Every part of the old site has a row in `docs/rebuild/inventory.md` |
+| `npm run openapi` | Regenerates the API reference (`docs/api/openapi.json`) after a route changes |
+| `npm run erd` | Regenerates the data model diagrams (`docs/rebuild/erd/`) after a schema change |
 
-Each prints `ok` or `FAIL` per check and a total at the end.
+Every `.ts` file and every SQL routine carries documentation comments (TSDoc blocks; SQL
+headers plus a `COMMENT`), so editors and DBeaver can show them. The rules:
+[docs/rebuild/documentation.md](docs/rebuild/documentation.md). Write in US English.
 
 ## Contributing and deploying
 
-1. Make your change on a branch and open a pull request against `main`.
-2. Test it locally (see above) before asking for review. A code owner reviews every PR.
-   Every PR also runs the `security` checks (dependency audit, Psalm taint analysis, Trivy,
-   gitleaks). To run them yourself first, see
-   [Running the checks locally](docs/security/ci-security-setup.md#running-the-checks-locally).
-3. **Merging to `main` deploys to production automatically.** GitHub Actions builds the image,
-   checks the syntax of every PHP file, publishes it to Docker Hub, and rolls it out to the server.
-   Other branches are never deployed.
-4. **A deploy only updates the `web` and `scripts` services.** Database and cloudflared versions,
-   volumes, settings and the jobs loop change only when the stack is updated in Portainer. That
-   includes Dependabot's image bumps. Migrations are run by hand (see "Database changes").
+1. Make your change on a branch and open a pull request against `main`. A code owner reviews
+   every PR.
+2. Every PR runs the `rebuild` workflow (the inventory check, typecheck, `npm test` and the
+   database tests) and the `security` workflow (dependency audit, CodeQL, Trivy on both
+   images, gitleaks).
+3. **Merging to `main` deploys to production automatically.** GitHub Actions builds the `api`
+   and `jobs` images and publishes them to Docker Hub. Then `cassy-deploy` installs the stored
+   procedures, rolls out both services and checks the site, rolling back if anything fails.
+   Migrations are still run by hand (see "Database changes").
 
-For how the deploy works, plus manual deploys and rollbacks, see
-[deploy/README.md](deploy/README.md).
+How deploys, rollbacks, backups and the server work: [deploy/README.md](deploy/README.md).
 
 Found a bug or have an idea? [Open an issue](../../issues/new/choose).

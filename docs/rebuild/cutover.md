@@ -2,7 +2,15 @@
 
 How the rebuilt site replaces the old PHP site on production: one planned outage, whose length
 doesn't matter. This is a draft. Steps marked **To confirm** need an answer before the first
-rehearsal.
+rehearsal; the rehearsal runbook is `docs/rebuild/rehearsal.md`.
+
+**Server commands** run as root on production. From the Mac, open the shell with:
+
+```bash
+cd ~/Projects/CassandraWeb && ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 cassy
+```
+
+Steps that copy files from the Mac use a checkout of `main` after the merge (step B6).
 
 **From:** the Swarm stack `cassandraweb`, with `web` ×3 (Apache and PHP), `scripts` ×1 (Perl,
 Python and shell), `db` (MariaDB) and `cloudflared`.
@@ -31,8 +39,9 @@ inventory's database section.
 - **Do:** finish phases 6 to 9.
   - Merge `rebuild/automod`, which brings migration 39 (Web Push, migration 42, is already on
     `rebuild/classic`).
-  - Merge the infra agent's phase 9 part B: Dockerfiles, the stack file, `cassy-deploy`,
-    `deploy.yml`, `new-server.sh` and the CI checks.
+  - ~~Merge the infra agent's phase 9 part B~~: done 2026-12-25 (`af75a1f`):
+    `docker/Dockerfile`, both compose files, `cassy-deploy`, `cassy-stack`, `deploy.yml`,
+    `new-server.sh`, the CI checks and migration 44.
   - Merge the mobile app (phase 8).
 - **Check:**
   - every inventory row is `built` or `dropped`, and `node bin/rebuild-inventory-check.mjs`
@@ -42,38 +51,52 @@ inventory's database section.
 - **Way back:** none needed; nothing is live yet.
 
 ### A2. Secrets
-- **Who:** Todd makes and stores them. Claude lists the names only.
-- **Do:** make each value and store it as a Swarm secret for the new stack. The plan says "the
-  passwords go into the stack's secrets", and the server reads `*_FILE` variables.
-  - **Database passwords**, one per account: `cassy_guest`, `cassy_player`, `cassy_staff`,
-    `cassy_admin`, `cassy_jobs`, `cassy_live`. Migration 19 makes these accounts locked with no
-    usable password; they are unlocked on the day (step B5). `cassy_owner` stays locked forever.
-  - **Valkey:** a password for each of its two users, `api` and `jobs`, as on the VM's dev
-    Valkey (`CASSY_VALKEY_PASSWORD_FILE`).
-  - **Web Push:** a VAPID key pair (`CASSY_VAPID_PUBLIC_KEY`, `CASSY_VAPID_PRIVATE_KEY_FILE`).
-  - **BGG:** the XML API token (`BGG_API_TOKEN_FILE`), and Cassandra's BGG login
-    (`BGG_USERNAME`, `BGG_PASSWORD_FILE`) for posting, editing and GeekMail.
-  - **The cookie key** (`CASSY_COOKIE_KEY_FILE`).
-  - **The Better Stack heartbeat URL** for the jobs service (`CASSY_HEARTBEAT_URL`).
+- **Who:** Todd makes and stores them, with `cassy-stack secrets` on the day (B6c). Claude lists
+  the names only.
+- **Do now:** nothing on the server. Have ready the two values Todd types: BGG's XML API token
+  and Cassandra's BGG password.
+- **What `cassy-stack secrets` makes** (values in `/root/.secrets/stack/`, root only; Swarm
+  secrets named `cassy_<name>`; the list is at the top of `docker-compose.prod.yml`):
+  - `db_root_password`: B6c first copies today's root password into it, so root's password
+    doesn't change and a rollback finds it as it was;
+  - one database password per account: `db_guest`, `db_player`, `db_staff`, `db_admin`,
+    `db_live`, `db_jobs`. Migration 19 makes these accounts locked; `cassy-stack accounts`
+    (B6d) sets the passwords and unlocks them. `cassy_owner` stays locked forever;
+  - `valkey_api`, `valkey_jobs`: Valkey's two ACL users;
+  - `cookie_key`: a **new** random key. Settled: the old v1 cookies are dropped anyway;
+  - `vapid_private_key`: a new Web Push pair, made with the jobs image; the public half is
+    printed for `CASSY_VAPID_PUBLIC_KEY`;
+  - `bgg_api_token`, `bgg_password`: typed by Todd (never echoed).
 - **To confirm:**
-  - Reuse the old site's cookie key, or make a new one? The "remember my BGG password" cookie
-    moves to AES-256-GCM (cookie v2), and old v1 cookies are dropped anyway, so a new key
-    costs nothing extra.
-  - Does the jobs heartbeat reuse the old `cassy-scripts` heartbeat, or get a new one?
-  - When does `CASSY_BGG_WRITE` go `on`? While it's off, nothing is posted to BGG.
-    `CASSY_BGG_CREATE_THREADS` stays off until the BGG thread-creation test is done.
-- **Check:** `docker secret ls` on the server shows every name (names only, never values).
+  - Does the jobs heartbeat reuse the old `cassy-scripts` heartbeat URL (`CASSY_HEARTBEAT_URL`),
+    or get a new one?
+  - When does `CASSY_BGG_WRITE` go `on`? The stack file defaults it to off; while it's off,
+    nothing is posted to BGG. `CASSY_BGG_CREATE_THREADS` stays off until the BGG
+    thread-creation test is done.
+- **Check:** `docker secret ls --format '{{.Name}}'` shows all 13 `cassy_*` names (names only).
 - **Way back:** none needed; the old stack doesn't use them.
 
-### A3. The stack file and the deploy flow
-- **Who:** Claude (the infra agent's part B); Todd reviews.
-- **Do:** the new `docker-compose.prod.yml` (api ×3, valkey ×1, jobs ×1, the `tunnel` network,
-  the `web_assets` volume, the secrets), plus the new `cassy-deploy` and `deploy.yml`.
-- **To confirm:** the order on the day. Merging to `main` deploys by itself, and today's
-  `cassy-deploy` only swaps the `web` and `scripts` images. Does the new stack file go into
-  Portainer first and the merge come second (B7), or the other way round?
-- **Check:** the stack runs on the VM from these exact files, and a deploy during a live stream
-  works (the plan's phase 9 tests).
+### A3. The stack file, the deploy flow and Docker Hub
+- **Who:** Todd (Docker Hub, GitHub, Portainer); Claude wrote the files (part B).
+- **Do before the day:**
+  - **Docker Hub:** create the repositories `cassandraproject/api` and `cassandraproject/jobs`
+    (public, like `cassandraproject/web`), and check that the `DOCKER_USER` token can push to
+    them.
+  - **Portainer's environment variables** for the new stack, ready to paste (list:
+    `deploy/stack.env.example`): `CASSY_API_IMAGE=cassandraproject/api:main`,
+    `CASSY_JOBS_IMAGE=cassandraproject/jobs:main`, `CLOUDFLARE_TUNNEL_TOKEN` and `BGG_USERNAME`
+    copied from the old stack's variables, `CASSY_HEARTBEAT_URL` (A2),
+    `CASSY_BGG_WRITE=off` until A2 decides, `CASSY_AUTOMOD=off`,
+    `CASSY_BGG_CREATE_THREADS=off`, and `CASSY_VAPID_PUBLIC_KEY` (printed in B6c).
+- **Settled: the order on the day** (part B). The images exist only after the merge, so:
+  1. merge to `main` (B6a). GitHub builds and publishes both images. Its deploy step then
+     fails harmlessly: the server still has the old `cassy-deploy`, which can't find a
+     `cassandraproject/web:<sha>` image and changes nothing;
+  2. secrets, accounts and procedures by hand from the new jobs image (B6b to B6e);
+  3. the new stack file into Portainer (B7), then the new `cassy-deploy` installed and run
+     once as the check.
+  Until B7, a hotfix to `main` can't deploy; the old `cassy-deploy` is never replaced early.
+- **Check:** the stack runs on the VM from these exact files (`docs/rebuild/rehearsal.md`).
 - **Way back:** keep a copy of today's Portainer stack file, the live one, saved before the
   change (step B3).
 
@@ -81,8 +104,9 @@ inventory's database section.
 - **Who:** Claude drafts the `cf` command and its undo; Todd OKs them.
 - **Do:** the tunnel `cassandraweb-ovh`, managed in Cloudflare:
   - today its ingress sends the site's names to `https://web:443`;
-  - the new ingress has one rule, `cassandrawerewolf.com` → `http://api:3100`, plus the
-    catch-all `http_status:404`.
+  - the new ingress has one rule, `cassandrawerewolf.com` → `http://api:3100` (plain HTTP on
+    the stack's `tunnel` network; no origin certificate any more), plus the catch-all
+    `http_status:404`.
   - Save today's ingress as the undo body.
 - **To confirm:**
   - Does `www` still need an ingress rule? Cloudflare's edge redirect already sends `www` to
@@ -124,13 +148,10 @@ inventory's database section.
 
 ### A7. The README rewrite for the Node stack
 - **Who:** Claude writes it; Todd reviews.
-- **Do:** `README.md` and `deploy/README.md` describe the Node stack:
-  - services, the deploy, manual deploy and rollback;
-  - the restore steps (stop `jobs`, not `scripts`);
-  - Valkey;
-  - the procedure deploy and the tests (Vitest instead of `bin/test_*.php`).
-  Also `deploy/MIGRATION.md` and `new-server.sh` for a new server.
-- **Check:** each command in them works on the VM.
+- **Done on `rebuild/infra`** (2026-12-25): `README.md` for the TypeScript/Node site;
+  `deploy/README.md` (the deploy, `cassy-stack`, restore with `jobs`) came with part B.
+  `deploy/MIGRATION.md` describes the 2026 server move and stays as history.
+- **Check:** each command in them works on the VM (the rehearsal).
 - **Way back:** git history.
 
 ### A8. No PHP in the repo
@@ -184,17 +205,33 @@ inventory's database section.
 ### B3. Stop the old site
 - **Who:** Todd.
 - **Do:**
-  1. Note the commit tag `cassandraweb_web` runs; this is the rollback image.
-  2. Save a copy of the live stack file from Portainer.
-  3. Scale `cassandraweb_web` and `cassandraweb_scripts` to 0. Keep `db` and `cloudflared`
-     running.
+  1. Note the commit the old site runs (the rollback image) and save it on the server:
+
+     ```bash
+     docker service inspect --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' cassandraweb_web | tee /root/cutover-old-image.txt
+     ```
+  2. Save a copy of the live stack file from Portainer (**Stacks → cassandraweb → Editor**,
+     copy all) to the Mac, and a copy of its environment variables.
+  3. Stop the old site; keep `db` and `cloudflared` running:
+
+     ```bash
+     docker service scale cassandraweb_web=0 cassandraweb_scripts=0
+     ```
 - **Check:** `docker stack services cassandraweb` shows `web` and `scripts` at 0/0. The site
   answers with Cloudflare's error page.
-- **Way back:** scale `web` back to 3 and `scripts` to 1.
+- **Way back:** `docker service scale cassandraweb_web=3 cassandraweb_scripts=1`.
 
 ### B4. Back up to S3 and locally
 - **Who:** Todd.
-- **Do:** run `cassy-backup` by hand. Also keep a local copy of the same dump on the server.
+- **Do:** run the backup by hand (it uploads to S3, then deletes its own local file), then
+  make the local copy with the same dump command:
+
+  ```bash
+  /usr/local/bin/cassy-backup 2>&1 | tee /root/cutover-backup.log
+  db=$(docker ps -q -f name=cassandraweb_db)
+  time docker exec "$db" sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction --quick --routines --triggers --events --hex-blob werewolf' | gzip -6 > /root/cutover-dump.sql.gz
+  ls -l /root/cutover-dump.sql.gz && zcat /root/cutover-dump.sql.gz | tail -n 1
+  ```
 - **Check:**
   - the run ends with "uploaded s3://...";
   - the size is in line with recent dumps (about 590 MB in December 2026);
@@ -204,50 +241,135 @@ inventory's database section.
 - **Way back:** this dump is the way back for every later step.
 
 ### B5. Run the migrations, in order
-- **Who:** Todd runs them on the server; Claude gives the exact commands, from the rehearsal.
+- **Who:** Todd runs them on the server; the commands come from the rehearsal.
 - **Do:**
-  1. Run `sql/migrations/2026-12-rebuild-01-*.sql` to `2026-12-rebuild-43-*.sql`, in number
-     order, including 39 from automod.
-  2. Right after migration 19, set each account's password, which also unlocks it:
-     `ALTER USER … IDENTIFIED BY … ACCOUNT UNLOCK`. Todd types the passwords; they never go in
-     chat.
-  3. Do A6's check before migration 43.
+  1. From the Mac, copy the migrations (from the `rebuild/classic` checkout, before the merge,
+     or `main` after it; the files are the same):
+
+     ```bash
+     cd ~/Projects/CassandraWeb-rebuild && scp -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -r sql/migrations cassy:/root/rebuild-migrations
+     ```
+  2. On the server, migrations 01 to 42 in number order (39 is automod's), each timed, stopping
+     at the first error:
+
+     ```bash
+     db=$(docker ps -q -f name=cassandraweb_db)
+     run() { echo "== $1"; time docker exec -i "$db" sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot werewolf' < "$1"; }
+     for f in $(ls /root/rebuild-migrations/2026-12-rebuild-*.sql | grep -v -- '-rollback\.sql$' | sort); do
+       n=$(basename "$f" | cut -d- -f4); [ "$n" -le 42 ] || continue
+       run "$f" || break
+     done
+     ```
+  3. A6's check, then migrations 43, 44 and 45 the same way (`run <file>` for each).
+     **Migration 44** moves the six login accounts to the app network
+     (`10.251.0.0/255.255.255.0`), lets root in over the socket, and drops `root@'%'`
+     (formerly C4 and C5). **Migration 45** moves the 20 views, functions and triggers off
+     `dbuser` and gives `cassy_owner` the `TRIGGER` right (C2's first half; under a second on
+     a copy of the VM data). Its last query lists anything still running as `dbuser`: expect
+     nothing.
+  4. The account passwords are not set here: `cassy-stack accounts` does it in B6d, after
+     the secrets exist. Until then the accounts stay locked, and nothing needs them.
+- **Settled (C4, part B):** six login accounts (`cassy_live` included), not five.
 - **To confirm:** that production already has every older migration in `sql/migrations/`
   (those without `rebuild` in the name, run by hand on `main`). The rehearsal dump shows it.
 - **Check:**
   - each migration ends without an error;
   - at the end, `SHOW CREATE TABLE` matches `sql/werewolf_schema.sql`, using A6's check;
-  - `SHOW CREATE USER` shows the six login accounts unlocked and `cassy_owner` locked.
-- **Way back:** restore the B4 dump. That's faster and safer than 43 rollback files.
+  - `docker exec "$db" mariadb -uroot -e "SELECT user, host FROM mysql.user ORDER BY 1"`
+    (no password: the socket works now) shows the six accounts at `10.251.0.0/255.255.255.0`,
+    `root` only at `localhost`.
+- **Way back:** restore the B4 dump (`/root/cutover-dump.sql.gz`, as in `deploy/README.md`,
+  "Restoring"). That's faster and safer than 45 rollback files. The
+  restore doesn't touch accounts: also run migration 44's rollback file, so the old site's
+  tools find root as they did.
 
-### B6. Deploy the procedures
-- **Who:** Todd, or Claude with his OK, depending on how it reaches the database.
-- **Do:** `npm run db:procedures` against production.
-- **To confirm:** how it connects. It runs as root today; the plan recommends the database's
-  local socket once root is `localhost` only (C5).
+### B6. Merge, secrets, accounts and procedures
+- **Who:** Todd (GitHub, server).
+- **Do:**
+  - **a. GitHub, then the merge.** First rename branch protection's required checks on `main`:
+    `php-taint` → `codeql` (the `deps`, `trivy` and `secrets` names stay; `deps` is now npm
+    audit). Then merge `rebuild/classic` into `main`. Wait for "Build and deploy" to publish
+    both images; its deploy step fails as A3 explains. Note the merge commit:
+    `sha=<40-character sha>`.
+  - **b. The new tools** on the server (not `cassy-deploy` yet: B7), and `jq` for
+    `cassy-audit`'s api reports. From the Mac:
+
+    ```bash
+    cd ~/Projects/CassandraWeb && git pull && scp -o ServerAliveInterval=30 -o ServerAliveCountMax=4 deploy/cassy-stack deploy/cassy-audit deploy/cassy-backup cassy:/root/ && ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 cassy 'install -o root -g root -m 755 /root/cassy-audit /root/cassy-backup /usr/local/bin/ && install -o root -g root -m 700 /root/cassy-stack /usr/local/sbin/ && rm /root/cassy-stack /root/cassy-audit /root/cassy-backup && apt-get install -y -q jq'
+    ```
+  - **c. Secrets.** On the server: pull the new jobs image, keep today's root password as the
+    stack's (never printed), then make the rest. Todd types the BGG token and password:
+
+    ```bash
+    sha=<40-character sha>
+    docker pull cassandraproject/jobs:$sha && docker pull cassandraproject/api:$sha
+    install -d -m 700 /root/.secrets/stack
+    db=$(docker ps -q -f name=cassandraweb_db)
+    (umask 077; docker exec "$db" sh -c 'printf %s "$MARIADB_ROOT_PASSWORD"' > /root/.secrets/stack/db_root_password)
+    cassy-stack secrets
+    ```
+    Copy the printed `CASSY_VAPID_PUBLIC_KEY` into the Portainer variables (A3).
+  - **d. Accounts:** `cassy-stack accounts`. It sets each account's password from its file and
+    unlocks it.
+  - **e. Procedures:** not here. Today's db container has no socket volume, and after
+    migration 44 root can't come in over the network, so the procedures are deployed by
+    `cassy-deploy` in B7, through the new stack's `db_socket` volume.
+  - **f. Avatars:** the old site wrote them as `www-data` (33); api and jobs run as `node`
+    (1000):
+
+    ```bash
+    docker run --rm --network none --user 0:0 -v cassandraweb_avatars:/v cassandraproject/jobs:$sha chown -R 1000:1000 /v
+    ```
+- **Settled (part B, was B6's "To confirm"):** the procedure deploy's way in is the socket, as
+  root, from a one-off container with no network; no deploy account.
 - **Check:**
-  - it reports each routine created and grants given;
-  - a second run changes nothing;
-  - the routine count matches the repo's `sql/procedures/`.
-- **Way back:** restore the B4 dump. The old site doesn't need the new routines, but the dump
-  is the clean state.
+  - `docker secret ls --format '{{.Name}}' | grep -c '^cassy_'` prints 13 (or 15 with the two
+    old origin-certificate secrets);
+  - `cassy-stack accounts` ends with "passwords: set";
+  - `docker run --rm --network none --user 0:0 -v cassandraweb_avatars:/v cassandraproject/jobs:$sha ls -ln /v | head -3`
+    shows owner 1000.
+- **Way back:** restore the B4 dump; `chown -R 33:33` the avatars volume the same way. The
+  secrets and the new tools can stay.
 
 ### B7. Deploy the new stack
-- **Who:** Todd (Portainer, and the merge on GitHub).
-- **Do:** merge `rebuild/classic` into `main`, and put the new stack file into Portainer, in the
-  order A3 settles.
-  - Turn **Prune services on** this one time: `web` and `scripts` are removed on purpose.
-  - Rename branch protection's required checks at merge time (the plan's phase 9 CI item):
-    otherwise the old checks, such as Psalm, block the merge.
+- **Who:** Todd (Portainer, server).
+- **Do:**
+  1. In Portainer, replace the stack file with `main`'s `docker-compose.prod.yml` and the
+     variables from A3. Turn **Prune services on** this one time (`web` and `scripts` are
+     removed on purpose) and **Re-pull image on**. Update the stack. The db restarts once (new
+     networks, secrets and socket volume).
+     The new api copies start before the procedures exist, so their health check fails and
+     Swarm restarts them until step 2; that's expected (the tunnel still points at the old
+     address, so no visitor sees it).
+  2. Install the new `cassy-deploy` and run it once: it deploys the procedures, then the
+     services, then the smoke test. From the Mac:
+
+     ```bash
+     cd ~/Projects/CassandraWeb && scp -o ServerAliveInterval=30 -o ServerAliveCountMax=4 deploy/cassy-deploy cassy:/root/ && ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 cassy 'cp -p /usr/local/bin/cassy-deploy /root/cassy-deploy.old && install -o root -g root -m 755 /root/cassy-deploy /usr/local/bin/cassy-deploy && rm /root/cassy-deploy'
+     ```
+     then on the server: `sudo -u deploy /usr/local/bin/cassy-deploy $sha`. Run it a second
+     time: the procedure step then reports `0 created, 0 granted, 0 revoked`.
 - **Check:**
-  - `docker stack services cassandraweb` shows `api` 3/3, `valkey` 1/1 and `jobs` 1/1, and no
-    `web` or `scripts`;
-  - `journalctl` shows `cassy-api` request lines and a finished `jobs` round.
+  - `docker stack services cassandraweb` shows `api` 3/3, `valkey` 1/1, `jobs` 1/1, `db` and
+    `cloudflared`, and no `web` or `scripts`;
+  - `cassy-deploy` ends with `deployed <sha>`;
+  - `journalctl -t cassy-api --since -5min | tail` shows JSON request lines, and
+    `journalctl -t cassy-jobs --since -5min` shows `[jobs] started` and a finished round.
 - **Way back:**
-  1. the saved stack file back in Portainer;
-  2. restore the B4 dump;
-  3. deploy the old image with `cassy-deploy <old commit sha>`.
+  1. the saved stack file and its variables back in Portainer (prune on: `api`, `jobs` and
+     `valkey` go);
+  2. migration 44's rollback file (root and the accounts back to `%`), then restore the B4
+     dump;
+  3. `chown -R 33:33` the avatars volume;
+  4. put the old `cassy-deploy` back (`install -m 755 /root/cassy-deploy.old
+     /usr/local/bin/cassy-deploy`), then deploy the old image:
+     `sudo -u deploy /usr/local/bin/cassy-deploy $(cut -d: -f2 /root/cutover-old-image.txt | cut -d@ -f1)`.
   `dbuser` still exists at this point (it goes in C2), so the old site can run again.
+- **To confirm (the rehearsal, R3):** the restore in step 2 leaves the rebuild's new tables,
+  the `Rebuild*` parking tables and the procedures behind (the dump replaces only its own
+  objects). The old site ignores them, but a second cutover attempt would fail on them. Restore
+  into an emptied database instead (`DROP DATABASE werewolf; CREATE DATABASE werewolf;`, then
+  the dump)?
 
 ### B8. Switch the tunnel
 - **Who:** Claude with `cf`, after Todd's OK.
@@ -296,27 +418,41 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
 - **Who:** Claude (reports), Todd (server).
 - **Do:** watch the error and access logs, the `jobs` rounds, and the next nightly backup
   (09:30 UTC: size and heartbeat).
-  - The plan moves `cassy-audit`'s traffic and error reports to the `cassy-api` log. Claude
-    updates the script; Todd installs it.
+  - `cassy-audit traffic` and `errors` read the `cassy-api` log (part B; installed in B6b,
+    with `jq`), and `scripts` shows the `jobs` service's messages.
 - **Check:** clean reports; the backup heartbeat is green.
 
 ### C2. Drop `dbuser`
-- **Who:** Claude writes the migration; Todd runs it.
+- **Who:** Claude wrote the migration; Todd runs the drop.
 - **Do:**
-  1. **First**, a migration recreates every view, routine and trigger that still runs as
-     `DEFINER = dbuser` with `DEFINER = cassy_owner`: 7 views (`Players_all` first, which the
-     `perm_*` rules read) and 16 routines and triggers (inventory, "Database objects"). Routines
-     the old site alone used, and that are dropped anyway, need nothing.
-  2. Then `DROP USER dbuser`: removing `MARIADB_USER` from the compose files doesn't remove an
-     existing account.
-  3. Then remove `MARIADB_USER` and `MARIADB_PASSWORD` from both compose files and the
-     Portainer stack.
-- **To confirm:** the migration's number (not written yet).
+  1. **First**, rebuild migration 45 (run in B5) recreates the 20 views, functions and
+     triggers that still ran as `DEFINER = dbuser` with `DEFINER = cassy_owner`, and gives
+     `cassy_owner` the `TRIGGER` right. The schema files and the test databases no longer
+     use `dbuser`; only the development stack still makes it, for a data dump taken before
+     migration 45.
+  2. Save its grants for the way back, then drop it. Removing `MARIADB_USER` from the compose
+     files doesn't remove an existing account; the new stack files no longer set it (part B).
+
+     ```bash
+     db=$(docker ps -q -f name=cassandraweb_db)
+     docker exec "$db" mariadb -uroot -N -e "SHOW GRANTS FOR dbuser@'%'" > /root/cutover-dbuser-grants.sql
+     docker exec "$db" mariadb -uroot -e "DROP USER dbuser@'%'"
+     ```
+- **Settled:** the migration is number 45 (written, part B follow-up; tested on a copy of the
+  VM data). It drops nothing: the old site's 4 functions, `Replacements_ai` and
+  `Users_series_result` look unused, and each waits for Todd's OK (`docs/rebuild/inventory.md`,
+  "Database objects").
 - **Check:**
   - before the drop, `information_schema` VIEWS, ROUTINES and TRIGGERS list no `dbuser`
-    definer;
+    definer:
+
+    ```bash
+    docker exec "$db" mariadb -uroot -e "SELECT 'view', TABLE_NAME FROM information_schema.VIEWS WHERE DEFINER LIKE 'dbuser@%' UNION ALL SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE DEFINER LIKE 'dbuser@%' UNION ALL SELECT 'trigger', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE DEFINER LIKE 'dbuser@%'"
+    ```
   - after it, the site works and B9's smoke tests pass.
-- **Way back:** create `dbuser` again with its old grants. A dump restored into a scratch
+- **Way back:** create `dbuser` again with its old grants: `CREATE USER dbuser@'%'
+  IDENTIFIED BY '…'` (a new password, which the old site's settings then need), then each
+  line of `/root/cutover-dbuser-grants.sql` but the first. A dump restored into a scratch
   database also needs the grant `deploy/README.md` describes.
 
 ### C3. Drop the parking tables and the old columns
@@ -337,35 +473,37 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
   longer work.
 
 ### C4. Narrow the database accounts
-- **Who:** Claude (migration and stack file); Todd runs it.
-- **Do:** pin the address range of the network between the app and the database, as the
-  `tunnel` network is. Then change the login accounts' host from `%` to that range.
-- **To confirm:** the plan says "the five login accounts"; that probably means six, counting
-  `cassy_live`.
-- **Check:** `SELECT user, host FROM mysql.user` shows the range. The site and `jobs` still
-  connect.
-- **Way back:** rename each account's host back to `%`.
+- **Done in B5** by rebuild migration 44 (part B): the six login accounts accept only the app
+  network `10.251.0.0/255.255.255.0`, which `docker-compose.prod.yml` pins.
+- **Check:** `SELECT user, host FROM mysql.user` shows the range. The site and `jobs` connect.
+- **Way back:** migration 44's rollback file.
 
 ### C5. Root only from inside the database container
-- **Who:** Todd (approved 2026-12-23).
-- **Do:** set `MARIADB_ROOT_HOST=localhost` and drop `root@%`. Root SQL then works only inside
-  the db container, which needs SSH to the host.
-- **To confirm:** the procedure deploy's new way in (the plan recommends the local socket on a
-  shared volume, not a root-like account).
+- **Done in B5 and B7** (part B): migration 44 drops `root@'%'` and lets `root@localhost` in by
+  password or over the socket as the container's root user; the stack file sets
+  `MARIADB_ROOT_HOST=localhost` for any new data folder.
+- **Settled:** the procedure deploy's way in is the `db_socket` volume, from a one-off
+  container with no network (`cassy-deploy`).
 - **Check:**
   - root from another container is refused;
-  - the next nightly `cassy-backup` still works, since it runs inside the db container;
-  - `npm run db:procedures` still works its new way.
-- **Way back:** create `root@'%'` again from inside the container.
+  - the next nightly `cassy-backup` works (it signs in over the socket when the container has
+    no password in its environment);
+  - the next deploy's procedure step works.
+- **Way back:** migration 44's rollback file (it doesn't recreate `root@'%'`; see its
+  header).
 
 ### C6. GitHub settings
 - **Who:** Todd.
 - **Do:**
-  - branch protection's required checks match the new CI job names, if not done in B7;
-  - Dependabot gets the root npm workspace (`/`) next to `/mobile`.
-- **To confirm:** Dependabot entries for the new Dockerfiles, which the plan doesn't mention.
-- **Check:** a test PR shows the right required checks, and Dependabot's next run opens PRs for
-  the root workspace.
+  - required checks: done in B6a (`php-taint` → `codeql`);
+  - a ruleset for code scanning merge protection on `main` (Settings → Rules → Rulesets →
+    "Require code scanning results", tool CodeQL, alerts "Errors"). Without it, CodeQL reports
+    findings but doesn't block a PR;
+  - after A8's PHP removal: the repository variable `CASSY_NO_PHP_CHECK=on` (Settings →
+    Secrets and variables → Actions → Variables), then make `no-php` a required check.
+- **Settled (part B):** Dependabot already has the root npm workspace (`/`), `/docker` for the
+  new Dockerfile, and Valkey in the compose files; Composer is gone.
+- **Check:** a test PR shows the right required checks.
 - **Way back:** the old settings.
 
 ### C7. Cloudflare cleanup
@@ -376,10 +514,18 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
 - **Way back:** recreate the rule.
 
 ### C8. Remove the old site's leftovers on the server
-- **Who:** Todd, once he no longer wants a rollback.
-- **Do:** remove the old site's images and its volumes, such as the page cache. Remove the
-  `cassy-scripts` heartbeat if B10 replaced it.
-- **To confirm:** the exact volume names, from `docker volume ls`.
+- **Who:** Todd, once he no longer wants a rollback. Each removal needs his OK.
+- **Do:**
+  - the old site's volumes: `cassandraweb_automod_rulesets`, `cassandraweb_page_cache`,
+    `cassandraweb_scripts-state` (names from the old stack file; check with
+    `docker volume ls`);
+  - the old origin-certificate secrets `cassy_origin_cert` and `cassy_origin_key` (the tunnel
+    now speaks plain HTTP to the api inside the stack);
+  - the old images: `docker image ls cassandraproject/web`, then `docker image rm` each;
+    later the Docker Hub repository `cassandraproject/web`;
+  - the `cassy-scripts` heartbeat, if B10 replaced it;
+  - the saved `/root/cutover-old-image.txt` and the old `cassy-deploy` copy.
 - **Check:** `docker system df` shows the space back. Nothing running uses them.
 - **Way back:** none: this is the point of no return for the old image. The S3 dumps stay for
   14 days.
+

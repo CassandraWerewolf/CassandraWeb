@@ -170,7 +170,9 @@ services:
       MARIADB_ROOT_PASSWORD_FILE: /run/secrets/cassy_db_root_password
       MARIADB_ROOT_HOST: localhost
       MARIADB_DATABASE: werewolf
-      # The old site's account: the schema's views still name it as their definer.
+      # The old site's account, only for a data dump taken before rebuild
+      # migration 45 (its views and triggers name dbuser as their definer). The
+      # schema files run everything as cassy_owner.
       MARIADB_USER: dbuser
       MARIADB_PASSWORD_FILE: /run/secrets/cassy_db_dbuser
       TZ: 'America/Chicago'
