@@ -3,8 +3,11 @@
 # Runs ONLY for pushes to main. Other branches are never built, published or deployed;
 # test them in the dev VM before merging.
 #
-#   1. build   - builds the x86 image from php/Dockerfile and syntax-checks every PHP file
-#   2. publish - pushes cassandraproject/web:<commit sha> and :main to Docker Hub
+#   1. build   - builds the two x86 images from docker/Dockerfile (targets api and jobs;
+#                the web and mobile builds type-check first) and checks that the server's
+#                code loads in each with only the run-time packages
+#   2. publish - pushes cassandraproject/api and cassandraproject/jobs, each as
+#                :<commit sha> and :main, to Docker Hub
 #   3. deploy  - SSHes to the server as the restricted "deploy" user; its key can only run
 #                /usr/local/bin/cassy-deploy <sha> (see deploy/README.md). The server
 #                takes no direct connections: SSH goes through the Cloudflare Tunnel at
@@ -31,7 +34,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: cassandraproject/web
+  API_IMAGE: cassandraproject/api
+  JOBS_IMAGE: cassandraproject/jobs
 
 jobs:
   build:
@@ -41,16 +45,18 @@ jobs:
       - name: Check out the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build the image (x86_64)
-        run: docker build --pull -f php/Dockerfile -t "$IMAGE:$GITHUB_SHA" .
-
-      - name: Gate - PHP 8.5 syntax check of every PHP file
+      - name: Build the images (x86_64)
         run: |
-          docker run --rm "$IMAGE:$GITHUB_SHA" sh -c '
-            find /var/www/html -name "*.php" -print0 | xargs -0 -n1 php -l > /tmp/lint.txt 2>&1
-            status=$?
-            grep -v "^No syntax errors" /tmp/lint.txt || true
-            exit $status'
+          docker build --pull -f docker/Dockerfile --target api -t "$API_IMAGE:$GITHUB_SHA" .
+          docker build -f docker/Dockerfile --target jobs -t "$JOBS_IMAGE:$GITHUB_SHA" .
+
+      # A package the server needs at run time but lists only for development fails here.
+      - name: Gate - the server's code loads in each image
+        run: |
+          docker run --rm "$API_IMAGE:$GITHUB_SHA" node --import tsx --input-type=module \
+            -e "await import('/app/server/src/api/app.ts')"
+          docker run --rm "$JOBS_IMAGE:$GITHUB_SHA" node --import tsx --input-type=module \
+            -e "await import('/app/server/src/jobs/cli.ts')"
 
       - name: Log in to Docker Hub
         env:
@@ -60,9 +66,11 @@ jobs:
 
       - name: Publish :<sha> and :main
         run: |
-          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:main"
-          docker push "$IMAGE:$GITHUB_SHA"
-          docker push "$IMAGE:main"
+          for image in "$API_IMAGE" "$JOBS_IMAGE"; do
+            docker tag "$image:$GITHUB_SHA" "$image:main"
+            docker push "$image:$GITHUB_SHA"
+            docker push "$image:main"
+          done
 
       - name: Log out of Docker Hub
         if: always()
