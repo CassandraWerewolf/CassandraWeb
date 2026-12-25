@@ -84,3 +84,12 @@ END
 The rest of the file layout is in [procedures.md](procedures.md). Changing a
 `COMMENT` changes the statement's hash, so the routine is redeployed; nothing
 else needs doing.
+
+## Generated documents
+
+Two documents are made from the code, and a unit test fails when one is out of date:
+
+- `npm run openapi` writes `docs/api/openapi.json`, the API description (see `docs/rebuild/api.md`).
+- `npm run erd` writes the data model diagrams in `docs/rebuild/erd/` from `sql/werewolf_schema.sql`:
+  an overview and one diagram per area. A new table needs a line in `server/src/erd/areas.ts`;
+  `docs/rebuild/erd/README.md` explains how to read them.

@@ -17,6 +17,7 @@
     "jobs": "npm run jobs --workspace server --",
     "stats:refresh": "npm run stats:refresh --workspace server --",
     "openapi": "npm run openapi --workspace server",
+    "erd": "npm run erd --workspace server",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
     "test": "npm run lint && npm run test --workspace server && npm run test --workspace web",
@@ -24,6 +25,7 @@
     "e2e": "bash e2e/run.sh"
   },
   "devDependencies": {
+    "@hpcc-js/wasm-graphviz": "1.32.1",
     "@playwright/test": "1.66.1",
     "eslint": "10.17.0",
     "eslint-plugin-jsdoc": "65.10.1",
