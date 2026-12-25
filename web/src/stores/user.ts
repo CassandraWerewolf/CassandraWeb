@@ -1,16 +1,12 @@
-import { defineQueryOptions, useQuery, useQueryCache } from '@pinia/colada'
+import { useQuery, useQueryCache } from '@pinia/colada'
 import type { LoginRequest, Me } from 'cassy-shared/api'
-import { ApiError, login as apiLogin, logout as apiLogout, me as apiMe, onLoginEnded } from 'cassy-shared/client'
+import { ApiError, login as apiLogin, logout as apiLogout, onLoginEnded } from 'cassy-shared/client'
+import { meQuery } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
 import { computed, nextTick, ref } from 'vue'
 
-/** Who is logged in (GET /api/me): loaded once per visit, again when you come back to the tab. */
-export const ME_QUERY = defineQueryOptions({
-  key: ['me'],
-  query: () => apiMe(),
-  staleTime: 5 * 60_000,
-  refetchOnWindowFocus: true,
-})
+/** Who is logged in (GET /api/me): the shared query (cassy-shared/queries). */
+export const ME_QUERY = meQuery
 
 /** Tells this site's other open tabs that you logged in or out, so they reload too. */
 export const TAB_CHANNEL = 'cassandra.login'

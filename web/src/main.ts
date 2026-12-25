@@ -1,3 +1,5 @@
+// First: zod's settings, before any shape is used (plugins/zod.ts).
+import './plugins/zod'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { PiniaColada } from '@pinia/colada'

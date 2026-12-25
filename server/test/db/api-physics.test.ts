@@ -375,7 +375,7 @@ describe.runIf(withFixtures)('physics setup (5.7)', () => {
     it("an exit or item that players' orders name is kept", async () => {
       await rootQuery("INSERT INTO Move_orders (user_id, game_id, exit_id) VALUES (?, 730, ?)", [U.b, W.stairs]);
       await refused(U.mod, 'DELETE', `/games/730/physics/exits/${W.stairs}`, undefined, 409, 'exit_has_orders');
-      await rootQuery("INSERT INTO Item_orders (user_id, game_id, item_id, target_id, target_type) VALUES (?, 730, ?, ?, 'loc')", [U.b, W.lamp, W.hall]);
+      await rootQuery("INSERT INTO Item_orders (user_id, game_id, item_id, kind) VALUES (?, 730, ?, 'drop')", [U.b, W.lamp]);
       await refused(U.mod, 'DELETE', `/games/730/physics/items/${W.lamp}`, undefined, 409, 'item_has_orders');
       const lampTpl = (await setup()).items.find((i) => i.id === W.lamp)!.templateId!;
       await refused(U.mod, 'DELETE', `/games/730/physics/templates/${lampTpl}`, undefined, 409, 'item_has_orders');

@@ -1,26 +1,27 @@
 import { useQueryCache } from '@pinia/colada'
 import type { LiveEventData, LiveEventName } from 'cassy-shared/api'
 import { openLive, type LiveHandlers, type LiveStream } from 'cassy-shared/client'
+import { keys, refreshesFor, type Refresh } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
-import { ME_QUERY, useUserStore } from './user'
+import { useUserStore } from './user'
 
 /**
- * Query keys for a game's data start with ['game', gameId] (a convention for
- * every page from phase 5 on): a note that the game changed refreshes them all.
+ * Query keys for a game's data start with ['game', gameId] (cassy-shared/queries
+ * keys.ts): a note that the game changed refreshes them all.
  */
-export const gameKey = (gameId: number) => ['game', gameId] as const
+export const gameKey = (gameId: number) => keys.game(gameId)
 
 /**
  * The live stream, one per tab (GET /api/live). Opens once we know who you
  * are, and again whenever that changes (log in, log out, in this or another
  * tab), so it always carries what the user now on screen may see.
  *
- * What it does with each event:
- * - game, orders: that game's queries refresh (only those on screen refetch);
- * - reset: everything but `me` refreshes (you were away too long);
- * - login: `me` reloads, which reopens the stream if you changed;
- * - chat, read, typing: the chat screens (phase 7) subscribe with `on`.
+ * What each event refreshes is one table for both apps (cassy-shared/queries
+ * live.ts): a game's change refreshes that game's queries and the lists; reset,
+ * everything but `me`; login, `me` (which reopens the stream if you changed).
+ * Only queries on screen fetch again. Chat lines, read pointers and typing go to
+ * the chat screens (phase 7), which subscribe with `on`.
  */
 export const useLiveStore = defineStore('live', () => {
   const user = useUserStore()
@@ -46,34 +47,31 @@ export const useLiveStore = defineStore('live', () => {
     for (const handler of listeners.get(name) ?? []) (handler as (d: LiveEventData<K>) => void)(data)
   }
 
+  function refresh(list: Refresh[]) {
+    for (const r of list) {
+      if ('key' in r) void queryCache.invalidateQueries({ key: r.key })
+      else void queryCache.invalidateQueries({ predicate: (entry) => !r.allBut.includes(entry.key[0] as never) })
+    }
+  }
+
+  function handle<K extends LiveEventName>(name: K) {
+    return (data: LiveEventData<K>) => {
+      if (name === 'hello') connected.value = true
+      refresh(refreshesFor(name, data))
+      emit(name, data)
+    }
+  }
+
   const handlers: LiveHandlers = {
-    hello: (data) => {
-      connected.value = true
-      emit('hello', data)
-    },
-    game: (data) => {
-      if (data.gameId !== null) void queryCache.invalidateQueries({ key: gameKey(data.gameId) })
-      emit('game', data)
-    },
-    orders: (data) => {
-      if (data.gameId !== null) void queryCache.invalidateQueries({ key: gameKey(data.gameId) })
-      emit('orders', data)
-    },
-    rooms: (data) => {
-      if (data.gameId !== null) void queryCache.invalidateQueries({ key: gameKey(data.gameId) })
-      emit('rooms', data)
-    },
-    reset: (data) => {
-      void queryCache.invalidateQueries({ predicate: (entry) => entry.key[0] !== 'me' })
-      emit('reset', data)
-    },
-    login: (data) => {
-      void queryCache.invalidateQueries({ key: ME_QUERY.key })
-      emit('login', data)
-    },
-    chat: (data) => emit('chat', data),
-    read: (data) => emit('read', data),
-    typing: (data) => emit('typing', data),
+    hello: handle('hello'),
+    game: handle('game'),
+    orders: handle('orders'),
+    rooms: handle('rooms'),
+    reset: handle('reset'),
+    login: handle('login'),
+    chat: handle('chat'),
+    read: handle('read'),
+    typing: handle('typing'),
   }
 
   function open() {

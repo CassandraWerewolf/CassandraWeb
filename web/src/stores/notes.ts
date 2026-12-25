@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 
-/** Longest note, as the real site's Player_notes table will enforce. */
+/** Longest note, as Player_notes enforces (rebuild migration 38). */
 export const NOTE_MAX = 1000
 
 const STORAGE_KEY = 'cassandra.notes'
@@ -16,9 +16,9 @@ function savedNotes(): Record<string, Record<string, string>> {
 
 /**
  * Your own notes on the players of a game, by game (thread) and seat (the seat's first
- * player, so a note stays when someone replaces in). Private to the writer: the real
- * site keeps them in Player_notes and sends them to nobody else, not even moderators or
- * admins. Mockup: kept in this browser.
+ * player, so a note stays when someone replaces in). Mockup only (the phase 2 game
+ * page on sample data): kept in this browser. The real notes are kept with your
+ * account (composables/useGameNotes.ts, Player_notes) and replace this in step 7.2.
  */
 export const useNotesStore = defineStore('notes', () => {
   const notes = ref(savedNotes())

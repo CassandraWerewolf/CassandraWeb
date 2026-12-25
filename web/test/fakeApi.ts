@@ -30,6 +30,10 @@ export interface FakeApi {
   logoutFails: boolean
   /** How many times /api/data was asked. */
   dataLoads: () => number
+  /** Each user's saved choices (GET and PUT /api/me/prefs). */
+  prefs: Record<number, { prefs: unknown; updatedAt: string }>
+  /** Answers to the menu's searches, by kind. */
+  search: { players: { id: number; name: string }[]; games: { id: number; number: number | null; title: string; threadId: number | null; status: string }[] }
 }
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -44,7 +48,10 @@ export function fakeApi(start: Partial<Pick<FakeApi, 'me' | 'users'>> = {}): Fak
     loginAnswer: null,
     logoutFails: false,
     dataLoads: () => api.calls.filter((c) => c.path === 'data').length,
+    prefs: {},
+    search: { players: [], games: [] },
   }
+  let saves = 0
   vi.stubGlobal('fetch', async (input: string | URL | Request, init: RequestInit = {}) => {
     const path = String(input).replace(/^\/api\//, '')
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
@@ -70,7 +77,18 @@ export function fakeApi(start: Partial<Pick<FakeApi, 'me' | 'users'>> = {}): Fak
         return new Response(null, { status: 204 })
       case 'data':
         return json(200, api.me)
+      case 'me/prefs': {
+        if (!api.me) return json(401, { error: 'logged_out', message: 'Please log in.' })
+        if ((init.method ?? 'GET') === 'PUT') {
+          const updatedAt = new Date(Date.UTC(2026, 11, 25, 12, 0, ++saves)).toISOString()
+          api.prefs[api.me.id] = { prefs: body, updatedAt }
+          return json(200, { updatedAt })
+        }
+        return json(200, api.prefs[api.me.id] ?? { prefs: null, updatedAt: null })
+      }
       default:
+        if (path.startsWith('search/players?')) return json(200, api.search.players)
+        if (path.startsWith('search/games?')) return json(200, api.search.games)
         return json(404, { error: 'not_found', message: 'Not found.' })
     }
   })

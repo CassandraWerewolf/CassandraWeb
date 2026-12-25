@@ -17,6 +17,9 @@
 // replies and GeekMails name the seat by its alias, so a public thread never
 // ties an alias to an account; a hand-over then says "A new player has
 // replaced <alias>" (both holders share the alias).
+// The *_text kinds and thread_create (rebuild migration 40, for automod)
+// carry their text, written when they were asked for (bgg_action_add_text):
+// it is sent as stored.
 
 import { VOTE_RULES_TEXT } from './voteRulesText.ts';
 
@@ -45,12 +48,17 @@ export interface ClaimedAction {
   players: string[];
   first_article: number | null;
   list_post_unknown: boolean;
+  /** The stored text (Bgg_action_texts) of the *_text kinds and thread_create; else null. */
+  subject: string | null;
+  body: string | null;
 }
 
 export type BggWrite =
   | { type: 'reply'; threadId: number; body: string }
   | { type: 'edit'; articleId: number; threadId: number; body: string }
   | { type: 'mail'; to: string[]; subject: string; body: string }
+  /** A new thread for the game (thread_create). */
+  | { type: 'create'; subject: string; body: string }
   /** Nothing to send after all; marked done with the reason. */
   | { type: 'skip'; reason: string }
   /** Not now: try again later (never given up for it). */
@@ -177,6 +185,22 @@ export function bggWriteFor(a: ClaimedAction): BggWrite {
         'Player has been replaced',
         a.seat_alias ? `A new player has replaced ${a.seat_alias} in ${a.title}` : `${a.user_name} has replaced ${a.replaced_name} in ${a.title}`,
       );
+    case 'thread_text':
+      if (!thread) return { type: 'skip', reason: 'the game has no thread' };
+      if (!a.body) return { type: 'skip', reason: 'no stored text' };
+      return { type: 'reply', threadId: thread, body: a.body };
+    case 'mail_players_text':
+      if (!a.body) return { type: 'skip', reason: 'no stored text' };
+      if (a.players.length === 0) return { type: 'skip', reason: 'no player to write to' };
+      return { type: 'mail', to: a.players, subject: a.subject || a.title, body: a.body };
+    case 'mail_user_text':
+      if (!a.body) return { type: 'skip', reason: 'no stored text' };
+      if (needUser) return { type: 'skip', reason: 'no player named' };
+      return { type: 'mail', to: [a.user_name!], subject: a.subject || a.title, body: a.body };
+    case 'thread_create':
+      if (thread) return { type: 'skip', reason: 'the game has a thread already' };
+      if (!a.body || !a.subject) return { type: 'skip', reason: 'no stored subject and text' };
+      return { type: 'create', subject: a.subject, body: a.body };
     default:
       return { type: 'skip', reason: `unknown kind ${a.kind}` };
   }

@@ -1,7 +1,9 @@
+import type { FrontPagePrefs } from 'cassy-shared/api'
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import type { Complexity } from '@/lib/frontPage'
 import { PANELS, type PanelId, type Side } from '@/lib/panels'
+import { usePrefsStore } from '@/stores/prefs'
 import { useTablesStore } from '@/stores/tables'
 
 export interface PanelPlace {
@@ -65,12 +67,14 @@ function mergeLayout(saved: PanelPlace[]): PanelPlace[] {
 
 /** A plain copy of a filter (the store's own is reactive). */
 const copy = (f: Filter): Filter => JSON.parse(JSON.stringify(f)) as Filter
+const copyOf = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 
 /**
  * The player's front-page choices: which panels show, in which column and order, the
  * current filter and saved filters. (Each panel's columns and sort are in the tables
  * store, as "front.<panel>".)
- * Kept on this device (localStorage), logged in or not: a layout suits its screen.
+ * Kept in this browser while logged out, and with your account while logged in
+ * (stores/prefs.ts).
  */
 export const useFrontPageStore = defineStore('frontPage', () => {
   const saved = savedPrefs()
@@ -78,18 +82,26 @@ export const useFrontPageStore = defineStore('frontPage', () => {
   const filter = ref<Filter>({ ...emptyFilter(), ...saved.filter })
   const savedFilters = ref<SavedFilter[]>(saved.savedFilters ?? [])
 
-  watch(
-    [layout, filter, savedFilters],
-    () => {
-      const data: Saved = {
-        layout: layout.value,
-        filter: filter.value,
-        savedFilters: savedFilters.value,
-      }
+  const changed = usePrefsStore().register<FrontPagePrefs>('frontPage', {
+    toAccount: () => ({ layout: copyOf(layout.value), filter: copy(filter.value), savedFilters: copyOf(savedFilters.value) }),
+    fromAccount: (v) => {
+      if (v.layout) layout.value = mergeLayout(v.layout as PanelPlace[])
+      if (v.filter) filter.value = { ...emptyFilter(), ...(v.filter as Filter) }
+      if (v.savedFilters) savedFilters.value = v.savedFilters as SavedFilter[]
+    },
+    loadLocal: () => {
+      const local = savedPrefs()
+      layout.value = mergeLayout(local.layout ?? [])
+      filter.value = { ...emptyFilter(), ...local.filter }
+      savedFilters.value = local.savedFilters ?? []
+    },
+    saveLocal: () => {
+      const data: Saved = { layout: layout.value, filter: filter.value, savedFilters: savedFilters.value }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
     },
-    { deep: true },
-  )
+  })
+  // flush 'sync': a change made while the account's choices are being shown isn't sent back.
+  watch([layout, filter, savedFilters], changed, { deep: true, flush: 'sync' })
 
   function move(id: PanelId, step: -1 | 1) {
     const i = layout.value.findIndex((p) => p.id === id)

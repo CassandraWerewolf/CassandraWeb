@@ -10,6 +10,7 @@ import PageGate from '@/components/PageGate.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import SiteMenu from '@/components/SiteMenu.vue'
 import { useLiveStore } from '@/stores/live'
+import { usePrefsStore } from '@/stores/prefs'
 import { useUserStore } from '@/stores/user'
 
 // The old site remembers a closed announcement in a cookie for a year; the mockup keeps it on this device.
@@ -30,6 +31,10 @@ const noticeShown = computed({
 
 // One live stream per tab: game changes refresh what's on screen (stores/live.ts).
 void useLiveStore().start()
+
+// Your saved choices follow your login from the start, so any page opened later
+// shows your account's choices at once (stores/prefs.ts).
+usePrefsStore()
 </script>
 
 <template>

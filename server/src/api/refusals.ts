@@ -132,6 +132,9 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_physics_value: { status: 400, message: "One of those physics values doesn't fit." },
   bad_import: { status: 400, message: "That isn't a physics setup file Cassandra can read, or a part of it doesn't fit." },
 
+  // Physics orders (sql/procedures/physics/, phase 6).
+  bad_exit: { status: 400, message: "You can't go that way from where you are." },
+  bad_item_order: { status: 400, message: 'Each item order is pickup, pass (with a target), drop or keep, once per item.' },
   // Automod templates (sql/procedures/automod/; docs/rebuild/automod-plan.md).
   am_template_not_found: { status: 404, message: "There's no such automod template." },
   am_role_not_found: { status: 404, message: "That isn't one of this template's roles." },
@@ -154,6 +157,10 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_nickname: { status: 400, message: 'A nickname is 1 to 50 characters.' },
   nickname_taken: { status: 409, message: 'That nickname is already taken.' },
   nickname_not_found: { status: 404, message: "There's no such nickname." },
+
+  // Your saved choices and notes (sql/procedures/prefs/, notes/; step 7.0).
+  bad_prefs: { status: 400, message: "Those saved choices don't fit (at most 64 KB)." },
+  note_too_long: { status: 400, message: 'A note is at most 1,000 characters.' },
 
   // Players and their pages (sql/procedures/players/, step 5.4a).
   player_not_found: { status: 404, message: "There's no player by that name." },

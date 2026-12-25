@@ -28,6 +28,7 @@ const base: ClaimedAction = {
   id: 1, kind: 'player_list', game_id: 10, seat_id: null, user_id: null, attempts: 1, title: 'Jc Game', status: 'Sign-up', thread_id: 555,
   player_list_id: null, auto_vt: 'No', allow_nightfall: 'Yes', allow_nolynch: 'No', user_name: 'Jc New', replaced_name: 'Jc Old', seat_alias: null,
   moderators: ['Jc Mod A', 'Jc Mod B'], players: ['Jc P1', 'Jc P2'], first_article: 700, list_post_unknown: false,
+  subject: null, body: null,
 };
 const a = (over: Partial<ClaimedAction>): ClaimedAction => ({ ...base, ...over });
 
@@ -138,6 +139,21 @@ describe('what each outbox row says', () => {
     for (const t of texts) expect(t).not.toMatch(/cassy|lynch/i);
   });
 
+  it('stored text (migration 40): sent as stored, to the thread, the players or one player; a new thread', () => {
+    const body = '[b]Dawn[/b]\nNobody died.';
+    expect(bggWriteFor(a({ kind: 'thread_text', body }))).toEqual({ type: 'reply', threadId: 555, body });
+    expect(bggWriteFor(a({ kind: 'thread_text', body, thread_id: null }))).toEqual({ type: 'skip', reason: 'the game has no thread' });
+    expect(bggWriteFor(a({ kind: 'thread_text' }))).toEqual({ type: 'skip', reason: 'no stored text' });
+    expect(bggWriteFor(a({ kind: 'mail_players_text', subject: 'Starting', body }))).toEqual({ type: 'mail', to: ['Jc P1', 'Jc P2'], subject: 'Starting', body });
+    expect(bggWriteFor(a({ kind: 'mail_players_text', body }))).toMatchObject({ subject: 'Jc Game' });
+    expect(bggWriteFor(a({ kind: 'mail_players_text', body, players: [] }))).toEqual({ type: 'skip', reason: 'no player to write to' });
+    expect(bggWriteFor(a({ kind: 'mail_user_text', subject: 'Confirm', body }))).toEqual({ type: 'mail', to: ['Jc New'], subject: 'Confirm', body });
+    expect(bggWriteFor(a({ kind: 'mail_user_text', body, user_name: null }))).toEqual({ type: 'skip', reason: 'no player named' });
+    expect(bggWriteFor(a({ kind: 'thread_create', subject: 'Game 1', body, thread_id: null }))).toEqual({ type: 'create', subject: 'Game 1', body });
+    expect(bggWriteFor(a({ kind: 'thread_create', subject: 'Game 1', body }))).toEqual({ type: 'skip', reason: 'the game has a thread already' });
+    expect(bggWriteFor(a({ kind: 'thread_create', body, thread_id: null }))).toEqual({ type: 'skip', reason: 'no stored subject and text' });
+  });
+
   it('reads bgg_action_claim rows whatever form the JSON arrives in', () => {
     const row = claimedAction({ ...base, moderators: '["M"]', players: null, list_post_unknown: '1', thread_id: '555', seat_alias: 'Fox' });
     expect(row).toMatchObject({ moderators: ['M'], players: [], list_post_unknown: true, thread_id: 555, seat_alias: 'Fox' });
@@ -145,7 +161,7 @@ describe('what each outbox row says', () => {
 });
 
 /** A writer stand-in: records what it was asked, answers from a list. */
-function fakeWriter(results: WriteResult[], opts: { ready?: boolean; mailOk?: boolean } = {}) {
+function fakeWriter(results: WriteResult[], opts: { ready?: boolean; mailOk?: boolean; forum?: number } = {}) {
   const asked: unknown[] = [];
   const next = async (what: unknown): Promise<WriteResult> => {
     asked.push(what);
@@ -158,6 +174,8 @@ function fakeWriter(results: WriteResult[], opts: { ready?: boolean; mailOk?: bo
     reply: (threadId: number, replyTo: number | null, body: string) => next({ reply: threadId, replyTo, body }),
     edit: (articleId: number, threadId: number, body: string) => next({ edit: articleId, threadId, body }),
     geekmail: (to: string[], subject: string, body: string) => next({ mail: to, subject, body }),
+    threadForum: opts.forum ?? null,
+    createThread: (forum: number, subject: string, body: string) => next({ create: forum, subject, body }),
   };
   return { writer: w as unknown as BggWriter, asked };
 }
@@ -234,6 +252,31 @@ describe('an outbox round', () => {
       ['bgg_action_failed', 1, 'BGG answered 429', 15],
       ['bgg_action_failed', 2, "thread 555 isn't allowed here (CASSY_BGG_WRITE_THREADS)", 60],
     ]);
+  });
+
+  it('a new thread: held while creating threads is off; made and recorded when on; an answer without the thread is unknown', async () => {
+    answers.bgg_actions_due = () => [{ id: 9, kind: 'thread_create', user_name: null }];
+    answers.bgg_action_thread_made = () => [{ game_id: 10, thread_set: 1 }];
+    const row = { ...base, id: 9, kind: 'thread_create', thread_id: null, subject: 'Game 1', body: 'Rules' };
+    claims = { 9: { ...row } };
+    const off = fakeWriter([]);
+    expect(await outboxSender({ writer: off.writer, firstArticle: async () => null, log: (l) => log.push(l) })()).toMatchObject({ held: 1 });
+    expect(off.asked).toEqual([]);
+    expect(recorded()).toEqual([['bgg_action_failed', 9, 'creating threads is off (CASSY_BGG_CREATE_THREADS)', 60]]);
+
+    calls.length = 0;
+    claims = { 9: { ...row } };
+    const on = fakeWriter([{ kind: 'sent', status: 200, postId: 900010, threadId: 3300001 }], { forum: 76 });
+    expect(await outboxSender({ writer: on.writer, firstArticle: async () => null, log: (l) => log.push(l) })()).toMatchObject({ sent: 1 });
+    expect(on.asked).toEqual([{ create: 76, subject: 'Game 1', body: 'Rules' }]);
+    expect(calls.find((c) => c.name === 'bgg_action_thread_made')!.params).toEqual([9, 3300001, 900010]);
+    expect(recorded()).toEqual([]);
+
+    calls.length = 0;
+    claims = { 9: { ...row } };
+    const lost = fakeWriter([{ kind: 'sent', status: 200, postId: 900011, threadId: null }], { forum: 76 });
+    expect(await outboxSender({ writer: lost.writer, firstArticle: async () => null, log: (l) => log.push(l) })()).toMatchObject({ unknown: 1 });
+    expect(recorded()).toEqual([['bgg_action_unknown', 9, "BGG made a thread but its answer didn't say which"]]);
   });
 
   it('a failed login ends the round after that row', async () => {

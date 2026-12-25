@@ -270,6 +270,33 @@ describe('the jobs service', () => {
     expect(log).toContain('[collect] round failed: database down');
   });
 
+  it('runs the start tasks before the collector and the others after it, each in its own try/catch, ringing after each part', async () => {
+    const stop = new AbortController();
+    const order: string[] = [];
+    answers.collector_due_games = () => {
+      order.push('collect');
+      return [];
+    };
+    const n = await runService({
+      deps, signal: stop.signal, roundMs: 5, statsEveryMs: 0,
+      tasks: [
+        { name: 'automod', run: async () => void order.push('automod') },
+        { name: 'physics', at: 'start', run: async () => {
+          order.push('physics');
+          throw new Error('physics broke');
+        } },
+        { name: 'later', at: 'end', run: async () => {
+          order.push('later');
+          stop.abort();
+        } },
+      ],
+      ring: async () => void order.push('ring'),
+    });
+    expect(n).toBe(1);
+    expect(order).toEqual(['physics', 'ring', 'collect', 'automod', 'later', 'ring']);
+    expect(log).toContain('[physics] round failed: physics broke');
+  });
+
   it('runs the BGG outbox in its own faster loop; a failed outbox round is logged and the loop goes on; a stop ends both', async () => {
     const stop = new AbortController();
     let outboxRounds = 0;

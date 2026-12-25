@@ -23,6 +23,7 @@
 -- Users 1107-1118, games 620-628, rooms 711-720: chat room setup (test/db/api-chat-setup.test.ts).
 -- Users 1120-1125: the admin pages (test/db/api-admin.test.ts).
 -- Users 1130-1138, games 730-736, rooms 7360-7369: physics setup (test/db/api-physics.test.ts).
+-- Users 1140-1145, games 740-743: saved choices and player notes (test/db/api-prefs.test.ts).
 -- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -76,7 +77,7 @@ INSERT INTO Chat_message_edits (message_id, message) VALUES (1101,'hello');
 INSERT INTO Chat_reactions (message_id, user_id, seat_id, emoji) VALUES (1101,3,1001,'👍');
 INSERT INTO Chat_mentions (message_id, seat_id) VALUES (1104,1001);
 INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (3,100,1104);
-INSERT INTO Item_orders (user_id, game_id, item_id, target_id, target_type) VALUES (3,10,270,201,'loc');
+INSERT INTO Item_orders (user_id, game_id, item_id, kind) VALUES (3,10,270,'drop');
 INSERT INTO Move_orders (user_id, game_id, exit_id) VALUES (3,10,250);
 INSERT INTO Game_orders (user_id, game_id, `desc`, target_id, user_text, day) VALUES (3,10,'kill',6,'',0);
 INSERT INTO Auto_dusk (game_id) VALUES (10);
@@ -960,6 +961,27 @@ INSERT INTO Exits (id, game_id, name, template_id) VALUES (7353,735,'Source door
 INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (7350,7351,7353),(7351,7350,7353);
 INSERT INTO Items (id, template_id, game_id, name, loc_id) VALUES (7354,7352,735,'Source key 1',7351);
 
+-- Saved choices and player notes (step 7.0; test/db/api-prefs.test.ts).
+--   Users: 1140 PnA (writes notes), 1141 PnB, 1142 PnMod (moderates every
+--   game here), 1143 PnAdmin (level 1), 1144 PnBlocked (level 0), 1145 PnRep
+--   (steps into PnB's seat in 740).
+--   Games: 740 In Progress (PnA 74001, PnB 74002); 741 In Progress (PnA
+--   74101: a seat of another game); 742 Sign-up (PnB 74201: leaves); 743
+--   Sign-up (PnB 74301: the game is deleted).
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1140,'PnA',3),(1141,'PnB',3),(1142,'PnMod',3),(1143,'PnAdmin',1),(1144,'PnBlocked',0),
+ (1145,'PnRep',3);
+INSERT INTO Games (id, number, title, status, winner, thread_id, deadline_speed, start_date, end_date, max_players, phase, day, parent_game_id) VALUES
+ (740,9740,'Pn running','In Progress','',1740,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,NULL),
+ (741,9741,'Pn other','In Progress','',1741,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,NULL),
+ (742,NULL,'Pn signup','Sign-up','',1742,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0,NULL),
+ (743,NULL,'Pn doomed','Sign-up','',1743,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0,NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (1142,740),(1142,741),(1142,742),(1142,743);
+INSERT INTO Seats (id, game_id, role_id, alias_color) VALUES (74001,740,1,'#000000'),(74002,740,1,'#000000'),(74101,741,1,'#000000'),
+ (74201,742,1,'#000000'),(74301,743,1,'#000000');
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (74001,740,1140,1),(74002,740,1141,1),(74101,741,1140,1),
+ (74201,742,1141,1),(74301,743,1141,1);
+
 -- ---------------------------------------------------------------------------
 -- The jobs branch (rebuild/jobs, phase 6): ids 2000-2999.
 -- Users 2001-2007, games 2001-2004: the vote scan (test/db/votes.test.ts).
@@ -1105,6 +1127,38 @@ INSERT INTO Seats (id, game_id) VALUES (202201,2022),(202202,2022),(202203,2022)
 INSERT INTO Players (seat_id, game_id, user_id, holder_number, started_at) VALUES
  (202201,2022,2027,1,NULL),(202202,2022,2028,1,NULL),(202203,2022,2029,1,NULL),
  (202301,2023,2027,1,NULL),(202302,2023,2028,1,NULL),(202303,2023,2029,1,NULL),(202304,2023,2030,1,NULL);
+
+-- Users 2032-2039, games 2024-2026: physics orders (test/db/physics-orders.test.ts).
+-- Game 2024 In Progress, day 1, moves reset at dawn, moderated by 2032:
+-- seats 202401-202404 held by 2033-2036 (202403 died at night 1), mod chats
+-- 202401-202404; 2037 steps into 202404 in a test; 2038 has no seat; 2039 is
+-- staff. World: Hall 202401, Garden 202402, Vault 202403; the Garden gate
+-- 202401 joins Hall and Garden both ways; the Vault door 202402 leads from
+-- the Hall to the Vault and needs a Vault key (template 202401). The items
+-- and where the seats stand are set by the test. Game 2025 is in Sign-up
+-- with 2033 in seat 202501; 2026 In Progress (2032's) for the jobs round.
+INSERT INTO Users (id, name, level) VALUES (2032,'Po Mod',3),(2033,'Po Ann',3),(2034,'Po Ben',3),(2035,'Po Cal',3),
+ (2036,'Po Dan',3),(2037,'Po Eve',3),(2038,'Po Out',3),(2039,'Po Staff',2);
+INSERT INTO Games (id, number, title, status, thread_id, phase, day, phys_reset_moves) VALUES
+ (2024,2024,'Physics orders','In Progress',92024,'day',1,'dawn'),
+ (2025,NULL,'Physics sign-up','Sign-up',92025,'night',0,'none'),
+ (2026,2026,'Physics rounds','In Progress',92026,'day',1,'none');
+INSERT INTO Moderators (user_id, game_id) VALUES (2032,2024),(2032,2025),(2032,2026);
+INSERT INTO Chat_rooms (id, game_id, name, created) VALUES
+ (202401,2024,'Mod chat - Ann','2026-12-01 18:00:00'),(202402,2024,'Mod chat - Ben','2026-12-01 18:00:00'),
+ (202403,2024,'Mod chat - Cal','2026-12-01 18:00:00'),(202404,2024,'Mod chat - Dan','2026-12-01 18:00:00'),
+ (202601,2026,'Mod chat - Ann','2026-12-01 18:00:00');
+INSERT INTO Seats (id, game_id, modchat_id, death_phase, death_day) VALUES
+ (202401,2024,202401,NULL,NULL),(202402,2024,202402,NULL,NULL),(202403,2024,202403,'Night',1),(202404,2024,202404,'Alive',NULL),
+ (202501,2025,NULL,NULL,NULL),(202601,2026,202601,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES
+ (202401,2024,2033,1),(202402,2024,2034,1),(202403,2024,2035,1),(202404,2024,2036,1),(202501,2025,2033,1),(202601,2026,2033,1);
+INSERT INTO Locations (id, game_id, name, description) VALUES
+ (202401,2024,'Hall','A <i>long</i> hall'),(202402,2024,'Garden',NULL),(202403,2024,'Vault',NULL),(202601,2026,'Lobby',NULL);
+INSERT INTO Item_templates (id, game_id, name, visibility, mobility) VALUES (202401,2024,'Vault key','conceal','mobile');
+INSERT INTO Exits (id, game_id, name, travel_text, template_id) VALUES
+ (202401,2024,'Garden gate','You walk through the gate.',NULL),(202402,2024,'Vault door','The door creaks open.',202401);
+INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (202401,202402,202401),(202402,202401,202401),(202401,202403,202402);
 -- Automod templates (docs/rebuild/automod-plan.md; test/db/api-automod.test.ts).
 -- Users 3000 AmOwner, 3001 AmOther, 3002 AmStaff (level 2), 3003 AmAdmin
 -- (level 1). The catalogue's Cassandra roles (Roles 3-27; 1 and 2 are
