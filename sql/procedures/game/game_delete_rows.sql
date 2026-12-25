@@ -58,6 +58,11 @@ BEGIN
   -- Items, before the seats and locations that hold them (rebuild migration 36).
   DELETE FROM Items WHERE game_id IN (SELECT id FROM games_to_delete);
 
+  -- Automod's log of these games (rebuild migration 39), and the outbox post
+  -- an automod game waits for (Games.automod_wait_action_id points at it).
+  DELETE FROM AM_game_log WHERE game_id IN (SELECT id FROM games_to_delete);
+  UPDATE Games SET automod_wait_action_id = NULL
+   WHERE automod_wait_action_id IS NOT NULL AND id IN (SELECT id FROM games_to_delete);
   -- What BGG was to be told about these games (rebuild migration 30), sent
   -- or not: it points at their seats.
   DELETE FROM Bgg_actions WHERE game_id IN (SELECT id FROM games_to_delete);

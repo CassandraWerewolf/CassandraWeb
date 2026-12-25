@@ -91,6 +91,7 @@ describe.runIf(withFixtures)('the 5.5b moderator tools', () => {
         { id, user_id: U.out, holder_number: 1 },
       ]);
       expect(await fullSince(612)).not.toBeNull();
+      expect((await seat(id))!.signup_checked_at).not.toBeNull();
       expect(await actions(612)).toEqual([
         { kind: 'player_list', seat_id: null, user_id: null, requested_by: U.out },
         { kind: 'mail_player_joined', seat_id: id, user_id: U.out, requested_by: U.out },
@@ -112,8 +113,10 @@ describe.runIf(withFixtures)('the 5.5b moderator tools', () => {
 
     it('confirming clears the question; someone not signed up is told so', async () => {
       expect((await seat(61201))!.need_to_confirm).toBe(1);
+      await rootQuery('UPDATE Seats SET signup_checked_at = NULL WHERE id = 61201');
       await expectStatus(await call('a', 'PUT', '/games/612/signup/confirm'), 200);
       expect((await seat(61201))!.need_to_confirm).toBeNull();
+      expect((await seat(61201))!.signup_checked_at).not.toBeNull();
       await expectStatus(await call('b', 'PUT', '/games/612/signup/confirm'), 409, 'not_signed_up');
     });
 

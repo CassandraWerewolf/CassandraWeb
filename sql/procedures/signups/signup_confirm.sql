@@ -8,7 +8,9 @@
 -- Returns: nothing
 -- Errors: not_allowed; game_not_found; not_in_signup; not_signed_up
 --
--- Confirming when nothing was asked changes nothing.
+-- Confirming when nothing was asked changes nothing. A confirmation restarts
+-- automod's week before it asks again (Seats.signup_checked_at, rebuild
+-- migration 39).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `signup_confirm`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
@@ -30,7 +32,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_signed_up';
   END IF;
   IF (SELECT need_to_confirm FROM Seats WHERE id = v_seat) IS NOT NULL THEN
-    UPDATE Seats SET need_to_confirm = NULL WHERE id = v_seat;
+    UPDATE Seats SET need_to_confirm = NULL, signup_checked_at = NOW() WHERE id = v_seat;
     CALL live_event_add('game', p_game_id, NULL, NULL, NULL, NULL, NULL, NULL);
   END IF;
   COMMIT;

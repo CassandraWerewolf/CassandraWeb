@@ -49,6 +49,10 @@ describe.runIf(withFixtures)('game_delete', () => {
   });
 
   it('lets the moderator delete a game with its sub-threads and every related row', async () => {
+    // An automod log line, and an outbox post the game waits for (rebuild migration 39).
+    await rootQuery("INSERT INTO AM_game_log (game_id, step, message) VALUES (10, 'test', 'a line')");
+    await rootQuery("INSERT INTO Bgg_actions (kind, game_id) VALUES ('thread_text', 10)");
+    await rootQuery("UPDATE Games SET automod_wait_action_id = (SELECT MAX(id) FROM Bgg_actions WHERE game_id = 10 AND kind = 'thread_text') WHERE id = 10");
     expect(await callProc('player', 'game_delete', [USER.mod, 10])).toEqual([{ games_deleted: 3 }]);
     const left: Record<string, number> = {};
     const checks: Record<string, string> = {
@@ -74,6 +78,8 @@ describe.runIf(withFixtures)('game_delete', () => {
       posts: 'SELECT COUNT(*) FROM Posts WHERE game_id = 11',
       votes: 'SELECT (SELECT COUNT(*) FROM Votes WHERE game_id = 11) + (SELECT COUNT(*) FROM Tally WHERE game_id = 11)',
       day_log: 'SELECT COUNT(*) FROM Game_day_log WHERE game_id = 11',
+      automod_log: 'SELECT COUNT(*) FROM AM_game_log WHERE game_id = 10',
+      outbox: 'SELECT COUNT(*) FROM Bgg_actions WHERE game_id = 10',
     };
     for (const [name, sql] of Object.entries(checks)) left[name] = await count(sql);
     expect(left).toEqual(Object.fromEntries(Object.keys(checks).map((k) => [k, 0])));
