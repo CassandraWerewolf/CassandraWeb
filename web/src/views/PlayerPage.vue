@@ -146,7 +146,7 @@ const cells = computed(() => {
               </tr>
               <tr>
                 <th>Played with other players</th>
-                <td class="text-end"><a :href="`${base}/with`">{{ playedWith }}</a></td>
+                <td class="text-end"><router-link :to="`${base}/with`">{{ playedWith }}</router-link></td>
                 <td></td>
               </tr>
             </tbody>
@@ -165,7 +165,8 @@ const cells = computed(() => {
           </v-table>
 
           <div v-else-if="id === 'links'" class="links mb-4">
-            <div><a :href="`/profile/${encodeURIComponent(data.name)}`">Cassandra Profile</a></div>
+            <div><router-link :to="`/profile/${encodeURIComponent(data.name)}`">Cassandra Profile</router-link></div>
+            <div v-if="own"><router-link to="/me/games">My Stuff</router-link> (games you're setting up)</div>
             <div><a :href="`https://boardgamegeek.com/user/${encodeURIComponent(data.name)}`">BGG Profile</a></div>
             <div><a :href="`/social/user/${encodeURIComponent(data.name)}`">Social Sites</a></div>
             <div v-for="t in data.wotw_threads" :key="t"><a :href="`https://boardgamegeek.com/thread/${t}`">Wolf of the Week Thread</a></div>

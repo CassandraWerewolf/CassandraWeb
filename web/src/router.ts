@@ -46,6 +46,13 @@ export const routes: RouteRecordRaw[] = [
   { path: '/player/:name', component: PlayerPage },
   { path: '/player/:name/games-played', component: PlayerGamesPlayed },
   { path: '/player/:name/games-modded', component: PlayerGamesModded },
+  // Step 7.3 (mockups on sample data until they move to real data): who a player has
+  // played with (and the games two players shared), the profile and its editors, and
+  // changing your password. All need a login, as the old pages did.
+  { path: '/player/:name/with', component: () => import('@/views/PlayedWithPage.vue'), meta: { login: true } },
+  { path: '/player/:name/with/:other', component: () => import('@/views/PlayedWithPage.vue'), meta: { login: true } },
+  { path: '/profile/:name', component: () => import('@/views/ProfilePage.vue'), meta: { login: true } },
+  { path: '/password', component: () => import('@/views/PasswordPage.vue'), meta: { login: true } },
   // The old addresses used underscores.
   { path: '/player/:name/games_played', redirect: (to) => ({ path: `/player/${encodeURIComponent(String(to.params.name))}/games-played`, query: to.query }) },
   { path: '/player/:name/games_modded', redirect: (to) => ({ path: `/player/${encodeURIComponent(String(to.params.name))}/games-modded`, query: to.query }) },
