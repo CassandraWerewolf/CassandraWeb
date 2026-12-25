@@ -10,8 +10,7 @@ export { NOTE_MAX_CHARS }
 /**
  * Your private notes on one game's seats, kept with your account (step 7.0): only
  * you ever read them, not the game's moderators or admins. Logged out, there are
- * none. The game page uses this from step 7.2 (the phase 2 mockup's NoteCell still
- * keeps its sample notes in the browser, stores/notes.ts).
+ * none. The game page uses it from step 7.2.
  */
 export function useGameNotes(gameId: () => number) {
   const user = useUserStore()

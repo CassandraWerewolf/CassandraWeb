@@ -6,7 +6,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import LoginDialog from '@/components/LoginDialog.vue'
 import MockActionDialog from '@/components/MockActionDialog.vue'
-import MockSaveSnackbar from '@/components/MockSaveSnackbar.vue'
 import PageGate from '@/components/PageGate.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import SiteMenu from '@/components/SiteMenu.vue'
@@ -69,7 +68,6 @@ usePrefsStore()
     </v-main>
     <SiteFooter />
     <MockActionDialog />
-    <MockSaveSnackbar />
     <LoginDialog />
     <v-snackbar v-model="noticeShown" timeout="8000">{{ user.notice }}</v-snackbar>
   </v-app>

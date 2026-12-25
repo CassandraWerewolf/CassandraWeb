@@ -3,7 +3,7 @@
 // API's shapes (cassy-shared/api); lib/listGame.ts turns an API game into a
 // PlayerGame.
 import type { Complexity } from './frontPage'
-import type { GameInfo } from './game'
+import type { GameStatus } from 'cassy-shared/api'
 
 /** A game as the old get_game() shows it (GameName.vue). */
 export interface PlayerGame {
@@ -11,7 +11,7 @@ export interface PlayerGame {
   number: number | null
   title: string
   thread_id: number | null
-  status: GameInfo['status']
+  status: GameStatus
   complex: Complexity | null
   automod: boolean
   mods: string[]

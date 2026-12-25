@@ -7,7 +7,7 @@ export const PASSWORD = process.env.E2E_PASSWORD ?? '';
 /** The built site, served by the API as in production (e2e/run.sh starts it with CASSY_WEB_DIST). */
 export const DIST_URL = process.env.E2E_DIST_URL ?? 'http://localhost:3199';
 /** The two test users' names. */
-export const USERS = { a: 'PnA', b: 'PnB' } as const;
+export const USERS = { a: 'PnA', b: 'PnB', mod: 'PnMod' } as const;
 
 /**
  * Logs in through the menu's Log In link and the login dialog, on the page that's open.

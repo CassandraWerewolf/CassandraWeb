@@ -9,6 +9,9 @@ import { discordOnline } from '../client/discord.ts';
 import { gameByThread, gameChatRooms, gameSeats, gameSummary, gameTally, gameTimezones, gameVotes, timezones } from '../client/game.ts';
 import { activePeople, frontMarkers, frontPage, gameList, moderatedGames, searchGames, searchPlayers } from '../client/games.ts';
 import { gameNotes } from '../client/notes.ts';
+import { gameEdit } from '../client/moderation.ts';
+import { orderLog, orderSetup } from '../client/orders.ts';
+import { roleTypes } from '../client/seats.ts';
 import {
   playedTogether,
   playedWith,
@@ -315,4 +318,41 @@ export const playerProfileQuery = defineQueryOptions((playerId: number) => ({
   key: keys.player(playerId, 'profile'),
   query: () => playerProfile(playerId),
   staleTime: 60_000,
+}));
+
+/**
+ * Everything the moderator tools' forms show (settings, vote counter, moderators); the game's editors only.
+ * @param gameId - The game's id.
+ */
+export const gameEditQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'edit'),
+  query: () => gameEdit(gameId),
+  staleTime: 60_000,
+}));
+
+/** The role types a seat can have (Villager, Wolf, Seer, …), for the seat editors. */
+export const roleTypesQuery = defineQueryOptions({
+  key: ['roleTypes'] as const,
+  query: () => roleTypes(),
+  staleTime: Infinity,
+});
+
+/**
+ * Each seat's order setup (the Game Order Assistant); the game's editors only.
+ * @param gameId - The game's id.
+ */
+export const orderSetupQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'orders', 'setup'),
+  query: () => orderSetup(gameId),
+  staleTime: 60_000,
+}));
+
+/**
+ * A game's order log, one day or every day; the game's editors only.
+ * @param args - The game's id, and the day (undefined: every day).
+ */
+export const orderLogQuery = defineQueryOptions(({ gameId, day }: { gameId: number; day?: number }) => ({
+  key: keys.game(gameId, 'orders', 'log', day ?? 'all'),
+  query: () => orderLog(gameId, day),
+  staleTime: 30_000,
 }));

@@ -9,7 +9,6 @@ import PostsPage from '@/views/PostsPage.vue'
 import TallyPage from '@/views/TallyPage.vue'
 import VotesPage from '@/views/VotesPage.vue'
 import ActivePage from '@/views/ActivePage.vue'
-import ChangeLogPage from '@/views/ChangeLogPage.vue'
 import GameListPage from '@/views/GameListPage.vue'
 import MyGamesPage from '@/views/MyGamesPage.vue'
 import PledgePage from '@/views/PledgePage.vue'
@@ -31,8 +30,8 @@ import WotwPage from '@/views/WotwPage.vue'
 export const routes: RouteRecordRaw[] = [
   { path: '/', component: FrontPage },
   { path: '/game/:thread(\\d+)', component: GamePage, meta: { login: true } },
-  // Development only: the phase 2 mockup game page, kept for the step 7.4 moderator tools' review.
-  ...(import.meta.env.DEV ? [{ path: '/mockup/game/:thread(\\d+)', component: () => import('@/views/mockup/GameMockPage.vue') }] : []),
+  // Starting a game (step 7.4): a new game in Sign-up. Any logged-in player, as the old page.
+  { path: '/games/new', component: () => import('@/views/GameCreatePage.vue'), meta: { login: true } },
   { path: '/game/:thread(\\d+)/tally', component: TallyPage, meta: { login: true } },
   // The old inverted tally's address is now the tally, by voter.
   { path: '/game/:thread(\\d+)/tally_inverted', redirect: (to) => ({ path: `/game/${to.params.thread}/tally`, query: { ...to.query, by: 'voter' } }) },
@@ -66,7 +65,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/stats', component: StatsPage, meta: { login: true } },
   { path: '/timezones', component: TimezonesPage, meta: { login: true } },
   { path: '/pledge', component: PledgePage },
-  { path: '/changes', component: ChangeLogPage },
+  // The moderators' guide (step 7.4; the old editgame_userguide.html). Public, as before.
+  { path: '/help/moderators', component: () => import('@/views/ModeratorGuidePage.vue') },
 ]
 
 /** The site's router; tests pass a memory history and their own routes. */

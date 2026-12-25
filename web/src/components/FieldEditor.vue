@@ -2,8 +2,8 @@
      Vuetify v-menu anchored to it holding a v-confirm-edit, which edits a copy and
      offers Cancel and Save. The menu follows the page when it scrolls, flips to stay on
      screen, and once something has changed it stays open until Save or Cancel (clicking
-     outside an unchanged editor just closes it). Save emits the new value; the mockup's
-     parent applies it and reports the request (stores/mockSave.ts). -->
+     outside an unchanged editor just closes it). Save emits the new value,
+     and the parent sends it to the API. -->
 <script setup lang="ts" generic="T">
 import { mdiPencil } from '@mdi/js'
 import { defineComponent, ref, shallowRef, watch, type Ref } from 'vue'

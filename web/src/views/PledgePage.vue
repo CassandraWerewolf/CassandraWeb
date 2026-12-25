@@ -1,7 +1,7 @@
 <!-- The secrecy pledge (/pledge; the old secrecy_pledge.html, as updated 2026-12-19): the
      admins' promise not to look at secret game data, and what the database holds. The
      text is the old page's, word for word; it now sits inside the site (menu and footer)
-     in a narrow, readable column. Public. -->
+     with the site's own font and headings. Public. -->
 <script setup lang="ts">
 import { watchEffect } from 'vue'
 
@@ -9,14 +9,14 @@ watchEffect(() => (document.title = 'Cassandra Secrecy Agreement'))
 </script>
 
 <template>
-  <article class="pledge mx-auto">
-    <h1>Cassandra Secrecy Agreement</h1>
+  <article class="pledge">
+    <h1 class="mb-3">Cassandra Secrecy Agreement</h1>
     <p class="date">Updated December 19, 2026 (first published October 22, 2018)</p>
 
-    <div class="admins">
-      <p><b>Admin:</b> Beowulf</p>
-      <p><b>Admins Emeritus:</b> Melsana and Pilotbob</p>
-    </div>
+    <p>
+      <b>Admin:</b> Beowulf<br />
+      <b>Admins Emeritus:</b> Melsana and Pilotbob
+    </p>
 
     <p>
       We recognize that secrecy and confidentiality are sacrosanct when dealing with werewolf game data. This Policy
@@ -29,7 +29,7 @@ watchEffect(() => (document.title = 'Cassandra Secrecy Agreement'))
       including us, can read them.
     </p>
 
-    <h2 id="information">Information we collect and how we use it</h2>
+    <h2 id="information" class="mt-4 mb-1">Information we collect and how we use it</h2>
     <ul>
       <li>
         <b>Player &amp; Moderator Names</b> - We track the players and moderators of every game. This allows us to see who
@@ -62,39 +62,22 @@ watchEffect(() => (document.title = 'Cassandra Secrecy Agreement'))
 </template>
 
 <style scoped>
+/* Long text: the site's font and headings, at a readable line length (as the profile page). */
 .pledge {
   max-width: 720px;
-  font-size: 14px;
-  line-height: 1.6;
-}
-h1 {
-  font-size: 22px;
-  margin-bottom: 2px;
-}
-h2 {
-  font-size: 16px;
-  margin: 24px 0 10px;
 }
 p {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .date {
   color: #666;
-  font-size: 12px;
 }
-.admins {
-  margin-bottom: 20px;
-  padding: 10px 14px;
-  background: #f5f5ff;
-  border-left: 4px solid #404e82;
-}
-.admins p {
-  margin: 0;
-}
-ul {
+ul,
+ol {
   padding-left: 20px;
+  margin-bottom: 8px;
 }
 li {
-  margin-bottom: 12px;
+  margin-bottom: 4px;
 }
 </style>

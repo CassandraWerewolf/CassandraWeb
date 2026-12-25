@@ -79,9 +79,9 @@ const right = computed(() => panelsOn('right'))
       <v-col cols="12" md="7">
         <GamePanel v-for="p in right" :key="p.id" :panel="p" :rows="filtered(p)" />
         <!-- No complexity legend: the filter bar's chips already show each badge with its name.
-             The two "Add" links open the moderator tools once step 7.4 builds them. -->
+             The automod link opens its pages once the automod port builds them. -->
         <div class="d-flex flex-column">
-          <a href="/create_a_game.php">Add a Game in Sign-up</a>
+          <router-link to="/games/new">Add a Game in Sign-up</router-link>
           <a href="/automod/new.php">Add an Automod Game</a>
         </div>
       </v-col>

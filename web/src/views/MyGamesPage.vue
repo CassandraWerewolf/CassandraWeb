@@ -1,15 +1,15 @@
 <!-- My Stuff (/me/games; the old mystuff.php): the games you moderate that haven't
-     started, under Sign-up, Scheduled and Unknown, each with its actions. [delete] asks
-     first, then calls DELETE /api/games/:id. [edit] and [move to sign-up mode] open the
-     moderator tools, which step 7.4 builds; until then they show what they will do. The
-     actions are links that call code (ActionLink), never links that act. Login required. -->
+     started, under Sign-up (and Unknown, shown only if one ever has games), each with
+     its actions. [edit] opens the game's page, where the moderator tools are; [delete]
+     asks first, then calls DELETE /api/games/:id. Scheduled games were dropped (Todd,
+     2026-12-25: none was ever made). The delete is a link that calls code, never a link
+     that acts. Login required. -->
 <script setup lang="ts">
 import { useMutation, useQuery, useQueryCache } from '@pinia/colada'
 import type { ModeratedGame } from 'cassy-shared/api'
 import { deleteGame } from 'cassy-shared/client'
 import { keys, myStuffQuery } from 'cassy-shared/queries'
 import { computed, ref, watchEffect } from 'vue'
-import ActionLink from '@/components/ActionLink.vue'
 import LoadState from '@/components/LoadState.vue'
 import { useUserStore } from '@/stores/user'
 
@@ -17,8 +17,13 @@ const user = useUserStore()
 watchEffect(() => (document.title = `My Stuff: ${user.name ?? ''}`))
 
 const games = useQuery(myStuffQuery)
-const SECTIONS = ['Sign-up', 'Scheduled', 'Unknown'] as const
-const bySection = computed(() => SECTIONS.map((status) => ({ status, games: (games.data.value ?? []).filter((g) => g.status === status) })))
+const SECTIONS = ['Sign-up', 'Unknown'] as const
+/** Sign-up always shows; Unknown only when it holds a game. */
+const bySection = computed(() =>
+  SECTIONS.map((status) => ({ status, games: (games.data.value ?? []).filter((g) => g.status === status) })).filter(
+    (s) => s.status === 'Sign-up' || s.games.length > 0,
+  ),
+)
 
 /** The game waiting for "Delete this game?" to be answered, or null. */
 const confirming = ref<ModeratedGame | null>(null)
@@ -52,8 +57,7 @@ const day = (iso: string | null) =>
           <router-link v-if="g.threadId" :to="`/game/${g.threadId}`">{{ g.title }}</router-link>
           <template v-else>{{ g.title }}</template>
           (Start Date: {{ day(g.startDate) }})<br />
-          <ActionLink :action="`Edit ${g.title} (the moderator tools come with step 7.4)`">[edit]</ActionLink>{{ ' ' }}
-          <ActionLink v-if="s.status !== 'Sign-up'" :action="`Move ${g.title} to sign-up (the moderator tools come with step 7.4)`">[move to sign-up mode]</ActionLink>{{ ' ' }}
+          <router-link v-if="g.threadId" :to="`/game/${g.threadId}`">[edit]</router-link>{{ ' ' }}
           <a href="#" @click.prevent="confirming = g">[delete]</a>
         </li>
       </ul>

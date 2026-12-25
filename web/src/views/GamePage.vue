@@ -4,27 +4,33 @@
      Awards, non-players who posted, the chat archive and the game's time zone chart.
      What each viewer sees is decided on the server (roles, aliases and comments come
      back empty when hidden). The players' own actions (sign up, confirm, leave, ask for
-     or step into a replacement, comments, notes) call the API; the moderator tools come
-     with step 7.4 (their mockup is /mockup/game/:thread in development). Login
-     required, as the old page. -->
+     or step into a replacement, comments, notes) call the API. The game's editors also
+     get the moderator tools (step 7.4): a pencil on the title, each detail and each
+     seat, adding players during sign-up, "Edit all seats", and the Moderator Controls
+     panel. Login required, as the old page. -->
 <script setup lang="ts">
+import { mdiTableEdit } from '@mdi/js'
 import { useMutation, useQuery, useQueryCache } from '@pinia/colada'
+import type { Person } from 'cassy-shared/api'
 import { ApiError } from 'cassy-shared/client'
-import { askReplacement, confirmSignup, leaveSignup, replaceInSeat, saveGameComment, signUp, withdrawReplacement } from 'cassy-shared/client'
-import { gameChatRoomsQuery, gameSeatsQuery, gameTimezonesQuery, keys } from 'cassy-shared/queries'
-import { computed, ref } from 'vue'
-import CalendarLinks from '@/components/CalendarLinks.vue'
+import { addSeat, askReplacement, confirmSignup, leaveSignup, replaceInSeat, saveGameComment, setGameDetails, setSeats, signUp, withdrawReplacement } from 'cassy-shared/client'
+import { gameChatRoomsQuery, gameEditQuery, gameSeatsQuery, gameTimezonesQuery, keys, roleTypesQuery } from 'cassy-shared/queries'
+import { computed, ref, watch } from 'vue'
 import ClassicTable from '@/components/ClassicTable.vue'
 import FieldEditor from '@/components/FieldEditor.vue'
 import LoadState from '@/components/LoadState.vue'
+import GameDetails, { type Save } from '@/components/moderate/GameDetails.vue'
+import ModPanel from '@/components/moderate/ModPanel.vue'
+import SeatEditor from '@/components/moderate/SeatEditor.vue'
 import NoteCell from '@/components/NoteCell.vue'
+import PlayerPicker from '@/components/PlayerPicker.vue'
 import ZoneChart from '@/components/ZoneChart.vue'
 import { useGameNotes } from '@/composables/useGameNotes'
 import { useThreadGame } from '@/composables/useThreadGame'
 import type { Column } from '@/lib/columns'
 import { articleUrl, playerUrl, postsUrl } from '@/lib/game'
-import { calendarGame, datesText, gameDaysText, seatRows, showsNotes, type SeatRow } from '@/lib/gamePage'
-import { clock12, lengthText } from '@/lib/frontPage'
+import { seatRows, showsNotes, type SeatRow } from '@/lib/gamePage'
+import { TEAMS, seatChanges, seatForm, started, type SeatForm } from '@/lib/moderate'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
@@ -53,7 +59,20 @@ const notesReadonly = computed(() => status.value !== 'In Progress')
 /** The Repl column: in a running game, for logged-in viewers. */
 const replShown = computed(() => status.value === 'In Progress' && user.loggedIn)
 
+// The moderator tools: the game's editors see a pencil on each seat while the game isn't Canceled.
+const canEdit = computed(() => !!game.value?.you.canEdit && game.value.status !== 'Canceled')
+const editQ = useQuery(() => ({ ...gameEditQuery(id.value), enabled: loaded.value && canEdit.value }))
+const edit = computed(() => (canEdit.value ? (editQ.data.value ?? null) : null))
+const typesQ = useQuery(() => ({ ...roleTypesQuery, enabled: canEdit.value }))
+const types = computed(() => typesQ.data.value ?? [])
+const seatList = computed(() => seatsQ.data.value?.seats ?? [])
+const seatOf = (seatId: number) => seatList.value.find((s) => s.seatId === seatId)!
+const seatEditing = computed(() => edit.value !== null)
+/** The seat whose editor is open (its row is highlighted). */
+const editingSeat = ref<number | null>(null)
+
 const columns = computed<Column<SeatRow>[]>(() => [
+  ...(seatEditing.value ? [{ key: 'edit', title: 'Edit', shown: true, sortable: false, align: 'center' as const }] : []),
   ...(replShown.value ? [{ key: 'repl', title: 'Repl', shown: true, sortable: false, align: 'center' as const }] : []),
   { key: 'name', title: 'Player', shown: true, locked: true, wrap: true, sortValue: (r) => r.name.toLowerCase() },
   // The whole seat's posts, replacements included, so a replaced seat sorts by all of them.
@@ -109,6 +128,51 @@ const confirming = ref<{ title: string; text: string; button: string; run: () =>
 function doNow(run: () => Promise<unknown>, done: string) {
   action.mutate({ run, done })
 }
+/** The moderator tools' saves go the same way: the call, then its message, then the game reloads. */
+const save: Save = (call, done) => doNow(call, done)
+
+function saveTitle(title: string) {
+  if (title.trim()) save(() => setGameDetails(id.value, { title }), 'The title is saved.')
+}
+
+// Adding a player during sign-up: someone with an account, or a BGG name new to Cassandra.
+const newPlayer = ref<Person | null>(null)
+const newName = ref('')
+const byName = ref(false)
+function addPlayer(close: () => void) {
+  const body = byName.value ? { name: newName.value } : newPlayer.value ? { userId: newPlayer.value.id } : null
+  if (!body) return
+  const who = byName.value ? newName.value.trim() : newPlayer.value!.name
+  close()
+  newPlayer.value = null
+  newName.value = ''
+  save(() => addSeat(id.value, body), `${who} is on the player list.`)
+}
+
+// "Edit all seats": the players table's cells become inputs, with one Save for every change.
+const bulk = ref(false)
+const drafts = ref<Record<number, SeatForm>>({})
+watch(bulk, (on) => {
+  drafts.value = on ? Object.fromEntries(seatList.value.map((s) => [s.seatId, seatForm(s, types.value)])) : {}
+})
+const changedSeats = computed(() =>
+  seatList.value
+    .map((s) => ({ seat: s.seatId, ...seatChanges(seatForm(s, types.value), drafts.value[s.seatId] ?? seatForm(s, types.value)) }))
+    .filter((c) => Object.keys(c).length > 1),
+)
+function saveAllSeats() {
+  const seats = changedSeats.value
+  bulk.value = false
+  if (seats.length) save(() => setSeats(id.value, { seats }), `${seats.length} seat${seats.length === 1 ? '' : 's'} saved.`)
+}
+const typeItems = computed(() => types.value.map((t) => ({ value: t.id, title: t.type })))
+const DEATHS = [
+  { value: null, title: 'Alive' },
+  { value: 'Day', title: 'Day' },
+  { value: 'Night', title: 'Night' },
+]
+const cell = { variant: 'underlined', density: 'compact', hideDetails: true, singleLine: true } as const
+const BULK_DEFAULTS = { VTextField: cell, VSelect: cell, VNumberInput: { ...cell, controlVariant: 'hidden' } }
 function confirmThen(c: NonNullable<typeof confirming.value>) {
   confirming.value = c
 }
@@ -192,103 +256,29 @@ const archiveColumns: Column<{ id: number; name: string; messages: number | null
   { key: 'name', title: 'Room', shown: true, locked: true },
   { key: 'messages', title: 'Messages', shown: true, align: 'end' },
 ]
-
-const calendar = computed(() => (game.value ? calendarGame(game.value) : null))
 </script>
 
 <template>
   <LoadState :ready="ready" :error="error" />
 
   <template v-if="game">
-    <h1 class="mb-3"><template v-if="g.number">{{ g.number }}) </template>{{ g.title }}</h1>
-
-    <v-alert v-if="g.you.canEdit" type="info" variant="tonal" density="compact" class="mb-3">
-      The moderator tools (editing the game and its seats) come with step 7.4.
-    </v-alert>
+    <h1 class="mb-3">
+      <template v-if="g.number">{{ g.number }}) </template>{{ g.title }}
+      <FieldEditor v-if="edit" what="the title" :value="g.title" width="420" @save="saveTitle">
+        <template #default="{ model }">
+          <v-text-field v-model="model.value" label="Title" counter="200" maxlength="200" :rules="[(v: string) => !!v.trim() || 'A game needs a title']" autofocus />
+        </template>
+      </FieldEditor>
+    </h1>
 
     <v-row>
       <v-col cols="12" md="7">
-        <v-table class="details">
-          <tbody>
-            <tr>
-              <th>Moderator</th>
-              <td>
-                <template v-for="(m, i) in g.moderators" :key="m.id">
-                  <template v-if="i">, </template>
-                  <router-link :to="playerUrl(m.name)">{{ m.name }}</router-link>{{ ' ' }}<router-link :to="postsUrl(thread, m.name)">({{ m.posts }} posts)</router-link>
-                </template>
-              </td>
-            </tr>
-            <tr v-if="!g.parent">
-              <th>Dates</th>
-              <td>
-                <div class="d-flex align-center flex-wrap ga-2">
-                  {{ datesText(g) }}
-                  <v-spacer />
-                  <CalendarLinks v-if="calendar" :game="calendar" />
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <th>Status</th>
-              <td>
-                {{ g.status }} - {{ g.phase }} {{ g.day }}
-                <template v-if="g.parent">
-                  of <router-link v-if="g.parent.threadId" :to="`/game/${g.parent.threadId}`">{{ g.parent.title }}</router-link><template v-else>{{ g.parent.title }}</template>
-                </template>
-              </td>
-            </tr>
-            <tr>
-              <th>Speed</th>
-              <td>{{ g.speed }}</td>
-            </tr>
-            <tr>
-              <th>Deadlines</th>
-              <td v-if="g.speed === 'Standard'">
-                <div v-if="g.dusk">Dusk: {{ clock12(g.dusk) }} BGG</div>
-                <div v-if="g.dawn">Dawn: {{ clock12(g.dawn) }} BGG</div>
-              </td>
-              <td v-else>
-                <div>Day Length: {{ lengthText(g.dayMinutes) }}</div>
-                <div>Night Length: {{ lengthText(g.nightMinutes) }}</div>
-              </td>
-            </tr>
-            <tr v-if="gameDaysText(g.gameDays)">
-              <th>Game Days</th>
-              <td>{{ gameDaysText(g.gameDays) }}</td>
-            </tr>
-            <tr v-if="signUpOpen">
-              <th>Max Players</th>
-              <td>{{ g.maxPlayers }}</td>
-            </tr>
-            <tr v-if="!g.parent">
-              <th>Complexity</th>
-              <td>
-                <template v-if="g.complex"><img :src="`/images/${g.complex}_small.png`" :alt="g.complex" class="mr-1" />{{ g.complex }}</template>
-              </td>
-            </tr>
-            <tr v-if="!g.parent && g.winner">
-              <th>Winner</th>
-              <td>{{ g.winner }}</td>
-            </tr>
-            <tr v-if="!g.parent && g.subthreads.length">
-              <th>Sub-Threads</th>
-              <td>
-                <div v-for="s in g.subthreads" :key="s.id">
-                  <router-link v-if="s.threadId" :to="`/game/${s.threadId}`">{{ s.title }}</router-link><template v-else>{{ s.title }}</template>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <th>Description</th>
-              <!-- Cleaned on the server (safeHtml: links only). -->
-              <td class="description" v-html="g.description ?? ''" />
-            </tr>
-          </tbody>
-        </v-table>
+        <GameDetails :g="g" :edit="edit" :thread="thread" :save="save" />
       </v-col>
 
       <v-col cols="12" md="5">
+        <ModPanel :g="g" :edit="edit" :seats="seatList" :save="save" />
+
         <!-- Sign-up (the old "Sign Me UP!!!", "Confirm" and "Remove me" links). -->
         <v-table v-if="signUpOpen && (g.you.hasSeat || !g.you.canEdit)" class="mb-4">
           <thead><tr><th class="text-center">Sign-up</th></tr></thead>
@@ -353,18 +343,50 @@ const calendar = computed(() => (game.value ? calendarGame(game.value) : null))
     <LoadState :ready="!!seatsQ.data.value" :error="seatsQ.error.value" />
     <v-row v-if="seatsQ.data.value">
       <v-col cols="12" :md="g.wolfys.length ? 9 : 12">
+        <v-defaults-provider :defaults="bulk ? BULK_DEFAULTS : {}">
         <ClassicTable
           id="game.players"
           :game="String(thread)"
           title="Players"
           :columns="columns"
           :rows="rows"
-          :row-props="(r) => ({ class: [r.alive ? 'alive' : ''] })"
+          :row-props="(r) => ({ class: [r.alive ? 'alive' : '', r.id === editingSeat ? 'editing' : ''] })"
           empty="No players yet."
           class="mb-4"
         >
           <template #title>
             Players ({{ playersTitle }}){{ ' ' }}<router-link :to="`/game/${thread}/${g.you.canEdit ? 'all' : 'users'}`">({{ g.posts }} posts)</router-link>
+            <FieldEditor v-if="seatEditing && !started(g) && !bulk" what="the player list" title="Add a player" :value="null" ok-text="Done" allow-pristine width="380">
+              <template #default="{ close }">
+                <v-btn-toggle v-model="byName" mandatory divided border density="compact" color="primary" class="mb-3">
+                  <v-btn :value="false">Has an account</v-btn>
+                  <v-btn :value="true">New to Cassandra</v-btn>
+                </v-btn-toggle>
+                <PlayerPicker v-if="!byName" v-model="newPlayer" label="Player" />
+                <v-text-field v-else v-model="newName" label="BGG user name" maxlength="50" hint="Cassandra checks the name on BGG and makes the account." persistent-hint />
+                <div class="d-flex justify-end mt-2">
+                  <v-btn color="primary" :disabled="byName ? !newName.trim() : !newPlayer" @click="addPlayer(close)">Add player</v-btn>
+                </div>
+              </template>
+            </FieldEditor>
+            <v-btn v-if="seatEditing && rows.length && !bulk" size="x-small" variant="outlined" :prepend-icon="mdiTableEdit" class="ml-3" @click="bulk = true">Edit all seats</v-btn>
+          </template>
+
+          <template #item.edit="{ item }">
+            <SeatEditor v-if="!bulk" :g="g" :seat="seatOf(item.id)" :types="types" :save="save" @update:open="(o) => (editingSeat = o ? item.id : null)" />
+          </template>
+
+          <template v-if="bulk" #item.roleName="{ item }">
+            <v-text-field v-model="drafts[item.id]!.roleName" :aria-label="`${item.name}'s role name`" min-width="120" />
+          </template>
+          <template v-if="bulk" #item.roleType="{ item }">
+            <v-select v-model="drafts[item.id]!.roleType" :items="typeItems" :aria-label="`${item.name}'s role type`" min-width="110" />
+          </template>
+          <template v-if="bulk" #item.death="{ item }">
+            <div class="d-flex ga-1">
+              <v-select v-model="drafts[item.id]!.deathPhase" :items="DEATHS" :aria-label="`${item.name}: died`" min-width="78" />
+              <v-number-input v-model="drafts[item.id]!.deathDay" :min="0" :disabled="!drafts[item.id]!.deathPhase" :aria-label="`${item.name}: died on day`" min-width="36" max-width="44" />
+            </div>
           </template>
 
           <template #item.repl="{ item }">
@@ -390,12 +412,25 @@ const calendar = computed(() => (game.value ? calendarGame(game.value) : null))
           </template>
 
           <template #item.alias="{ item }">
-            <span :style="item.aliasColor ? { color: item.aliasColor } : undefined">{{ item.alias }}</span>
+            <v-text-field v-if="bulk" v-model="drafts[item.id]!.alias" :aria-label="`${item.name}'s alias`" min-width="100" />
+            <span v-else :style="item.aliasColor ? { color: item.aliasColor } : undefined">{{ item.alias }}</span>
           </template>
 
           <template #item.team="{ item }">
-            {{ item.team }}
-            <b v-if="item.override" :title="`The moderator recorded a ${item.override === 'Won' ? 'win' : 'loss'} for this player`">({{ item.override }})</b>
+            <div v-if="bulk" class="d-flex ga-1">
+              <v-select v-model="drafts[item.id]!.team" :items="[...TEAMS]" :aria-label="`${item.name}'s team`" min-width="72" />
+              <v-select
+                :model-value="drafts[item.id]!.result ?? ''"
+                :items="[{ value: '', title: 'Team\'s' }, 'Won', 'Lost']"
+                :aria-label="`${item.name}'s result`"
+                min-width="72"
+                @update:model-value="(r: string) => (drafts[item.id]!.result = (r || null) as 'Won' | 'Lost' | null)"
+              />
+            </div>
+            <template v-else>
+              {{ item.team }}
+              <b v-if="item.override" :title="`The moderator recorded a ${item.override === 'Won' ? 'win' : 'loss'} for this player`">({{ item.override }})</b>
+            </template>
           </template>
 
           <!-- Cleaned on the server (safeHtml: links only). -->
@@ -405,6 +440,15 @@ const calendar = computed(() => (game.value ? calendarGame(game.value) : null))
             <NoteCell :seat="item.name" :note="notes.note(item.id)" :readonly="notesReadonly" @save="(t) => saveNote(item, t)" />
           </template>
         </ClassicTable>
+        </v-defaults-provider>
+
+        <!-- "Edit all seats": one Save for the whole table, kept in view at the bottom of the window. -->
+        <v-sheet v-if="bulk" border elevation="6" class="bulk-bar d-flex align-center ga-2 pa-2 mb-4">
+          {{ changedSeats.length ? `${changedSeats.length} seat${changedSeats.length === 1 ? '' : 's'} changed` : 'No changes yet' }}
+          <v-spacer />
+          <v-btn @click="bulk = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!changedSeats.length" @click="saveAllSeats">Save all</v-btn>
+        </v-sheet>
       </v-col>
 
       <v-col v-if="g.wolfys.length" cols="12" md="3">
@@ -474,6 +518,14 @@ const calendar = computed(() => (game.value ? calendarGame(game.value) : null))
 }
 .missing {
   color: #cc0000;
+}
+.bulk-bar {
+  position: sticky;
+  bottom: 8px;
+  z-index: 2;
+}
+:deep(tr.editing > td) {
+  background: #fff8c4 !important;
 }
 /* The old players table: the living on white, the dead on the lavender cell color. */
 :deep(tr.alive > td) {
