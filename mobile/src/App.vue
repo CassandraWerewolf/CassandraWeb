@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { nextTick, ref, watch, type ComponentPublicInstance } from 'vue'
+import { nextTick, ref, watch, watchEffect, type ComponentPublicInstance } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppBar from '@/components/AppBar.vue'
 import AppNav from '@/components/AppNav.vue'
 import AppStatus from '@/components/AppStatus.vue'
 import SettingsDrawer from '@/components/SettingsDrawer.vue'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
-import { usePageSwipe } from '@/composables/usePageSwipe'
+import { TAB_PATHS, usePageSwipe } from '@/composables/usePageSwipe'
 import { useChatStore } from '@/stores/chat'
 import { useLiveStore } from 'cassy-shared/queries'
 import { usePushStore } from '@/stores/push'
@@ -14,6 +14,7 @@ import { useSessionStore } from '@/stores/session'
 import HomeView from '@/views/HomeView.vue'
 import ChatListView from '@/views/ChatListView.vue'
 import SignupsView from '@/views/SignupsView.vue'
+import SiteView from '@/views/SiteView.vue'
 
 // Reload when the connection comes back, or after a minute away from the app.
 useAutoRefresh()
@@ -32,7 +33,7 @@ const swipe = usePageSwipe(swipeArea)
 
 // The tabs, in TAB_PATHS order, kept mounted: the one on screen is the page; while
 // you drag, the ones either side show beside it, scrolled to where you left them.
-const TAB_VIEWS = [HomeView, ChatListView, SignupsView]
+const TAB_VIEWS = [HomeView, ChatListView, SignupsView, SiteView]
 const tabEls: HTMLElement[] = []
 const setTabEl = (i: number) => (el: Element | ComponentPublicInstance | null) => {
   if (el instanceof HTMLElement) tabEls[i] = el
@@ -40,6 +41,14 @@ const setTabEl = (i: number) => (el: Element | ComponentPublicInstance | null) =
 const isBeside = (i: number) => swipe.sidesTop.value !== null && Math.abs(i - swipe.tab.value) === 1
 const shown = (i: number) => swipe.onTab.value && (i === swipe.tab.value || isBeside(i))
 const besideStyle = (i: number) => (isBeside(i) ? { top: `${swipe.sidesTop.value}px` } : undefined)
+// The full site loads only once it is first shown (opened, or beside Sign-ups as
+// you swipe toward it); then it stays, wherever you browsed to.
+const SITE_TAB = TAB_PATHS.indexOf('/site')
+const siteOpened = ref(false)
+watchEffect(() => {
+  if (shown(SITE_TAB)) siteOpened.value = true
+})
+const mounts = (i: number) => i !== SITE_TAB || siteOpened.value
 watch(swipe.sidesTop, async (top) => {
   if (top === null) return
   await nextTick() // now shown: scroll each to where it was left
@@ -95,7 +104,7 @@ watch(
           :style="besideStyle(i)"
           :aria-hidden="i !== swipe.tab.value || undefined"
         >
-          <component :is="view" />
+          <component :is="view" v-if="mounts(i)" />
         </section>
       </template>
       <!-- Other screens: a chat room, the login screen. -->

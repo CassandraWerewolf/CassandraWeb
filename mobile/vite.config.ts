@@ -13,6 +13,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 //   npm run build            the real API on the same site (cassandrawerewolf.com/api).
 // The development server listens on the network (port 5181, beside the desktop
 // site's 5180), so a phone on the same Wi-Fi can open http://<this Mac>:5181/m/.
+// It passes every address outside /m/ to the desktop site's server (CASSY_WEB_URL).
 export default defineConfig(({ mode }) => ({
   // Served from cassandrawerewolf.com/m/.
   base: '/m/',
@@ -64,13 +65,23 @@ export default defineConfig(({ mode }) => ({
     host: true,
     port: Number(process.env.CASSY_MOBILE_PORT ?? 5181),
     strictPort: true,
-    ...(mode === 'api'
-      ? {
-          proxy: {
+    proxy: {
+      ...(mode === 'api'
+        ? {
             '/api': process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100',
             '/avatars': process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100',
-          },
-        }
-      : {}),
+          }
+        : {}),
+      // Every other address outside /m/ goes to the main site's development server
+      // (web/, https on 5180, self-signed), so the Main site page's frame loads from
+      // this same origin, as in production (where one server serves both), and the
+      // app can reach into it for the swipe and the pull to refresh.
+      '^/(?!m/|m$).*': {
+        target: process.env.CASSY_WEB_URL ?? 'https://127.0.0.1:5180',
+        secure: false,
+        changeOrigin: false,
+        ws: true,
+      },
+    },
   },
 }))

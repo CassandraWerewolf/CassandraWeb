@@ -44,8 +44,9 @@ It answers one question: **what needs me right now?**
     (on by default; the same rule as the site's front page and the stale-games job), and sort by soonest
     start or fewest seats left. A dot on the button shows when filters differ from the defaults.
   - Dates, dusk and dawn follow the time setting (below), with the zone named.
-- **Swipe sideways** between the tabs (Games → Chat → Sign-ups): the next tab slides in with your finger.
-  There's no wrapping; the ends give a small stretch.
+- **Swipe sideways** between the tabs (Games → Chat → Sign-ups → Full site): the next tab slides in with your finger.
+  There's no wrapping; the ends give a small stretch. In a browser tab, a swipe that starts at the very edge
+  of the screen is left to the browser (its Back and Forward).
 - **Settings** (☰ at the right of every page header): Theme (Light · Same as phone · Dark), Show times in
   (BGG time, i.e. Central · My time), Clock (12-hour · 24-hour), Notifications, Open the full site, and Log out. Kept per
   device in localStorage (`lib/settings.ts`). A sign-up's start date always stays the BGG day.
@@ -55,7 +56,14 @@ It answers one question: **what needs me right now?**
   the Home Screen app instead (iOS 16.4 or later). A notification names only the game. Logging out turns this phone off first.
 - **Reconnecting:** while the live stream is down, the header says "Reconnecting".
 - **Bottom sheets** (filters, game actions) close with a swipe down (`AppSheet`, `useSheetSwipe`).
-- **Full site:** the globe icon links to the full site.
+- **Full site tab** (the globe, furthest right, `/m/site`, `views/SiteView.vue`): the main site itself, in a frame
+  under the Cassandra bar. It loads the first time it's shown (on the front page), then stays wherever you
+  browsed to while the app is open. Swipe right to go back to Sign-ups; pull down at the top to reload it;
+  tapping the globe again scrolls it to the top. The frame is the same site, so the app listens to touches inside
+  it and passes swipes and pulls on (`composables/useFrameRelay.ts`). A sideways swipe on a wide table scrolls
+  the table first, and goes back only once the table is at its left end. The site knows when it's framed
+  (`web/src/lib/appFrame.ts`): no "new mobile experience" banner, other sites open in a new tab, and links
+  into `/m/` open in the app itself. The server lets only our own pages frame it (`frame-ancestors 'self'`).
 - **Home screen (PWA):** "Add to Home Screen" gives an app with Cassy's face as its icon that opens full screen.
   On an iPhone the home-screen app has its own login, separate from Safari's.
   - **vite-plugin-pwa** (`vite.config.ts`) writes the manifest and a service worker. The worker keeps the app
@@ -85,7 +93,9 @@ npm run dev:api --workspace mobile # the development API (repo root: npm run dev
 ```
 
 The development server listens on the network, so a phone on the same Wi-Fi can open
-`http://<this Mac>:5181/m/`. Addresses are plain paths under `/m/` (`/m/chat/5`); old `/m/#/…`
+`http://<this Mac>:5181/m/`. Every address outside `/m/` goes on to the desktop site's development
+server (`npm run dev --workspace web`, https on port 5180; another one with `CASSY_WEB_URL`), so the
+Full site tab's frame comes from the same address as the app, as in production. Addresses are plain paths under `/m/` (`/m/chat/5`); old `/m/#/…`
 bookmarks open the Games tab.
 
 **Fake data (mock mode).** `src/mock/server.ts` stands in for the API inside the browser: it replaces

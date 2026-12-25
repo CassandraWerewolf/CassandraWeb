@@ -55,6 +55,8 @@ const router = createRouter({
       meta: { hideNav: true, ownScroll: true },
     },
     { path: '/signups', name: 'signups', component: InApp, meta: { tab: true } },
+    // The full site (the pill's 🌐): the main site in a frame, views/SiteView.vue.
+    { path: '/site', name: 'site', component: InApp, meta: { tab: true } },
     {
       path: '/settings/notifications',
       name: 'notifications',
