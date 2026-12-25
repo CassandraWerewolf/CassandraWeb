@@ -6,9 +6,14 @@
 import { defineQueryOptions } from '@pinia/colada';
 import { me } from '../client/auth.ts';
 import { discordOnline } from '../client/discord.ts';
-import { searchGames, searchPlayers } from '../client/games.ts';
+import { timezones } from '../client/game.ts';
+import { activePeople, frontMarkers, frontPage, gameList, moderatedGames, searchGames, searchPlayers } from '../client/games.ts';
 import { gameNotes } from '../client/notes.ts';
+import { ranks, wolfyAwards, wolvesOfTheWeek } from '../client/players.ts';
 import { getPrefs } from '../client/prefs.ts';
+import { stat, stats } from '../client/stats.ts';
+import type { GameListType } from '../api/games.ts';
+import type { StatTop } from '../api/stats.ts';
 import { keys } from './keys.ts';
 
 /** Searches need at least this many letters; shorter ones aren't sent. */
@@ -68,3 +73,90 @@ export const gameSearchQuery = defineQueryOptions((text: string) => ({
   enabled: text.trim().length >= 1,
   staleTime: 60_000,
 }));
+
+// The list pages (step 7.1). Lists that games change live under ['front'] or
+// ['lists', …], so a live game event refreshes them (live.ts).
+
+/** The front page's six panels (public; the same for everyone). */
+export const frontQuery = defineQueryOptions({
+  key: keys.front,
+  query: () => frontPage(),
+  staleTime: 60_000,
+});
+
+/** Your markers on the front page's games (logged in only): signed up, new chat, needs a replacement. */
+export const frontMarkersQuery = defineQueryOptions({
+  key: [...keys.front, 'markers'],
+  query: () => frontMarkers(),
+  staleTime: 60_000,
+  refetchOnWindowFocus: true,
+});
+
+/**
+ * One game list (/games?type=), newest first.
+ * @param type - which games: all, won by evil, good, other, in progress, or missing role info
+ */
+export const gameListQuery = defineQueryOptions((type: GameListType) => ({
+  key: keys.lists('games', type),
+  query: () => gameList(type),
+  staleTime: 5 * 60_000,
+}));
+
+/** The people holding a seat in, or moderating, a running game (public). */
+export const activeQuery = defineQueryOptions({
+  key: keys.lists('active'),
+  query: () => activePeople(),
+  staleTime: 5 * 60_000,
+});
+
+/** My Stuff: the games you moderate that haven't started (logged in only). */
+export const myStuffQuery = defineQueryOptions({
+  key: keys.lists('myStuff'),
+  query: () => moderatedGames(),
+  staleTime: 60_000,
+});
+
+/** Player and moderator ranks (public). */
+export const ranksQuery = defineQueryOptions({
+  key: keys.lists('ranks'),
+  query: () => ranks(),
+  staleTime: 10 * 60_000,
+});
+
+/** Every Wolfy award (logged in only). */
+export const wolfysQuery = defineQueryOptions({
+  key: keys.lists('wolfys'),
+  query: () => wolfyAwards(),
+  staleTime: 10 * 60_000,
+});
+
+/** Every Wolf of the Week, newest first (logged in only). */
+export const wotwQuery = defineQueryOptions({
+  key: keys.lists('wotw'),
+  query: () => wolvesOfTheWeek(),
+  staleTime: 10 * 60_000,
+});
+
+/** Fun Statistics: the game counts and the stats to choose from (logged in only). */
+export const statsQuery = defineQueryOptions({
+  key: keys.lists('stats'),
+  query: () => stats(),
+  staleTime: 5 * 60_000,
+});
+
+/**
+ * One stat's rows, as the jobs service last worked them out (logged in only).
+ * @param which - the stat's id, and how many rows: 10, 25, 50 or all
+ */
+export const statQuery = defineQueryOptions(({ id, top }: { id: number; top: StatTop }) => ({
+  key: keys.lists('stat', id, top),
+  query: () => stat(id, top),
+  staleTime: 5 * 60_000,
+}));
+
+/** The time zone chart: the 25 zones and who is in each (logged in only). */
+export const timezonesQuery = defineQueryOptions({
+  key: keys.lists('timezones'),
+  query: () => timezones(),
+  staleTime: 10 * 60_000,
+});

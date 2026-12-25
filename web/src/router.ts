@@ -7,10 +7,20 @@ import PlayerGamesPlayed from '@/views/PlayerGamesPlayed.vue'
 import PlayerPage from '@/views/PlayerPage.vue'
 import TallyPage from '@/views/TallyPage.vue'
 import VotesPage from '@/views/VotesPage.vue'
+import ActivePage from '@/views/ActivePage.vue'
+import ChangeLogPage from '@/views/ChangeLogPage.vue'
+import GameListPage from '@/views/GameListPage.vue'
+import MyGamesPage from '@/views/MyGamesPage.vue'
+import PledgePage from '@/views/PledgePage.vue'
+import RanksPage from '@/views/RanksPage.vue'
+import StatsPage from '@/views/StatsPage.vue'
+import TimezonesPage from '@/views/TimezonesPage.vue'
+import WolfysPage from '@/views/WolfysPage.vue'
+import WotwPage from '@/views/WotwPage.vue'
 
 // Real paths (/game/123, /player/name), like the old site: nginx sends every page path
 // to index.html. So far: the front page, a game's page, tally and vote log, and a
-// player's stats, games played and games modded.
+// player's stats, games played and games modded; and the lists of step 7.1.
 //
 // A page that needs a login says so in its meta (auth/access.ts): { login: true } or
 // { maxLevel: 2 }. Nothing else: the gate in App.vue (components/PageGate.vue) shows
@@ -29,6 +39,17 @@ export const routes: RouteRecordRaw[] = [
   // The old addresses used underscores.
   { path: '/player/:name/games_played', redirect: (to) => ({ path: `/player/${encodeURIComponent(String(to.params.name))}/games-played`, query: to.query }) },
   { path: '/player/:name/games_modded', redirect: (to) => ({ path: `/player/${encodeURIComponent(String(to.params.name))}/games-modded`, query: to.query }) },
+  // Step 7.1, the lists (mockups on sample data until each moves to real data).
+  { path: '/games', component: GameListPage, meta: { login: true } },
+  { path: '/active', component: ActivePage },
+  { path: '/me/games', component: MyGamesPage, meta: { login: true } },
+  { path: '/ranks', component: RanksPage },
+  { path: '/wolfys', component: WolfysPage, meta: { login: true } },
+  { path: '/wotw', component: WotwPage, meta: { login: true } },
+  { path: '/stats', component: StatsPage, meta: { login: true } },
+  { path: '/timezones', component: TimezonesPage, meta: { login: true } },
+  { path: '/pledge', component: PledgePage },
+  { path: '/changes', component: ChangeLogPage },
 ]
 
 /** The site's router; tests pass a memory history and their own routes. */

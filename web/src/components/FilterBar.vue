@@ -7,8 +7,10 @@ import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 import { COMPLEXITIES } from '@/lib/frontPage'
 import { useFrontPageStore } from '@/stores/frontPage'
+import { useUserStore } from '@/stores/user'
 
 const store = useFrontPageStore()
+const user = useUserStore()
 const { filter, savedFilters } = storeToRefs(store)
 
 const isEmpty = computed(() => !filter.value.complexities.length && !filter.value.mineOnly && !filter.value.text)
@@ -39,7 +41,8 @@ function save() {
       </v-chip>
     </v-chip-group>
 
-    <v-checkbox v-model="filter.mineOnly" label="Only games I'm in" density="compact" hide-details />
+    <!-- Only a logged-in player has games they're in. -->
+    <v-checkbox v-if="user.loggedIn" v-model="filter.mineOnly" label="Only games I'm in" density="compact" hide-details />
 
     <v-text-field
       v-model="filter.text"

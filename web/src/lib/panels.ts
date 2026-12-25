@@ -1,10 +1,11 @@
 // The front page's panels: which list each shows, its columns, and where it sits by
-// default (the same two columns and order as today's front page).
+// default (the same two columns and order as today's front page). Rows are the API's
+// games (GET /api/front) with your markers on them (GET /api/front/markers).
+import type { FrontGame, FrontSignup, Person } from 'cassy-shared/api'
 import type { Column as BaseColumn } from './columns'
-import type { FrontPageData, GameRow } from './frontPage'
-import { complexityRank } from './frontPage'
+import { complexityRank, NO_MARKERS, type Complexity, type FrontData, type Markers } from './frontPage'
 
-/** A front page panel's id. */
+/** The front page's panels, by id (saved layouts name them). */
 export type PanelId =
   | 'myGames'
   | 'inProgressAll'
@@ -16,22 +17,43 @@ export type PanelId =
   | 'signupStandardDate'
   | 'signupStandardSwf'
 
-/** The front page column a panel sits in. */
+/** The front page's two columns. */
 export type Side = 'left' | 'right'
 
-/** A front page panel's column. */
+/** A panel's column. */
 export type Column = BaseColumn<PanelRow>
 
-/** A game row plus the fields a panel adds (e.g. "My games" adds the list it came from). */
-export type PanelRow = GameRow & {
+/** One game in a panel: a running, ended or sign-up game, in one shape. */
+export interface PanelRow {
+  id: number
+  /** The game's number; sign-ups have none yet. */
+  number: number | null
+  /** The BGG thread its page is addressed by; null for a sign-up with no thread yet. */
+  threadId: number | null
+  title: string
+  complex: Complexity | null
+  /** Fast or Standard. */
+  speed: 'Fast' | 'Standard'
+  /** Sign-ups: starts when full (no start date shown). */
+  whenFull: boolean
+  /** Sign-ups: the start (UTC ISO). */
+  startDate: string | null
+  /** Standard games: dusk and dawn, BGG clock times ("18:00"). */
+  dusk: string | null
+  dawn: string | null
+  /** Fast games: the day and night lengths in minutes. */
+  dayMinutes: number | null
+  nightMinutes: number | null
+  /** Sign-ups: how many have signed up, and the limit. */
+  players: number | null
+  maxPlayers: number | null
+  moderators: Person[]
+  markers: Markers
+  /** "My games": the list it came from. */
   list?: string
-  /** Fast or Standard, for the panels that mix both. */
-  speed?: 'Fast' | 'Standard'
-  /** Starts when full (the starts-when-full list doesn't send swf). */
-  whenFull?: boolean
 }
 
-/** A front page panel: its list, columns, default place and empty text. */
+/** A panel: what it lists and how. */
 export interface PanelDef {
   id: PanelId
   title: string
@@ -41,40 +63,42 @@ export interface PanelDef {
   columns: Column[]
   /** Text when the list is empty. */
   empty: string
-  rows: (d: FrontPageData) => PanelRow[]
+  /** Its rows, in the order the server gave them. */
+  rows: (d: FrontData) => PanelRow[]
 }
 
-/** A text number for sorting; empty or null sorts first (-1). */
-const num = (v: string | null) => (v === null || v === '' ? -1 : Number(v))
+/**
+ * Seats still open in a sign-up.
+ * @param r - the game
+ * @returns the seats left, or null without a limit
+ */
+export function seatsLeft(r: PanelRow): number | null {
+  return r.players === null || r.maxPlayers === null ? null : Math.max(0, r.maxPlayers - r.players)
+}
 
-/** The game number column. */
-const number: Column = { key: 'number', title: '#', shown: true, sortValue: (r) => num(r.number), align: 'end', headerCenter: true }
+const number: Column = { key: 'number', title: '#', shown: true, sortValue: (r) => r.number ?? -1, align: 'end', headerCenter: true }
 // Always shown (a panel always says which games it lists); wraps long titles.
 const game: Column = { key: 'title', title: 'Game', shown: true, locked: true, wrap: true }
-/** The complexity column, sorted simplest first. */
 const complexity: Column = { key: 'complex', title: 'Complexity', shown: true, sortValue: (r) => complexityRank(r.complex), align: 'center' }
 const players: Column = {
   key: 'players',
   title: 'Players',
   shown: true,
-  sortValue: (r) => num(r.num_players) / Math.max(1, num(r.max_players)),
+  sortValue: (r) => (r.players ?? -1) / Math.max(1, r.maxPlayers ?? 1),
   align: 'center',
 }
-/** The moderators column. */
-const moderator: Column = { key: 'mods', title: 'Moderator', shown: true, sortValue: (r) => r.mods.join(', ').toLowerCase() }
-/** The BGG thread column (hidden by default). */
-const thread: Column = { key: 'thread_id', title: 'BGG thread', shown: false, sortValue: (r) => num(r.thread_id) }
-const dusk: Column = { key: 'lynch_time', title: 'Dusk', shown: true }
-const dawn: Column = { key: 'na_deadline', title: 'Dawn', shown: true }
+const moderator: Column = { key: 'moderators', title: 'Moderator', shown: true, sortValue: (r) => r.moderators.map((m) => m.name).join(', ').toLowerCase() }
+const thread: Column = { key: 'threadId', title: 'BGG thread', shown: false, sortValue: (r) => r.threadId ?? -1 }
+const dusk: Column = { key: 'dusk', title: 'Dusk', shown: true, sortValue: (r) => r.dusk ?? '' }
+const dawn: Column = { key: 'dawn', title: 'Dawn', shown: true, sortValue: (r) => r.dawn ?? '' }
 const speed: Column = { key: 'speed', title: 'Speed', shown: true }
-/** How many players a sign-up still needs. */
-const needs: Column = { key: 'players_needed', title: 'Needs', shown: true, sortValue: (r) => num(r.players_needed), align: 'center' }
-/** The start date column; "When full" sorts after every date. */
-const start: Column = { key: 'start', title: 'Start Date', shown: true, sortValue: (r) => (isWhenFull(r) ? Number.MAX_SAFE_INTEGER : startTime(r.start)) }
-const dayLength: Column = { key: 'day_length', title: 'Day', shown: true }
-const nightLength: Column = { key: 'night_length', title: 'Night', shown: true }
+const needs: Column = { key: 'needs', title: 'Needs', shown: true, sortValue: (r) => seatsLeft(r) ?? -1, align: 'center' }
+// "When full" sorts after every date.
+const start: Column = { key: 'startDate', title: 'Start Date', shown: true, sortValue: (r) => (r.whenFull ? '~' : (r.startDate ?? '}')) }
+const dayLength: Column = { key: 'dayMinutes', title: 'Day', shown: true, sortValue: (r) => r.dayMinutes ?? -1 }
+const nightLength: Column = { key: 'nightMinutes', title: 'Night', shown: true, sortValue: (r) => r.nightMinutes ?? -1 }
 
-/** Every front page panel, in today's default order. */
+/** Every panel, in the default order. */
 export const PANELS: PanelDef[] = [
   {
     id: 'myGames',
@@ -83,13 +107,14 @@ export const PANELS: PanelDef[] = [
     shown: true,
     columns: [game, { key: 'list', title: 'Where', shown: true }, dusk, dawn, thread],
     empty: "You aren't in any game right now.",
-    rows: (d) => [
-      ...tag(d.in_progress_fast, 'In progress'),
-      ...tag(d.in_progress_standard, 'In progress'),
-      ...tag(d.signup_fast, 'Sign-up'),
-      ...tag(d.signup_standard_date, 'Sign-up'),
-      ...tag(d.signup_standard_swf, 'Sign-up'),
-    ].filter((r) => r.notifications.signed_up),
+    rows: (d) =>
+      [
+        ...tag(running(d.front.inProgressFast, 'Fast', d), 'In progress'),
+        ...tag(running(d.front.inProgressStandard, 'Standard', d), 'In progress'),
+        ...tag(signups(d.front.signupFast, 'Fast', d), 'Sign-up'),
+        ...tag(signups(d.front.signupStandard, 'Standard', d), 'Sign-up'),
+        ...tag(signups(d.front.signupWhenFull, 'Standard', d), 'Sign-up'),
+      ].filter((r) => r.markers.signedUp),
   },
   {
     id: 'inProgressAll',
@@ -98,7 +123,7 @@ export const PANELS: PanelDef[] = [
     shown: false,
     columns: [number, game, speed, dusk, dawn, dayLength, nightLength, thread],
     empty: 'No games are running.',
-    rows: (d) => [...withSpeed(d.in_progress_fast, 'Fast'), ...withSpeed(d.in_progress_standard, 'Standard')],
+    rows: (d) => [...running(d.front.inProgressFast, 'Fast', d), ...running(d.front.inProgressStandard, 'Standard', d)],
   },
   {
     id: 'inProgressFast',
@@ -107,7 +132,7 @@ export const PANELS: PanelDef[] = [
     shown: true,
     columns: [number, game, dayLength, nightLength, thread],
     empty: 'No fast games are running.',
-    rows: (d) => d.in_progress_fast,
+    rows: (d) => running(d.front.inProgressFast, 'Fast', d),
   },
   {
     id: 'inProgressStandard',
@@ -116,7 +141,7 @@ export const PANELS: PanelDef[] = [
     shown: true,
     columns: [number, game, dusk, dawn, thread],
     empty: 'No standard games are running.',
-    rows: (d) => d.in_progress_standard,
+    rows: (d) => running(d.front.inProgressStandard, 'Standard', d),
   },
   {
     id: 'recentlyEnded',
@@ -125,7 +150,7 @@ export const PANELS: PanelDef[] = [
     shown: true,
     columns: [number, game, thread],
     empty: 'No games have ended yet.',
-    rows: (d) => d.recently_ended,
+    rows: (d) => running(d.front.recentlyEnded, 'Standard', d),
   },
   {
     id: 'signupAll',
@@ -134,12 +159,11 @@ export const PANELS: PanelDef[] = [
     shown: false,
     columns: [complexity, game, speed, players, moderator, start, needs, dusk, dawn, dayLength, nightLength, thread],
     empty: 'No games in sign-up.',
-    rows: (d) =>
-      [
-        ...withSpeed(d.signup_fast, 'Fast'),
-        ...withSpeed(d.signup_standard_date, 'Standard'),
-        ...withSpeed(d.signup_standard_swf, 'Standard').map((r) => ({ ...r, whenFull: true })),
-      ].map((r) => ({ ...r, players_needed: r.players_needed ?? openSeats(r) })),
+    rows: (d) => [
+      ...signups(d.front.signupFast, 'Fast', d),
+      ...signups(d.front.signupStandard, 'Standard', d),
+      ...signups(d.front.signupWhenFull, 'Standard', d),
+    ],
   },
   {
     id: 'signupFast',
@@ -148,7 +172,7 @@ export const PANELS: PanelDef[] = [
     shown: true,
     columns: [complexity, game, players, moderator, start, dayLength, nightLength, thread],
     empty: 'No fast games in sign-up.',
-    rows: (d) => d.signup_fast,
+    rows: (d) => signups(d.front.signupFast, 'Fast', d),
   },
   {
     id: 'signupStandardDate',
@@ -157,66 +181,72 @@ export const PANELS: PanelDef[] = [
     shown: true,
     columns: [complexity, game, players, moderator, start, dusk, dawn, thread],
     empty: 'No dated games in sign-up.',
-    rows: (d) => d.signup_standard_date,
+    rows: (d) => signups(d.front.signupStandard, 'Standard', d),
   },
   {
     id: 'signupStandardSwf',
     title: 'In Sign-up (Standard – Starts When Full)',
     side: 'right',
     shown: true,
-    columns: [
-      complexity,
-      game,
-      players,
-      moderator,
-      needs,
-      dusk,
-      dawn,
-      thread,
-    ],
+    columns: [complexity, game, players, moderator, needs, dusk, dawn, thread],
     empty: 'No starts-when-full games in sign-up.',
-    rows: (d) => d.signup_standard_swf,
+    rows: (d) => signups(d.front.signupWhenFull, 'Standard', d),
   },
 ]
 
-/** The rows, each tagged with the list it came from (for My Games). */
-function tag(rows: GameRow[], list: string): PanelRow[] {
+function tag(rows: PanelRow[], list: string): PanelRow[] {
   return rows.map((r) => ({ ...r, list }))
 }
 
-/** The rows, each tagged with its speed. */
-function withSpeed(rows: GameRow[], speed: 'Fast' | 'Standard'): PanelRow[] {
-  return rows.map((r) => ({ ...r, speed }))
+/** Running or ended games as panel rows (no complexity badge, as the old panels). */
+function running(games: FrontGame[], speed: 'Fast' | 'Standard', d: FrontData): PanelRow[] {
+  return games.map((g) => ({
+    id: g.id,
+    number: g.number,
+    threadId: g.threadId,
+    title: g.title,
+    complex: null,
+    speed,
+    whenFull: false,
+    startDate: null,
+    dusk: g.dusk,
+    dawn: g.dawn,
+    dayMinutes: g.dayMinutes,
+    nightMinutes: g.nightMinutes,
+    players: null,
+    maxPlayers: null,
+    moderators: g.moderators,
+    markers: d.markers.get(g.id) ?? NO_MARKERS,
+  }))
 }
 
-/** True when a sign-up starts when full. */
-export function isWhenFull(r: PanelRow): boolean {
-  return !!r.whenFull || r.swf === 'Yes'
+/** Sign-ups as panel rows. */
+function signups(games: FrontSignup[], speed: 'Fast' | 'Standard', d: FrontData): PanelRow[] {
+  return games.map((g) => ({
+    id: g.id,
+    number: null,
+    threadId: g.threadId,
+    title: g.title,
+    complex: g.complex,
+    speed,
+    whenFull: g.whenFull,
+    startDate: g.startDate,
+    dusk: g.dusk,
+    dawn: g.dawn,
+    dayMinutes: g.dayMinutes,
+    nightMinutes: g.nightMinutes,
+    players: g.players,
+    maxPlayers: g.maxPlayers,
+    moderators: g.moderators,
+    markers: d.markers.get(g.id) ?? NO_MARKERS,
+  }))
 }
-
-/** Seats still open, for lists that don't send them. */
-function openSeats(r: GameRow): string | null {
-  if (r.num_players === null || r.max_players === null) return null
-  return String(Math.max(0, Number(r.max_players) - Number(r.num_players)))
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /**
- * A start date as Games.php formats it ("Dec-20-26", fast games add " 6:00 PM"), as a
- * number to sort on. Mockup only: the API will send ISO times (as the mobile API does).
- */
-function startTime(start: string | null): number {
-  const m = start?.match(/^(\w{3})-(\d{2})-(\d{2})(?: +(\d{1,2}):(\d{2}) ([AP]M))?/)
-  if (!m) return Number.MAX_SAFE_INTEGER - 1
-  const [, mon, day, yy, h, min, ampm] = m
-  const hour = h ? (Number(h) % 12) + (ampm === 'PM' ? 12 : 0) : 0
-  return Date.UTC(2000 + Number(yy), MONTHS.indexOf(mon!), Number(day), hour, Number(min ?? 0))
-}
-
-/**
- * A panel's definition.
- * @throws Error for an unknown id.
+ * One panel's definition.
+ * @param id - the panel
+ * @returns its definition
+ * @throws Error for an id no panel has (a stale saved layout)
  */
 export function panelDef(id: PanelId): PanelDef {
   const def = PANELS.find((p) => p.id === id)

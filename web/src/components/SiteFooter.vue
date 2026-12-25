@@ -11,6 +11,13 @@ import { useFooterStore } from '@/stores/footer'
 import { useUserStore } from '@/stores/user'
 
 const footer = useFooterStore()
+
+/**
+ * Whether a footer link is one of this app's own pages, which the router opens without
+ * reloading. Old addresses (ending in .php or .html, or in "/" like /admin/) and other
+ * sites stay plain links until their pages are built.
+ */
+const isPage = (href: string) => href.startsWith('/') && !/\.(php|html)$|\/$/.test(href.split('?')[0]!)
 const user = useUserStore()
 
 const sections = computed(() =>
@@ -30,7 +37,7 @@ const sections = computed(() =>
           <li v-for="l in s.links" :key="l.href">
             <a v-if="l.badge" :href="l.href" target="_blank" rel="noopener"><DiscordBadge /></a>
             <template v-else>
-              <a :href="l.href">{{ l.title }}</a>{{ l.after }}
+              <router-link v-if="isPage(l.href)" :to="l.href">{{ l.title }}</router-link><a v-else :href="l.href">{{ l.title }}</a>{{ l.after }}
               <template v-if="l.also">(<a :href="l.also.href">{{ l.also.title }}</a>)</template>
             </template>
           </li>

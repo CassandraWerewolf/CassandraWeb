@@ -41,8 +41,11 @@ describe.runIf(withFixtures)('game_delete', () => {
     expect(await count('SELECT COUNT(*) FROM Locations WHERE game_id = 30')).toBe(1);
   });
 
-  it('lets an admin delete a game they don\'t moderate', async () => {
+  it('lets an admin delete a game they don\'t moderate, its live events too', async () => {
+    // Every change writes a live event, so a game that can be deleted usually has some.
+    await rootQuery("INSERT INTO Live_events (kind, game_id) VALUES ('game', 40)");
     expect(await callProc('admin', 'game_delete', [USER.admin, 40])).toEqual([{ games_deleted: 1 }]);
+    expect(await count('SELECT COUNT(*) FROM Live_events WHERE game_id = 40')).toBe(0);
     expect(await count('SELECT COUNT(*) FROM Games WHERE id = 40')).toBe(0);
     expect(await count('SELECT COUNT(*) FROM Seats WHERE game_id = 40')).toBe(0);
     expect(await count('SELECT COUNT(*) FROM Players WHERE game_id = 40')).toBe(0);

@@ -705,7 +705,7 @@ CREATE TABLE `Live_events` (
   KEY `fk_Live_events_order_id` (`order_id`),
   KEY `fk_Live_events_seat_id` (`seat_id`),
   KEY `fk_Live_events_user_id` (`user_id`),
-  CONSTRAINT `fk_Live_events_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Live_events_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_Live_events_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_Live_events_root_id` FOREIGN KEY (`root_id`) REFERENCES `Chat_messages` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_Live_events_message_id` FOREIGN KEY (`message_id`) REFERENCES `Chat_messages` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,

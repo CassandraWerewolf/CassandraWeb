@@ -35,7 +35,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     links: [
       { title: 'Get a Password', href: '/signup.php' },
       { title: 'Change Password', href: '/password.php' },
-      { title: 'Our Pledge', href: '/secrecy_pledge.html', after: ' - Please Read' },
+      { title: 'Our Pledge', href: '/pledge', after: ' - Please Read' },
       { title: 'Admin Pages', href: '/admin/', adminOnly: true },
       {
         title: 'Discord chat',
@@ -50,12 +50,12 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     title: 'Stats',
     optional: true,
     links: [
-      { title: 'Fun Statistics', href: '/stats/' },
-      { title: 'Player and moderator Ranks', href: '/ranks.php' },
-      { title: 'Active players and moderators', href: '/show_active.php' },
-      { title: 'Wolf of the Week List', href: '/wotw.php' },
-      { title: 'Wolfy Awards', href: '/wolfy_awards.php' },
-      { title: 'Games with missing data', href: '/show_games.php?type=missing_info' },
+      { title: 'Fun Statistics', href: '/stats' },
+      { title: 'Player and moderator Ranks', href: '/ranks' },
+      { title: 'Active players and moderators', href: '/active' },
+      { title: 'Wolf of the Week List', href: '/wotw' },
+      { title: 'Wolfy Awards', href: '/wolfys' },
+      { title: 'Games with missing data', href: '/games?type=missing_info' },
     ],
   },
   {
@@ -65,9 +65,9 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     links: [
       { title: 'Create your own Automod Template', href: '/automod/' },
       { title: 'Player Picture Thread', href: 'https://boardgamegeek.com/thread/225928', also: { title: 'By Player', href: '/game/225928' } },
-      { title: 'Player Timezone Chart', href: '/timezones.php' },
+      { title: 'Player Timezone Chart', href: '/timezones' },
       { title: 'Find WW players Elsewhere', href: '/social/' },
-      { title: 'Change Log', href: '/change_log.html' },
+      { title: 'Change Log', href: '/changes' },
     ],
   },
 ]
