@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 
 // The mobile app's tests: its helpers, stores and screens in happy-dom (a browser
-// stand-in). No server, no database. Phase 8.7 adds the screens' states.
+// stand-in). No server, no database; screens run on the mock server (test/mountApp.ts).
 export default defineConfig({
   plugins: [vue()],
   resolve: {

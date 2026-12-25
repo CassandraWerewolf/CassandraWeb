@@ -12,6 +12,8 @@
 //   ?mock=safari    the Notifications screen as an iPhone's Safari tab shows it
 //   ?mock=denied    the Notifications screen after the player said no
 //   ?mock=phone     back to a phone that can get notifications
+//   ?mock=broken    the game, sign-up and chat room lists answer a server error (the screens' Try again)
+//   ?mock=fixed     back to normal
 
 import type {
   ChatMessage,
@@ -732,6 +734,9 @@ function chatter() {
 }
 
 const OFFLINE_KEY = 'cassy-mock-offline'
+/** `?mock=broken`: the three lists the tabs open with answer a server error; `?mock=fixed` undoes it. */
+const BROKEN_KEY = 'cassy-mock-broken'
+const BROKEN = new Set(['games/mine', 'signups', 'chat/rooms'])
 
 /** Puts the fake server in place of the API: fetch for /api/… and the EventSource. */
 export function installMockApi(): void {
@@ -742,6 +747,8 @@ export function installMockApi(): void {
   if (mode === 'phone') sessionStorage.removeItem(PUSH_MODE_KEY)
   if (mode === 'breached') sessionStorage.setItem(BREACHED_KEY, '1')
   if (mode === 'safe') sessionStorage.removeItem(BREACHED_KEY)
+  if (mode === 'broken') sessionStorage.setItem(BROKEN_KEY, '1')
+  if (mode === 'fixed') sessionStorage.removeItem(BROKEN_KEY)
   usePushBrowser(fakePush)
 
   const realFetch = window.fetch.bind(window)
@@ -750,6 +757,10 @@ export function installMockApi(): void {
     if (!url.pathname.startsWith('/api/')) return realFetch(input, init)
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : {}
+    const path = url.pathname.slice('/api/'.length)
+    if (method === 'GET' && BROKEN.has(path) && sessionStorage.getItem(BROKEN_KEY) === '1') {
+      return json(500, { error: 'server_error', message: 'Something went wrong on the server. Please try again.' })
+    }
     return answer(method, url.pathname.slice('/api/'.length), url.searchParams, body)
   }
   window.EventSource = MockEventSource as unknown as typeof EventSource

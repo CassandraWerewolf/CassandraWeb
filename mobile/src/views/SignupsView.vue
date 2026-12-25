@@ -2,6 +2,7 @@
 import { mdiFilterRemoveOutline } from '@mdi/js'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
 import { computed } from 'vue'
+import LoadError from '@/components/LoadError.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SignupCard from '@/components/SignupCard.vue'
 import SignupFilterButton from '@/components/SignupFilterButton.vue'
@@ -32,7 +33,8 @@ const subtitle = computed(() => {
         </template>
       </PageHeader>
 
-      <div v-if="!signups.loaded" class="stack">
+      <LoadError v-if="!signups.loaded && signups.error" :message="signups.error" :retry="signups.load" />
+      <div v-else-if="!signups.loaded" class="stack">
         <v-skeleton-loader v-for="n in 3" :key="n" type="article" class="glass skel" />
       </div>
       <v-empty-state

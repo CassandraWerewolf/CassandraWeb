@@ -75,6 +75,8 @@ It answers one question: **what needs me right now?**
     API data: games and chat always come live. The page itself comes from the network first (the server gives it
     a fresh nonce each time); the worker keeps the last copy for when the phone is offline.
   - **Offline:** a snackbar says so. When the connection comes back, games, sign-ups and the chat room list reload.
+  - **A list that fails to load** (the server refused or broke): Games, Chat and Sign-ups say so, with Try again
+    (`src/components/LoadError.vue`). Once a list has loaded, a failed refresh keeps showing what was there.
   - **After a deploy:** the app updates itself. The new worker takes over at once, and the app reloads when
     nothing is being typed and no sheet, dialog or drawer is open; otherwise it waits until you next come back
     to the app (`src/lib/appUpdate.ts`). It never reloads on the first install. Chat drafts are kept per room,
@@ -136,6 +138,7 @@ reaches a build.
 | `?mock=denied` | The Notifications screen after the phone said no |
 | `?mock=phone` | Back to a phone that can get notifications |
 | `?mock=breached` / `?mock=safe` | Your password was found in a breach: the dot on ☰ and the Settings notice, and back |
+| `?mock=broken` / `?mock=fixed` | The game, sign-up and chat room lists answer a server error: each tab's "Try again", and back |
 
 Other commands (with `--workspace mobile`, or from `mobile/`):
 
@@ -185,7 +188,7 @@ src/
                       (usePageSwipe) and closing sheets (useSheetSwipe).
   styles/main.css     Theme backgrounds, typography helpers.
   plugins/vuetify.ts  Colors for light and dark themes.
-test/                 Vitest: helpers and stores.
+test/                 Vitest: helpers, stores, the update rule, the list screens' states and the order sheet (mountApp.ts mounts them on the mock server).
 public/               Copied into the build as is: home-screen icons, manifest, link-preview picture, favicon.
 art/                  Cassandra's artwork: the originals that icons, avatars and other pictures are cut
                       from (see art/README.md). Not built or served.

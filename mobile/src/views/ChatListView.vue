@@ -5,6 +5,7 @@ import { mdiChatSleepOutline, mdiEyeOffOutline, mdiForumOutline, mdiLockOutline,
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
 import type { ChatRoom } from 'cassy-shared/api'
 import { computed } from 'vue'
+import LoadError from '@/components/LoadError.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import RoomIcon from '@/components/RoomIcon.vue'
 import { useChatStore } from '@/stores/chat'
@@ -32,7 +33,7 @@ const groups = computed(() => {
 })
 
 const headline = computed(() => {
-  if (!chat.loaded) return 'Checking your rooms…'
+  if (!chat.loaded) return chat.error ? 'Your rooms are out of reach' : 'Checking your rooms…'
   const n = chat.unreadRoomCount
   if (n === 0) return 'All caught up'
   return n === 1 ? '1 room has new messages' : `${n} rooms have new messages`
@@ -72,7 +73,8 @@ function badges(room: ChatRoom) {
     <div class="page">
       <PageHeader eyebrow="Chat" :title="headline" compact />
 
-      <div v-if="!chat.loaded" class="stack">
+      <LoadError v-if="!chat.loaded && chat.error" :message="chat.error" :retry="chat.load" />
+      <div v-else-if="!chat.loaded" class="stack">
         <v-skeleton-loader v-for="n in 4" :key="n" type="list-item-avatar-two-line" class="glass skel" />
       </div>
 

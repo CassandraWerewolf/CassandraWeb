@@ -4,6 +4,7 @@
 import { mdiChevronLeft, mdiChevronRight, mdiWeb } from '@mdi/js'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
 import { computed, ref } from 'vue'
+import LoadError from '@/components/LoadError.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import GameCard from '@/components/GameCard.vue'
 import SignupCard from '@/components/SignupCard.vue'
@@ -50,7 +51,7 @@ const greeting = computed(() => {
 
 // The headline is the single most useful sentence for right now, most urgent first.
 const headline = computed(() => {
-  if (!games.loaded) return 'Checking the village…'
+  if (!games.loaded) return games.error ? 'The village is out of reach' : 'Checking the village…'
   const all = games.sorted
   if (all.length === 0) {
     const n = signups.shown.length
@@ -75,8 +76,9 @@ const headline = computed(() => {
         </template>
       </PageHeader>
 
+      <LoadError v-if="!games.loaded && games.error" :message="games.error" :retry="games.load" />
       <!-- First load: placeholders shaped like the cards -->
-      <div v-if="!games.loaded" class="stack">
+      <div v-else-if="!games.loaded" class="stack">
         <v-skeleton-loader v-for="n in 3" :key="n" type="list-item-avatar-two-line" class="glass skel" />
       </div>
 
