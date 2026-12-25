@@ -6,6 +6,7 @@ import { ref, watch } from 'vue'
 import { displayZone, hourCycle } from './time'
 import { BGG_TZ } from './signups'
 
+/** The theme choice: light, dark, or the phone's own setting. */
 export type ThemeMode = 'light' | 'system' | 'dark'
 type Saved = { theme?: ThemeMode; zone?: 'bgg' | 'local'; clock?: 'h12' | 'h23' }
 
@@ -32,6 +33,7 @@ function save(change: Saved) {
 
 /** The theme to start with (plugins/vuetify.ts). */
 export const startTheme: ThemeMode = ['light', 'dark'].includes(saved.theme ?? '') ? saved.theme! : 'system'
+/** Saves the theme choice on this device. */
 export const saveTheme = (theme: ThemeMode) => save({ theme })
 
 if (saved.zone === 'local') displayZone.value = undefined

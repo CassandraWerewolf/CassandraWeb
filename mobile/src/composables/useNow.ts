@@ -6,6 +6,7 @@ const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
 let users = 0
 
+/** The shared clock: the time now in milliseconds, updated every second while any component uses it. */
 export function useNow() {
   if (users++ === 0) timer = setInterval(() => (now.value = Date.now()), 1000)
   onScopeDispose(() => {
@@ -34,6 +35,7 @@ export function duskProgress(ms: number): number {
   return 1 - Math.min(Math.max(ms, 0), 24 * HOUR) / (24 * HOUR)
 }
 
+/** Whether a time left (in milliseconds) is under an hour and not yet past. */
 export const isSoon = (ms: number): boolean => ms > 0 && ms < HOUR
 
 /** Short "time ago" for lists: "now", "4m", "2h", "Yesterday", "Mon", "Dec 3". */

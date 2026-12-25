@@ -22,7 +22,7 @@ const dark: ThemeDefinition = {
     // night-ink background.
     card: '#26304f',
     // Text on surface-variant (snackbars, tooltips). Without it Vuetify uses its own
-    // default, which was unreadable on our colours.
+    // default, which was unreadable on our colors.
     'on-surface-variant': '#e7eaf4',
     'on-surface': '#e7eaf4', // moon silver
     'on-background': '#e7eaf4',

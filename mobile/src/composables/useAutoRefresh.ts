@@ -13,6 +13,9 @@ import { useSignupsStore } from '@/stores/signups'
 
 const AWAY_MS = 60 * 1000
 
+/**
+ * Reloads the loaded stores when the connection returns or you come back after a minute away. Call once, in App.vue.
+ */
 export function useAutoRefresh() {
   const session = useSessionStore()
   const games = useGamesStore()

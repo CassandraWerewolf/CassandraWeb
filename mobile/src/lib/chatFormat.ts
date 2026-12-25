@@ -8,6 +8,7 @@
 // - plainText(): a stored message without its tags, for one-line previews.
 // Showing a stored message is ChatText.vue's job (it never inserts raw HTML).
 
+/** A style the Format bar can toggle. */
 export type FormatStyle = 'bold' | 'italic' | 'underline' | 'strike'
 
 /** Marker, the character it's made of, and the tags it becomes. Longest markers first. */
@@ -20,6 +21,7 @@ const MARKS: [mark: string, char: string, open: string, close: string][] = [
   ['_', '_', '<i>', '</i>'],
 ]
 
+/** Escapes a string for use in a regular expression. */
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')
 
 // Parts left alone: HTML tags, web addresses, and words made only of punctuation
@@ -54,6 +56,7 @@ function runBefore(s: string, at: number, ch: string): number {
   while (at - n - 1 >= 0 && s[at - n - 1] === ch) n++
   return n
 }
+/** How many copies of `ch` run from `at` onward in `s`. */
 function runAfter(s: string, at: number, ch: string): number {
   let n = 0
   while (at + n < s.length && s[at + n] === ch) n++

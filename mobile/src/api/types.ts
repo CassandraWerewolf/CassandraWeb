@@ -7,6 +7,7 @@
 /** ISO 8601 timestamp, e.g. "2026-12-12T17:52:49.810Z". */
 export type IsoTime = string
 
+/** The logged-in user. */
 export interface Me {
   id: number
   name: string
@@ -16,6 +17,7 @@ export interface Me {
 
 // --- Login ----------------------------------------------------------------
 
+/** What the login form sends. */
 export interface LoginRequest {
   name: string
   password: string
@@ -46,6 +48,7 @@ export type ApiErrorReason =
 /** Games.auto_vt: how a tie for the vote lead is broken. */
 export type AutoVt = 'lhlv' | 'lhv' | 'No'
 
+/** One vote for a player in the tally. */
 export interface Vote {
   voter: string
   /** The vote's sequence number in the day (lower = cast earlier). */
@@ -55,6 +58,7 @@ export interface Vote {
   nightfall: boolean
 }
 
+/** A player and the votes for them today. */
 export interface TallyRow {
   /** Player voted for, or "nightfall". */
   votee: string
@@ -133,6 +137,7 @@ export interface ChatPhase {
   started_at: IsoTime
 }
 
+/** One chat message, as the app may see it. */
 export interface ChatMessage {
   id: number
   room_id: number
@@ -190,6 +195,7 @@ export interface ChatUpdates {
   more: boolean
 }
 
+/** A chat room you are in, with its members and your own alias. */
 export interface ChatRoom {
   id: number
   game_id: number
@@ -208,6 +214,7 @@ export interface ChatRoom {
   last_message: ChatMessage | null
 }
 
+/** The answer to a sent chat message: the stored message and your posts left. */
 export interface SendResult {
   message: ChatMessage
   post_limit: PostLimit | null
@@ -218,6 +225,7 @@ export interface SendResult {
 /** Players.game_action: who an action can target. */
 export type TargetType = 'none' | 'alive' | 'dead' | 'all'
 
+/** One game order, or a cancel of one (the field names mirror the old PHP API). */
 export interface Order {
   player: string
   desc: string
@@ -227,12 +235,14 @@ export interface Order {
   at: IsoTime
 }
 
+/** A game day's orders. */
 export interface OrderDay {
   day: number
   /** Newest first. */
   orders: Order[]
 }
 
+/** A player an action may target. */
 export interface Target {
   /** 0 = "Today's Daykill Victim". */
   id: number
@@ -283,6 +293,7 @@ export interface OrderRequest {
   cancel?: boolean
 }
 
+/** The answer to an order: your actions as they are now and the order's status. */
 export interface ActionResult {
   actions: GameActions
   status: ActionStatus

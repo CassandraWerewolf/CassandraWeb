@@ -13,6 +13,7 @@ import { useSessionStore } from '@/stores/session'
 const PACE_MS: Record<string, number> = { room: 1000, chat: 5000 }
 const ELSEWHERE_MS = 30 * 1000
 
+/** Polls for new chat at the current screen's pace while the app is visible and online. Call once, in App.vue. */
 export function useChatPolling() {
   const route = useRoute()
   const chat = useChatStore()

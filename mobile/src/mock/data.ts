@@ -43,12 +43,14 @@ export interface MessageRow {
   post_time: IsoTime
 }
 
+/** A player in a game's mock roster. */
 export interface RosterRow {
   id: number
   name: string
   status: 'Living' | 'Dead'
 }
 
+/** A stored game order in the mock data. */
 export interface OrderRow {
   player: string
   desc: string
@@ -81,6 +83,7 @@ const MIN = 60 * 1000
 const HOUR = 60 * MIN
 const at = (offsetMs: number): IsoTime => new Date(now + offsetMs).toISOString()
 
+/** The mock's logged-in user. */
 export const me: Me = { id: 7, name: 'Todd', avatar: avatars[7] ?? null }
 
 /**
@@ -110,6 +113,7 @@ const row = (votee: string, ...votes: VoteSpec[]): TallyRow => ({
   })),
 })
 
+/** The mock games. */
 export const games: GameRow[] = [
   {
     // Tied 4–4 with LHLV: Todd's last vote (31) came before Grimm's (38), so Todd leads → RED.
@@ -228,6 +232,7 @@ const signup = (s: Partial<Signup> & Pick<Signup, 'id' | 'title' | 'complex'>): 
   ...s,
 })
 
+/** The mock sign-up list. */
 export const signups: Signup[] = [
   signup({
     id: 2110, title: 'Winter Wolves: A Newbie Game', complex: 'Newbie', moderators: ['Bob Archer'],
@@ -420,6 +425,7 @@ const msg = (room_id: number, user_id: number, minutesAgo: number, message: stri
   post_time: at(-minutesAgo * MIN),
 })
 
+/** The mock chat messages. */
 export const chatMessages: MessageRow[] = [
   // Wolf Den: 3 unread.
   msg(501, 12, 180, 'Kill tonight: I say Maple. She is reading us too well.'),
@@ -454,6 +460,7 @@ export const chatMessages: MessageRow[] = [
 // Game_day_log, as the API sends it: when each phase began (the moderator's dawn or
 // dusk post). Wolf Den talks through Night 2 into Day 3; Seer – Mod into Night 4.
 const phase = (p: 'day' | 'night', day: number, minutesAgo: number) => ({ phase: p, day, started_at: at(-minutesAgo * MIN) })
+/** Each mock game's day and night starts, oldest first, for the chat's phase labels. */
 export const gamePhases: Record<number, { phase: 'day' | 'night'; day: number; started_at: string }[]> = {
   2101: [phase('day', 1, 3000), phase('night', 1, 2400), phase('day', 2, 1700), phase('night', 2, 240), phase('day', 3, 60)],
   2095: [phase('day', 3, 1500), phase('night', 3, 900), phase('day', 4, 605), phase('night', 4, 130)],

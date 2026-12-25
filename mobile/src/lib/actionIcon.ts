@@ -7,4 +7,5 @@ const ICONS: [RegExp, string][] = [
   [/resurrect|revive|raise/i, mdiAutoFix],
 ]
 
+/** The icon for an action's name, or a lightning bolt when none fits. */
 export const actionIcon = (desc: string | null | undefined): string => ICONS.find(([re]) => re.test(desc ?? ''))?.[1] ?? mdiLightningBolt
