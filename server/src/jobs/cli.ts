@@ -23,6 +23,9 @@
 //       that game)
 //   npm run jobs -- outbox
 //       send what waits in the BGG outbox now (one outbox round)
+//   npm run jobs -- push
+//       one Web Push sender round now (src/jobs/push.ts): tests asked for,
+//       chat notifications due, deadline reminders due
 //   npm run jobs -- scan-votes <game> [--perl] [--up-to <article>]
 //       scan the game's new posts for votes now (--perl: exactly as the old
 //       Perl did, for comparisons; --up-to: read no post after that one)
@@ -53,7 +56,13 @@
 //                                 rung after each round's work; missing: the API's 2 s poll alone
 //   CASSY_VALKEY_USER             its ACL user (jobs)
 //   CASSY_VALKEY_PASSWORD         its password, or CASSY_VALKEY_PASSWORD_FILE
-// Passwords and the token are never printed. Output: counts and ids only.
+//   CASSY_VAPID_PUBLIC_KEY        optional (run, push): Web Push's VAPID public key (base64url,
+//                                 the same as the API's)
+//   CASSY_VAPID_PRIVATE_KEY       its private key, or CASSY_VAPID_PRIVATE_KEY_FILE; both missing: Web
+//                                 Push is off (one warning). Make a pair once with
+//                                 `npx web-push generate-vapid-keys`; a new pair ends every
+//                                 subscription, so keep it with the stack's secrets
+// Passwords, keys and the token are never printed. Output: counts and ids only.
 
 import { readFileSync } from 'node:fs';
 import { secret, type ValkeyConfig } from '../api/config.ts';
@@ -67,6 +76,8 @@ import { DAILY_AT_UTC, dailyTime, trimLiveEvents, type DailyTask } from './daily
 import { bggFirstArticleFinder, outboxSender, type OutboxDeps } from './outbox.ts';
 import { staleGamesDaily, staleGamesRun } from './staleGames.ts';
 import { physicsRound } from './physics.ts';
+import { pushRound, VAPID_SUBJECT, webPushTransport, type VapidKeys } from './push.ts';
+import { P256DH_BYTES, pushKey } from '../push/subscription.ts';
 import { runService } from './service.ts';
 import { tallyPoster } from './tallyPost.ts';
 import { NEW_VOTE_SCAN, PERL_VOTE_SCAN, runVoteScan } from './votes.ts';
@@ -79,10 +90,18 @@ const USAGE = `usage: jobs <command> [<game>] [options]
   trim-live
   collect <game>
   outbox
+  push
   scan-votes <game> [--perl] [--up-to <article>]
   reset-votes <game>
   rescan <game>`;
 
+/**
+ * The jobs account's database settings from the environment.
+ *
+ * @param env - the environment (CASSY_DB_PASSWORD_JOBS or _FILE, CASSY_DB_NAME, CASSY_DB_SOCKET or CASSY_DB_HOST/PORT)
+ * @returns the pool settings for the `jobs` account only
+ * @throws when the password is missing or its file can't be read
+ */
 export function jobsDbConfig(env: NodeJS.ProcessEnv = process.env): DbConfig {
   let password = env.CASSY_DB_PASSWORD_JOBS;
   if (env.CASSY_DB_PASSWORD_JOBS_FILE) {
@@ -102,7 +121,13 @@ export function jobsDbConfig(env: NodeJS.ProcessEnv = process.env): DbConfig {
   return db;
 }
 
-/** The live doorbell's settings, or null when CASSY_VALKEY_URL is unset. */
+/**
+ * The live doorbell's settings, or null when CASSY_VALKEY_URL is unset.
+ *
+ * @param env - the environment (CASSY_VALKEY_URL, CASSY_VALKEY_USER, CASSY_VALKEY_PASSWORD or _FILE)
+ * @returns the Valkey settings, or null to run without the doorbell
+ * @throws when the URL is malformed or the password is missing
+ */
 export function jobsValkeyConfig(env: NodeJS.ProcessEnv = process.env): ValkeyConfig | null {
   if (!env.CASSY_VALKEY_URL) return null;
   if (!/^rediss?:\/\/[^/\s]+/.test(env.CASSY_VALKEY_URL)) throw new Error('CASSY_VALKEY_URL must look like redis://host:port');
@@ -113,7 +138,36 @@ export function jobsValkeyConfig(env: NodeJS.ProcessEnv = process.env): ValkeyCo
   return { url: env.CASSY_VALKEY_URL, user: env.CASSY_VALKEY_USER || 'jobs', password };
 }
 
-/** The daily jobs, in the order they run. */
+/**
+ * Web Push's VAPID keys from the environment.
+ *
+ * @param env - the environment (CASSY_VAPID_PUBLIC_KEY, CASSY_VAPID_PRIVATE_KEY or _FILE)
+ * @returns the keys and subject, or null (with why) when push is off
+ * @throws when only one key is set, a key is malformed or a key file can't be read
+ */
+export function vapidFromEnv(env: NodeJS.ProcessEnv = process.env): { keys: VapidKeys | null; why: string } {
+  const problems: string[] = [];
+  const privateText = secret(env, 'CASSY_VAPID_PRIVATE_KEY', problems)?.trim() || null;
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+  const publicText = env.CASSY_VAPID_PUBLIC_KEY?.trim() || null;
+  if (!publicText && !privateText) {
+    return { keys: null, why: 'CASSY_VAPID_PUBLIC_KEY and CASSY_VAPID_PRIVATE_KEY are not set: Web Push is off' };
+  }
+  if (!publicText || !privateText) throw new Error('Web Push needs both CASSY_VAPID_PUBLIC_KEY and CASSY_VAPID_PRIVATE_KEY (or _FILE)');
+  const publicKey = pushKey(publicText, P256DH_BYTES);
+  const privateKey = pushKey(privateText, 32);
+  if (!publicKey) throw new Error('CASSY_VAPID_PUBLIC_KEY must be a VAPID public key (65 bytes, base64url)');
+  if (!privateKey) throw new Error('CASSY_VAPID_PRIVATE_KEY must be a VAPID private key (32 bytes, base64url)');
+  return { keys: { publicKey, privateKey, subject: VAPID_SUBJECT }, why: 'Web Push is on' };
+}
+
+/**
+ * The daily jobs, in the order they run.
+ *
+ * @param env - the environment (CASSY_AVATAR_DIR)
+ * @param bggToken - BGG's API token, or null (the avatar refresh is then skipped)
+ * @returns the stale-game, avatar and live-event-trim tasks
+ */
 export function dailyTasks(env: NodeJS.ProcessEnv, bggToken: string | null): DailyTask[] {
   const dir = env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR;
   return [
@@ -123,13 +177,26 @@ export function dailyTasks(env: NodeJS.ProcessEnv, bggToken: string | null): Dai
   ];
 }
 
-/** CASSY_DAILY_AT_UTC, checked. */
+/**
+ * CASSY_DAILY_AT_UTC, checked.
+ *
+ * @param env - the environment
+ * @returns the daily time as HH:MM (UTC), {@link DAILY_AT_UTC} when unset
+ * @throws when the value is not a time of day
+ */
 export function dailyAt(env: NodeJS.ProcessEnv): string {
   const at = env.CASSY_DAILY_AT_UTC || DAILY_AT_UTC;
   if (!dailyTime(at)) throw new Error('CASSY_DAILY_AT_UTC must be a time of day, HH:MM (UTC)');
   return at;
 }
 
+/**
+ * Read the one-off commands' only option.
+ *
+ * @param rest - the arguments after the command
+ * @returns true when `--apply` was given
+ * @throws {@link UsageError} for any other argument
+ */
 function applyFlag(rest: (string | undefined)[]): boolean {
   let apply = false;
   for (const arg of rest) {
@@ -140,16 +207,30 @@ function applyFlag(rest: (string | undefined)[]): boolean {
   return apply;
 }
 
+/**
+ * A `<game>` argument, checked.
+ *
+ * @param arg - the argument as typed
+ * @returns the game id
+ * @throws {@link UsageError} when it isn't a positive whole number
+ */
 function gameId(arg: string | undefined): number {
   if (!arg || !/^[1-9]\d*$/.test(arg)) throw new UsageError('<game> must be a game id');
   return Number(arg);
 }
 
+/** A mistake in the command line: main prints it with the usage text and exits 2. */
 class UsageError extends Error {}
 
 const log = (line: string) => console.log(line);
 
-/** The BGG writer (null while writing is off) and the XML API token (null if unset). */
+/**
+ * The BGG writer (null while writing is off) and the XML API token (null if unset).
+ *
+ * @param env - the environment (BGG_API_TOKEN and the writer's settings, each with an optional _FILE)
+ * @returns the writer, why it is on or off, and the token
+ * @throws when a secret file can't be read
+ */
 export function bggSetup(env: NodeJS.ProcessEnv = process.env): { writer: OutboxDeps['writer']; why: string; token: string | null } {
   const problems: string[] = [];
   const token = secret(env, 'BGG_API_TOKEN', problems)?.trim() || null;
@@ -158,7 +239,14 @@ export function bggSetup(env: NodeJS.ProcessEnv = process.env): { writer: Outbox
   return { writer, why, token };
 }
 
-/** The collector's real helpers: BGG with the token, the new vote scan, the tally poster, logs to stdout. */
+/**
+ * The collector's real helpers: BGG with the token, the new vote scan, the tally poster, logs to stdout.
+ *
+ * @param env - the environment (BGG_API_TOKEN or _FILE)
+ * @param writer - the BGG writer for tally posts, or null while writing is off
+ * @returns the collector's dependencies
+ * @throws when the token is missing or its file can't be read
+ */
 export function collectDeps(env: NodeJS.ProcessEnv = process.env, writer: OutboxDeps['writer'] = null): CollectDeps {
   const problems: string[] = [];
   const token = secret(env, 'BGG_API_TOKEN', problems)?.trim();
@@ -172,6 +260,12 @@ export function collectDeps(env: NodeJS.ProcessEnv = process.env, writer: Outbox
   };
 }
 
+/**
+ * Run one jobs command (see the usage text at the top of this file).
+ *
+ * @param argv - the arguments after `npm run jobs --`
+ * @returns the exit code: 0 done, 1 failed, 2 usage mistake
+ */
 export async function main(argv: string[]): Promise<number> {
   const [command, game, ...rest] = argv;
   let ringer: ValkeyRinger | null = null;
@@ -196,6 +290,8 @@ export async function main(argv: string[]): Promise<number> {
       const bell = openRinger();
       const at = dailyAt(process.env);
       log(`[daily] the daily jobs run at ${at} UTC`);
+      const vapid = vapidFromEnv();
+      log(`[push] ${vapid.why}`);
       await runService({
         deps,
         signal: stop.signal,
@@ -205,6 +301,7 @@ export async function main(argv: string[]): Promise<number> {
         ...(bell ? { ring: () => bell.ring() } : {}),
         daily: dailyTasks(process.env, bgg.token),
         dailyDeps: { at },
+        ...(vapid.keys ? { push: pushRound({ transport: webPushTransport(vapid.keys), log }) } : {}),
       });
     } else if (command === 'stale-games') {
       const apply = applyFlag([game, ...rest]);
@@ -224,6 +321,12 @@ export async function main(argv: string[]): Promise<number> {
       if (game !== undefined) throw new UsageError(`unknown option ${game}`);
       configureDb(jobsDbConfig());
       console.log(await trimLiveEvents());
+    } else if (command === 'push') {
+      if (game !== undefined) throw new UsageError(`unknown option ${game}`);
+      const vapid = vapidFromEnv();
+      if (!vapid.keys) throw new Error(vapid.why);
+      configureDb(jobsDbConfig());
+      console.log(JSON.stringify(await pushRound({ transport: webPushTransport(vapid.keys), log })()));
     } else if (command === 'physics') {
       const only = game === undefined ? undefined : gameId(game);
       if (rest.length > 0) throw new UsageError(`unknown option ${rest[0]}`);

@@ -494,8 +494,8 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
 -- ---------------------------------------------------------------------------
 -- Chat room setup (step 5.5c; test/db/api-chat-setup.test.ts). Before the
 -- 5.5b block, so the jobs branch's section at the end merges cleanly.
---   Users: 1107 CsMod (moderates every game here; profile colour #aa0000),
---   1108 CsCoMod (co-moderates 620), 1109 CsA (profile colour #112233), 1110
+--   Users: 1107 CsMod (moderates every game here; profile color #aa0000),
+--   1108 CsCoMod (co-moderates 620), 1109 CsA (profile color #112233), 1110
 --   CsB, 1111 CsC, 1112 CsD, 1113 CsOut (in nothing), 1114 CsStaff (level 2),
 --   1115 CsAdmin (level 1), 1116 CsBlocked (level 0), 1117 CsRep (held 62004
 --   before CsD).
@@ -1182,3 +1182,26 @@ INSERT INTO Games (id, title, status, thread_id, swf, start_date, max_players, f
 INSERT INTO Moderators (user_id, game_id) VALUES (2040,2027),(2041,2027),(306,2027),(2040,2028),(2040,2029),(2040,2030),(2040,2031),(2040,2032),(2040,2033);
 INSERT INTO Seats (id, game_id) VALUES (202901,2029);
 INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (202901,2029,2042,1);
+
+-- Users 2043-2053, game 2034: Web Push (test/db/push.test.ts). Game 2034 In
+-- Progress, day 2, moderated by 2043; room 203401 has places for seats
+-- 203401 (2044), 203402 (first 2045, now 2046), 203403 (2047, hidden),
+-- 203404 (2048, closed yesterday) and the person 2050 (blocked). 2049 holds
+-- seat 203405 with no place; 2052 holds 203406, dead. 2051 and 2053 have no
+-- seat (a device changing hands; a block).
+INSERT INTO Users (id, name, level) VALUES (2043,'Pu Mod',3),(2044,'Pu Ann',3),(2045,'Pu Ben',3),(2046,'Pu Cal',3),
+ (2047,'Pu Dan',3),(2048,'Pu Eve',3),(2049,'Pu Out',3),(2050,'Pu Blocked',0),(2051,'Pu Mover',3),(2052,'Pu Dead',3),(2053,'Pu Gone',3);
+INSERT INTO Games (id, number, title, status, thread_id, phase, day, lynch_time, na_deadline) VALUES
+ (2034,2034,'Push game','In Progress',92034,'day',2,'18:00:00','09:00:00');
+INSERT INTO Moderators (user_id, game_id) VALUES (2043,2034);
+INSERT INTO Seats (id, game_id, death_phase, death_day) VALUES
+ (203401,2034,NULL,NULL),(203402,2034,NULL,NULL),(203403,2034,NULL,NULL),(203404,2034,'Alive',NULL),(203405,2034,NULL,NULL),(203406,2034,'Day',1);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES
+ (203401,2034,2044,1),(203402,2034,2045,1),(203402,2034,2046,2),(203403,2034,2047,1),(203404,2034,2048,1),(203405,2034,2049,1),(203406,2034,2052,1);
+INSERT INTO Chat_rooms (id, game_id, name, created) VALUES (203401,2034,'Pu secret room','2026-12-01 18:00:00');
+INSERT INTO Chat_users (room_id, seat_id, user_id, alias, open, close) VALUES
+ (203401,203401,NULL,NULL,NOW() - INTERVAL 2 DAY,NULL),
+ (203401,203402,NULL,NULL,NOW() - INTERVAL 2 DAY,NULL),
+ (203401,203403,NULL,'<!-- invis -->',NOW() - INTERVAL 2 DAY,NULL),
+ (203401,203404,NULL,NULL,NOW() - INTERVAL 2 DAY,NOW() - INTERVAL 1 DAY),
+ (203401,NULL,2050,NULL,NOW() - INTERVAL 2 DAY,NULL);

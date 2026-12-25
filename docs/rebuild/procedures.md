@@ -14,7 +14,8 @@ write any table directly.
   (lists across games), `perm` (the permission rules: helper functions that
   every procedure applying a rule calls, and `perm_game`, `perm_chat_room`,
   `perm_record` for Node), `physics`, `players` (profiles, stats, ranks),
-  `signups`, `social`, `stats` (the Fun Statistics: `stat_<id>` per stat,
+  `push` (Web Push: your devices, switches and mutes for the API; who to
+  notify, and what was sent, for the jobs service's sender), `signups`, `social`, `stats` (the Fun Statistics: `stat_<id>` per stat,
   worked out by `stats_refresh`), `system` (the API's and the jobs service's own needs,
   such as `health_ping` and `job_daily_claim`), `votes` (votes and tally).
 - A helper function or procedure that several procedures share lives in the
@@ -129,7 +130,7 @@ END
 - A helper procedure that answers several values at once uses `OUT` parameters
   (`chat/chat_read_window`: readable, member, the read window), so every
   procedure that needs the rule asks the same helper. A procedure can't
-  `RETURN`: end early with a labelled block and `LEAVE`.
+  `RETURN`: end early with a labeled block and `LEAVE`.
 - A helper that works on a set of rows (`game_delete_rows`: a game and its
   sub-threads) reads it from a temporary table its caller fills and drops; the
   header names the table. MariaDB can't open a temporary table twice in one
@@ -257,7 +258,7 @@ data) may call the granted ones; and no account can `SELECT` from or `INSERT`
 into any table or view. A new procedure is covered as soon as its file exists.
 The same test checks every file is deployed and up to date.
 
-**Behaviour tests** (`server/test/db/<routine>.test.ts`): one file per routine,
+**Behavior tests** (`server/test/db/<routine>.test.ts`): one file per routine,
 calling it through `callProc` as the API will. The test data is
 `server/test/fixtures/fixtures.sql`: give each procedure's rows their own id
 range (games 10–40 belong to `game_delete`, 101–131 to the sign-up lists), with

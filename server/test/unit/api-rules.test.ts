@@ -151,6 +151,16 @@ const ENDPOINTS: [string, string][] = [
   ['PUT', '/api/me/prefs'],
   ['GET', '/api/games/5/notes'],
   ['PUT', '/api/games/5/notes/7'],
+  ['POST', '/api/me/push/subscriptions'],
+  ['GET', '/api/me/push/subscriptions'],
+  ['PUT', '/api/me/push/subscriptions/3'],
+  ['DELETE', '/api/me/push/subscriptions/3'],
+  ['DELETE', '/api/me/push/subscriptions'],
+  ['GET', '/api/me/push/settings'],
+  ['PUT', '/api/me/push/settings'],
+  ['PUT', '/api/me/push/mutes/5'],
+  ['DELETE', '/api/me/push/mutes/5'],
+  ['POST', '/api/me/push/test'],
 ];
 
 /** A good new game (POST /api/games). */
@@ -370,7 +380,7 @@ describe('requests and answers', () => {
     ['PUT', '/api/games/5/chat/setup/rooms/9/places/11/lock', { lock: 'on' }],
     ['PUT', '/api/games/5/chat/setup/rooms/9/places/11/window', { mode: 'set', open: 'tomorrow', close: null }],
     ['PUT', '/api/games/5/chat/setup/rooms/9/places/11/window', { mode: 'flip' }],
-    ['POST', '/api/games/5/chat/setup/mod-chats', { playerColor: 'not a colour' }],
+    ['POST', '/api/games/5/chat/setup/mod-chats', { playerColor: 'not a color' }],
     ['POST', '/api/games/5/chat/setup/pair-chats', { roomMaxPosts: 1.5 }],
     ['POST', '/api/games/5/chat/setup/mod-chats', { kind: 'automod' }],
     ['PUT', '/api/games/5/physics/settings', { moveLimit: 256, itemLimit: null, resetMoves: 'none' }],
@@ -407,6 +417,14 @@ describe('requests and answers', () => {
     ['PUT', '/api/games/5/notes/7', { text: 5 }],
     ['PUT', '/api/games/5/notes/7', { text: 'x'.repeat(2001) }],
     ['PUT', '/api/games/5/notes/seat', { text: 'hi' }],
+    // Web Push: an address that isn't a push service's never reaches the database.
+    ['POST', '/api/me/push/subscriptions', { endpoint: 'https://10.0.0.1/x', keys: { p256dh: 'a', auth: 'b' }, app: 'desktop' }],
+    ['POST', '/api/me/push/subscriptions', { endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'a', auth: 'b' }, app: 'desktop' }],
+    ['POST', '/api/me/push/subscriptions', { endpoint: 'https://fcm.googleapis.com/x', app: 'desktop' }],
+    ['PUT', '/api/me/push/subscriptions/3', { kinds: { messages: true } }],
+    ['PUT', '/api/me/push/settings', {}],
+    ['DELETE', '/api/me/push/subscriptions', {}],
+    ['POST', '/api/me/push/test', { id: 'all' }],
   ])('%s %s %j: 400 before anything is asked of the database', async (method, url, payload) => {
     const res = await call(app(), method, url, 'player', payload);
     expect(res.statusCode).toBe(400);
