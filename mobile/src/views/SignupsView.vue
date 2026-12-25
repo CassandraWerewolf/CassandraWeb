@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { mdiFilterRemoveOutline } from '@mdi/js'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SignupCard from '@/components/SignupCard.vue'
 import SignupFilterButton from '@/components/SignupFilterButton.vue'
 import { useSignupsStore } from '@/stores/signups'
 
 const signups = useSignupsStore()
-onMounted(() => {
-  if (!signups.loaded) signups.load()
-})
 
 async function refresh({ done }: PullToRefreshLoad) {
   await signups.load()
@@ -20,7 +17,7 @@ async function refresh({ done }: PullToRefreshLoad) {
 const subtitle = computed(() => {
   if (!signups.loaded) return ''
   const n = signups.shown.length
-  const m = signups.shown.filter((s) => s.i_am_in).length
+  const m = signups.shown.filter((s) => s.iAmIn).length
   const games = `${n} ${n === 1 ? 'game is' : 'games are'} looking for players`
   return m ? `${games}. You're signed up for ${m}.` : `${games}.`
 })

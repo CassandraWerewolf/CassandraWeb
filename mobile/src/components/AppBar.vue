@@ -6,6 +6,10 @@ import { mdiMenu } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import CassyAvatar from './CassyAvatar.vue'
 import { settingsOpen } from '@/lib/settings'
+import { useLiveStore } from '@/stores/live'
+
+// The live stream is down: what's on screen may be behind until it's back.
+const live = useLiveStore()
 
 // Clear at the top of a page; frosted once the page scrolls under it.
 const scrolled = ref(false)
@@ -38,6 +42,12 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         <CassyAvatar />
         Cassandra
       </div>
+      <v-fade-transition>
+        <span v-if="!live.up" class="reconnecting" role="status">
+          <v-progress-circular indeterminate size="12" width="2" />
+          Reconnecting
+        </span>
+      </v-fade-transition>
       <!-- Settings (theme, times, log out): the drawer in App.vue. -->
       <v-btn class="menu" :icon="mdiMenu" variant="text" aria-label="Settings" @click="settingsOpen = true" />
     </div>
@@ -82,6 +92,19 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 }
 .menu {
   margin-right: -8px;
+}
+.reconnecting {
+  margin-left: auto;
+  margin-right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  color: rgba(var(--v-theme-on-surface), 0.7);
 }
 .status-cover {
   position: fixed;

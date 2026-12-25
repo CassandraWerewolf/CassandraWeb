@@ -1,181 +1,238 @@
+import { useQuery, useQueryCache } from '@pinia/colada'
+import { PAGE_MAX, type ChatMessage, type ChatRoom, type LiveEventData } from 'cassy-shared/api'
+import {
+  ApiError,
+  chatEdit,
+  chatMarkRead,
+  chatMessages,
+  chatPost,
+  chatReact,
+  chatThreadMarkRead,
+  chatThreadMessages,
+} from 'cassy-shared/client'
+import { chatRoomsQuery } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import * as api from '@/api'
-import type { ChatMessage, ChatPhase, ChatRoom } from '@/api/types'
 import { errorMessage } from '@/lib/errors'
-import { CHAT_PAGE_SIZE } from '@/api/constants'
+import { useSessionStore } from './session'
 
-/** When opening a room, load back at most this many messages to reach your last-read point. */
+/** When opening a room, load back at most this many messages to reach your first unread one. */
 const OPEN_MAX_MESSAGES = 500
+/** A typing note shows this long unless another arrives (the server passes one every 2 s at most). */
+const TYPING_MS = 6000
+
+/** Someone typing in a room, as the live stream said. */
+export interface Typist {
+  name: string
+  color: string | null
+  /** When the note runs out (ms since 1970). */
+  until: number
+}
+
+/** A new id for a message being sent: a resend with it never posts twice. (Not crypto.randomUUID: http pages lack it.) */
+const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+
+/** Adds messages to a list by id, keeping it in id order and taking the newer copy of any it already has. */
+function merge(list: ChatMessage[], more: ChatMessage[]): ChatMessage[] {
+  const byId = new Map(list.map((m) => [m.id, m]))
+  for (const m of more) byId.set(m.id, m)
+  return [...byId.values()].sort((a, b) => a.id - b.id)
+}
 
 /**
- * Chat rooms and their messages. Shared by the tab bar's badge, the room list and
- * the room screen. Live updates (poll(), run by composables/useChatPolling.ts) add
- * new messages from every room: appended to rooms already loaded, which then reopen
- * instantly, and counted in the unread badges and previews.
+ * Chat: your rooms (GET /api/chat/rooms, the shared `chatRoomsQuery`), the
+ * messages of the rooms and threads you have opened, and who is typing. The
+ * live stream (stores/live.ts) hands it each new, edited or reacted-to line,
+ * so the list, the badge and an open room follow without asking.
+ *
+ * Phase 8.3 moves the message logic into cassy-shared, for the desktop chat too.
  */
 export const useChatStore = defineStore('chat', () => {
-  const rooms = ref<ChatRoom[]>([])
+  const session = useSessionStore()
+  const queryCache = useQueryCache()
+  const roomsQuery = useQuery(() => ({ ...chatRoomsQuery, enabled: session.status === 'in' }))
+
+  const rooms = computed<ChatRoom[]>(() => roomsQuery.data.value ?? [])
+  const loaded = computed(() => roomsQuery.data.value !== undefined)
+  const error = computed(() => (roomsQuery.error.value ? errorMessage(roomsQuery.error.value) : null))
+
+  /** Each opened room's main flow, oldest first. */
   const messagesByRoom = ref<Record<number, ChatMessage[]>>({})
-  /** When each phase of a room's game began, for the Day/Night labels between messages. */
-  const phasesByRoom = ref<Record<number, ChatPhase[]>>({})
   /** Whether a room has older messages than those loaded (scroll up for more). */
   const hasOlder = ref<Record<number, boolean>>({})
-  const loading = ref(false)
-  const loaded = ref(false)
-  const error = ref<string | null>(null)
-  /** The room on screen, if any (set by the room screen): new messages there are marked read. */
+  /** Each opened thread: its first message, then its replies. */
+  const threads = ref<Record<number, ChatMessage[]>>({})
+  /** The room on screen (set by the room screen): new lines there count as read. */
   const viewing = ref<number | null>(null)
-  /** The newest message id the updates have covered; 0 until the first ask. */
-  let cursor = 0
+  /** Who is typing, by room. */
+  const typing = ref<Record<number, Typist[]>>({})
 
-  /** Number shown in the chat badge: rooms with at least one unread message. */
-  const unreadRoomCount = computed(() => rooms.value.filter((r) => r.unread_count > 0).length)
-
-  /** Unread rooms first, then most recent activity. */
+  const isUnread = (r: ChatRoom) => (r.unreadCount ?? 0) > 0 || (r.threadUnreadCount ?? 0) > 0
+  /** The chat badge: rooms with something unread (in the room or in your threads there). */
+  const unreadRoomCount = computed(() => rooms.value.filter(isUnread).length)
+  /** Unread rooms first, then the most recent activity. */
   const sortedRooms = computed(() =>
-    [...rooms.value].sort(
-      (a, b) =>
-        Number(b.unread_count > 0) - Number(a.unread_count > 0) ||
-        (b.last_message?.post_time ?? '').localeCompare(a.last_message?.post_time ?? ''),
-    ),
+    [...rooms.value].sort((a, b) => Number(isUnread(b)) - Number(isUnread(a)) || (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? '')),
   )
+  const roomById = (id: number): ChatRoom | undefined => rooms.value.find((r) => r.roomId === id)
 
-  const roomById = (id: number): ChatRoom | undefined => rooms.value.find((r) => r.id === id)
-
-  /** Load a room's phases. The labels are extra: on failure the room shows without them. */
-  async function loadPhases(roomId: number) {
-    try {
-      phasesByRoom.value[roomId] = await api.getChatPhases(roomId)
-    } catch {
-      // Keep whatever was loaded before.
-    }
+  /** Changes one room in the cached list (no fetch). */
+  function patchRoom(roomId: number, change: (r: ChatRoom) => ChatRoom) {
+    const list = roomsQuery.data.value
+    if (!list) return
+    queryCache.setQueryData(chatRoomsQuery.key, list.map((r) => (r.roomId === roomId ? change(r) : r)))
   }
 
-  async function load() {
-    loading.value = true
-    error.value = null
-    try {
-      // Where updates start, asked before the rooms so nothing falls in between.
-      // (Anything counted twice is skipped by id; see take().)
-      if (cursor === 0) cursor = (await api.getChatUpdates(0)).latest_id
-      rooms.value = await api.getChatRooms()
-      loaded.value = true
-    } catch (e) {
-      error.value = errorMessage(e)
-    } finally {
-      loading.value = false
-    }
+  /** Loads the room list again (pull to refresh, or a room the list doesn't know yet). */
+  async function load(): Promise<void> {
+    await roomsQuery.refetch()
   }
 
   /**
-   * Load a room's newest messages. With `readUpTo` (your last view), keep loading
-   * older pages until the first unread message is in, so the room can open there
-   * (up to OPEN_MAX_MESSAGES).
+   * Loads a room's newest messages. With `lastReadId`, keeps loading older pages
+   * until the first unread message is in, so the room can open there (up to
+   * OPEN_MAX_MESSAGES).
    */
-  async function loadMessages(roomId: number, readUpTo: string | null = null) {
-    let list = await api.getChatMessages(roomId)
-    let more = list.length === CHAT_PAGE_SIZE
-    while (more && readUpTo && list.length < OPEN_MAX_MESSAGES && list[0] && list[0].post_time > readUpTo) {
-      const older = await api.getChatMessages(roomId, list[0].id)
-      more = older.length === CHAT_PAGE_SIZE
+  async function loadMessages(roomId: number, lastReadId: number | null = null): Promise<void> {
+    let list = await chatMessages(roomId, { limit: PAGE_MAX })
+    let more = list.length === PAGE_MAX
+    while (more && lastReadId !== null && list.length < OPEN_MAX_MESSAGES && list[0] && list[0].id > lastReadId) {
+      const older = await chatMessages(roomId, { before: list[0].id, limit: PAGE_MAX })
+      more = older.length === PAGE_MAX
       list = [...older, ...list]
     }
     messagesByRoom.value[roomId] = list
     hasOlder.value[roomId] = more
   }
 
-  /** Load the page before the oldest message shown. Returns whether still older ones remain. */
+  /** Loads the page before the oldest message shown. Returns whether still older ones remain. */
   async function loadOlder(roomId: number): Promise<boolean> {
     const list = messagesByRoom.value[roomId] ?? []
     const first = list[0]
     if (!first || hasOlder.value[roomId] === false) return false
-    const older = await api.getChatMessages(roomId, first.id)
-    messagesByRoom.value[roomId] = [...older, ...list]
-    hasOlder.value[roomId] = older.length === CHAT_PAGE_SIZE
+    const older = await chatMessages(roomId, { before: first.id, limit: PAGE_MAX })
+    messagesByRoom.value[roomId] = merge(older, messagesByRoom.value[roomId] ?? [])
+    hasOlder.value[roomId] = older.length === PAGE_MAX
     return hasOlder.value[roomId]
   }
 
-  async function markRead(roomId: number) {
-    const room = roomById(roomId)
-    if (room) {
-      room.unread_count = 0
-      room.last_view = new Date().toISOString()
+  /** Fetches what a room has after its newest loaded message (the stream was down, or you just posted). */
+  async function catchUp(roomId: number): Promise<void> {
+    const list = messagesByRoom.value[roomId]
+    if (!list) return
+    const newer = await chatMessages(roomId, { after: list.at(-1)?.id, limit: PAGE_MAX })
+    messagesByRoom.value[roomId] = merge(messagesByRoom.value[roomId] ?? [], newer)
+  }
+
+  /** Moves your read pointer in a room (up to a message, or to the end). */
+  async function markRead(roomId: number, upTo?: number): Promise<void> {
+    const state = await chatMarkRead(roomId, upTo)
+    patchRoom(roomId, (r) => ({ ...r, lastReadId: state.lastReadId, unreadCount: state.unreadCount }))
+  }
+
+  /** Loads a thread: its first message, then its replies. */
+  async function loadThread(root: number): Promise<void> {
+    threads.value[root] = await chatThreadMessages(root, { limit: PAGE_MAX })
+  }
+
+  /** Moves your read pointer in a thread to its end; the room list's thread count follows. */
+  async function markThreadRead(root: number): Promise<void> {
+    await chatThreadMarkRead(root)
+    await load()
+  }
+
+  /**
+   * Posts a message as typed, in the room or in a thread. A resend after a
+   * dropped connection uses the same client id, so it never posts twice. The
+   * message itself arrives on the live stream; it is also fetched here, in case
+   * the stream is down.
+   */
+  async function send(roomId: number, text: string, options: { replyTo?: number; threadRoot?: number } = {}): Promise<void> {
+    const request = { text, clientId: newClientId(), ...options }
+    let id: number
+    try {
+      id = (await chatPost(roomId, request)).id
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 0) throw e
+      id = (await chatPost(roomId, request)).id // once more: the first may have arrived
     }
-    await api.markChatRead(roomId)
+    if (options.threadRoot !== undefined) {
+      if (!threads.value[options.threadRoot]?.some((m) => m.id === id)) await loadThread(options.threadRoot)
+    } else if (!messagesByRoom.value[roomId]?.some((m) => m.id === id)) {
+      await catchUp(roomId)
+    }
+    // Posting also moves your read pointer, and a limit may have counted down.
+    void load()
   }
 
-  async function send(roomId: number, text: string) {
-    const { message, post_limit } = await api.sendChatMessage(roomId, text)
-    const list = (messagesByRoom.value[roomId] ??= [])
-    // An update may already have brought it in.
-    if (!list.some((m) => m.id === message.id)) list.push(message)
-    const room = roomById(roomId)
-    if (room) {
-      room.post_limit = post_limit
-      room.last_view = message.post_time
-      room.last_message = message
+  /** Replaces one message wherever it is loaded (an edit, a reaction, hidden or shown). */
+  function replace(message: ChatMessage) {
+    for (const list of [...Object.values(messagesByRoom.value), ...Object.values(threads.value)]) {
+      const i = list.findIndex((m) => m.id === message.id)
+      if (i >= 0) list[i] = message
     }
   }
 
-  /** A message you posted elsewhere (e.g. a game action) that lands in a room. */
-  function receive(message: ChatMessage) {
-    messagesByRoom.value[message.room_id]?.push(message)
-    const room = roomById(message.room_id)
-    if (room) {
-      room.last_view = message.post_time
-      room.last_message = message
+  /** Adds or takes back your reaction; the answer brings the message's reactions now. */
+  async function react(message: ChatMessage, emoji: string, on: boolean): Promise<void> {
+    const { reactions } = await chatReact(message.id, { emoji, on })
+    replace({ ...message, reactions })
+  }
+
+  /** Changes your own message's text (within 5 minutes); the stream brings the new text. */
+  async function edit(roomId: number, message: ChatMessage, text: string): Promise<void> {
+    const { editedAt } = await chatEdit(message.id, text)
+    if (editedAt === null) return
+    // In case the stream is down: fetch the message as it is now.
+    const [now] = await chatMessages(roomId, { after: message.id - 1, before: message.id + 1 })
+    if (now?.id === message.id) replace(now)
+  }
+
+  /** A chat line from the live stream: new, edited, reacted to or hidden. */
+  function receive(event: LiveEventData<'chat'>) {
+    const { kind, roomId, rootId, message, root } = event
+    if (roomId === null) return
+    if (kind !== 'message') {
+      replace(message)
+      return
     }
-  }
-
-  /** One new message from the updates, for its room. Returns false for a room the list doesn't have yet. */
-  function take(m: ChatMessage): boolean {
-    const list = messagesByRoom.value[m.room_id]
-    if (list && !list.some((x) => x.id === m.id)) list.push(m)
-    const room = roomById(m.room_id)
-    if (!room) return false
-    // Only what's newer than the room's last message counts: the rest is already in it.
-    if (m.id > (room.last_message?.id ?? 0)) {
-      room.last_message = m
-      // Unread counts are for rooms you're a member of (a moderator just reading has none).
-      if (m.from !== 'me' && room.last_view !== null && room.id !== viewing.value) room.unread_count++
+    if (rootId !== null) {
+      // A thread reply: into the thread if it's open; its first message's count changes.
+      const thread = threads.value[rootId]
+      if (thread) threads.value[rootId] = merge(thread, [message])
+      if (root) replace(root)
+      void load() // the thread unread count is the server's to work out
+      return
     }
-    return true
+    const list = messagesByRoom.value[roomId]
+    if (list) messagesByRoom.value[roomId] = merge(list, [message])
+    typing.value[roomId] = (typing.value[roomId] ?? []).filter((t) => t.name !== message.authorName)
+    if (!roomById(roomId)) {
+      void load() // a room the list doesn't have yet: you were just added
+      return
+    }
+    const counts = message.sender !== 'me' && viewing.value !== roomId
+    patchRoom(roomId, (r) => ({
+      ...r,
+      lastMessage: message,
+      lastMessageId: message.id,
+      lastMessageAt: message.postTime,
+      unreadCount: r.unreadCount === null ? null : counts ? r.unreadCount + 1 : r.unreadCount,
+    }))
   }
 
-  let polling: Promise<void> | null = null
-  /** Ask for what's new in all your rooms (never two asks at once). */
-  function poll(): Promise<void> {
-    polling ??= (async () => {
-      try {
-        if (!loaded.value) return
-        const after = cursor
-        const u = await api.getChatUpdates(after)
-        cursor = u.latest_id
-        // You had no rooms with messages, and now you do (after=0 sends no messages): load them.
-        if (after === 0 && u.latest_id > 0) return await load()
-        if (u.more) {
-          // A long time away: start fresh rather than replay hundreds of messages.
-          const open = viewing.value
-          messagesByRoom.value = {}
-          await load()
-          if (open !== null) await loadMessages(open)
-          return
-        }
-        let unknownRoom = false
-        let newHere = false
-        for (const m of u.messages) {
-          if (!take(m)) unknownRoom = true
-          if (m.room_id === viewing.value && m.from !== 'me') newHere = true
-        }
-        if (unknownRoom) await load() // you've been added to a room
-        if (newHere && viewing.value !== null && document.visibilityState === 'visible') await markRead(viewing.value)
-      } finally {
-        polling = null
-      }
-    })()
-    return polling
+  /** Someone is typing in the room on screen (the live stream sends typing for that room only). */
+  function typed(event: LiveEventData<'typing'>) {
+    const until = Date.now() + TYPING_MS
+    const others = (typing.value[event.roomId] ?? []).filter((t) => t.name !== event.name && t.until > Date.now())
+    typing.value[event.roomId] = [...others, { name: event.name, color: event.color, until }]
+    setTimeout(() => {
+      typing.value[event.roomId] = (typing.value[event.roomId] ?? []).filter((t) => t.until > Date.now())
+    }, TYPING_MS + 50)
   }
 
-  return { viewing, poll, receive, rooms, messagesByRoom, phasesByRoom, loadPhases, hasOlder, loadOlder, loading, loaded, error, unreadRoomCount, sortedRooms, roomById, load, loadMessages, markRead, send }
+  return {
+    rooms, loaded, error, messagesByRoom, hasOlder, threads, viewing, typing, unreadRoomCount, sortedRooms,
+    roomById, load, loadMessages, loadOlder, catchUp, markRead, loadThread, markThreadRead, send, react, edit, receive, typed,
+  }
 })

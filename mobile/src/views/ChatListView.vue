@@ -1,10 +1,10 @@
 <!-- Chat rooms grouped by game. Games with unread rooms come first, and unread
      rooms lead within each game. Pull down to refresh. -->
 <script setup lang="ts">
-import { mdiChatSleepOutline, mdiLockOutline, mdiMessageBadgeOutline } from '@mdi/js'
+import { mdiChatSleepOutline, mdiEyeOffOutline, mdiForumOutline, mdiLockOutline, mdiMessageBadgeOutline } from '@mdi/js'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
-import type { ChatRoom } from '@/api/types'
-import { computed, onMounted } from 'vue'
+import type { ChatRoom } from 'cassy-shared/api'
+import { computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import RoomIcon from '@/components/RoomIcon.vue'
 import { useChatStore } from '@/stores/chat'
@@ -14,10 +14,6 @@ import { plainText } from '@/lib/chatFormat'
 const chat = useChatStore()
 const now = useNow()
 
-onMounted(() => {
-  if (!chat.loaded) chat.load()
-})
-
 async function refresh({ done }: PullToRefreshLoad) {
   await chat.load()
   done('ok')
@@ -26,10 +22,11 @@ async function refresh({ done }: PullToRefreshLoad) {
 // sortedRooms is already unread-first, then most recent, so the first time we
 // meet a game decides the game's position.
 const groups = computed(() => {
-  const byGame = new Map()
+  const byGame = new Map<number, { id: number; title: string; rooms: ChatRoom[] }>()
   for (const room of chat.sortedRooms) {
-    if (!byGame.has(room.game_id)) byGame.set(room.game_id, { id: room.game_id, title: room.game_title, rooms: [] })
-    byGame.get(room.game_id).rooms.push(room)
+    let game = byGame.get(room.gameId)
+    if (!game) byGame.set(room.gameId, (game = { id: room.gameId, title: room.gameTitle, rooms: [] }))
+    game.rooms.push(room)
   }
   return [...byGame.values()]
 })
@@ -41,20 +38,26 @@ const headline = computed(() => {
   return n === 1 ? '1 room has new messages' : `${n} rooms have new messages`
 })
 
+const unread = (room: ChatRoom) => room.unreadCount ?? 0
+const threadUnread = (room: ChatRoom) => room.threadUnreadCount ?? 0
+
+/** The room's newest message on one line: who, then its text. */
 function preview(room: ChatRoom) {
-  const m = room.last_message
+  const m = room.lastMessage
   if (!m) return 'No messages yet'
-  // Messages are stored HTML: show their text only.
-  if (m.from === 'cassy') return plainText(m.message)
-  const who = m.from === 'me' ? 'You' : (m.author.name ?? 'Someone')
+  if (m.message === null) return 'A message was hidden by the moderator'
+  // Messages are cleaned HTML: show their text only.
+  if (m.sender === 'cassandra') return plainText(m.message)
+  const who = m.sender === 'me' ? 'You' : (m.authorName ?? 'Someone')
   return `${who}: ${plainText(m.message)}`
 }
 
 function badges(room: ChatRoom) {
   const out: { text: string; icon: string; warn?: boolean }[] = []
-  if (!room.can_post) out.push({ text: 'Read-only', icon: mdiLockOutline })
+  if (room.hidden) out.push({ text: 'Reading unseen', icon: mdiEyeOffOutline })
+  else if (room.cannotPostReason !== null) out.push({ text: 'Read-only', icon: mdiLockOutline })
   // Shown only when a post limit is actually set (rare).
-  const limit = room.post_limit
+  const limit = room.postLimit
   if (limit) {
     const n = limit.remaining
     const text = n === 0 ? 'Post limit reached' : n === 1 ? '1 post left' : `${n} posts left`
@@ -85,21 +88,29 @@ function badges(room: ChatRoom) {
         <div class="rooms glass">
           <router-link
             v-for="room in game.rooms"
-            :key="room.id"
-            :to="`/chat/${room.id}`"
+            :key="room.roomId"
+            :to="`/chat/${room.roomId}`"
             class="room"
-            :class="{ unread: room.unread_count > 0 }"
+            :class="{ unread: unread(room) > 0 || threadUnread(room) > 0 }"
           >
-            <RoomIcon :room="room" :unread="room.unread_count > 0" />
+            <RoomIcon :room="room" :unread="unread(room) > 0 || threadUnread(room) > 0" />
             <div class="body">
               <div class="line1">
-                <span class="name">{{ room.name }}</span>
-                <span class="time nums">{{ room.last_message ? formatAgo(room.last_message.post_time, now) : '' }}</span>
+                <span class="name">{{ room.roomName }}</span>
+                <span class="time nums">{{ room.lastMessageAt ? formatAgo(room.lastMessageAt, now) : '' }}</span>
               </div>
               <div class="line2">
                 <span class="preview">{{ preview(room) }}</span>
-                <span v-if="room.unread_count" class="count nums" :aria-label="`${room.unread_count} unread`">
-                  {{ room.unread_count }}
+                <!-- Replies in your threads, then new messages in the room. -->
+                <span
+                  v-if="threadUnread(room)"
+                  class="count thread nums"
+                  :aria-label="`${threadUnread(room)} unread in your threads`"
+                >
+                  <v-icon :icon="mdiForumOutline" size="13" />{{ threadUnread(room) }}
+                </span>
+                <span v-if="unread(room)" class="count nums" :aria-label="`${unread(room)} unread`">
+                  {{ unread(room) }}
                 </span>
               </div>
               <div v-if="badges(room).length" class="badges">
@@ -206,6 +217,13 @@ function badges(room: ChatRoom) {
   font-weight: 700;
   background: rgb(var(--v-theme-primary));
   color: rgb(var(--v-theme-on-primary));
+}
+/* Thread replies: the same pill, quieter, with a threads icon. */
+.count.thread {
+  display: inline-flex;
+  gap: 3px;
+  background: rgba(var(--v-theme-primary), 0.18);
+  color: rgb(var(--v-theme-primary));
 }
 .badges {
   display: flex;

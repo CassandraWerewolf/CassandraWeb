@@ -1,9 +1,10 @@
 <!-- Settings, from the ☰ in the page header: comes in from the right, full height.
      Swipe it right, tap outside it or tap ✕ to close (useSheetSwipe). Theme, how times
      are shown (BGG time or the phone's, 12- or 24-hour), the full site and Log out.
-     Choices take effect at once and are kept on this device (lib/settings.ts). -->
+     Choices take effect at once and are kept on this device (lib/settings.ts).
+     Notifications opens its own screen (views/NotificationsView.vue). -->
 <script setup lang="ts">
-import { mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiOpenInNew, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiBellOutline, mdiChevronRight, mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiOpenInNew, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { saveTheme, settingsOpen, type ThemeMode } from '@/lib/settings'
@@ -11,9 +12,13 @@ import { displayZone, hourCycle } from '@/lib/time'
 import { BGG_TZ } from '@/lib/signups'
 import { useNow } from '@/composables/useNow'
 import { useSheetSwipe } from '@/composables/useSheetSwipe'
+import { usePushStore } from '@/stores/push'
 import { useSessionStore } from '@/stores/session'
+import { useRouter } from 'vue-router'
 
 const session = useSessionStore()
+const push = usePushStore()
+const router = useRouter()
 const theme = useTheme()
 const now = useNow()
 // Swipe right anywhere on the drawer to close it (Vuetify's own swipe is turned off).
@@ -59,7 +64,13 @@ const clockMode = computed({
 const leaving = ref(false)
 async function logOut() {
   leaving.value = true
+  await push.forgetThisPhone().catch(() => {}) // this phone stops getting notifications first
   await session.logout() // reloads the app on the login screen
+}
+
+function openNotifications() {
+  settingsOpen.value = false
+  router.push({ name: 'notifications' })
 }
 </script>
 
@@ -158,7 +169,17 @@ async function logOut() {
 
       <v-list-item
         class="row link"
-        href="https://cassandrawerewolf.com/"
+        :prepend-icon="mdiBellOutline"
+        title="Notifications"
+        :subtitle="push.thisId ? 'On for this phone' : 'Off for this phone'"
+        @click="openNotifications"
+      >
+        <template #append><v-icon :icon="mdiChevronRight" size="20" class="end" /></template>
+      </v-list-item>
+
+      <v-list-item
+        class="row link"
+        href="/"
         :prepend-icon="mdiWeb"
         title="Open the full site"
       >
@@ -254,6 +275,11 @@ h2 {
 }
 .link {
   margin-top: 22px;
+}
+.link + .link {
+  margin-top: 10px;
+}
+.link {
   border-radius: 18px;
   background: rgba(var(--v-theme-on-surface), 0.06);
 }

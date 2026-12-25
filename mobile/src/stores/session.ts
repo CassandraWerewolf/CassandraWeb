@@ -1,54 +1,59 @@
+import { useQuery, useQueryCache } from '@pinia/colada'
+import type { LoginRequest, Me } from 'cassy-shared/api'
+import { login as apiLogin, logout as apiLogout, onLoginEnded } from 'cassy-shared/client'
+import { meQuery } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import * as api from '@/api'
-import { isLoggedOut } from '@/api/errors'
-import type { LoginRequest, Me } from '@/api/types'
+import { computed, ref } from 'vue'
+
+/** The app's login screen, as a full address (the app lives under /m/). */
+export const LOGIN_URL = `${import.meta.env.BASE_URL}login`
 
 /**
- * Who is logged in. `status` starts as 'unknown' until the server has been asked;
- * the router waits for that before deciding whether to show the login screen.
+ * Who is logged in (GET /api/me, the shared `meQuery`). `status` is 'unknown'
+ * until the server has been asked; the router waits for that before deciding
+ * whether to show the login screen.
  */
 export const useSessionStore = defineStore('session', () => {
-  const me = ref<Me | null>(null)
-  const status = ref<'unknown' | 'in' | 'out'>('unknown')
-  let checking: Promise<void> | null = null
+  const queryCache = useQueryCache()
+  const query = useQuery(meQuery)
 
-  // Any call that finds you logged out (say your login expired) lands here.
-  api.setLoggedOutHandler(() => {
-    me.value = null
-    status.value = 'out'
-  })
+  const me = computed<Me | null>(() => query.data.value ?? null)
+  const status = computed<'unknown' | 'in' | 'out'>(() =>
+    query.data.value === undefined ? 'unknown' : query.data.value ? 'in' : 'out',
+  )
+  /** Why you were sent to the login screen (your login ended, or you were blocked), for the login screen to show. */
+  const notice = ref<string | null>(null)
 
-  /** Ask the server once who you are. Safe to call from many places. */
-  function ensure(): Promise<void> {
-    if (status.value !== 'unknown') return Promise.resolve()
-    checking ??= load().finally(() => (checking = null))
-    return checking
+  /** Asks the server once who you are. Safe to call from many places. */
+  async function ensure(): Promise<void> {
+    if (query.data.value !== undefined) return
+    await query.refresh().catch(() => {})
   }
 
-  async function load() {
-    try {
-      me.value = await api.getMe()
-      status.value = 'in'
-    } catch (e) {
-      if (!isLoggedOut(e)) throw e
-    }
-  }
-
-  async function login(request: LoginRequest) {
-    me.value = await api.login(request)
-    status.value = 'in'
+  /** Logs in. Throws ApiError with the server's message (wrong password, too many tries, blocked). */
+  async function login(request: LoginRequest): Promise<void> {
+    const user = await apiLogin(request)
+    notice.value = null
+    queryCache.setQueryData(meQuery.key, user)
   }
 
   /**
-   * Log out, then reload the app so nothing from the last player stays in memory
-   * (games, chat, orders). Matters on a shared phone.
+   * Logs out, then reloads the app at the login screen, so nothing of the last
+   * player stays in memory (games, chat, orders). Matters on a shared phone.
    */
-  async function logout() {
-    await api.logout()
-    window.location.replace(`${window.location.pathname}#/login`)
-    window.location.reload()
+  async function logout(): Promise<void> {
+    await apiLogout()
+    window.location.replace(LOGIN_URL)
   }
 
-  return { me, status, ensure, load, login, logout }
+  // The API said your login ended (it expired, you logged out elsewhere, or you
+  // were blocked): App.vue sends you to the login screen.
+  onLoginEnded((ended) => {
+    const wasIn = me.value !== null
+    queryCache.setQueryData(meQuery.key, null)
+    if (ended.reason === 'blocked') notice.value = ended.message
+    else if (wasIn) notice.value = 'Your login has ended. Please log in again.'
+  })
+
+  return { me, status, notice, ensure, login, logout }
 })

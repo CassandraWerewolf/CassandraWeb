@@ -5,10 +5,14 @@ import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // Modes:
-//   npm run dev     (mock)  fake data in memory, for design work;
-//   npm run dev:vm  (vm)    the real API in the dev VM, through this server's /api;
-//   npm run build           the real API on the same site (cassandrawerewolf.com/api).
-// CASSY_VM overrides the dev VM's address.
+//   npm run dev      (mock)  fake data in memory (src/mock/), for design work and
+//                            mockups: the app's own fetch and live stream are
+//                            answered in the browser, so no server is needed;
+//   npm run dev:api  (api)   the development API (npm run dev:api in the repo root,
+//                            port 3100) through this server's /api and /avatars;
+//   npm run build            the real API on the same site (cassandrawerewolf.com/api).
+// The development server listens on the network (port 5181, beside the desktop
+// site's 5180), so a phone on the same Wi-Fi can open http://<this Mac>:5181/m/.
 export default defineConfig(({ mode }) => ({
   // Served from cassandrawerewolf.com/m/.
   base: '/m/',
@@ -54,23 +58,19 @@ export default defineConfig(({ mode }) => ({
     }),
   ],
   resolve: {
-    alias: [
-      // Mock mode only: the mock data stands in for the real API (see src/api/source.ts).
-      ...(mode === 'mock'
-        ? [{ find: /^@\/api\/source$/, replacement: fileURLToPath(new URL('./src/api/mock.ts', import.meta.url)) }]
-        : []),
-      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
-    ],
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server:
-    mode === 'vm'
+  server: {
+    host: true,
+    port: Number(process.env.CASSY_MOBILE_PORT ?? 5181),
+    strictPort: true,
+    ...(mode === 'api'
       ? {
           proxy: {
-            // The VM's certificate is self-signed, hence secure: false. /avatars: the
-            // players' BGG avatars, which the API's avatar URLs point at.
-            '/api': { target: process.env.CASSY_VM ?? 'https://172.16.69.50:8443', changeOrigin: true, secure: false },
-            '/avatars': { target: process.env.CASSY_VM ?? 'https://172.16.69.50:8443', changeOrigin: true, secure: false },
+            '/api': process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100',
+            '/avatars': process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100',
           },
         }
-      : undefined,
+      : {}),
+  },
 }))

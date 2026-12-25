@@ -1,13 +1,14 @@
+import { useQuery } from '@pinia/colada'
+import type { MyGame } from 'cassy-shared/api'
+import { myGamesQuery } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
-import * as api from '@/api'
-import { voteStanding, type Standing } from '@/lib/voteLead'
-import type { ActionStatus, Game } from '@/api/types'
+import { computed } from 'vue'
 import { errorMessage } from '@/lib/errors'
+import { voteStanding, type Standing } from '@/lib/voteLead'
 import { useSessionStore } from './session'
 
 /** A game plus what the app works out from it. */
-export interface GameView extends Game {
+export interface GameView extends MyGame {
   standing: Standing
   /** Day only: you lead the vote (red). */
   inDanger: boolean
@@ -15,51 +16,33 @@ export interface GameView extends Game {
   nearMiss: boolean
 }
 
-/** Active games the player is in, each with its vote standing. */
+/**
+ * The running games you play in (GET /api/games/mine, the shared `myGamesQuery`),
+ * each with its vote standing. The live stream refreshes it (a game or orders event).
+ */
 export const useGamesStore = defineStore('games', () => {
   const session = useSessionStore()
-  const list = ref<Game[]>([])
-  const loading = ref(false)
-  const loaded = ref(false)
-  const error = ref<string | null>(null)
+  const query = useQuery(() => ({ ...myGamesQuery, enabled: session.status === 'in' }))
 
   const games = computed<GameView[]>(() =>
-    list.value.map((game) => {
-      const me = session.me?.name
-      const standing = voteStanding(game.tally, me, game.auto_vt)
+    (query.data.value ?? []).map((game) => {
+      const standing = voteStanding(game.tally?.lines, game.autoVt)
       const isDay = game.phase === 'day'
-      return {
-        ...game,
-        standing,
-        inDanger: isDay && standing.iLead,
-        nearMiss: isDay && !standing.iLead && !!me && standing.tied.includes(me),
-      }
+      return { ...game, standing, inDanger: isDay && standing.iLead, nearMiss: isDay && !standing.iLead && standing.iTied }
     }),
   )
 
-  // Soonest deadline first; games with no deadline set last.
+  /** Soonest deadline first; games with no deadline set last. */
   const sorted = computed(() =>
-    [...games.value].sort((a, b) => (a.next_deadline ?? '\uffff').localeCompare(b.next_deadline ?? '\uffff')),
+    [...games.value].sort((a, b) => (a.nextDeadline ?? '\uffff').localeCompare(b.nextDeadline ?? '\uffff')),
   )
+  const loaded = computed(() => query.data.value !== undefined)
+  const error = computed(() => (query.error.value ? errorMessage(query.error.value) : null))
 
-  async function load() {
-    loading.value = true
-    error.value = null
-    try {
-      if (!session.me) await session.load()
-      list.value = await api.getActiveGames()
-      loaded.value = true
-    } catch (e) {
-      error.value = errorMessage(e)
-    } finally {
-      loading.value = false
-    }
+  /** Loads the games again (pull to refresh). */
+  async function load(): Promise<void> {
+    await query.refetch()
   }
 
-  function setActionStatus(gameId: number, status: ActionStatus) {
-    const game = list.value.find((g) => g.id === gameId)
-    if (game) game.action_status = status
-  }
-
-  return { list, games, sorted, loading, loaded, error, load, setActionStatus }
+  return { games, sorted, loaded, error, load }
 })

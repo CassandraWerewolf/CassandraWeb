@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { defineComponent } from 'vue'
 import { useSessionStore } from './stores/session'
 
@@ -23,8 +23,9 @@ export const scrollByPath = new Map<string, number>()
 const InApp = defineComponent({ name: 'InApp', render: () => null })
 
 const router = createRouter({
-  // Hash URLs (/m/#/chat) need no Apache rewrite rules when deployed.
-  history: createWebHashHistory(),
+  // Plain addresses under /m/ (/m/chat/5): the server answers any of them with the
+  // app's page. Old /m/#/… bookmarks open the Games tab.
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/login',
@@ -40,8 +41,26 @@ const router = createRouter({
       component: () => import('./views/ChatRoomView.vue'),
       // The composer replaces the tab bar; the room sets its own scroll position.
       meta: { hideNav: true, ownScroll: true },
+      // A notification about a thread reply links to /m/chat/<room>?thread=<first message>.
+      beforeEnter: (to) =>
+        typeof to.query.thread === 'string' && /^\d+$/.test(to.query.thread)
+          ? { name: 'thread', params: { roomId: to.params.roomId, rootId: to.query.thread } }
+          : true,
+    },
+    {
+      path: '/chat/:roomId(\\d+)/thread/:rootId(\\d+)',
+      name: 'thread',
+      // The room's own screen, showing one thread (its first message, then the replies).
+      component: () => import('./views/ChatRoomView.vue'),
+      meta: { hideNav: true, ownScroll: true },
     },
     { path: '/signups', name: 'signups', component: InApp, meta: { tab: true } },
+    {
+      path: '/settings/notifications',
+      name: 'notifications',
+      component: () => import('./views/NotificationsView.vue'),
+      meta: { hideNav: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior(to, _from, saved) {
@@ -62,4 +81,5 @@ router.beforeEach(async (to, from) => {
   if (session.status === 'in' && to.name === 'login') return { path: '/' }
 })
 
+/** The app's router: plain addresses under /m/, the login guard, and each tab's scroll memory. */
 export default router

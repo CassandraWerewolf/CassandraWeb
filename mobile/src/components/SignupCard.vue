@@ -1,9 +1,9 @@
 <!-- A game open for sign-up. `compact` = the sideways strip at the end of the games feed.
-     Tapping opens the game page on the full site, where sign-up happens today. -->
+     Tapping opens the game's page on the site, where sign-up happens. -->
 <script setup lang="ts">
 import { mdiAccountMultipleCheckOutline, mdiCheck, mdiWeatherNight, mdiWeatherSunsetDown, mdiWeatherSunsetUp, mdiWhiteBalanceSunny } from '@mdi/js'
 import { computed } from 'vue'
-import type { Signup } from '@/api/types'
+import type { Signup } from 'cassy-shared/api'
 import { BGG_TZ, COMPLEXITY } from '@/lib/signups'
 import { formatClockZone } from '@/lib/time'
 
@@ -12,8 +12,8 @@ const props = withDefaults(defineProps<{ signup: Signup; compact?: boolean }>(),
 const DAY = 24 * 3600 * 1000
 const startText = computed(() => {
   const g = props.signup
-  if (!g.start_date) return 'Start date to be set'
-  const d = new Date(g.start_date)
+  if (!g.startDate) return 'Start date to be set'
+  const d = new Date(g.startDate)
   const days = Math.round((d.getTime() - Date.now()) / DAY)
   // The year only when it isn't this year (a few games carry dates from 1999).
   const year = (x: Date) => x.toLocaleDateString('en-US', { timeZone: BGG_TZ, year: 'numeric' })
@@ -26,7 +26,7 @@ const startText = computed(() => {
 })
 
 const seatsText = computed(() => {
-  const { signed, max_players: max } = props.signup
+  const { signed, maxPlayers: max } = props.signup
   if (!max) return `${signed} signed up`
   const open = max - signed
   return open === 1 ? `${signed} of ${max} · 1 seat left` : `${signed} of ${max} · ${open} seats left`
@@ -34,12 +34,12 @@ const seatsText = computed(() => {
 
 // Seat dots: one per seat (up to 20), filled for players signed up.
 const seats = computed(() => {
-  const { signed, max_players: max } = props.signup
+  const { signed, maxPlayers: max } = props.signup
   const total = Math.min(max ?? signed, 20)
   return Array.from({ length: total }, (_, i) => i < signed)
 })
 
-const complexity = computed(() => COMPLEXITY[props.signup.complex] ?? null)
+const complexity = computed(() => COMPLEXITY[props.signup.complex])
 
 // Dusk and dawn in the time zone and clock chosen in Settings, with the zone named
 // ("6:00 PM CST"); Fast games show how long a day and night last. The start date above
@@ -54,10 +54,10 @@ const length = (minutes: number | null) => {
 }
 const phases = computed(() => {
   const g = props.signup
-  return g.deadline_speed === 'Fast'
+  return g.speed === 'Fast'
     ? [
-        { icon: mdiWhiteBalanceSunny, label: 'Days', value: length(g.day_minutes) },
-        { icon: mdiWeatherNight, label: 'Nights', value: length(g.night_minutes) },
+        { icon: mdiWhiteBalanceSunny, label: 'Days', value: length(g.dayMinutes) },
+        { icon: mdiWeatherNight, label: 'Nights', value: length(g.nightMinutes) },
       ]
     : [
         { icon: mdiWeatherSunsetDown, label: 'Dusk', value: clock(g.dusk) },
@@ -65,7 +65,8 @@ const phases = computed(() => {
       ]
 })
 
-const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.thread_id}`)
+// The game's page on the site (same address as the app's, so it works on the test VM too).
+const url = computed(() => (props.signup.threadId === null ? undefined : `/game/${props.signup.threadId}`))
 </script>
 
 <template>
@@ -75,10 +76,10 @@ const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.th
         <v-icon v-if="complexity" :icon="complexity.icon" :color="complexity.color" size="18" />
         <span class="eyebrow">{{ signup.complex || 'Game' }}</span>
       </span>
-      <v-chip v-if="signup.i_am_in" color="success" variant="tonal" :prepend-icon="mdiCheck">You're in</v-chip>
+      <v-chip v-if="signup.iAmIn" color="success" variant="tonal" :prepend-icon="mdiCheck">You're in</v-chip>
     </div>
     <div class="title display">{{ signup.title }}</div>
-    <div class="mods muted">Moderated by {{ signup.moderators.join(' & ') }}</div>
+    <div class="mods muted">Moderated by {{ signup.moderators.map((m) => m.name).join(' & ') }}</div>
 
     <div class="seats" aria-hidden="true">
       <span v-for="(filled, i) in seats" :key="i" class="seat" :class="{ filled }" />
@@ -94,7 +95,7 @@ const url = computed(() => `https://cassandrawerewolf.com/game/${props.signup.th
         </template>
       </div>
       <v-chip
-        v-if="signup.swf"
+        v-if="signup.whenFull"
         class="swf"
         size="small"
         color="primary"

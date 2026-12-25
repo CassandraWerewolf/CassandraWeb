@@ -6,9 +6,10 @@ import AppNav from '@/components/AppNav.vue'
 import AppStatus from '@/components/AppStatus.vue'
 import SettingsDrawer from '@/components/SettingsDrawer.vue'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
-import { useChatPolling } from '@/composables/useChatPolling'
 import { usePageSwipe } from '@/composables/usePageSwipe'
 import { useChatStore } from '@/stores/chat'
+import { useLiveStore } from '@/stores/live'
+import { usePushStore } from '@/stores/push'
 import { useSessionStore } from '@/stores/session'
 import HomeView from '@/views/HomeView.vue'
 import ChatListView from '@/views/ChatListView.vue'
@@ -16,10 +17,11 @@ import SignupsView from '@/views/SignupsView.vue'
 
 // Reload when the connection comes back, or after a minute away from the app.
 useAutoRefresh()
-// New chat messages in all your rooms: every second in a room, 5 s on the list, 30 s elsewhere.
-useChatPolling()
+// The live stream: new chat lines, votes and orders arrive as they happen.
+useLiveStore().start()
 
-const chat = useChatStore()
+// Made here so the chat list (and the tab bar's badge) loads as soon as you're logged in.
+useChatStore()
 const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
@@ -50,12 +52,21 @@ watch(swipe.sidesTop, async (top) => {
 watch(
   () => session.status,
   (status) => {
-    // The chat badge shows on every tab, so load rooms as soon as you're logged in.
-    if (status === 'in' && !chat.loaded) chat.load()
     // Logged out while using the app (e.g. your login expired): back to the login screen.
     if (status === 'out' && !route.meta.public) {
       router.replace({ name: 'login', query: { next: route.fullPath } })
     }
+  },
+  { immediate: true },
+)
+
+// Once logged in, check this phone's notifications against the server (it re-adds
+// the subscription, which is safe to repeat, so the device list stays right).
+const push = usePushStore()
+watch(
+  () => session.status,
+  (status) => {
+    if (status === 'in') push.check().catch(() => {})
   },
   { immediate: true },
 )

@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { mdiAccount, mdiAccountGroup, mdiDramaMasks, mdiLockOutline } from '@mdi/js'
 import { computed } from 'vue'
-import type { ChatRoom } from '@/api/types'
+import type { ChatRoom } from 'cassy-shared/api'
 
 const props = withDefaults(defineProps<{ room: ChatRoom; size?: number; unread?: boolean }>(), {
   size: 44,
@@ -11,9 +11,10 @@ const props = withDefaults(defineProps<{ room: ChatRoom; size?: number; unread?:
 
 const icon = computed(() => {
   const r = props.room
-  if (!r.can_post) return mdiLockOutline
+  if (r.cannotPostReason !== null) return mdiLockOutline
   if (r.masked) return mdiDramaMasks
-  return r.members.length <= 2 ? mdiAccount : mdiAccountGroup
+  // A "Mod chat - <player>" room is you and the moderators.
+  return /^mod chat\b/i.test(r.roomName) ? mdiAccount : mdiAccountGroup
 })
 </script>
 

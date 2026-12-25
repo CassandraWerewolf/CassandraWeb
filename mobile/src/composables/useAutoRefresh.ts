@@ -1,32 +1,27 @@
 // Reloads what's on screen at two moments, the same reload as pulling down:
 //   - when the connection comes back (the browser's `online` event);
-//   - when you come back to the app after more than a minute away.
-// Only stores that have loaded once are reloaded (the rest load when their screen
-// opens). The old data stays on screen until the new data arrives, so nothing
-// flickers. No polling: nothing runs while you stay in the app or it's hidden.
-// (vite-plugin-pwa and Workbox have nothing for this; these are browser events.)
+//   - when you come back to the app after more than a minute away (an iPhone
+//     suspends a Home Screen app, and its live stream with it).
+// Only queries on screen fetch again; the old data stays until the new arrives,
+// so nothing flickers. No polling: nothing runs while you stay in the app.
+// (Phase 8.4 adds the timed refetch while the live stream is down.)
+import { useQueryCache } from '@pinia/colada'
 import { onBeforeUnmount, onMounted } from 'vue'
 import { useChatStore } from '@/stores/chat'
-import { useGamesStore } from '@/stores/games'
 import { useSessionStore } from '@/stores/session'
-import { useSignupsStore } from '@/stores/signups'
 
 const AWAY_MS = 60 * 1000
 
-/**
- * Reloads the loaded stores when the connection returns or you come back after a minute away. Call once, in App.vue.
- */
-export function useAutoRefresh() {
+/** Reloads the screen's data when the connection returns or you come back after a minute away. Call once, in App.vue. */
+export function useAutoRefresh(): void {
   const session = useSessionStore()
-  const games = useGamesStore()
-  const signups = useSignupsStore()
   const chat = useChatStore()
+  const queryCache = useQueryCache()
 
   function refresh() {
     if (session.status !== 'in') return
-    if (games.loaded) games.load()
-    if (signups.loaded) signups.load()
-    if (chat.loaded) chat.load()
+    void queryCache.invalidateQueries()
+    if (chat.viewing !== null) void chat.catchUp(chat.viewing)
   }
 
   let hiddenAt: number | null = null

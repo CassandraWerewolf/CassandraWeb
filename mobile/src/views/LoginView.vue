@@ -1,14 +1,18 @@
 <!-- Log in with your Cassandra user name and password: the same account and the
-     same checks as the full site (phase 2: api/login.php calls the site's login code). -->
+     same checks as the site (POST /api/login). "Need a password?" asks for one by
+     BGG GeekMail (POST /api/password-request), as the site's sign-up page does. -->
 <script setup lang="ts">
-import { mdiAccountOutline, mdiAlertCircleOutline, mdiEyeOffOutline, mdiEyeOutline, mdiLockOutline, mdiWeb } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { mdiAccountOutline, mdiAlertCircleOutline, mdiCheckCircleOutline, mdiClose, mdiEyeOffOutline, mdiEyeOutline, mdiLockOutline, mdiTimerSandEmpty, mdiWeb } from '@mdi/js'
+import { ApiError, requestPassword } from 'cassy-shared/client'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppSheet from '@/components/AppSheet.vue'
 import CassyAvatar from '@/components/CassyAvatar.vue'
 import { useSessionStore } from '@/stores/session'
-import { isMock } from '@/api'
-import { ApiError } from '@/api/errors'
 import { errorMessage } from '@/lib/errors'
+
+/** True while the app runs on fake data (the login screen lists the test accounts). */
+const isMock = import.meta.env.MODE === 'mock'
 
 const session = useSessionStore()
 const route = useRoute()
@@ -19,9 +23,22 @@ const password = ref('')
 const remember = ref(false)
 const showPassword = ref(false)
 const busy = ref(false)
-const error = ref('')
+// Why you're here (your login ended, or you were blocked), until you try again.
+const error = ref(session.notice ?? '')
 
-const canSubmit = computed(() => !!name.value.trim() && !!password.value && !busy.value)
+// Too many failed logins: the server says how long to wait (Retry-After). The
+// button counts it down and stays off until then.
+const waitUntil = ref(0)
+const now = ref(Date.now())
+const ticker = setInterval(() => (now.value = Date.now()), 1000)
+onBeforeUnmount(() => clearInterval(ticker))
+const waitLeft = computed(() => Math.max(0, Math.ceil((waitUntil.value - now.value) / 1000)))
+const waitText = computed(() => {
+  const s = waitLeft.value
+  return `Try again in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+})
+
+const canSubmit = computed(() => !!name.value.trim() && !!password.value && !busy.value && waitLeft.value === 0)
 
 /** Where to go after logging in: only a path inside the app, never another site. */
 function nextPath(): string {
@@ -38,9 +55,37 @@ async function submit() {
     await router.replace(nextPath())
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : `Couldn't reach Cassandra: ${errorMessage(e)}`
+    if (e instanceof ApiError && e.code === 'throttled') waitUntil.value = Date.now() + (e.retryAfter ?? 60) * 1000
     password.value = ''
   } finally {
     busy.value = false
+  }
+}
+
+// "Need a password?": a new one by BGG GeekMail.
+const askOpen = ref(false)
+const askName = ref('')
+const asking = ref(false)
+const askError = ref('')
+const askedFor = ref<string | null>(null)
+
+function openAsk() {
+  askName.value = name.value.trim()
+  askError.value = ''
+  askedFor.value = null
+  askOpen.value = true
+}
+
+async function ask() {
+  if (!askName.value.trim() || asking.value) return
+  asking.value = true
+  askError.value = ''
+  try {
+    askedFor.value = (await requestPassword(askName.value.trim())).name
+  } catch (e) {
+    askError.value = errorMessage(e)
+  } finally {
+    asking.value = false
   }
 }
 </script>
@@ -96,18 +141,58 @@ async function submit() {
       </v-expand-transition>
 
       <v-btn type="submit" block size="large" color="primary" rounded="pill" :loading="busy" :disabled="!canSubmit">
-        Log in
+        <template v-if="waitLeft">
+          <v-icon :icon="mdiTimerSandEmpty" start />
+          <span class="nums">{{ waitText }}</span>
+        </template>
+        <template v-else>Log in</template>
       </v-btn>
     </form>
 
     <div class="links">
-      <a href="https://cassandrawerewolf.com/signup.php">Need a password? Request one</a>
-      <a class="muted" href="https://cassandrawerewolf.com/"><v-icon :icon="mdiWeb" size="15" /> Open the full site</a>
+      <a href="#" @click.prevent="openAsk">Need a password? Request one</a>
+      <a class="muted" href="/"><v-icon :icon="mdiWeb" size="15" /> Open the full site</a>
     </div>
+
+    <AppSheet v-model="askOpen">
+      <div class="sheet-head">
+        <span class="sheet-title display">Request a password</span>
+        <v-btn :icon="mdiClose" variant="text" aria-label="Close" @click="askOpen = false" />
+      </div>
+      <div v-if="askedFor" class="asked">
+        <v-icon :icon="mdiCheckCircleOutline" color="success" size="36" />
+        <p>A password is on its way to <b>{{ askedFor }}</b> by BGG GeekMail. It can take a few minutes.</p>
+        <v-btn rounded="pill" variant="tonal" @click="askOpen = false">Back to log in</v-btn>
+      </div>
+      <form v-else class="ask" novalidate @submit.prevent="ask">
+        <p class="muted">
+          New to Cassandra, or forgot your password? Cassandra sends one to your BoardGameGeek GeekMail.
+        </p>
+        <v-text-field
+          v-model="askName"
+          label="Your BGG user name"
+          autocomplete="username"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          variant="solo-filled"
+          flat
+          hide-details
+          :prepend-inner-icon="mdiAccountOutline"
+        />
+        <div v-if="askError" class="err" role="alert">
+          <v-icon :icon="mdiAlertCircleOutline" size="18" />
+          <span>{{ askError }}</span>
+        </div>
+        <v-btn type="submit" block size="large" color="primary" rounded="pill" :loading="asking" :disabled="!askName.trim()">
+          Send me a password
+        </v-btn>
+      </form>
+    </AppSheet>
 
     <div v-if="isMock" class="mock-note">
       <b>Mockup accounts</b><br />
-      Todd / wolf → logs in · Banned / wolf → blocked · anything else → wrong password
+      Todd / wolf → logs in · Banned / wolf → blocked · anything else → wrong password (three in a row → wait 2 minutes)
     </div>
   </main>
 </template>
@@ -185,6 +270,35 @@ async function submit() {
 }
 .links a.muted {
   color: inherit;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 4px 20px;
+}
+.sheet-title {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.ask,
+.asked {
+  display: grid;
+  gap: 14px;
+  padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
+}
+.ask p,
+.asked p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.ask .err {
+  margin-bottom: 0;
+}
+.asked {
+  justify-items: center;
+  text-align: center;
 }
 .mock-note {
   padding: 10px 14px;

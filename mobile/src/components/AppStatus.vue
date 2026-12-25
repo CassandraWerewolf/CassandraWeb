@@ -6,7 +6,7 @@
        - "New version ready" after a deploy, with Reload. It doesn't reload
          by itself, so a half-typed chat message is never lost.
      The worker looks for a new version when the app comes back to the front, and
-     every hour while it stays open (a hash-routed app never does a full page load). -->
+     every hour while it stays open (moving between screens never loads a whole page). -->
 <script setup lang="ts">
 import { mdiClose, mdiMoonWaxingCrescent, mdiWifiOff } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
