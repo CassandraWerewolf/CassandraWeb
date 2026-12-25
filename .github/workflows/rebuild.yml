@@ -46,8 +46,6 @@ jobs:
         env:
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
           MARIADB_DATABASE: werewolf
-          MARIADB_USER: dbuser
-          MARIADB_PASSWORD: test-only
           TZ: America/Chicago
         ports:
           - 127.0.0.1:3306:3306
@@ -88,7 +86,7 @@ jobs:
           echo "the database didn't start" >&2
           exit 1
 
-      - name: Load the schema, routines, accounts and test data
+      - name: Load the accounts, schema, routines and test data
         run: bash server/scripts/prepare-test-db.sh docker run -i --rm --network host mariadb:12.3.4-noble mariadb -h127.0.0.1 -uroot
 
       - name: Deploy the procedures

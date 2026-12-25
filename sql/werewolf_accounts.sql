@@ -1,15 +1,19 @@
 -- The rebuilt site's database accounts (rebuild migration 19 created them on
 -- existing databases; docs/rebuild/procedures.md, "Accounts", explains them).
--- A fresh container loads this after the schema, data and routines. Accounts
--- aren't part of a werewolf dump, so a new server restoring a dump runs this
--- too. All start locked; set a password with
+-- A fresh database loads this first, before the schema, data and routines:
+-- the views, functions and triggers name cassy_owner as their definer (rebuild
+-- migration 45), and MariaDB refuses a view on another view whose definer
+-- doesn't exist yet. Accounts aren't part of a werewolf dump, so an empty
+-- server restoring a dump runs this first too. All start locked; set a password with
 --   ALTER USER cassy_player@'%' IDENTIFIED BY '…' ACCOUNT UNLOCK;
 
--- The owner: table rights on werewolf, never a login.
+-- The owner: table rights on werewolf, never a login. Every procedure,
+-- function, view and trigger runs as it; a trigger also needs the TRIGGER
+-- right on its table (rebuild migration 45).
 CREATE USER `cassy_owner`@`localhost`
   IDENTIFIED VIA mysql_native_password USING 'invalid'
   ACCOUNT LOCK;
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES, EXECUTE
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES, EXECUTE, TRIGGER
   ON `werewolf`.* TO `cassy_owner`@`localhost`;
 
 -- The login accounts: no rights, locked until Todd sets a password.

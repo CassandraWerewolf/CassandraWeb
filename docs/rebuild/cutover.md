@@ -263,8 +263,10 @@ inventory's database section.
   3. A6's check, then migrations 43, 44 and 45 the same way (`run <file>` for each).
      **Migration 44** moves the six login accounts to the app network
      (`10.251.0.0/255.255.255.0`), lets root in over the socket, and drops `root@'%'`
-     (formerly C4 and C5). **Migration 45** moves the views and routines off `dbuser` (C2's
-     first half).
+     (formerly C4 and C5). **Migration 45** moves the 20 views, functions and triggers off
+     `dbuser` and gives `cassy_owner` the `TRIGGER` right (C2's first half; under a second on
+     a copy of the VM data). Its last query lists anything still running as `dbuser`: expect
+     nothing.
   4. The account passwords are not set here: `cassy-stack accounts` does it in B6d, after
      the secrets exist. Until then the accounts stay locked, and nothing needs them.
 - **Settled (C4, part B):** six login accounts (`cassy_live` included), not five.
@@ -418,12 +420,23 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
 ### C2. Drop `dbuser`
 - **Who:** Claude wrote the migration; Todd runs the drop.
 - **Do:**
-  1. **First**, rebuild migration 45 (run in B5) recreates every view and routine that still
-     runs as `DEFINER = dbuser` with `DEFINER = cassy_owner`.
-  2. Then `DROP USER dbuser`: removing `MARIADB_USER` from the compose files doesn't remove an
-     existing account. The new stack files no longer set `MARIADB_USER` (part B), except the
-     development stack, whose fresh schema still needs it until the schema file changes.
-- **Settled:** the migration is number 45.
+  1. **First**, rebuild migration 45 (run in B5) recreates the 20 views, functions and
+     triggers that still ran as `DEFINER = dbuser` with `DEFINER = cassy_owner`, and gives
+     `cassy_owner` the `TRIGGER` right. The schema files and the test databases no longer
+     use `dbuser`; only the development stack still makes it, for a data dump taken before
+     migration 45.
+  2. Save its grants for the way back, then drop it. Removing `MARIADB_USER` from the compose
+     files doesn't remove an existing account; the new stack files no longer set it (part B).
+
+     ```bash
+     db=$(docker ps -q -f name=cassandraweb_db)
+     docker exec "$db" mariadb -uroot -N -e "SHOW GRANTS FOR dbuser@'%'" > /root/cutover-dbuser-grants.sql
+     docker exec "$db" mariadb -uroot -e "DROP USER dbuser@'%'"
+     ```
+- **Settled:** the migration is number 45 (written, part B follow-up; tested on a copy of the
+  VM data). It drops nothing: the old site's 4 functions, `Replacements_ai` and
+  `Users_series_result` look unused, and each waits for Todd's OK (`docs/rebuild/inventory.md`,
+  "Database objects").
 - **Check:**
   - before the drop, `information_schema` VIEWS, ROUTINES and TRIGGERS list no `dbuser`
     definer:
@@ -432,7 +445,9 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
     docker exec "$db" mariadb -uroot -e "SELECT 'view', TABLE_NAME FROM information_schema.VIEWS WHERE DEFINER LIKE 'dbuser@%' UNION ALL SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE DEFINER LIKE 'dbuser@%' UNION ALL SELECT 'trigger', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE DEFINER LIKE 'dbuser@%'"
     ```
   - after it, the site works and B9's smoke tests pass.
-- **Way back:** create `dbuser` again with its old grants. A dump restored into a scratch
+- **Way back:** create `dbuser` again with its old grants: `CREATE USER dbuser@'%'
+  IDENTIFIED BY '…'` (a new password, which the old site's settings then need), then each
+  line of `/root/cutover-dbuser-grants.sql` but the first. A dump restored into a scratch
   database also needs the grant `deploy/README.md` describes.
 
 ### C3. Drop the parking tables and the old columns

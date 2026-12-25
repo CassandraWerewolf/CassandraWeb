@@ -45,7 +45,8 @@ END
 - **`DEFINER = cassy_owner@localhost`, `SQL SECURITY DEFINER`.** `cassy_owner`
   holds the table rights and can't log in; the caller only needs `EXECUTE`.
   `cassy_owner` has `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE TEMPORARY
-  TABLES` and `EXECUTE` (so procedures can call helpers and functions).
+  TABLES`, `EXECUTE` (so procedures can call helpers and functions) and
+  `TRIGGER` (the triggers run as it too, since rebuild migration 45).
 - **`READS SQL DATA` or `MODIFIES SQL DATA`**, whichever is true (`CONTAINS SQL`
   for one that touches no table, such as `health_ping`).
 - **The header's `Access:` line decides the grants.** The deploy step grants
@@ -166,7 +167,7 @@ dump runs that file too.
 
 | Account | Rights | Limits |
 |---|---|---|
-| `cassy_owner@localhost` | `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE TEMPORARY TABLES`, `EXECUTE` on `werewolf` | can't log in (locked, password hash `invalid`) |
+| `cassy_owner@localhost` | `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE TEMPORARY TABLES`, `EXECUTE`, `TRIGGER` on `werewolf` | can't log in (locked, password hash `invalid`) |
 | `cassy_guest`, `cassy_player`, `cassy_staff`, `cassy_admin` `@%` | `EXECUTE` on the procedures whose header lists them, nothing else | 40 connections, 10-second statements |
 | `cassy_jobs@%` | the same, for `jobs` | 10 connections, 120-second statements |
 | `cassy_live@%` | the same, for `live`: only `live_events_after` (rebuild migration 24), which lists every room's activity unfiltered, so no request's account may run it | 40 connections, 10-second statements |
@@ -178,8 +179,10 @@ dump runs that file too.
 - The login accounts start locked. Todd sets each password, which unlocks it:
   `ALTER USER cassy_player@'%' IDENTIFIED BY '…' ACCOUNT UNLOCK;`
 - `root` (everything) and `dbuser` (the old site, until cutover) still run any
-  SQL. In the production stack, rebuild migration 44 narrows the login
-  accounts' `%` to the stack's app network (`10.251.0.0/255.255.255.0`, pinned
+  SQL. `cassy_owner` also has the `TRIGGER` right: the old triggers run as it
+  since rebuild migration 45, so `dbuser` can go at cutover. In the
+  production stack, rebuild migration 44 narrows the login accounts' `%` to
+  the stack's app network (`10.251.0.0/255.255.255.0`, pinned
   in `docker-compose.prod.yml`), drops `root@'%'`, and lets `root@localhost`
   in by password or over the socket as the container's root user
   (`unix_socket`). Development and test databases keep `%`
@@ -209,7 +212,10 @@ It runs as root for now, like the migrations.
    exactly the listed accounts, nothing else for anyone (grants added or
    removed by hand are put back). Re-creating a routine keeps its grants.
 4. **Orphans:** a routine running as `cassy_owner` with no file is listed and
-   kept; `--drop-orphans` drops it.
+   kept; `--drop-orphans` drops it. Since rebuild migration 45 that includes
+   the old site's 4 functions (`Get_name`, `get_non_voters`,
+   `get_non_voters_count`, `Get_tally`), which the rebuild doesn't call: drop
+   them only with Todd's OK.
 
 Options: `--check` reports what would change and changes nothing (exit 1 if
 anything would); `--dir <path>` reads another folder (tests). Exit codes:
