@@ -9,6 +9,7 @@
     "db:procedures": "tsx src/db/deploy-procedures.ts",
     "jobs": "tsx --env-file-if-exists=.env src/jobs/cli.ts",
     "stats:refresh": "tsx --env-file-if-exists=.env src/stats/refresh.ts",
+    "openapi": "tsx src/openapi/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "bash scripts/test-db-vm.sh",

@@ -8,6 +8,13 @@ autocomplete show, and what DBeaver shows for a routine.
 Write them in plain, short sentences and US English (color, canceled,
 behavior). Player-facing words say "Cassandra" and "day kill".
 
+The checks enforce the minimum: `npm run lint` (ESLint with
+eslint-plugin-jsdoc, `eslint.config.js`; root `npm test` runs it first) fails
+on an exported function, class, interface, type alias, enum or const with no
+TSDoc block, and the procedure file check (`server/src/db/procedure-files.ts`,
+used by the deploy step and its unit test) refuses a routine without the full
+header or the `COMMENT` characteristic.
+
 ## TypeScript: TSDoc
 
 - A `/** … */` block above every exported function, const, class, interface,

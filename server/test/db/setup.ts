@@ -35,6 +35,7 @@ export interface TestDb {
 }
 
 declare module 'vitest' {
+  /** What the global setup hands the test files: `inject('db')`. */
   export interface ProvidedContext {
     db: TestDb;
   }

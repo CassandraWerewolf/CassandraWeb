@@ -86,16 +86,16 @@ CREATE TABLE `AM_template` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Auth_attempts` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `kind` enum('signup','password_sent','login_fail') NOT NULL,
-  `name` varchar(50) DEFAULT NULL,
-  `ip` varbinary(16) DEFAULT NULL,
-  `created` datetime NOT NULL DEFAULT current_timestamp(),
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `kind` enum('signup','password_sent','login_fail') NOT NULL COMMENT 'signup: an account was made; password_sent: a password went out by GeekMail; login_fail: a wrong password',
+  `name` varchar(50) DEFAULT NULL COMMENT 'The user name it was for',
+  `ip` varbinary(16) DEFAULT NULL COMMENT 'The client''s address (INET6_ATON form; IPv4 or IPv6)',
+  `created` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When it happened',
   PRIMARY KEY (`id`),
   KEY `kind_name` (`kind`,`name`,`created`),
   KEY `kind_ip` (`kind`,`ip`,`created`),
   KEY `created` (`created`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='Sign-ups, sent passwords and failed logins, for the sign-up cooldown and the login limit';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -105,17 +105,17 @@ CREATE TABLE `Auth_attempts` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Auto_dusk` (
-  `game_id` int(10) unsigned NOT NULL,
-  `mon` tinyint(1) NOT NULL DEFAULT '0',
-  `tue` tinyint(1) NOT NULL DEFAULT '0',
-  `wed` tinyint(1) NOT NULL DEFAULT '0',
-  `thu` tinyint(1) NOT NULL DEFAULT '0',
-  `fri` tinyint(1) NOT NULL DEFAULT '0',
-  `sat` tinyint(1) NOT NULL DEFAULT '0',
-  `sun` tinyint(1) NOT NULL DEFAULT '0',
+  `game_id` int(10) unsigned NOT NULL COMMENT 'The game (one row per game)',
+  `mon` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1: a dusk may fall on Monday',
+  `tue` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1: a dusk may fall on Tuesday',
+  `wed` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1: a dusk may fall on Wednesday',
+  `thu` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1: a dusk may fall on Thursday',
+  `fri` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1: a dusk may fall on Friday',
+  `sat` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1: a dusk may fall on Saturday',
+  `sun` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1: a dusk may fall on Sunday',
   PRIMARY KEY (`game_id`),
   CONSTRAINT `fk_Auto_dusk_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='The weekdays a Standard game''s dusk may fall on; no row: any day';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -124,23 +124,23 @@ CREATE TABLE `Auto_dusk` (
 --
 
 CREATE TABLE `Bgg_actions` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
   `kind` enum('player_list','game_canceled','vote_counter_rules','thread_replacement_wanted','thread_replacement_withdrawn',
               'mail_player_joined','mail_player_left','mail_replacement_wanted','mail_replacement_withdrawn','password_geekmail',
               'thread_player_replaced','mail_player_replaced',
               'thread_text','mail_players_text','mail_user_text','thread_create') NOT NULL
     COMMENT 'What to tell BGG; the jobs service writes the text when it sends (the *_text kinds and thread_create: Bgg_action_texts)',
-  `game_id` int(10) unsigned DEFAULT NULL,
-  `seat_id` int(10) unsigned DEFAULT NULL,
+  `game_id` int(10) unsigned DEFAULT NULL COMMENT 'The game it is about, if any',
+  `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat it is about, if any (a replacement or handover)',
   `user_id` int(10) unsigned DEFAULT NULL COMMENT 'The player it is about (who joined, left or asks to be replaced; whose password)',
   `requested_by` int(10) unsigned DEFAULT NULL COMMENT 'Who did what caused it; NULL for the jobs service',
-  `created_at` datetime(3) NOT NULL DEFAULT current_timestamp(3),
+  `created_at` datetime(3) NOT NULL DEFAULT current_timestamp(3) COMMENT 'When it was recorded',
   `next_try_at` datetime(3) DEFAULT NULL COMMENT 'After a failure: not before this; NULL: now',
   `sending_at` datetime(3) DEFAULT NULL COMMENT 'Set just before the BGG call; with sent_at NULL the result is unknown and it is never resent by itself',
-  `sent_at` datetime(3) DEFAULT NULL,
+  `sent_at` datetime(3) DEFAULT NULL COMMENT 'When BGG took it; NULL: not sent yet',
   `gave_up_at` datetime(3) DEFAULT NULL COMMENT 'Stopped after too many failures; kept for an admin to see',
-  `attempts` smallint(5) unsigned NOT NULL DEFAULT 0,
-  `last_error` varchar(500) DEFAULT NULL,
+  `attempts` smallint(5) unsigned NOT NULL DEFAULT 0 COMMENT 'How many times sending was tried',
+  `last_error` varchar(500) DEFAULT NULL COMMENT 'What went wrong the last time, for an admin',
   `result_post_id` int(11) DEFAULT NULL COMMENT 'The BGG post a reply made',
   `pending_player_list` int(10) unsigned GENERATED ALWAYS AS (IF(`kind` = 'player_list' AND `sending_at` IS NULL AND `gave_up_at` IS NULL, `game_id`, NULL)) STORED
     COMMENT 'The game, while its player-list edit waits; unique, so one waits per game',
@@ -159,7 +159,7 @@ CREATE TABLE `Bgg_actions` (
 ) COMMENT='What to tell BGG (posts, GeekMail), ids only; sent by the jobs service; rebuild migration 30';
 
 CREATE TABLE `Bgg_action_texts` (
-  `action_id` int(10) unsigned NOT NULL,
+  `action_id` int(10) unsigned NOT NULL COMMENT 'The outbox row (Bgg_actions.id) this text belongs to',
   `subject` varchar(250) DEFAULT NULL COMMENT 'A GeekMail''s or a new thread''s subject; NULL for a reply',
   `body` mediumtext NOT NULL COMMENT 'BGG markup, as it will be sent',
   PRIMARY KEY (`action_id`),
@@ -173,7 +173,7 @@ CREATE TABLE `Bgg_action_texts` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Bio` (
-  `user_id` int(3) unsigned NOT NULL,
+  `user_id` int(3) unsigned NOT NULL COMMENT 'The player (one profile each)',
   `avatar` varchar(60) DEFAULT NULL COMMENT 'BGG Avatar',
   `rl_name` varchar(50) DEFAULT NULL COMMENT 'Real Life Name',
   `email_addr` varchar(50) DEFAULT NULL COMMENT 'E-mail Address',
@@ -194,7 +194,7 @@ CREATE TABLE `Bio` (
   PRIMARY KEY (`user_id`),
   CONSTRAINT `fk_Bio_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_Bio_chat_color` CHECK (`chat_color` IS NULL OR CAST(`chat_color` AS BINARY) REGEXP '^#[0-9A-Fa-f]{6}$')
-);
+) COMMENT='Each player''s profile; the old profile page shows the column comments as its field labels';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -204,19 +204,19 @@ CREATE TABLE `Bio` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `CC_info` (
-  `game_id` int(10) unsigned NOT NULL,
-  `user_id` int(10) unsigned NOT NULL,
-  `claim_time` datetime NOT NULL DEFAULT current_timestamp(),
-  `challenger_id` int(10) unsigned DEFAULT NULL,
-  `type_error` enum('game','player') DEFAULT NULL,
-  `desc_error` mediumtext,
+  `game_id` int(10) unsigned NOT NULL COMMENT 'The claimed game',
+  `user_id` int(10) unsigned NOT NULL COMMENT 'Who claimed it',
+  `claim_time` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When they claimed it',
+  `challenger_id` int(10) unsigned DEFAULT NULL COMMENT 'Who challenged the claim, if anyone',
+  `type_error` enum('game','player') DEFAULT NULL COMMENT 'What the challenge said was wrong: the game or a player',
+  `desc_error` mediumtext COMMENT 'The challenger''s description of the error',
   PRIMARY KEY (`game_id`),
   KEY `fk_CC_info_challenger_id` (`challenger_id`),
   KEY `fk_CC_info_user_id` (`user_id`),
   CONSTRAINT `fk_CC_info_challenger_id` FOREIGN KEY (`challenger_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_CC_info_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_CC_info_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Cassandra Competition (2007) claims: a player claimed a game to complete its records; kept as history';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -226,11 +226,11 @@ CREATE TABLE `CC_info` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `CC_players` (
-  `user_id` int(10) unsigned NOT NULL,
-  `team` varchar(50) NOT NULL,
+  `user_id` int(10) unsigned NOT NULL COMMENT 'The player',
+  `team` varchar(50) NOT NULL COMMENT 'Their team''s name',
   PRIMARY KEY (`user_id`),
   CONSTRAINT `fk_CC_players_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Cassandra Competition (2007) teams; kept as history';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 
@@ -241,19 +241,19 @@ CREATE TABLE `CC_players` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Chat_messages` (
-  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `room_id` int(10) unsigned NOT NULL,
-  `user_id` int(10) unsigned NOT NULL,
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `room_id` int(10) unsigned NOT NULL COMMENT 'The room it was posted in',
+  `user_id` int(10) unsigned NOT NULL COMMENT 'Who typed it (never rewritten); 306 for Cassandra',
   `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat it was posted from; NULL from a moderator, someone else or Cassandra',
   `client_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'Made by the app; a resend with the same id returns the first copy',
-  `kind` enum('message','order','notice','broadcast') NOT NULL DEFAULT 'message',
-  `message` mediumtext NOT NULL,
-  `post_time` datetime NOT NULL DEFAULT current_timestamp(),
+  `kind` enum('message','order','notice','broadcast') NOT NULL DEFAULT 'message' COMMENT 'message: a player''s or moderator''s line; order: a game or physics order; notice: from Cassandra; broadcast: a moderator''s line sent to many rooms',
+  `message` mediumtext NOT NULL COMMENT 'The line as stored: HTML from the chat markup, cleaned',
+  `post_time` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When it was posted (America/Chicago)',
   `reply_to_id` int(10) unsigned DEFAULT NULL COMMENT 'A quoted message in the same room',
   `thread_root_id` int(10) unsigned DEFAULT NULL COMMENT 'The thread this reply belongs to; NULL in the main flow',
-  `edited_at` datetime DEFAULT NULL,
+  `edited_at` datetime DEFAULT NULL COMMENT 'When it was last edited; NULL: never (earlier versions in Chat_message_edits)',
   `hidden_by` int(10) unsigned DEFAULT NULL COMMENT 'The moderator who hid it',
-  `hidden_at` datetime DEFAULT NULL,
+  `hidden_at` datetime DEFAULT NULL COMMENT 'When a moderator hid it; NULL: shown',
   `is_root` tinyint(3) unsigned GENERATED ALWAYS AS (if(`thread_root_id` is null,1,NULL)) STORED COMMENT '1 in the main flow (for fk_Chat_messages_thread)',
   `is_reply` tinyint(3) unsigned GENERATED ALWAYS AS (if(`thread_root_id` is null,NULL,1)) STORED COMMENT '1 for a thread reply (for fk_Chat_messages_thread)',
   PRIMARY KEY (`id`),
@@ -273,7 +273,7 @@ CREATE TABLE `Chat_messages` (
   CONSTRAINT `fk_Chat_messages_hidden_by` FOREIGN KEY (`hidden_by`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Chat_messages_seat_id` FOREIGN KEY (`seat_id`) REFERENCES `Seats` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_Chat_messages_hidden` CHECK ((`hidden_by` is null) = (`hidden_at` is null))
-);
+) COMMENT='Chat lines in a game''s rooms: messages, order lines, Cassandra''s notices and moderator broadcasts';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -282,10 +282,10 @@ CREATE TABLE `Chat_messages` (
 --
 
 CREATE TABLE `Chat_message_edits` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `message_id` int(10) unsigned NOT NULL,
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `message_id` int(10) unsigned NOT NULL COMMENT 'The edited message',
   `message` mediumtext NOT NULL COMMENT 'The text before this edit',
-  `replaced_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `replaced_at` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When this version was replaced',
   PRIMARY KEY (`id`),
   KEY `fk_Chat_message_edits_message_id` (`message_id`,`id`),
   CONSTRAINT `fk_Chat_message_edits_message_id` FOREIGN KEY (`message_id`) REFERENCES `Chat_messages` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
@@ -297,8 +297,8 @@ CREATE TABLE `Chat_message_edits` (
 --
 
 CREATE TABLE `Chat_mentions` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `message_id` int(10) unsigned NOT NULL,
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `message_id` int(10) unsigned NOT NULL COMMENT 'The message that mentions them',
   `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'A mentioned seat: whoever holds it is told',
   `user_id` int(10) unsigned DEFAULT NULL COMMENT 'A mentioned person (a moderator or someone else in the room)',
   PRIMARY KEY (`id`),
@@ -318,11 +318,11 @@ CREATE TABLE `Chat_mentions` (
 --
 
 CREATE TABLE `Chat_reactions` (
-  `message_id` int(10) unsigned NOT NULL,
+  `message_id` int(10) unsigned NOT NULL COMMENT 'The message reacted to',
   `user_id` int(10) unsigned NOT NULL COMMENT 'Who reacted',
   `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat they reacted from (shown under the room''s name for it); NULL from a moderator or someone else',
   `emoji` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Compared byte for byte: emoji that a collation would call equal stay apart',
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_at` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When they reacted',
   PRIMARY KEY (`message_id`,`user_id`,`emoji`),
   KEY `fk_Chat_reactions_user_id` (`user_id`),
   KEY `fk_Chat_reactions_seat_id` (`seat_id`),
@@ -338,8 +338,8 @@ CREATE TABLE `Chat_reactions` (
 --
 
 CREATE TABLE `Chat_reads` (
-  `user_id` int(10) unsigned NOT NULL,
-  `room_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL COMMENT 'The reader',
+  `room_id` int(10) unsigned NOT NULL COMMENT 'The room',
   `last_read_id` int(10) unsigned NOT NULL COMMENT 'The newest main-flow message read',
   PRIMARY KEY (`user_id`,`room_id`),
   KEY `fk_Chat_reads_last_read_id` (`last_read_id`,`room_id`),
@@ -354,17 +354,17 @@ CREATE TABLE `Chat_reads` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Chat_rooms` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned NOT NULL,
-  `name` varchar(100) NOT NULL,
-  `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
-  `max_post` int(11) DEFAULT NULL,
-  `remaining_post` int(11) DEFAULT NULL,
-  `created` datetime NOT NULL DEFAULT current_timestamp(),
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `game_id` int(4) unsigned NOT NULL COMMENT 'The game the room belongs to',
+  `name` varchar(100) NOT NULL COMMENT 'The room''s name',
+  `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off' COMMENT 'Off; On (green: a reset or the dawn reset lifts it); Secure (red: only a moderator lifts it)',
+  `max_post` int(11) DEFAULT NULL COMMENT 'Posts allowed between resets for the whole room; NULL: no limit',
+  `remaining_post` int(11) DEFAULT NULL COMMENT 'Posts left until the next reset; at 0 the room locks (trigger Chat_rooms_bu)',
+  `created` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When the room was made',
   PRIMARY KEY (`id`),
   KEY `Chat_room_game_id_idx` (`game_id`),
   CONSTRAINT `fk_Chat_rooms_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='A game''s chat rooms; who is in each is Chat_users';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -374,19 +374,19 @@ CREATE TABLE `Chat_rooms` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Chat_users` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `room_id` int(5) unsigned NOT NULL,
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id (a place)',
+  `room_id` int(5) unsigned NOT NULL COMMENT 'The room',
   `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat this place belongs to (whoever holds it); NULL for a person''s own place',
   `user_id` int(3) unsigned DEFAULT NULL COMMENT 'The person this place belongs to; NULL for a seat''s place',
-  `alias` varchar(50) DEFAULT NULL,
-  `secret` enum('on','') DEFAULT NULL,
-  `last_view` datetime NOT NULL DEFAULT current_timestamp(),
-  `color` varchar(7) NOT NULL DEFAULT '#000000',
-  `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
-  `max_post` int(11) DEFAULT NULL,
-  `remaining_post` int(11) DEFAULT NULL,
-  `open` datetime NOT NULL DEFAULT current_timestamp(),
-  `close` datetime DEFAULT NULL,
+  `alias` varchar(50) DEFAULT NULL COMMENT 'The name the place posts under; NULL: the user name',
+  `secret` enum('on','') DEFAULT NULL COMMENT 'Not used since rebuild migration 21 (the old copy mode); dropped at cutover',
+  `last_view` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'The old read time; not used since rebuild migration 21 (read pointers are in Chat_reads)',
+  `color` varchar(7) NOT NULL DEFAULT '#000000' COMMENT 'The color of the place''s name in the room (#rrggbb)',
+  `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off' COMMENT 'Off; On (a reset lifts it); Secure (only a moderator lifts it)',
+  `max_post` int(11) DEFAULT NULL COMMENT 'Posts this place may make between resets; NULL: no limit',
+  `remaining_post` int(11) DEFAULT NULL COMMENT 'Posts left until the next reset; at 0 the place locks (trigger Chat_users_bu)',
+  `open` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'The start of the place''s read window',
+  `close` datetime DEFAULT NULL COMMENT 'The end of the read window; NULL: still open',
   PRIMARY KEY (`id`),
   UNIQUE KEY `Chat_users_room_seat` (`room_id`,`seat_id`),
   UNIQUE KEY `Chat_users_room_user` (`room_id`,`user_id`),
@@ -407,12 +407,12 @@ CREATE TABLE `Chat_users` (
 --
 
 CREATE TABLE `Chat_thread_reads` (
-  `user_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL COMMENT 'The reader',
   `root_id` int(10) unsigned NOT NULL COMMENT 'The message that starts the thread',
-  `room_id` int(10) unsigned NOT NULL,
+  `room_id` int(10) unsigned NOT NULL COMMENT 'The thread''s room',
   `is_root` tinyint(3) unsigned GENERATED ALWAYS AS (1) STORED COMMENT 'For the key to the root (it must be in the main flow)',
   `last_read_id` int(10) unsigned DEFAULT NULL COMMENT 'The newest reply read; NULL: none',
-  `joined_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `joined_at` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When they joined the thread',
   PRIMARY KEY (`user_id`,`root_id`),
   KEY `fk_Chat_thread_reads_root` (`root_id`,`room_id`,`is_root`),
   KEY `fk_Chat_thread_reads_last_read_id` (`last_read_id`,`room_id`),
@@ -428,19 +428,19 @@ CREATE TABLE `Chat_thread_reads` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Exits` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned NOT NULL,
-  `name` varchar(100) NOT NULL,
-  `travel_text` mediumtext,
-  `template_id` int(5) unsigned DEFAULT NULL,
-  `comment` mediumtext,
-  `created` datetime NOT NULL DEFAULT current_timestamp(),
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `game_id` int(4) unsigned NOT NULL COMMENT 'The game',
+  `name` varchar(100) NOT NULL COMMENT 'The exit''s name, as players see it',
+  `travel_text` mediumtext COMMENT 'Sent to the seat''s mod chat when it goes through',
+  `template_id` int(5) unsigned DEFAULT NULL COMMENT 'The key: a seat needs an item of this template to pass; NULL: no key',
+  `comment` mediumtext COMMENT 'The moderators'' own note',
+  `created` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When it was made',
   PRIMARY KEY (`id`),
   KEY `fk_Exits_game_id` (`game_id`),
   KEY `fk_Exits_template_id` (`template_id`),
   CONSTRAINT `fk_Exits_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Exits_template_id` FOREIGN KEY (`template_id`) REFERENCES `Item_templates` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Physics: a game''s exits; Loc_exits says which locations each leads between';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -451,18 +451,18 @@ CREATE TABLE `Exits` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Game_day_log` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `game_id` int(10) unsigned NOT NULL,
-  `phase` enum('day','night') NOT NULL DEFAULT 'night',
-  `day` int(11) NOT NULL DEFAULT '0',
-  `change_time` datetime NOT NULL DEFAULT current_timestamp(),
-  `article_id` int(11) DEFAULT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `game_id` int(10) unsigned NOT NULL COMMENT 'The game',
+  `phase` enum('day','night') NOT NULL DEFAULT 'night' COMMENT 'day or night',
+  `day` int(11) NOT NULL DEFAULT '0' COMMENT 'The game day it belongs to',
+  `change_time` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When the phase began (America/Chicago, like Posts.time_stamp)',
+  `article_id` int(11) DEFAULT NULL COMMENT 'The moderator''s dawn or dusk post; NULL when set by hand on the game page',
   PRIMARY KEY (`id`),
   UNIQUE KEY `game_phase_day` (`game_id`,`phase`,`day`),
   KEY `fk_Game_day_log_article_id` (`article_id`),
   CONSTRAINT `fk_Game_day_log_article_id` FOREIGN KEY (`article_id`) REFERENCES `Posts` (`article_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Game_day_log_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='When each phase of a game began: one row per game, phase and day; the first time logged is kept';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -472,17 +472,17 @@ CREATE TABLE `Game_day_log` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Game_orders` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
   `user_id` int(10) unsigned NOT NULL COMMENT 'Who typed it',
   `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat that gave the order (whoever holds it); NULL only for some old orders',
-  `game_id` int(10) unsigned NOT NULL,
-  `desc` varchar(100) NOT NULL,
-  `target_id` int(10) unsigned DEFAULT NULL,
+  `game_id` int(10) unsigned NOT NULL COMMENT 'The game',
+  `desc` varchar(100) NOT NULL COMMENT 'The action''s name, as the seat''s actions list it',
+  `target_id` int(10) unsigned DEFAULT NULL COMMENT 'The person targeted; NULL: none, or the day kill victim (target_daykill)',
   `target_daykill` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'The target is today''s day kill victim (target_id is then NULL)',
-  `user_text` varchar(1000) NOT NULL,
-  `cancel` smallint(1) DEFAULT NULL,
-  `day` int(2) NOT NULL,
-  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `user_text` varchar(1000) NOT NULL COMMENT 'The note with the order (cleaned HTML); '''' for none',
+  `cancel` smallint(1) DEFAULT NULL COMMENT 'NULL: an order; 2: a cancel of the order that counted, repeating its target and note; 1: an old-style cancel',
+  `day` int(2) NOT NULL COMMENT 'The game day it was given on',
+  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'When it was given',
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`,`user_id`),
   KEY `fk_Game_orders_target_id` (`target_id`),
@@ -504,11 +504,11 @@ CREATE TABLE `Game_orders` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Game_series` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(50) NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `name` varchar(50) NOT NULL COMMENT 'The series'' name',
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)
-);
+) COMMENT='Game series names; kept for a future feature (Games.series_id)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -588,16 +588,16 @@ CREATE TABLE `Games` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Item_orders` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(5) unsigned NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `user_id` int(5) unsigned NOT NULL COMMENT 'Who typed it',
   `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat that gave the order (whoever holds it); NULL only for some old orders',
-  `game_id` int(5) unsigned NOT NULL,
-  `item_id` int(5) unsigned NOT NULL,
-  `kind` enum('pickup','pass','drop') NOT NULL,
+  `game_id` int(5) unsigned NOT NULL COMMENT 'The game',
+  `item_id` int(5) unsigned NOT NULL COMMENT 'The item',
+  `kind` enum('pickup','pass','drop') NOT NULL COMMENT 'pickup, pass or drop',
   `target_seat_id` int(10) unsigned DEFAULT NULL COMMENT 'pass: the seat it goes to; NULL only for some old orders',
-  `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
+  `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active' COMMENT 'active: waits for the next run; canceled; processed: carried out (see outcome)',
   `outcome` enum('done','no_seat','dead','nowhere','not_here','hidden','fixed','not_held','target_gone','apart','too_many') DEFAULT NULL COMMENT 'What came of it once processed: done, or why not (NULL: active, canceled, or old)',
-  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'When it was given or last changed',
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`),
   KEY `fk_Item_orders_item_id` (`item_id`),
@@ -621,22 +621,22 @@ CREATE TABLE `Item_orders` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Item_templates` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned NOT NULL,
-  `name` varchar(100) NOT NULL,
-  `description` mediumtext,
-  `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal',
-  `mobility` enum('fixed','heavy','mobile','nonphys') NOT NULL DEFAULT 'nonphys',
-  `room_id` int(10) unsigned DEFAULT NULL,
-  `room_alias` varchar(50) DEFAULT NULL,
-  `room_color` varchar(7) DEFAULT '#000000',
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `game_id` int(4) unsigned NOT NULL COMMENT 'The game',
+  `name` varchar(100) NOT NULL COMMENT 'The template''s name',
+  `description` mediumtext COMMENT 'The items'' description',
+  `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal' COMMENT 'obvious, hide, conceal or invis (as Items.visibility)',
+  `mobility` enum('fixed','heavy','mobile','nonphys') NOT NULL DEFAULT 'nonphys' COMMENT 'fixed, heavy, mobile or nonphys (as Items.mobility)',
+  `room_id` int(10) unsigned DEFAULT NULL COMMENT 'A chat room the holder gets a place in',
+  `room_alias` varchar(50) DEFAULT NULL COMMENT 'The holder''s name in that room',
+  `room_color` varchar(7) DEFAULT '#000000' COMMENT 'The holder''s name color in that room',
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`),
   KEY `fk_Item_templates_room_id` (`room_id`),
   CONSTRAINT `fk_Item_templates_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Item_templates_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_Item_templates_room_color` CHECK (`room_color` IS NULL OR CAST(`room_color` AS BINARY) REGEXP '^#[0-9A-Fa-f]{6}$')
-);
+) COMMENT='Physics: item templates; a new item takes its template''s values, and an exit''s key is a template';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -646,20 +646,20 @@ CREATE TABLE `Item_templates` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Items` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `template_id` int(5) unsigned DEFAULT NULL,
-  `game_id` int(4) unsigned NOT NULL,
-  `name` varchar(100) NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `template_id` int(5) unsigned DEFAULT NULL COMMENT 'The template it was made from',
+  `game_id` int(4) unsigned NOT NULL COMMENT 'The game',
+  `name` varchar(100) NOT NULL COMMENT 'The item''s name',
   `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'Held by this seat (its holder now)',
   `user_id` int(10) unsigned DEFAULT NULL COMMENT 'Held by this person, who has no seat in the game',
   `loc_id` int(5) unsigned DEFAULT NULL COMMENT 'Lying in this location',
-  `description` mediumtext,
-  `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal',
-  `mobility` enum('fixed','heavy','mobile','nonphys') NOT NULL DEFAULT 'nonphys',
-  `room_id` int(10) unsigned DEFAULT NULL,
-  `room_alias` varchar(50) DEFAULT NULL,
-  `room_color` varchar(7) DEFAULT '#000000',
-  `created` datetime NOT NULL DEFAULT current_timestamp(),
+  `description` mediumtext COMMENT 'Sent to a new holder''s mod chat',
+  `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal' COMMENT 'obvious or conceal: can be picked up where it lies; hide or invis: can''t be',
+  `mobility` enum('fixed','heavy','mobile','nonphys') NOT NULL DEFAULT 'nonphys' COMMENT 'fixed: can''t be moved; heavy: a seat holding it can''t move; mobile: can be carried; nonphys: can be passed to a seat anywhere (the others only within one location)',
+  `room_id` int(10) unsigned DEFAULT NULL COMMENT 'A chat room the holder gets a place in',
+  `room_alias` varchar(50) DEFAULT NULL COMMENT 'The holder''s name in that room; NULL: their usual one',
+  `room_color` varchar(7) DEFAULT '#000000' COMMENT 'The holder''s name color in that room',
+  `created` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When it was made',
   PRIMARY KEY (`id`),
   KEY `fk_Items_game_id` (`game_id`),
   KEY `fk_Items_room_id` (`room_id`),
@@ -675,7 +675,7 @@ CREATE TABLE `Items` (
   CONSTRAINT `fk_Items_loc_id` FOREIGN KEY (`loc_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_Items_one_owner` CHECK ((`seat_id` IS NOT NULL) + (`user_id` IS NOT NULL) + (`loc_id` IS NOT NULL) <= 1),
   CONSTRAINT `chk_Items_room_color` CHECK (`room_color` IS NULL OR CAST(`room_color` AS BINARY) REGEXP '^#[0-9A-Fa-f]{6}$')
-);
+) COMMENT='Physics: a game''s items, each held by a seat, a person, a location or nobody';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -685,17 +685,17 @@ CREATE TABLE `Items` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Live_events` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id; the live stream''s position',
   `kind` enum('message','edit','reaction','hide','read','thread_read','order','order_lock','game','room') NOT NULL
     COMMENT 'message: a new chat line (orders'' lines too); edit, reaction, hide: a line changed; read, thread_read: user_id''s read pointer; order, order_lock: a seat''s orders; game: a public game page changed; room: a room''s setup changed, for user_id only',
-  `game_id` int unsigned DEFAULT NULL,
-  `room_id` int unsigned DEFAULT NULL,
+  `game_id` int unsigned DEFAULT NULL COMMENT 'The game it concerns',
+  `room_id` int unsigned DEFAULT NULL COMMENT 'The chat room it concerns',
   `root_id` int unsigned DEFAULT NULL COMMENT 'The thread''s first message, for a line in a thread',
-  `message_id` int unsigned DEFAULT NULL,
-  `order_id` int unsigned DEFAULT NULL,
-  `seat_id` int unsigned DEFAULT NULL,
+  `message_id` int unsigned DEFAULT NULL COMMENT 'The chat line it concerns',
+  `order_id` int unsigned DEFAULT NULL COMMENT 'The game order it concerns',
+  `seat_id` int unsigned DEFAULT NULL COMMENT 'The seat whose orders changed',
   `user_id` int unsigned DEFAULT NULL COMMENT 'Whose read pointer (read, thread_read); NULL otherwise',
-  `created_at` datetime(3) NOT NULL DEFAULT current_timestamp(3),
+  `created_at` datetime(3) NOT NULL DEFAULT current_timestamp(3) COMMENT 'When it happened',
   PRIMARY KEY (`id`),
   KEY `created_at` (`created_at`),
   KEY `fk_Live_events_game_id` (`game_id`),
@@ -722,16 +722,16 @@ CREATE TABLE `Live_events` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Loc_exits` (
-  `loc_from_id` int(5) unsigned NOT NULL,
-  `loc_to_id` int(5) unsigned NOT NULL,
-  `exit_id` int(5) unsigned NOT NULL,
+  `loc_from_id` int(5) unsigned NOT NULL COMMENT 'The location it leads from',
+  `loc_to_id` int(5) unsigned NOT NULL COMMENT 'The location it leads to',
+  `exit_id` int(5) unsigned NOT NULL COMMENT 'The exit',
   PRIMARY KEY (`loc_from_id`,`exit_id`),
   KEY `exit_id` (`exit_id`),
   KEY `fk_Loc_exits_loc_to_id` (`loc_to_id`),
   CONSTRAINT `fk_Loc_exits_exit_id` FOREIGN KEY (`exit_id`) REFERENCES `Exits` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Loc_exits_loc_from_id` FOREIGN KEY (`loc_from_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Loc_exits_loc_to_id` FOREIGN KEY (`loc_to_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Physics: which exit leads from which location to which';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -741,16 +741,16 @@ CREATE TABLE `Loc_exits` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Locations` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned NOT NULL,
-  `name` varchar(60) NOT NULL,
-  `description` mediumtext,
-  `comment` mediumtext,
-  `subgame_id` int(4) unsigned DEFAULT NULL,
-  `room_id` int(5) unsigned DEFAULT NULL,
-  `created` datetime NOT NULL DEFAULT current_timestamp(),
-  `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off',
-  `visibility` enum('None','Search','Full') NOT NULL DEFAULT 'Full',
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `game_id` int(4) unsigned NOT NULL COMMENT 'The game',
+  `name` varchar(60) NOT NULL COMMENT 'The location''s name',
+  `description` mediumtext COMMENT 'What players are told there',
+  `comment` mediumtext COMMENT 'The moderators'' own note',
+  `subgame_id` int(4) unsigned DEFAULT NULL COMMENT 'A sub-thread tied to the location: a seat there gets a seat in it',
+  `room_id` int(5) unsigned DEFAULT NULL COMMENT 'The location''s chat room: seats standing there get a place in it',
+  `created` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When it was made',
+  `lock` enum('Off','On','Secure') NOT NULL DEFAULT 'Off' COMMENT 'Off, On or Secure; kept with no effect (Todd, 2026-12-25)',
+  `visibility` enum('None','Search','Full') NOT NULL DEFAULT 'Full' COMMENT 'None, Search or Full; kept with no effect (Todd, 2026-12-25)',
   PRIMARY KEY (`id`),
   KEY `fk_Locations_game_id` (`game_id`),
   KEY `fk_Locations_room_id` (`room_id`),
@@ -758,7 +758,7 @@ CREATE TABLE `Locations` (
   CONSTRAINT `fk_Locations_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Locations_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Locations_subgame_id` FOREIGN KEY (`subgame_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Physics: a game''s locations';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -768,11 +768,11 @@ CREATE TABLE `Locations` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Misc_users` (
-  `user_id` int(3) unsigned NOT NULL,
-  `google_calendar` mediumtext,
+  `user_id` int(3) unsigned NOT NULL COMMENT 'The player',
+  `google_calendar` mediumtext COMMENT 'The Google Calendar embed code for their stats page',
   PRIMARY KEY (`user_id`),
   CONSTRAINT `fk_Misc_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Other per-player settings';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -782,14 +782,14 @@ CREATE TABLE `Misc_users` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Moderators` (
-  `user_id` int(3) unsigned NOT NULL DEFAULT '0',
-  `game_id` int(4) unsigned NOT NULL DEFAULT '0',
-  `comment` mediumtext,
+  `user_id` int(3) unsigned NOT NULL DEFAULT '0' COMMENT 'The moderator',
+  `game_id` int(4) unsigned NOT NULL DEFAULT '0' COMMENT 'The game',
+  `comment` mediumtext COMMENT 'The moderator''s own comment on the game (games moderated)',
   PRIMARY KEY (`user_id`,`game_id`),
   KEY `game_id_idx` (`game_id`),
   CONSTRAINT `fk_Moderators_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Moderators_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Who moderates each game';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -799,14 +799,14 @@ CREATE TABLE `Moderators` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Move_orders` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(4) unsigned NOT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `user_id` int(4) unsigned NOT NULL COMMENT 'Who typed it',
   `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat that gave the order (whoever holds it); NULL only for some old orders',
-  `game_id` int(4) unsigned NOT NULL,
-  `exit_id` int(5) unsigned NOT NULL,
-  `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
+  `game_id` int(4) unsigned NOT NULL COMMENT 'The game',
+  `exit_id` int(5) unsigned NOT NULL COMMENT 'The exit to go through',
+  `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active' COMMENT 'active: waits for the next run; canceled; processed: carried out (see outcome)',
   `outcome` enum('done','no_seat','dead','nowhere','no_exit','no_key','too_heavy','exhausted') DEFAULT NULL COMMENT 'What came of it once processed: done, or why not (NULL: active, canceled, or old)',
-  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'When it was given or last changed',
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`),
   KEY `fk_Move_orders_exit_id` (`exit_id`),
@@ -827,17 +827,17 @@ CREATE TABLE `Move_orders` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Physics_processing` (
-  `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
-  `game_id` int(4) unsigned NOT NULL,
-  `type` enum('item','movement') NOT NULL,
-  `frequency` enum('7daily','5daily','hourly','2hourly','30mins','15mins','immediate') NOT NULL,
-  `minute` tinyint(2) unsigned NOT NULL,
-  `hour` tinyint(2) unsigned DEFAULT NULL,
-  `last_run` datetime DEFAULT NULL,
+  `id` int(5) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `game_id` int(4) unsigned NOT NULL COMMENT 'The game',
+  `type` enum('item','movement') NOT NULL COMMENT 'item or movement orders',
+  `frequency` enum('7daily','5daily','hourly','2hourly','30mins','15mins','immediate') NOT NULL COMMENT 'How often: 7daily, 5daily (weekdays), hourly, 2hourly, 30mins, 15mins, or immediate (when given)',
+  `minute` tinyint(2) unsigned NOT NULL COMMENT 'The minute of the hour it runs (0-59)',
+  `hour` tinyint(2) unsigned DEFAULT NULL COMMENT 'The hour of day for daily runs (0-23); NULL otherwise',
+  `last_run` datetime DEFAULT NULL COMMENT 'When it last ran; a new schedule counts from when it was set',
   PRIMARY KEY (`id`),
   KEY `fk_Physics_processing_game_id` (`game_id`),
   CONSTRAINT `fk_Physics_processing_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Physics: when the jobs service processes a game''s item and move orders';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -847,9 +847,9 @@ CREATE TABLE `Physics_processing` (
 
 CREATE TABLE `Player_notes` (
   `user_id` int(10) unsigned NOT NULL COMMENT 'The writer, the only one who reads it',
-  `seat_id` int(10) unsigned NOT NULL,
-  `note` varchar(1000) NOT NULL,
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `seat_id` int(10) unsigned NOT NULL COMMENT 'The seat the note is about',
+  `note` varchar(1000) NOT NULL COMMENT 'The note',
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() COMMENT 'When it was last saved',
   PRIMARY KEY (`user_id`, `seat_id`),
   KEY `fk_Player_notes_seat_id` (`seat_id`),
   CONSTRAINT `fk_Player_notes_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -865,10 +865,10 @@ CREATE TABLE `Player_notes` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Players` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `seat_id` int(10) unsigned NOT NULL,
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id (one holding of a seat)',
+  `seat_id` int(10) unsigned NOT NULL COMMENT 'The seat held',
   `game_id` int(10) unsigned NOT NULL COMMENT 'The seat''s game (fk_Players_seat keeps them equal)',
-  `user_id` int(10) unsigned NOT NULL,
+  `user_id` int(10) unsigned NOT NULL COMMENT 'The holder',
   `holder_number` tinyint(3) unsigned NOT NULL COMMENT '1: who signed up for the seat; 2 and on: the replacements, in order',
   `period` enum('Day','Night') DEFAULT NULL COMMENT 'For a replacement: the day or night they took the seat',
   `number` int(11) DEFAULT NULL COMMENT 'For a replacement: the number of that day or night',
@@ -923,18 +923,18 @@ SET character_set_client = @saved_cs_client;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Posts` (
-  `article_id` int(10) NOT NULL DEFAULT '0',
-  `game_id` int(4) unsigned NOT NULL DEFAULT '0',
-  `user_id` int(3) unsigned NOT NULL DEFAULT '0',
-  `time_stamp` datetime NOT NULL,
-  `text` mediumtext NOT NULL,
-  `num_edits` int(3) NOT NULL DEFAULT '0',
+  `article_id` int(10) NOT NULL DEFAULT '0' COMMENT 'The BGG article id',
+  `game_id` int(4) unsigned NOT NULL DEFAULT '0' COMMENT 'The game whose thread it is in',
+  `user_id` int(3) unsigned NOT NULL DEFAULT '0' COMMENT 'Who posted it',
+  `time_stamp` datetime NOT NULL COMMENT 'When it was posted (America/Chicago)',
+  `text` mediumtext NOT NULL COMMENT 'The post''s text',
+  `num_edits` int(3) NOT NULL DEFAULT '0' COMMENT 'How many times BGG says it was edited',
   PRIMARY KEY (`article_id`),
   KEY `group_user_idx` (`game_id`,`user_id`),
   KEY `fk_Posts_user_id` (`user_id`),
   CONSTRAINT `fk_Posts_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Posts_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='A game thread''s BGG posts, as the post collector read them';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -945,19 +945,19 @@ CREATE TABLE `Posts` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Remember_tokens` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(10) unsigned NOT NULL,
-  `selector` binary(8) NOT NULL,
-  `validator_hash` binary(32) NOT NULL,
-  `persistent` tinyint(1) NOT NULL DEFAULT 0,
-  `expires` datetime NOT NULL,
-  `created` datetime NOT NULL DEFAULT current_timestamp(),
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `user_id` int(10) unsigned NOT NULL COMMENT 'Whose login it is',
+  `selector` binary(8) NOT NULL COMMENT 'Finds the row (the cookie''s first half)',
+  `validator_hash` binary(32) NOT NULL COMMENT 'SHA-256 of the cookie''s second half',
+  `persistent` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1: Keep me logged in (a lasting cookie); 0: ends with the browser session',
+  `expires` datetime NOT NULL COMMENT 'When the login ends',
+  `created` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When it was made',
   PRIMARY KEY (`id`),
   UNIQUE KEY `selector` (`selector`),
   KEY `user_id` (`user_id`),
   KEY `expires` (`expires`),
   CONSTRAINT `fk_Remember_tokens_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='Login tokens: the cookie holds the selector and the validator, the table its hash';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -967,10 +967,10 @@ CREATE TABLE `Remember_tokens` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Roles` (
-  `id` int(2) unsigned NOT NULL AUTO_INCREMENT,
-  `type` varchar(50) NOT NULL DEFAULT '',
+  `id` int(2) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `type` varchar(50) NOT NULL DEFAULT '' COMMENT 'The role''s name',
   PRIMARY KEY (`id`)
-);
+) COMMENT='Role names for seats (Seats.role_id)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -979,11 +979,11 @@ CREATE TABLE `Roles` (
 --
 
 CREATE TABLE `Schema_procedures` (
-  `name` varchar(64) NOT NULL,
-  `kind` enum('PROCEDURE','FUNCTION') NOT NULL,
-  `path` varchar(255) NOT NULL,
-  `sha256` binary(32) NOT NULL,
-  `deployed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `name` varchar(64) NOT NULL COMMENT 'The routine''s name',
+  `kind` enum('PROCEDURE','FUNCTION') NOT NULL COMMENT 'PROCEDURE or FUNCTION',
+  `path` varchar(255) NOT NULL COMMENT 'Its file under sql/procedures/',
+  `sha256` binary(32) NOT NULL COMMENT 'SHA-256 of its CREATE statement; a different file redeploys it',
+  `deployed_at` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When it was last installed',
   PRIMARY KEY (`name`),
   UNIQUE KEY `path` (`path`)
 ) COMMENT='Routines installed from sql/procedures/; rebuild migration 20';
@@ -995,7 +995,7 @@ CREATE TABLE `Schema_procedures` (
 
 CREATE TABLE `Seat_vote_moves` (
   `holder_id` int(10) unsigned NOT NULL COMMENT 'The Players row (the new holder) whose handover moved it',
-  `table_name` enum('Votes','Tally') NOT NULL,
+  `table_name` enum('Votes','Tally') NOT NULL COMMENT 'The table the row is in',
   `row_id` int(11) NOT NULL COMMENT 'Votes.id or Tally.id',
   `side` enum('voter','votee','closed') NOT NULL COMMENT 'Which column moved; closed: the new holder''s own open vote (their dead seat''s), which the handover closed',
   PRIMARY KEY (`holder_id`, `table_name`, `row_id`, `side`),
@@ -1064,14 +1064,14 @@ CREATE TABLE `Seats` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Social_sites` (
-  `id` smallint(4) unsigned NOT NULL AUTO_INCREMENT,
-  `site_name` varchar(200) NOT NULL,
-  `url` varchar(200) DEFAULT NULL,
-  `category` enum('Chatting','Gaming','Social Media','Personal','Other') NOT NULL,
-  `link` varchar(200) DEFAULT NULL,
+  `id` smallint(4) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `site_name` varchar(200) NOT NULL COMMENT 'The site''s name',
+  `url` varchar(200) DEFAULT NULL COMMENT 'The site''s address',
+  `category` enum('Chatting','Gaming','Social Media','Personal','Other') NOT NULL COMMENT 'The group the site is listed under',
+  `link` varchar(200) DEFAULT NULL COMMENT 'A player''s address on the site, with <userinfo> where their info goes',
   PRIMARY KEY (`id`),
   UNIQUE KEY `site_name` (`site_name`)
-);
+) COMMENT='Social sites players list themselves on';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1081,14 +1081,14 @@ CREATE TABLE `Social_sites` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Social_users` (
-  `site_id` smallint(4) unsigned NOT NULL,
-  `user_id` int(10) unsigned NOT NULL,
-  `user_info` varchar(200) NOT NULL,
+  `site_id` smallint(4) unsigned NOT NULL COMMENT 'The site',
+  `user_id` int(10) unsigned NOT NULL COMMENT 'The player',
+  `user_info` varchar(200) NOT NULL COMMENT 'Their name or address there',
   PRIMARY KEY (`site_id`,`user_id`),
   KEY `fk_Social_users_user_id` (`user_id`),
   CONSTRAINT `fk_Social_users_site_id` FOREIGN KEY (`site_id`) REFERENCES `Social_sites` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Social_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Players'' names or addresses on social sites';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1099,9 +1099,9 @@ CREATE TABLE `Social_users` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Stat_results` (
   `stat_id` smallint(5) unsigned NOT NULL COMMENT 'The stat''s number (the old Stats.id; procedure stat_<id>)',
-  `title` varchar(100) NOT NULL,
+  `title` varchar(100) NOT NULL COMMENT 'The stat''s title',
   `columns_json` longtext NOT NULL COMMENT 'The columns in order: key, label, kind (player, game, int, decimal, percent, date, text)' CHECK (json_valid(`columns_json`)),
-  `row_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `row_count` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'How many rows it has',
   `refreshed_at` datetime(3) NOT NULL COMMENT 'When stats_refresh last worked it out',
   `took_ms` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'How long that took',
   PRIMARY KEY (`stat_id`)
@@ -1115,7 +1115,7 @@ CREATE TABLE `Stat_results` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Stat_rows` (
-  `stat_id` smallint(5) unsigned NOT NULL,
+  `stat_id` smallint(5) unsigned NOT NULL COMMENT 'The stat',
   `pos` int(10) unsigned NOT NULL COMMENT '1 for the first row',
   `data` longtext NOT NULL COMMENT 'One row: a JSON object keyed by the stat''s column keys' CHECK (json_valid(`data`)),
   PRIMARY KEY (`stat_id`,`pos`),
@@ -1130,11 +1130,11 @@ CREATE TABLE `Stat_rows` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Stats` (
-  `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
-  `title` varchar(100) NOT NULL DEFAULT 'Untitled',
-  `sql` mediumtext NOT NULL,
+  `id` int(3) unsigned NOT NULL AUTO_INCREMENT COMMENT 'The stat''s number',
+  `title` varchar(100) NOT NULL DEFAULT 'Untitled' COMMENT 'The stat''s title',
+  `sql` mediumtext NOT NULL COMMENT 'The old query',
   PRIMARY KEY (`id`)
-);
+) COMMENT='The old Fun Statistics: title and the query the old page ran; the rebuild uses stat_<id> procedures (Stat_results)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1144,18 +1144,18 @@ CREATE TABLE `Stats` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Tally` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `game_id` int(10) unsigned NOT NULL,
-  `day` int(11) NOT NULL,
-  `votee` int(10) unsigned DEFAULT NULL,
-  `voter` int(10) unsigned NOT NULL,
-  `vote_article` int(11) NOT NULL,
-  `vote_count` int(11) NOT NULL,
-  `unvote` tinyint(1) NOT NULL DEFAULT '0',
-  `unvote_article` int(11) DEFAULT NULL,
-  `nightfall` tinyint(1) NOT NULL DEFAULT '0',
-  `nightfall_article` int(11) DEFAULT NULL,
-  `misc` varchar(50) DEFAULT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `game_id` int(10) unsigned NOT NULL COMMENT 'The game',
+  `day` int(11) NOT NULL COMMENT 'The game day',
+  `votee` int(10) unsigned DEFAULT NULL COMMENT 'Who the vote is for; NULL when it isn''t for a player (see misc)',
+  `voter` int(10) unsigned NOT NULL COMMENT 'Who voted',
+  `vote_article` int(11) NOT NULL COMMENT 'The BGG post with the vote',
+  `vote_count` int(11) NOT NULL COMMENT 'The vote''s number that day (1 for the first)',
+  `unvote` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1: the vote was taken back',
+  `unvote_article` int(11) DEFAULT NULL COMMENT 'The post that took it back; NULL: none, or a seat handover closed it',
+  `nightfall` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1: the voter also voted nightfall',
+  `nightfall_article` int(11) DEFAULT NULL COMMENT 'The post with the nightfall vote',
+  `misc` varchar(50) DEFAULT NULL COMMENT 'The vote''s text when it isn''t for a player (nightfall, No Kill); '''' or NULL otherwise',
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`,`day`),
   KEY `fk_Tally_votee` (`votee`),
@@ -1163,7 +1163,7 @@ CREATE TABLE `Tally` (
   CONSTRAINT `fk_Tally_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Tally_votee` FOREIGN KEY (`votee`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Tally_voter` FOREIGN KEY (`voter`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='The vote tally, one row per vote standing or taken back; kept by trigger Votes_bi';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1173,12 +1173,12 @@ CREATE TABLE `Tally` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Timezones` (
-  `zone` varchar(1) NOT NULL,
-  `GMT` int(11) NOT NULL,
-  `description` varchar(75) NOT NULL DEFAULT '',
+  `zone` varchar(1) NOT NULL COMMENT 'The zone''s letter',
+  `GMT` int(11) NOT NULL COMMENT 'Whole hours from GMT, standard time',
+  `description` varchar(75) NOT NULL DEFAULT '' COMMENT 'The zone''s name and places',
   PRIMARY KEY (`zone`),
   UNIQUE KEY `GMT` (`GMT`)
-);
+) COMMENT='The time zones players choose in their profile (Bio.time_zone)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 
@@ -1188,12 +1188,12 @@ CREATE TABLE `Timezones` (
 --
 
 CREATE TABLE `User_level_changes` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
   `user_id` int(10) unsigned NOT NULL COMMENT 'Whose level changed',
   `changed_by` int(10) unsigned NOT NULL COMMENT 'The admin who changed it',
-  `from_level` tinyint(3) unsigned NOT NULL,
-  `to_level` tinyint(3) unsigned NOT NULL,
-  `changed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `from_level` tinyint(3) unsigned NOT NULL COMMENT 'The level before',
+  `to_level` tinyint(3) unsigned NOT NULL COMMENT 'The level after',
+  `changed_at` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'When it changed',
   PRIMARY KEY (`id`),
   KEY `fk_User_level_changes_user_id` (`user_id`),
   KEY `fk_User_level_changes_changed_by` (`changed_by`),
@@ -1214,8 +1214,8 @@ CREATE TABLE `User_level_changes` (
 --
 
 CREATE TABLE `User_levels` (
-  `id` tinyint(3) unsigned NOT NULL,
-  `name` varchar(20) NOT NULL,
+  `id` tinyint(3) unsigned NOT NULL COMMENT 'The level',
+  `name` varchar(20) NOT NULL COMMENT 'Its name',
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)
 ) COMMENT='User levels (Users.level); rebuild migration 17';
@@ -1320,9 +1320,9 @@ CREATE TABLE `Job_cursors` (
 --
 
 CREATE TABLE `User_prefs` (
-  `user_id` int(10) unsigned NOT NULL,
-  `prefs` longtext NOT NULL,
-  `updated_at` datetime(3) NOT NULL DEFAULT current_timestamp(3) ON UPDATE current_timestamp(3),
+  `user_id` int(10) unsigned NOT NULL COMMENT 'The player',
+  `prefs` longtext NOT NULL COMMENT 'Their saved choices, as JSON',
+  `updated_at` datetime(3) NOT NULL DEFAULT current_timestamp(3) ON UPDATE current_timestamp(3) COMMENT 'When they were last saved',
   PRIMARY KEY (`user_id`),
   CONSTRAINT `fk_User_prefs_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_User_prefs_json` CHECK (JSON_VALID(`prefs`) AND JSON_TYPE(`prefs`) = 'OBJECT'),
@@ -1336,16 +1336,16 @@ CREATE TABLE `User_prefs` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Users` (
-  `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(50) NOT NULL DEFAULT '',
-  `password` varchar(255) NOT NULL DEFAULT 'none',
-  `level` tinyint(3) unsigned NOT NULL DEFAULT 3,
+  `id` int(3) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id; 306 is Cassandra',
+  `name` varchar(50) NOT NULL DEFAULT '' COMMENT 'Their BGG user name',
+  `password` varchar(255) NOT NULL DEFAULT 'none' COMMENT 'The password hash; ''none'': no password yet',
+  `level` tinyint(3) unsigned NOT NULL DEFAULT 3 COMMENT '1 admin, 2 staff, 3 player, 0 blocked (User_levels)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`),
   KEY `fk_Users_level` (`level`),
   CONSTRAINT `fk_Users_level` FOREIGN KEY (`level`) REFERENCES `User_levels` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `chk_Users_name_trimmed` CHECK (CHAR_LENGTH(`name`) > 0 AND `name` NOT REGEXP '^[[:space:]]|[[:space:]]$')
-);
+) COMMENT='Everyone with an account: their BGG name, password and level';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1425,8 +1425,8 @@ SET character_set_client = @saved_cs_client;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Vote_nicknames` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(3) unsigned NOT NULL,
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `user_id` int(3) unsigned NOT NULL COMMENT 'The player',
   `nickname` varchar(50) NOT NULL COMMENT 'Lower case; a vote may name the player by it',
   PRIMARY KEY (`id`),
   UNIQUE KEY `nickname` (`nickname`),
@@ -1443,16 +1443,16 @@ CREATE TABLE `Vote_nicknames` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Votes` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `game_id` int(10) unsigned NOT NULL,
-  `article_id` int(11) NOT NULL,
-  `day` int(11) NOT NULL,
-  `voter` int(10) unsigned NOT NULL,
-  `votee` int(10) unsigned DEFAULT NULL,
-  `type` varchar(20) NOT NULL,
-  `misc` mediumtext,
-  `valid` tinyint(1) NOT NULL DEFAULT '1',
-  `edited` tinyint(1) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `game_id` int(10) unsigned NOT NULL COMMENT 'The game',
+  `article_id` int(11) NOT NULL COMMENT 'The BGG post it is in',
+  `day` int(11) NOT NULL COMMENT 'The game day',
+  `voter` int(10) unsigned NOT NULL COMMENT 'Who voted',
+  `votee` int(10) unsigned DEFAULT NULL COMMENT 'Who the vote is for; NULL when it isn''t for a player (see misc)',
+  `type` varchar(20) NOT NULL COMMENT 'vote or unvote',
+  `misc` mediumtext COMMENT 'The vote''s text when it isn''t for a player (nightfall, No Kill, unknown:<text>)',
+  `valid` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1: it counts; 0: it doesn''t (an edited post, an unknown name, a vote the game doesn''t allow)',
+  `edited` tinyint(1) NOT NULL COMMENT '1: the post was edited',
   PRIMARY KEY (`id`),
   KEY `valid` (`valid`),
   KEY `fk_Votes_article_id` (`article_id`),
@@ -1463,7 +1463,7 @@ CREATE TABLE `Votes` (
   CONSTRAINT `fk_Votes_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Votes_votee` FOREIGN KEY (`votee`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Votes_voter` FOREIGN KEY (`voter`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Every vote action the vote scanner found in a game''s posts; trigger Votes_bi keeps Tally';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1473,10 +1473,10 @@ CREATE TABLE `Votes` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Wolfy_awards` (
-  `id` int(2) unsigned NOT NULL AUTO_INCREMENT,
-  `award` varchar(50) NOT NULL,
+  `id` int(2) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `award` varchar(50) NOT NULL COMMENT 'The award''s name',
   PRIMARY KEY (`id`)
-);
+) COMMENT='The Wolfy Award categories';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1486,15 +1486,15 @@ CREATE TABLE `Wolfy_awards` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Wolfy_games` (
-  `award_id` int(2) unsigned NOT NULL,
-  `game_id` int(3) unsigned NOT NULL,
-  `year` int(4) NOT NULL,
-  `award_post` int(10) NOT NULL,
+  `award_id` int(2) unsigned NOT NULL COMMENT 'The award',
+  `game_id` int(3) unsigned NOT NULL COMMENT 'The game',
+  `year` int(4) NOT NULL COMMENT 'The year it was for',
+  `award_post` int(10) NOT NULL COMMENT 'The BGG article announcing it',
   PRIMARY KEY (`award_id`,`game_id`,`year`),
   KEY `fk_Wolfy_games_game_id` (`game_id`),
   CONSTRAINT `fk_Wolfy_games_award_id` FOREIGN KEY (`award_id`) REFERENCES `Wolfy_awards` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Wolfy_games_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Wolfy Awards given to games';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1504,15 +1504,15 @@ CREATE TABLE `Wolfy_games` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Wolfy_players` (
-  `award_id` int(2) unsigned NOT NULL,
-  `user_id` int(3) unsigned NOT NULL,
-  `year` int(4) NOT NULL,
-  `award_post` int(10) NOT NULL,
+  `award_id` int(2) unsigned NOT NULL COMMENT 'The award',
+  `user_id` int(3) unsigned NOT NULL COMMENT 'The player',
+  `year` int(4) NOT NULL COMMENT 'The year it was for',
+  `award_post` int(10) NOT NULL COMMENT 'The BGG article announcing it',
   PRIMARY KEY (`award_id`,`user_id`,`year`),
   KEY `fk_Wolfy_players_user_id` (`user_id`),
   CONSTRAINT `fk_Wolfy_players_award_id` FOREIGN KEY (`award_id`) REFERENCES `Wolfy_awards` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Wolfy_players_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Wolfy Awards given to players';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1522,15 +1522,15 @@ CREATE TABLE `Wolfy_players` (
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `Wotw` (
-  `id` int(3) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(3) unsigned NOT NULL,
-  `num` int(3) NOT NULL,
-  `start_date` date DEFAULT NULL,
-  `thread_id` int(11) NOT NULL,
+  `id` int(3) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id',
+  `user_id` int(3) unsigned NOT NULL COMMENT 'The week''s wolf',
+  `num` int(3) NOT NULL COMMENT 'The week''s number',
+  `start_date` date DEFAULT NULL COMMENT 'The week''s first day',
+  `thread_id` int(11) NOT NULL COMMENT 'Its BGG thread',
   PRIMARY KEY (`id`),
   KEY `fk_Wotw_user_id` (`user_id`),
   CONSTRAINT `fk_Wotw_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+) COMMENT='Wolf of the Week: one player each week';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --

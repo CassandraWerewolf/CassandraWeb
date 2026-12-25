@@ -20,6 +20,10 @@ How every endpoint of the rebuilt site works (rebuild phase 5). The desktop site
 4. **Sends its answer through its shape** (`answer(shape, value)`), which keeps only the fields the shape names. A column a procedure starts returning can't reach a browser until a shape names it, so roles and hidden text are guarded a second time, after SQL.
 5. **A change rings the live doorbell.** Every non-GET request that succeeds rings it after the procedure has committed (`app.ts`, an `onResponse` hook), so the other API copies read the outbox at once and other tabs see the change within about a second.
 
+## The API description (OpenAPI)
+
+`npm run openapi` writes `docs/api/openapi.json` (OpenAPI 3.1) for every `/api` route, and `docs/api/index.html` shows it with Swagger UI (from the jsDelivr CDN, pinned). It is read from the code (`server/src/openapi/document.ts`): the routes and access rules from Fastify's route table; the shapes a handler passes to `body`, `query` and `answer` (turned into JSON Schema by zod's `z.toJSONSchema`); the summary from the TSDoc of the rules function the handler calls, else a `//` comment above the route; the refusals from the `-- Errors:` lines of the procedures behind it. Run it after adding or changing a route; a unit test fails while a route is missing from the file.
+
 ## Statuses and errors
 
 Every error body is `{"error": "<code>", "message": "<a sentence for players>"}`.

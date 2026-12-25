@@ -16,5 +16,6 @@ import { answer } from '../shapes.ts';
  * @param online - Reads the count (cached; Discord is asked at most every 10 minutes).
  */
 export function discordRoutes(api: FastifyInstance, online: DiscordOnline): void {
+  // The footer badge's count of Cassandra Discord members online (cached; null when unknown).
   api.get('/discord', { config: { login: true } }, async () => answer(DiscordAnswer, { online: await online() }));
 }
