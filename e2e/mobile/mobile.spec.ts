@@ -1,0 +1,57 @@
+// The mobile app on the real API (phase 8.2): the built app at /m/, served by the
+// API as in production, against the throwaway database. Mb Ann (fixtures.sql,
+// users 4001-4004, game 4000) plays one game with chat rooms; OrderWolfA (985,
+// game 524) has orders to give. The tabs stay mounted side by side (only one
+// shown), so text is looked for among what's visible.
+import { expect, test, type Page } from '@playwright/test';
+import { DIST_URL, PASSWORD } from '../helpers';
+
+/**
+ * Logs in on the app's own login screen and waits for the Games tab.
+ *
+ * @param page - the browser page
+ * @param name - the test user's name
+ */
+async function logIn(page: Page, name: string): Promise<void> {
+  await page.goto(`${DIST_URL}/m/login`);
+  await page.getByLabel('User name').fill(name);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: /log in/i }).click();
+  await expect(page).toHaveURL(`${DIST_URL}/m/`);
+}
+
+test('log in; the game card, chat, and sign-ups', async ({ page }) => {
+  await logIn(page, 'Mb Ann');
+  await expect(page.getByText('Mobile game').filter({ visible: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: /^Chat/ }).click();
+  await expect(page).toHaveURL(`${DIST_URL}/m/chat`);
+  await expect(page.getByText('Mb window').filter({ visible: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign-ups' }).click();
+  await expect(page).toHaveURL(`${DIST_URL}/m/signups`);
+  await expect(page.getByText('Pn signup').filter({ visible: true }).first()).toBeVisible();
+});
+
+test('a plain address opens its screen; a line posted in a room shows there', async ({ page }) => {
+  await logIn(page, 'Mb Ann');
+  await page.goto(`${DIST_URL}/m/chat/400001`);
+  const box = page.locator('.composer-input');
+  await expect(box).toBeVisible();
+  const line = `From the phone ${Date.now()}`;
+  await box.click();
+  await page.keyboard.type(line);
+  await page.getByRole('button', { name: /send/i }).click();
+  await expect(page.locator('.bubble', { hasText: line })).toBeVisible();
+});
+
+test('give an order from the game card', async ({ page }) => {
+  await logIn(page, 'OrderWolfA');
+  await page.getByLabel(/^Game actions/).first().click();
+  await expect(page.getByText('Your orders')).toBeVisible();
+  await page.getByRole('button', { name: /Give order|Replace order/ }).waitFor();
+  // Kill is the first action; any living target.
+  await page.locator('.v-chip-group').nth(1).locator('.v-chip').filter({ hasNotText: 'OrderWolfA' }).first().click();
+  await page.getByRole('button', { name: /Give order|Replace order/ }).click();
+  await expect(page.getByText('In effect')).toBeVisible();
+});

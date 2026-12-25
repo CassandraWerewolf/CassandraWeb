@@ -13,5 +13,10 @@ export default defineConfig({
     baseURL: process.env.E2E_WEB_URL ?? 'http://localhost:5199',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', testIgnore: 'mobile/**', use: { ...devices['Desktop Chrome'] } },
+    // The mobile app (e2e/mobile), served by the API at /m/, at an iPhone's size.
+    // Chromium for now; phase 8.7 adds Safari's engine (WebKit).
+    { name: 'mobile', testMatch: 'mobile/**/*.spec.ts', use: { ...devices['iPhone 15'], browserName: 'chromium', defaultBrowserType: 'chromium' } },
+  ],
 });

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The browser tests (npm run e2e): a throwaway MariaDB with the test data, the
-# API against it (also serving the built site, as production does: src/web/site.ts),
+# API against it (also serving the built site and the built mobile app at /m/, as
+# production does: src/web/site.ts),
 # the web app's development server, then Playwright. Everything listens on 127.0.0.1
 # only, and everything is stopped and removed afterwards, whatever happens.
 #
@@ -72,16 +73,17 @@ hash="$(cd "$repo/server" && node -e "import('@node-rs/bcrypt').then((b) => proc
     var="CASSY_DB_PASSWORD_$(echo "$a" | tr a-z A-Z)"
     echo "ALTER USER 'cassy_$a'@'%' IDENTIFIED BY '${!var}' ACCOUNT UNLOCK;"
   done
-  # The step 7.0 users (fixtures.sql: 1140-1145).
-  echo "UPDATE Users SET password = '$hash' WHERE id BETWEEN 1140 AND 1145;"
+  # The step 7.0 users (fixtures.sql: 1140-1145); the mobile tests' Mb Ann (4001) and OrderWolfA (985).
+  echo "UPDATE Users SET password = '$hash' WHERE id BETWEEN 1140 AND 1145 OR id IN (4001, 985);"
 } | docker exec -i "$db" mariadb -uroot werewolf
 
 echo "building the site, then starting the API (serving the build, port $api_port) and the web app (port $web_port)"
 # This run's own build folder, so a run beside it (or web/dist) is never overwritten.
 (cd "$repo/web" && "$bin/vite" build --outDir "$logs/dist" --emptyOutDir >"$logs/build.log" 2>&1)
+(cd "$repo/mobile" && "$bin/vite" build --outDir "$logs/mdist" --emptyOutDir >"$logs/build-mobile.log" 2>&1)
 mkdir "$logs/avatars"
 (cd "$repo/server" && CASSY_DB_HOST=127.0.0.1 CASSY_DB_PORT="$db_port" CASSY_API_PORT=$api_port CASSY_DISCORD_WIDGET=off TZ=UTC \
-  CASSY_ALLOWED_HOSTS='*' CASSY_WEB_DIST="$logs/dist" CASSY_AVATAR_DIR="$logs/avatars" \
+  CASSY_ALLOWED_HOSTS='*' CASSY_WEB_DIST="$logs/dist" CASSY_MOBILE_DIST="$logs/mdist" CASSY_AVATAR_DIR="$logs/avatars" \
   exec "$bin/tsx" src/api/server.ts >"$logs/api.log" 2>&1) &
 pids+=($!)
 # A second copy beside a running development server: its own port and cache, past Vite's one-copy lock.
