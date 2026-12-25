@@ -10,5 +10,7 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 30_000,
     hookTimeout: 60_000,
+    // Logins never ask the real Pwned Passwords service (step 7.3).
+    env: { CASSY_PWNED_PASSWORDS: 'off' },
   },
 });

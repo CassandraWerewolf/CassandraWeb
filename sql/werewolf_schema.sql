@@ -1343,6 +1343,7 @@ CREATE TABLE `Users` (
   `id` int(3) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Row id; 306 is Cassandra',
   `name` varchar(50) NOT NULL DEFAULT '' COMMENT 'Their BGG user name',
   `password` varchar(255) NOT NULL DEFAULT 'none' COMMENT 'The password hash; ''none'': no password yet',
+  `password_breached_at` datetime DEFAULT NULL COMMENT 'When a login found the password in a data breach or on the common-password list; NULL: not found. A new password clears it',
   `level` tinyint(3) unsigned NOT NULL DEFAULT 3 COMMENT '1 admin, 2 staff, 3 player, 0 blocked (User_levels)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`),

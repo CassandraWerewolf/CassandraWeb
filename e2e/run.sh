@@ -80,7 +80,7 @@ echo "building the site, then starting the API (serving the build, port $api_por
 # This run's own build folder, so a run beside it (or web/dist) is never overwritten.
 (cd "$repo/web" && "$bin/vite" build --outDir "$logs/dist" --emptyOutDir >"$logs/build.log" 2>&1)
 mkdir "$logs/avatars"
-(cd "$repo/server" && CASSY_DB_HOST=127.0.0.1 CASSY_DB_PORT="$db_port" CASSY_API_PORT=$api_port CASSY_DISCORD_WIDGET=off TZ=UTC \
+(cd "$repo/server" && CASSY_DB_HOST=127.0.0.1 CASSY_DB_PORT="$db_port" CASSY_API_PORT=$api_port CASSY_DISCORD_WIDGET=off CASSY_PWNED_PASSWORDS=off TZ=UTC \
   CASSY_ALLOWED_HOSTS='*' CASSY_WEB_DIST="$logs/dist" CASSY_AVATAR_DIR="$logs/avatars" \
   exec "$bin/tsx" src/api/server.ts >"$logs/api.log" 2>&1) &
 pids+=($!)

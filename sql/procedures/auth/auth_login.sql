@@ -10,13 +10,13 @@
 --   p_persistent: "Permanent Login"; p_selector, p_validator_hash: the new
 --   token (8 and 32 bytes); p_ip: the visitor's IP (text)
 -- Returns: id, name, level, avatar (the BGG avatar file Bio names, step
---   4.5e, or NULL)
+--   4.5e, or NULL), password_breached (as auth_token_user)
 -- Errors: user_not_found; password_changed (the hash changed since it was
---   checked); blocked (level 0); bad_hash (p_new_hash isn't a bcrypt hash)
+--   checked); blocked (level 0); bad_hash (p_new_hash isn't an Argon2id hash)
 --
 -- The database's second line: a token is only ever issued for the user whose
 -- hash Node just checked, never for a blocked user, and a replacement hash
--- must be bcrypt ($2y$, cost 12 or more), so a bug can't store a password
+-- must be Argon2id ($argon2id$, step 7.3), so a bug can't store a password
 -- in plain text.
 
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_login`(
@@ -43,7 +43,7 @@ BEGIN
   END;
 
   IF p_new_hash IS NOT NULL
-     AND CAST(p_new_hash AS BINARY) NOT REGEXP '^\\$2y\\$(1[2-9]|2[0-9]|3[01])\\$[./A-Za-z0-9]{53}$' THEN
+     AND CAST(p_new_hash AS BINARY) NOT REGEXP '^\\$argon2id\\$v=19\\$m=[0-9]{5,7},t=[0-9]{1,2},p=[0-9]{1,2}\\$[A-Za-z0-9+/]{22}\\$[A-Za-z0-9+/]{43}$' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bad_hash';
   END IF;
 
@@ -72,5 +72,6 @@ BEGIN
   COMMIT;
 
   SELECT p_user_id AS id, v_name AS name, v_level AS level,
-         (SELECT b.avatar FROM Bio b WHERE b.user_id = p_user_id) AS avatar;
+         (SELECT b.avatar FROM Bio b WHERE b.user_id = p_user_id) AS avatar,
+         (SELECT u.password_breached_at IS NOT NULL FROM Users u WHERE u.id = p_user_id) AS password_breached;
 END

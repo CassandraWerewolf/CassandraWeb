@@ -9,7 +9,18 @@ import { discordOnline } from '../client/discord.ts';
 import { gameByThread, gameChatRooms, gameSeats, gameSummary, gameTally, gameTimezones, gameVotes, timezones } from '../client/game.ts';
 import { activePeople, frontMarkers, frontPage, gameList, moderatedGames, searchGames, searchPlayers } from '../client/games.ts';
 import { gameNotes } from '../client/notes.ts';
-import { ranks, wolfyAwards, wolvesOfTheWeek } from '../client/players.ts';
+import {
+  playedTogether,
+  playedWith,
+  playerByName,
+  playerGamesModerated,
+  playerGamesPlayed,
+  playerProfile,
+  playerSummary,
+  ranks,
+  wolfyAwards,
+  wolvesOfTheWeek,
+} from '../client/players.ts';
 import { getPrefs } from '../client/prefs.ts';
 import { stat, stats } from '../client/stats.ts';
 import type { GameListType } from '../api/games.ts';
@@ -232,5 +243,76 @@ export const gameTimezonesQuery = defineQueryOptions((gameId: number) => ({
 export const gameChatRoomsQuery = defineQueryOptions((gameId: number) => ({
   key: keys.game(gameId, 'chatRooms'),
   query: () => gameChatRooms(gameId),
+  staleTime: 60_000,
+}));
+
+/**
+ * The player a name belongs to (the address /player/:name finds the id once; names are matched as the database does, case aside).
+ * @param name - The name in the address.
+ */
+export const playerByNameQuery = defineQueryOptions((name: string) => ({
+  key: keys.playerName(name),
+  query: () => playerByName(name),
+  staleTime: Infinity,
+}));
+
+/**
+ * A player's stats page: totals and ranks, the short game lists, awards.
+ * @param playerId - The player's user id.
+ */
+export const playerSummaryQuery = defineQueryOptions((playerId: number) => ({
+  key: keys.player(playerId, 'summary'),
+  query: () => playerSummary(playerId),
+  staleTime: 60_000,
+}));
+
+/**
+ * Every game a player played, with the result counts.
+ * @param playerId - The player's user id.
+ */
+export const playerGamesPlayedQuery = defineQueryOptions((playerId: number) => ({
+  key: keys.player(playerId, 'played'),
+  query: () => playerGamesPlayed(playerId),
+  staleTime: 60_000,
+}));
+
+/**
+ * Every game a player moderated.
+ * @param playerId - The player's user id.
+ */
+export const playerGamesModeratedQuery = defineQueryOptions((playerId: number) => ({
+  key: keys.player(playerId, 'moderated'),
+  query: () => playerGamesModerated(playerId),
+  staleTime: 60_000,
+}));
+
+/**
+ * Everyone a player shared a Finished game with, most games first.
+ * @param playerId - The player's user id.
+ */
+export const playedWithQuery = defineQueryOptions((playerId: number) => ({
+  key: keys.player(playerId, 'with'),
+  query: () => playedWith(playerId),
+  staleTime: 10 * 60_000,
+}));
+
+/**
+ * The Finished games two players shared.
+ * @param playerId - The player whose page it is.
+ * @param otherId - The other player.
+ */
+export const playedTogetherQuery = defineQueryOptions(({ playerId, otherId }: { playerId: number; otherId: number }) => ({
+  key: keys.player(playerId, 'with', otherId),
+  query: () => playedTogether(playerId, otherId),
+  staleTime: 10 * 60_000,
+}));
+
+/**
+ * A player's profile (yours carries your birthday and may be edited).
+ * @param playerId - The player's user id.
+ */
+export const playerProfileQuery = defineQueryOptions((playerId: number) => ({
+  key: keys.player(playerId, 'profile'),
+  query: () => playerProfile(playerId),
   staleTime: 60_000,
 }));

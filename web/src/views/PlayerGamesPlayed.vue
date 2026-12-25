@@ -1,79 +1,101 @@
 <!-- Every game a player played (/player/:name/games-played, the old
-     players/show_user_games_played.php): their wins and losses, overall and by side, then
-     the games, replacements included, coloured by result. A search box filters the
-     games (Vuetify's own data-table search). Role, type, side and comment stay hidden
-     while a game is In Progress, for everyone. -->
+     players/show_user_games_played.php; GET /api/players/:id/games-played, step 7.3):
+     their wins and losses, overall and by side, then the games, replacements included,
+     colored by result. A search box filters the games (Vuetify's own data-table search).
+     Role, type, side, death and comment show only where the server sends them (the main
+     game is Finished, or it's your own row). On your own page each game past sign-up has
+     a pencil for your comment (PUT /api/games/:id/comment). Needs a login, as before. -->
 <script setup lang="ts">
 import { mdiMagnify } from '@mdi/js'
+import { useQuery } from '@pinia/colada'
+import type { GamePlayed, ResultCounts } from 'cassy-shared/api'
+import { saveGameComment } from 'cassy-shared/client'
+import { keys, playerGamesPlayedQuery } from 'cassy-shared/queries'
 import { computed, ref, watchEffect } from 'vue'
-import { useRoute } from 'vue-router'
 import ClassicTable from '@/components/ClassicTable.vue'
-import EditButton from '@/components/EditButton.vue'
+import FieldEditor from '@/components/FieldEditor.vue'
 import GameName from '@/components/GameName.vue'
-import PlayerViewBar from '@/components/PlayerViewBar.vue'
+import LoadState from '@/components/LoadState.vue'
+import { usePlayerByName } from '@/composables/usePlayerByName'
+import { useSaveAction } from '@/composables/useSaveAction'
 import type { Column } from '@/lib/columns'
 import { playerUrl, postsUrl } from '@/lib/game'
-import { countWithShare, type PlayedGame, type Result, type Side } from '@/lib/player'
-import { keepView, usePlayerViewer } from '@/lib/playerViewer'
-import { usePlayerStore } from '@/stores/player'
+import { asPlayerGame } from '@/lib/listGame'
+import { countWithShare } from '@/lib/player'
 
-const route = useRoute()
-const name = computed(() => String(route.params.name))
-const store = usePlayerStore()
-const entry = computed(() => store.entry(name.value))
-const data = computed(() => entry.value.data)
-const { own } = usePlayerViewer(name)
+const { playerId, storedName, own, error: lookupError } = usePlayerByName()
+const played = useQuery(() => ({ ...playerGamesPlayedQuery(playerId.value ?? 0), enabled: playerId.value !== null }))
+const data = computed(() => played.data.value)
 const search = ref('')
+const save = useSaveAction(() => (playerId.value === null ? [] : [keys.player(playerId.value, 'played')]))
 
-watchEffect(() => (document.title = `Games Played Stats for ${name.value}`))
+watchEffect(() => (document.title = `Games Played Stats for ${storedName.value}`))
 
+type Result = 'Total' | 'Won' | 'Lost' | 'Other' | 'Unknown'
 const RESULTS: Result[] = ['Total', 'Won', 'Lost', 'Other', 'Unknown']
-const SIDES: Side[] = ['Good', 'Evil', 'Other']
+const SIDES = ['Good', 'Evil', 'Other'] as const
+
+/** A result's count: "Total" is the decided games (Won + Lost). */
+const countOf = (c: ResultCounts, r: Result) => (r === 'Total' ? c.decided : c[r])
 
 /**
- * The old summary: each result's count, overall and by side. "Total" is the games with
- * a result (Won + Lost). Won and Lost show their share of all decided games; by side,
- * Total shows its share of all decided games and the rest their share of the side's
- * Total (Other has no share).
+ * The old summary: each result's count, overall and by side. Won and Lost show their
+ * share of all decided games; by side, Total shows its share of all decided games and
+ * the rest their share of the side's Total (Other has no share). Finished games only.
  */
 const summary = computed(() => {
-  const d = data.value
-  if (!d) return []
-  const all = (r: Result) => d.results.find((x) => x.result === r)?.count
-  const bySide = (r: Result, s: Side) => d.results_by_side.find((x) => x.result === r && x.side === s)?.count
-  const total = all('Total')
-  return RESULTS.filter((r) => all(r) !== undefined).map((r) => ({
+  const res = data.value?.results
+  if (!res) return []
+  return RESULTS.map((r) => ({
     result: r,
-    all: countWithShare(all(r), total, r === 'Won' || r === 'Lost'),
-    sides: SIDES.map((s) => countWithShare(bySide(r, s), r === 'Total' ? total : bySide('Total', s), r !== 'Other')),
+    all: countWithShare(countOf(res.all, r), res.all.decided, r === 'Won' || r === 'Lost'),
+    sides: SIDES.map((s) => countWithShare(countOf(res[s], r), r === 'Total' ? res.all.decided : res[s].decided, r !== 'Other')),
   }))
 })
 
-interface Row extends PlayedGame {
-  /** Game and position: a player can hold two seats in one game (played, then replaced in). */
-  id: string
+interface Row extends GamePlayed {
+  /** Game and seat: a player can hold two seats in one game (played, then replaced in). */
+  key: string
   /** The old page's running count, in game-number order. */
   n: number
   running: boolean
+  deathText: string
   deathOrder: number
 }
 
-/** Day 3 before Night 3 before Day 4; the living last. */
-function deathOrder(death: string | null): number {
-  const m = /^(Day|Night)\s*(\d+)/.exec(death ?? '')
-  if (m) return Number(m[2]) * 2 + (m[1] === 'Night' ? 1 : 0)
-  return death === 'Alive' ? Number.MAX_SAFE_INTEGER : -1
+/** "Day 3", "Night 2", "Alive", or nothing when hidden. */
+function deathText(d: GamePlayed['death']): string {
+  if (!d) return ''
+  return d.phase === 'Alive' ? 'Alive' : `${d.phase} ${d.day ?? '?'}`
 }
+/** Day 3 before Night 3 before Day 4; the living last. */
+function deathOrder(d: GamePlayed['death']): number {
+  if (!d) return -1
+  if (d.phase === 'Alive') return Number.MAX_SAFE_INTEGER
+  return (d.day ?? 0) * 2 + (d.phase === 'Night' ? 1 : 0)
+}
+/** " on Day 3", from a holder's change-over. */
+const whenText = (h: GamePlayed['holders'][number]) => (h.period ? ` on ${h.period} ${h.number ?? '?'}` : '')
 
 const rows = computed<Row[]>(() =>
-  (data.value?.games_played ?? []).map((g, i) => ({
+  (data.value?.games ?? []).map((g, i) => ({
     ...g,
-    id: `${g.game.id}-${i}`,
+    key: `${g.game.id}-${g.seatId}`,
     n: i + 1,
-    running: g.game.status === 'In Progress',
+    running: g.game.status !== 'Finished',
+    deathText: deathText(g.death),
     deathOrder: deathOrder(g.death),
   })),
 )
+/** The holder this row's player replaced, and when they came in. */
+function replaced(r: Row) {
+  if (r.holderNumber < 2) return null
+  const prev = r.holders.find((h) => h.holderNumber === r.holderNumber - 1)
+  const me = r.holders.find((h) => h.holderNumber === r.holderNumber)
+  return prev ? { name: prev.name, when: me ? whenText(me) : '' } : null
+}
+/** Who took the seat over from this row's player, in order. */
+const replacedBy = (r: Row) => r.holders.filter((h) => h.holderNumber > r.holderNumber).map((h) => ({ name: h.name, when: whenText(h) }))
 
 const columns = computed<Column<Row>[]>(() => [
   { key: 'n', title: '#', shown: true, align: 'end', headerCenter: true },
@@ -83,38 +105,40 @@ const columns = computed<Column<Row>[]>(() => [
     shown: true,
     locked: true,
     wrap: true,
-    sortValue: (r) => r.game.number ?? 0,
-    text: (r) => [`${r.game.number ?? '*'}) ${r.game.title}`, r.replaced?.name, ...r.replaced_by.map((x) => x.name)].filter(Boolean).join(' '),
+    sortValue: (r) => r.game.number,
+    text: (r) => [`${r.game.number}) ${r.game.title}`, ...r.holders.map((h) => h.name)].join(' '),
   },
   { key: 'posts', title: 'Posts', shown: false, align: 'end' },
-  { key: 'role_name', title: 'Role Name', shown: true, wrap: true },
-  { key: 'role_type', title: 'Role Type', shown: true },
+  { key: 'roleName', title: 'Role Name', shown: true, wrap: true },
+  { key: 'roleType', title: 'Role Type', shown: true },
   { key: 'side', title: 'Team', shown: true },
   { key: 'result', title: 'Result', shown: true },
-  { key: 'death', title: 'Death', shown: true, sortValue: (r) => r.deathOrder },
-  { key: 'comment', title: 'Comment', shown: true, wrap: true },
+  { key: 'deathText', title: 'Death', shown: true, sortValue: (r) => r.deathOrder },
+  { key: 'comment', title: 'Comment', shown: true, wrap: true, text: (r) => r.comment ?? '' },
 ])
 
-/** The old colours: Won green, Lost red, Unknown (once over) white; the rest the table's lavender. */
+/** The old colors: Won green, Lost red, Unknown (once over) white; the rest the table's lavender. */
 function rowClass(r: Row) {
   if (r.result === 'Won') return { class: 'won' }
   if (r.result === 'Lost') return { class: 'lost' }
   if (r.result === 'Unknown' && !r.running) return { class: 'unknown' }
   return {}
 }
+
+/** Saves your comment on one game's seat. */
+function saveComment(r: Row, text: string) {
+  void save.run(() => saveGameComment(r.game.id, { seat: r.seatId, text }), `Your comment on ${r.game.title} is saved.`)
+}
 </script>
 
 <template>
-  <v-alert v-if="entry.error" type="error" density="compact" class="mb-4">{{ entry.error }}</v-alert>
-  <v-progress-linear v-else-if="entry.loading" indeterminate color="primary" class="mb-4" />
+  <LoadState :ready="!!data" :error="lookupError ?? played.error.value" />
 
   <template v-if="data">
-    <PlayerViewBar :name="data.name" :own="own" />
-
-    <h1 class="mb-1">Games Played Stats for {{ data.name }}</h1>
+    <h1 class="mb-1">Games Played Stats for {{ data.player.name }}</h1>
     <div class="mb-3">
-      <router-link :to="{ path: playerUrl(data.name), query: keepView(route.query) }">Player Stats</router-link> :
-      <router-link :to="{ path: `${playerUrl(data.name)}/games-modded`, query: keepView(route.query) }">Games Modded</router-link>
+      <router-link :to="playerUrl(data.player.name)">Player Stats</router-link> :
+      <router-link :to="`${playerUrl(data.player.name)}/games-modded`">Games Modded</router-link>
     </div>
 
     <!-- Wins and losses: a fixed summary, so a plain v-table rather than a sortable one. -->
@@ -151,42 +175,62 @@ function rowClass(r: Row) {
       title="Games Played"
       :columns="columns"
       :rows="rows"
+      item-value="key"
       :row-props="rowClass"
       :search="search ?? ''"
       :empty="search ? 'No games match.' : 'No games yet.'"
     >
-      <template #title>
-        Games Played ({{ rows.length }})
-      </template>
+      <template #title>Games Played ({{ rows.length }})</template>
 
       <template #item.game="{ item }">
-        <GameName :game="item.game" />{{ ' ' }}<a v-if="item.game.thread_id" :href="postsUrl(item.game.thread_id, data.name)">({{ item.posts }} posts)</a>
-        <div v-if="item.replaced">
-          Replaced <router-link :to="playerUrl(item.replaced.name)">{{ item.replaced.name }}</router-link><template v-if="item.replaced.on"> on {{ item.replaced.on }}</template>
+        <GameName :game="asPlayerGame(item.game)" />{{ ' ' }}<a v-if="item.game.threadId" :href="postsUrl(item.game.threadId, data.player.name)">({{ item.posts }} posts)</a>
+        <div v-if="replaced(item)">
+          Replaced <router-link :to="playerUrl(replaced(item)!.name)">{{ replaced(item)!.name }}</router-link>{{ replaced(item)!.when }}
         </div>
-        <div v-for="r in item.replaced_by" :key="r.name">
-          Replaced by <router-link :to="playerUrl(r.name)">{{ r.name }}</router-link> on {{ r.on }}
+        <div v-for="r in replacedBy(item)" :key="r.name">
+          Replaced by <router-link :to="playerUrl(r.name)">{{ r.name }}</router-link>{{ r.when }}
         </div>
       </template>
 
       <template #item.posts="{ item }">
-        <a v-if="item.game.thread_id" :href="postsUrl(item.game.thread_id, data.name)">{{ item.posts }}</a>
+        <a v-if="item.game.threadId" :href="postsUrl(item.game.threadId, data.player.name)">{{ item.posts }}</a>
+        <template v-else>{{ item.posts }}</template>
       </template>
 
-      <template #item.role_name="{ item }">
-        <i v-if="item.running">Game In Progress</i>
-        <template v-else>{{ item.role_name }}</template>
+      <template #item.roleName="{ item }">
+        <i v-if="!item.visible">Game In Progress</i>
+        <template v-else>{{ item.roleName }}</template>
       </template>
 
       <template #item.comment="{ item }">
-        <template v-if="!item.running">
-          <!-- Plain text: the old page printed the comment as HTML. -->
-          {{ item.comment }}
-          <EditButton v-if="own" :what="`your comment on ${item.game.title}`" />
-        </template>
+        <div class="d-flex align-start ga-1">
+          <!-- Cleaned HTML (links only), as the game page shows it. -->
+          <span class="flex-grow-1" v-html="item.comment ?? ''" />
+          <FieldEditor
+            v-if="own && item.game.status !== 'Sign-up'"
+            :what="`your comment on ${item.game.title}`"
+            :value="item.comment ?? ''"
+            width="420"
+            location="bottom end"
+            @save="(t: string) => saveComment(item, t)"
+          >
+            <template #default="{ model }">
+              <v-textarea v-model="model.value" label="Your comment on this game" rows="3" auto-grow max-rows="10" counter="2000" maxlength="2000" autofocus />
+            </template>
+          </FieldEditor>
+        </div>
       </template>
     </ClassicTable>
   </template>
+
+  <v-snackbar
+    :model-value="save.notice.value !== null"
+    :color="save.notice.value?.error ? 'error' : undefined"
+    timeout="5000"
+    @update:model-value="(v: boolean) => !v && (save.notice.value = null)"
+  >
+    {{ save.notice.value?.text }}
+  </v-snackbar>
 </template>
 
 <style scoped>
@@ -200,7 +244,7 @@ function rowClass(r: Row) {
 .search {
   max-width: 420px;
 }
-/* The old result colours (show_user_games_played.php). */
+/* The old result colors (show_user_games_played.php). */
 :deep(tr.won > td) {
   background: #eeffee !important;
 }

@@ -65,6 +65,6 @@ export async function resetLoginUsers(): Promise<void> {
   await rootQuery('DELETE FROM Auth_attempts');
   await rootQuery('DELETE FROM Remember_tokens WHERE user_id BETWEEN 900 AND 909');
   for (const [id, hash] of Object.entries(HASHES)) {
-    await rootQuery('UPDATE Users SET password = ?, level = ? WHERE id = ?', [hash, Number(id) === U.blocked ? 0 : 3, Number(id)]);
+    await rootQuery('UPDATE Users SET password = ?, password_breached_at = NULL, level = ? WHERE id = ?', [hash, Number(id) === U.blocked ? 0 : 3, Number(id)]);
   }
 }

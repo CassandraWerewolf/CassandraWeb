@@ -14,13 +14,20 @@
 // looking up a cookie and logging out run as the guest account. Checking a
 // logged-in user's own password and the password-change token run as the
 // user's level's account.
+//
+// Step 7.3, "Ask at login": each login with a password also checks that
+// password against the common-password list and Pwned Passwords (breached.ts)
+// and records the answer (Users.password_breached_at), so /api/me can ask the
+// player to change a breached one. The login waits for that check at most
+// BREACH_WAIT_MS; a slower answer is recorded in the background.
 
 import { z } from 'zod';
 import { callProc, ProcRefusal } from '../db/callProc.ts';
 import { type CookieChange, phpUrlDecode, type RequestCookies } from './cookies.ts';
 import { bggForgetPassword } from './bggCookie.ts';
+import { type BreachAnswer, pwnedPassword } from './breached.ts';
 import { attemptsWait, clearAttempts, recordAttempt } from './limits.ts';
-import { hashPassword, passwordProblem, spendCheckTime, verifyPassword } from './passwords.ts';
+import { hashPassword, isCommonPassword, passwordProblem, spendCheckTime, verifyPassword } from './passwords.ts';
 import {
   AUTH_COOKIE,
   authCookie,
@@ -49,11 +56,16 @@ const AuthUserRow = z.object({
   level: z.literal([0, 1, 2, 3]),
   /** The BGG avatar file Bio names (raw: show it through avatarUrl), or null. */
   avatar: z.string().nullable().optional(),
+  /** The last login found the password breached or common (step 7.3); the database sends 0 or 1. */
+  password_breached: z.coerce
+    .number()
+    .transform((v) => v === 1)
+    .optional(),
 });
 const PasswordRow = AuthUserRow.extend({ password_hash: z.string() });
 const PersistentRow = z.object({ persistent: z.coerce.number() });
 
-/** A user as the login code knows them: id, name, level and avatar. */
+/** A user as the login code knows them: id, name, level, avatar and the breach flag. */
 export type AuthUser = z.infer<typeof AuthUserRow>;
 type PasswordRow = z.infer<typeof PasswordRow>;
 
@@ -100,10 +112,65 @@ export async function attemptLogin(input: LoginInput): Promise<LoginResult> {
   }
   if (row.level === 0) return { status: 'blocked' };
 
-  const done = await finishLogin(row, check.rehash ? await hashPassword(input.password) : null, input.remember, input.ip);
+  const breach = breachCheck(input.password);
+  const newHash = check.rehash ? await hashPassword(input.password) : null;
+  const done = await finishLogin(row, newHash, input.remember, input.ip);
   if (done === 'blocked') return { status: 'blocked' };
   if (done === 'refused') return BAD_CREDENTIALS;
-  return { status: 'ok', user: done.user, token: done.token, cookies: [authCookie(done.token, input.remember)] };
+  const user = await recordBreach(done.user, newHash ?? row.password_hash, breach);
+  return { status: 'ok', user, token: done.token, cookies: [authCookie(done.token, input.remember)] };
+}
+
+// --- Ask at login (step 7.3) ---------------------------------------------------
+
+/** How long a login waits for the breach check before answering without it. */
+export const BREACH_WAIT_MS = 1500;
+
+/** The Pwned Passwords check; CASSY_PWNED_PASSWORDS=off (tests) turns it off. */
+let pwned: (password: string) => Promise<BreachAnswer> = (password) =>
+  process.env.CASSY_PWNED_PASSWORDS === 'off' ? Promise.resolve('unknown') : pwnedPassword(password);
+
+/**
+ * Replaces the Pwned Passwords check (tests).
+ * @param check - What to answer for a password.
+ */
+export function setPwnedCheck(check: (password: string) => Promise<BreachAnswer>): void {
+  pwned = check;
+}
+
+/**
+ * Whether a password is known to be bad: on the common-password list, or in Pwned Passwords.
+ * @param password - The password as typed.
+ * @returns breached, clean, or unknown (Pwned Passwords didn't answer and the list doesn't have it).
+ */
+export async function breachCheck(password: string): Promise<BreachAnswer> {
+  if (isCommonPassword(password)) return 'breached';
+  return pwned(password);
+}
+
+/** The account a level's requests run as (1 Admin, 2 Staff, 3 Player). */
+const ACCOUNT_OF_LEVEL: Record<1 | 2 | 3, UserAccount> = { 1: 'admin', 2: 'staff', 3: 'player' };
+
+/**
+ * Records what a login's breach check found, waiting for it at most BREACH_WAIT_MS (a slower answer
+ * is recorded in the background), and returns the user with the flag as it now stands.
+ */
+async function recordBreach(user: AuthUser, hash: string, breach: Promise<BreachAnswer>): Promise<AuthUser> {
+  if (user.level === 0) return user;
+  const account = ACCOUNT_OF_LEVEL[user.level];
+  const record = async (answer: BreachAnswer): Promise<AuthUser> => {
+    if (answer === 'unknown') return user;
+    await callProc(account, 'auth_password_breach_set', [user.id, hash, answer === 'breached']);
+    return { ...user, password_breached: answer === 'breached' };
+  };
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<'late'>((resolve) => (timer = setTimeout(() => resolve('late'), BREACH_WAIT_MS)));
+  const first = await Promise.race([breach, late]);
+  clearTimeout(timer);
+  if (first !== 'late') return record(first).catch(() => user);
+  // Too slow for this answer: the next /api/me carries it.
+  void breach.then(record).catch(() => undefined);
+  return user;
 }
 
 /** Minutes until a password may be checked again for this user (as stored) and from this IP. 0 = go ahead. */
@@ -248,9 +315,12 @@ async function upgradeLegacyLogin(cookies: RequestCookies, ip: string | null): P
   }
   // The old cookies were set with "Permanent Login" or for the browser
   // session; there's no telling which, so keep them logged in, as they were.
-  const done = await finishLogin(row, check.rehash ? await hashPassword(password) : null, true, ip);
+  const breach = breachCheck(password);
+  const newHash = check.rehash ? await hashPassword(password) : null;
+  const done = await finishLogin(row, newHash, true, ip);
   if (done === 'blocked' || done === 'refused') return none;
-  return { user: done.user, token: done.token, cookies: [...cleared, authCookie(done.token, true)] };
+  const user = await recordBreach(done.user, newHash ?? row.password_hash, breach);
+  return { user, token: done.token, cookies: [...cleared, authCookie(done.token, true)] };
 }
 
 /**
@@ -328,10 +398,14 @@ export type ChangePasswordResult =
   | { status: 'throttled'; wait: number }
   | { status: 'rejected'; problem: string };
 
+/** The refusal when Pwned Passwords knows the new password. */
+export const BREACHED_PROBLEM = 'That password has appeared in a data breach elsewhere, so attackers try it first. Please choose another.';
+
 /**
  * Change the logged-in user's own password (PUT /api/me/password; the old
  * password.php): the new one must pass the password rules, the current one
- * is checked like a login (a wrong one counts towards the login limit), then
+ * is checked like a login (a wrong one counts towards the login limit), the
+ * new one must not be in Pwned Passwords (when it answers), then
  * one transaction stores the new hash, logs out every other browser and
  * device, and gives this one a new token, kept the way it was ("Permanent
  * Login" or not). If the password changed between the check and the save,
@@ -357,6 +431,7 @@ export async function changeOwnPassword(
     return { status: 'wrong' };
   }
   await clearAttempts(account, 'login_fail', row.name, ip);
+  if ((await pwned(next)) === 'breached') return { status: 'rejected', problem: BREACHED_PROBLEM };
   const fresh = newToken();
   try {
     const rows = await callProc(account, 'auth_password_change', [

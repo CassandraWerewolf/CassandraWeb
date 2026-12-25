@@ -125,10 +125,10 @@ describe('what each outbox row says', () => {
     const m = passwordMail('Jc New', 'abc123def456');
     expect(m.subject).toBe('Cassandra Project Password');
     expect(m.body).toContain('Your username is Jc New \n and your password is = abc123def456\n');
-    expect(m.body).toContain('[url=https://cassandrawerewolf.com/me/password]login and change[/url]');
+    expect(m.body).toContain('[url=https://cassandrawerewolf.com/password]login and change[/url]');
     expect(m.body.endsWith('Enjoy,\nCassandra\n')).toBe(true);
     expect(m.body).not.toMatch(/Melsana|Pilotbob/);
-    expect(randomPassword()).toMatch(/^[0-9a-f]{12}$/);
+    expect(randomPassword()).toMatch(/^[A-Za-z0-9_-]{20}$/);
   });
 
   it('no text says "Cassy" or "lynch"', () => {

@@ -5,40 +5,30 @@
      editor beside the row (FieldEditor); a save sends the whole profile
      (PUT /api/me/profile). A player who never made a profile starts from the same page:
      no separate "add your profile" step. Needs a login, as before.
-     Left out: the BGG "recent plays" widget (a script from BGG, which our security rules
-     block) and Social Sites (decided in January). MOCKUP on sample data
-     (mock/players.ts) until step 7.3 moves it to GET /api/players/:id/profile. -->
+     Reads GET /api/players/:id/profile (step 7.3). Left out: the BGG "recent plays"
+     widget (a script from BGG, which our security rules block), Social Sites (decided in
+     January) and Send GeekMail (phase 6). -->
 <script setup lang="ts">
+import { useQuery, useQueryCache } from '@pinia/colada'
 import type { Profile, ProfileInput } from 'cassy-shared/api'
-import { computed, ref, watch, watchEffect } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ApiError, refreshAvatar as askBggForAvatar, saveProfile } from 'cassy-shared/client'
+import { keys, playerProfileQuery, timezonesQuery } from 'cassy-shared/queries'
+import { computed, ref, watchEffect } from 'vue'
 import FieldEditor from '@/components/FieldEditor.vue'
-import MockupNote from '@/components/MockupNote.vue'
+import LoadState from '@/components/LoadState.vue'
+import { usePlayerByName } from '@/composables/usePlayerByName'
+import { useSaveAction } from '@/composables/useSaveAction'
 import { playerUrl } from '@/lib/game'
-import { MOCK_EMPTY_PROFILE, MOCK_PROFILE, MOCK_ZONES } from '@/mock/players'
-import { useMockSaveStore } from '@/stores/mockSave'
 
-const route = useRoute()
-const router = useRouter()
-const mockSave = useMockSaveStore()
-const name = computed(() => String(route.params.name))
+const { playerId, storedName, error: lookupError } = usePlayerByName()
+const loaded = useQuery(() => ({ ...playerProfileQuery(playerId.value ?? 0), enabled: playerId.value !== null }))
+const profile = computed(() => loaded.data.value)
+const mine = computed(() => profile.value?.mine === true)
+const zones = useQuery(() => ({ ...timezonesQuery, enabled: mine.value }))
+const cache = useQueryCache()
+const saver = useSaveAction(() => (playerId.value === null ? [] : [keys.player(playerId.value, 'profile'), keys.me]))
+const name = computed(() => profile.value?.name ?? storedName.value)
 watchEffect(() => (document.title = `Profile for ${name.value}`))
-
-// Mockup: whose eyes (?as=other|self|new|none).
-type View = 'other' | 'self' | 'new' | 'none'
-const view = computed<View>({
-  get: () => (['self', 'new', 'none'].includes(String(route.query.as)) ? (route.query.as as View) : 'other'),
-  set: (v) => void router.replace({ query: v === 'other' ? {} : { as: v } }),
-})
-const profile = ref<Profile>(MOCK_PROFILE)
-watch(
-  view,
-  (v) => {
-    const base = v === 'new' || v === 'none' ? MOCK_EMPTY_PROFILE : MOCK_PROFILE
-    profile.value = { ...base, name: name.value, mine: v === 'self' || v === 'new' }
-  },
-  { immediate: true },
-)
 
 type Key = Exclude<keyof ProfileInput, never>
 type Kind = 'text' | 'long' | 'date' | 'gender' | 'zone' | 'number' | 'color'
@@ -72,7 +62,7 @@ const ROWS: Row[] = [
 ]
 
 const zoneText = (z: { gmt: number; description: string }) => `(GMT${z.gmt > 0 ? ' +' : z.gmt < 0 ? ' ' : ''}${z.gmt || ''}) ${z.description}`
-const zoneItems = MOCK_ZONES.map((z) => ({ value: z.zone, title: zoneText(z) }))
+const zoneItems = computed(() => (zones.data.value?.zones ?? []).map((z) => ({ value: z.zone, title: zoneText(z) })))
 
 /** What the profile says for a row, as the API sends it (null: nothing). */
 function valueOf(p: Profile, r: Row): unknown {
@@ -90,10 +80,12 @@ function valueOf(p: Profile, r: Row): unknown {
 const isEmpty = (v: unknown) => v === null || v === undefined || v === ''
 
 /** Others see the filled-in rows; you see every row, to fill them in. */
-const rows = computed(() =>
-  ROWS.filter((r) => profile.value.mine || (r.key !== 'avatar' && !isEmpty(valueOf(profile.value, r))) || (r.key === 'avatar' && profile.value.avatar)),
-)
-const labelOf = (r: Row) => (r.kind === 'date' && !profile.value.mine ? 'Age' : r.label)
+const rows = computed(() => {
+  const p = profile.value
+  if (!p) return []
+  return ROWS.filter((r) => p.mine || (r.key === 'avatar' ? !!p.avatar : !isEmpty(valueOf(p, r))))
+})
+const labelOf = (r: Row) => (r.kind === 'date' && !mine.value ? 'Age' : r.label)
 
 /** The profile as the save sends it (every field; null for none). */
 function inputOf(p: Profile): ProfileInput {
@@ -119,45 +111,45 @@ function inputOf(p: Profile): ProfileInput {
 /** The value an editor starts from. */
 function editValue(r: Row): string | number | null {
   const p = profile.value
+  if (!p) return null
   if (r.key === 'timeZone') return p.timeZone?.zone ?? null
   if (r.key === 'avatar') return null
   return (p[r.key] as string | number | null) ?? (r.kind === 'number' ? 0 : r.kind === 'color' ? '#000000' : null)
 }
-/** Mockup: changes the page and shows the request the real page sends. */
+/** Saves one row: the whole profile goes, with that row's new value (blank is none). */
 function save(r: Row, value: unknown) {
+  const p = profile.value
+  if (!p || r.key === 'avatar') return
   const v = typeof value === 'string' && value.trim() === '' ? null : value
-  const p = { ...profile.value, hasProfile: true }
-  if (r.key === 'timeZone') p.timeZone = MOCK_ZONES.find((z) => z.zone === v) ?? null
-  else if (r.key === 'birthday') {
-    p.birthday = v as string | null
-    p.age = v ? new Date().getFullYear() - Number(String(v).slice(0, 4)) : null
-  } else if (r.key !== 'avatar') (p as Record<string, unknown>)[r.key] = v
-  profile.value = p
-  mockSave.saved({ method: 'PUT', path: '/api/me/profile', body: inputOf(p) })
+  const input = { ...inputOf(p), [r.key]: r.key === 'maxMessages' ? Number(v ?? 0) : v } as ProfileInput
+  void saver.run(() => saveProfile(input), `Your ${r.label.toLowerCase()} is saved.`)
 }
 /** The date input gives a Date; the API wants yyyy-mm-dd. */
 const isoDate = (d: unknown) => (d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : (d as string | null))
 
 const avatarMessage = ref<string | null>(null)
-function refreshAvatar() {
-  avatarMessage.value = 'Your avatar already matches BGG.'
-  mockSave.saved({ method: 'POST', path: '/api/me/avatar/refresh' })
+const refreshing = ref(false)
+/** Asks BGG for your avatar again (at most once a minute) and shows what happened. */
+async function refreshAvatar() {
+  refreshing.value = true
+  try {
+    avatarMessage.value = (await askBggForAvatar()).message
+    // The profile shows the new picture, and the menu's /api/me carries it too.
+    for (const key of [keys.player(playerId.value ?? 0, 'profile'), keys.me]) void cache.invalidateQueries({ key })
+  } catch (e) {
+    avatarMessage.value = e instanceof ApiError ? e.message : 'Something went wrong; try again.'
+  } finally {
+    refreshing.value = false
+  }
 }
 
 const today = new Date().toISOString().slice(0, 10)
 </script>
 
 <template>
-  <MockupNote>
-    <span>Seen by:</span>
-    <v-btn-toggle v-model="view" mandatory density="compact" divided border>
-      <v-btn value="other" size="small">Another player</v-btn>
-      <v-btn value="self" size="small">{{ name }}</v-btn>
-      <v-btn value="new" size="small">{{ name }}, no profile yet</v-btn>
-      <v-btn value="none" size="small">Another player, no profile</v-btn>
-    </v-btn-toggle>
-  </MockupNote>
+  <LoadState :ready="!!profile" :error="lookupError ?? loaded.error.value" />
 
+  <template v-if="profile">
   <h1 class="mb-2">Profile for {{ name }}</h1>
 
   <div class="links mb-3">
@@ -166,7 +158,6 @@ const today = new Date().toISOString().slice(0, 10)
     <div v-for="w in profile.wotw" :key="w.num">
       <a :href="`https://boardgamegeek.com/thread/${w.threadId}`">Wolf of the Week Thread</a> (week {{ w.num }})
     </div>
-    <div v-if="!profile.mine"><a href="#" @click.prevent>Send GeekMail</a></div>
   </div>
 
   <p v-if="!profile.hasProfile && !profile.mine">This player has not created a profile page.</p>
@@ -220,7 +211,7 @@ const today = new Date().toISOString().slice(0, 10)
                       Your avatar is your BoardGameGeek avatar. If you've changed it on BGG, refresh it here. It also
                       updates by itself once a day while you're active on the site.
                     </p>
-                    <v-btn size="small" variant="outlined" class="mb-2" @click="refreshAvatar">Refresh from BGG</v-btn>
+                    <v-btn size="small" variant="outlined" class="mb-2" :loading="refreshing" @click="refreshAvatar">Refresh from BGG</v-btn>
                     <p v-if="avatarMessage" class="mb-2"><b>{{ avatarMessage }}</b></p>
                     <v-btn size="small" variant="text" class="mb-2" @click="close">Close</v-btn>
                   </template>
@@ -288,6 +279,16 @@ const today = new Date().toISOString().slice(0, 10)
       </tbody>
     </v-table>
   </template>
+  </template>
+
+  <v-snackbar
+    :model-value="saver.notice.value !== null"
+    :color="saver.notice.value?.error ? 'error' : undefined"
+    timeout="5000"
+    @update:model-value="(v: boolean) => !v && (saver.notice.value = null)"
+  >
+    {{ saver.notice.value?.text }}
+  </v-snackbar>
 </template>
 
 <style scoped>

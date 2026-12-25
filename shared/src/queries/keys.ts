@@ -8,6 +8,7 @@
 //   ['thread', number]             the game a BGG thread number belongs to (the address /game/N)
 //   ['game', id, part, …]          one game's data, by game id (never thread number)
 //   ['player', id, part, …]        one player's pages, by user id
+//   ['playerName', name]           the player a name belongs to (the address /player/name)
 //   ['chat', room, part, …]        one chat room's data
 //   ['prefs']                      your saved choices
 //   ['notes', gameId]              your notes in one game
@@ -26,6 +27,7 @@ export const keys = {
   thread: (thread: number) => ['thread', thread] as const,
   game: (id: number, ...part: (string | number)[]) => ['game', id, ...part] as const,
   player: (id: number, ...part: (string | number)[]) => ['player', id, ...part] as const,
+  playerName: (name: string) => ['playerName', name.toLowerCase()] as const,
   chat: (room: number, ...part: (string | number)[]) => ['chat', room, ...part] as const,
   prefs: ['prefs'] as const,
   notes: (gameId: number) => ['notes', gameId] as const,
@@ -34,4 +36,4 @@ export const keys = {
 };
 
 /** The first part of a key: what kind of data it is. */
-export type KeyKind = 'me' | 'front' | 'thread' | 'game' | 'player' | 'chat' | 'prefs' | 'notes' | 'search' | 'lists';
+export type KeyKind = 'me' | 'front' | 'thread' | 'game' | 'player' | 'playerName' | 'chat' | 'prefs' | 'notes' | 'search' | 'lists';

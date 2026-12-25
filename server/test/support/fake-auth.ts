@@ -13,6 +13,7 @@ export const USERS: Record<string, AuthUser> = {
   blocked: { id: 9, name: 'Blocked', level: 0 },
   pictured: { id: 7, name: 'Pictured', level: 3, avatar: '7-135556.webp' },
   oldAvatar: { id: 8, name: 'OldAvatar', level: 3, avatar: 'Denise.jpg' },
+  breached: { id: 9, name: 'Breached', level: 3, password_breached: true },
 };
 
 /** The login token every resolved session reports. */

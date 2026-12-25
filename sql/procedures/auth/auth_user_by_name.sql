@@ -4,7 +4,7 @@
 -- Access: guest
 -- Called by: server/src/auth/login.ts (POST /api/login; inventory: werewolf/php/auth.php)
 -- Parameters: p_name: as typed; the column's collation ignores case and accents
--- Returns: id, name (as stored), level, avatar, password_hash; no row for an
+-- Returns: id, name (as stored), level, avatar, password_breached (step 7.3), password_hash; no row for an
 --   unknown name
 --   avatar: the BGG avatar file Bio names (step 4.5e), or NULL
 -- Errors: none
@@ -17,7 +17,8 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_user_by_na
   SQL SECURITY DEFINER
   COMMENT 'The user a login form names, with their stored password hash, so Node can check the typed password (bcrypt runs in Node).'
 BEGIN
-  SELECT u.id, u.name, u.level, b.avatar, u.password AS password_hash
+  SELECT u.id, u.name, u.level, b.avatar, u.password_breached_at IS NOT NULL AS password_breached,
+         u.password AS password_hash
     FROM Users u
     LEFT JOIN Bio b ON b.user_id = u.id
    WHERE u.name = p_name;
