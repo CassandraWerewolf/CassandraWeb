@@ -65,28 +65,3 @@ export function formatShortDay(t: string | number | Date, now: number = Date.now
     daysBetween(now, t) < 7 ? { weekday: 'short' } : { month: 'short', day: 'numeric' }
   return formatter(options).format(at(t))
 }
-
-/** BGG time's offset from UTC at a moment, in minutes (-360 in winter, -300 in summer). */
-function bggOffsetMinutes(at: Date): number {
-  const name = new Intl.DateTimeFormat('en-US', { timeZone: BGG_TZ, timeZoneName: 'longOffset' })
-    .formatToParts(at)
-    .find((p) => p.type === 'timeZoneName')?.value
-  const m = name?.match(/GMT([+-])(\d\d):(\d\d)/)
-  return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0
-}
-
-/**
- * A BGG clock time ("18:00", US Central, as the front page sends a Standard
- * game's dusk and dawn) as today's moment, so it can be shown in the zone and
- * clock chosen in Settings.
- *
- * @param hhmm - The clock time in BGG time.
- * @param now - Today (default: now).
- * @returns That time on today's BGG date.
- * @example `formatClockZone(bggClockToday('18:00'))` is "6:00 PM CST" in BGG time, "4:00 PM PST" in Los Angeles.
- */
-export function bggClockToday(hhmm: string, now: number = Date.now()): Date {
-  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: BGG_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
-  const asUtc = new Date(`${ymd}T${hhmm}:00Z`)
-  return new Date(asUtc.getTime() - bggOffsetMinutes(asUtc) * 60_000)
-}

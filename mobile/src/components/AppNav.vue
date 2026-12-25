@@ -1,10 +1,7 @@
 <!-- Floating pill tab bar (Instagram-style). Always visible (Todd: hiding it on
-     scroll got in the way); tapping the current tab scrolls back to the top. The
-     tabs: the front page, Games, Chat, Sign-ups, in the swipe order (usePageSwipe's
-     TAB_PATHS). The front page took the place of the full-site globe: it has its own
-     link to the full site, as does Settings. -->
+     scroll got in the way); tapping the current tab scrolls back to the top. -->
 <script setup lang="ts">
-import { mdiAccountPlus, mdiAccountPlusOutline, mdiCardsPlaying, mdiCardsPlayingOutline, mdiChat, mdiChatOutline, mdiHomeVariant, mdiHomeVariantOutline } from '@mdi/js'
+import { mdiAccountPlus, mdiAccountPlusOutline, mdiCardsPlaying, mdiCardsPlayingOutline, mdiChat, mdiChatOutline, mdiWeb } from '@mdi/js'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useChatStore } from '@/stores/chat'
@@ -23,7 +20,6 @@ interface Tab {
 }
 
 const tabs = computed<Tab[]>(() => [
-  { label: 'Front page', to: '/front', icon: mdiHomeVariantOutline, active: mdiHomeVariant },
   { label: 'Games', to: '/', icon: mdiCardsPlayingOutline, active: mdiCardsPlaying },
   { label: 'Chat', to: '/chat', icon: mdiChatOutline, active: mdiChat, badge: chat.unreadRoomCount },
   { label: 'Sign-ups', to: '/signups', icon: mdiAccountPlusOutline, active: mdiAccountPlus },
@@ -62,6 +58,9 @@ function go(tab: Tab) {
       >
         <v-icon :icon="isActive(tab) ? tab.active : tab.icon" size="26" />
       </v-badge>
+    </v-btn>
+    <v-btn class="tab" variant="text" rounded="pill" href="https://cassandrawerewolf.com/" aria-label="Go to the full site">
+      <v-icon :icon="mdiWeb" size="26" />
     </v-btn>
   </nav>
 </template>

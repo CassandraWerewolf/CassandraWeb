@@ -1,13 +1,8 @@
 // Swipe sideways between the tabs, as on Instagram: left for the next tab, right for
-// the one before, no wrapping. The next tab slides in with the finger. The front
-// page (left of Games) and Sign-ups are the ends: the page gives a little and springs
-// back. The front page is the app's own tab, not the full site: a swipe onto the
-// full site made Back land on the wrong page on iPhones. Right in a chat room goes
-// back to the list of rooms.
-//
-// In a browser tab, a swipe that starts at the screen's left or right edge belongs
-// to the browser (Safari's and Android's own Back and Forward): the page doesn't
-// change on it. The Home Screen app has no such gesture, so there every swipe counts.
+// the one before, no wrapping. The next tab slides in with the finger. Games and
+// Sign-ups are the ends: the page gives a little and springs back. (The full site is
+// the pill's 🌐 only: a swipe there made Back land on the wrong page on iPhones.)
+// Right in a chat room goes back to the list of rooms.
 //
 // Vuetify's v-drag does the moving. It drags the element holding the pages (App.vue);
 // the tabs either side sit just off-screen inside it, shown only while you drag, at
@@ -32,14 +27,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { scrollByPath } from '@/router'
 
 /** The tabs in the pill's order (components/AppNav.vue): keep the two the same. */
-export const TAB_PATHS = ['/front', '/', '/chat', '/signups'] as const
+export const TAB_PATHS = ['/', '/chat', '/signups'] as const
 
-/** Games: the tab shown when the app opens (/). */
-const HOME_TAB = 1
-/** A swipe starting this close to a side of the screen is the browser's own, in a browser tab. */
-const BROWSER_EDGE_PX = 24
-
-/** How far a tab page gives at an end (the front page, Sign-ups) before it stops. */
+/** How far a tab page gives at an end (Games, Sign-ups) before it stops. */
 const EDGE_GIVE_PX = 48
 /** Pulled this share of the screen width, the page changes on release. */
 const GO_SHARE = 0.3
@@ -76,7 +66,7 @@ export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
   const onTab = computed(() => !!route.meta.tab)
 
   /** The tab on screen: the current route's, or the last one while elsewhere. */
-  const lastTab = ref(HOME_TAB)
+  const lastTab = ref(0)
   const tab = computed(() => {
     const i = (TAB_PATHS as readonly string[]).indexOf(route.path)
     return i >= 0 ? i : lastTab.value
@@ -111,17 +101,6 @@ export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
   const busy = ref(false)
   let samples: { t: number; x: number }[] = []
 
-  // Where the finger came down, before v-drag sees it: a start at the edge of a
-  // browser tab is the browser's Back or Forward, so the swipe changes nothing.
-  const standalone =
-    window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
-  let edgeStart = false
-  window.addEventListener(
-    'pointerdown',
-    (e) => (edgeStart = !standalone && (e.clientX < BROWSER_EDGE_PX || e.clientX > window.innerWidth - BROWSER_EDGE_PX)),
-    { capture: true, passive: true },
-  )
-
   /** Where tab i was left scrolled, for showing it beside this one. */
   const scrollOf = (i: number) => scrollByPath.get(TAB_PATHS[i] ?? '') ?? 0
 
@@ -147,7 +126,7 @@ export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
       const pulled = Math.abs(s.x)
       const far = pulled > window.innerWidth * GO_SHARE || (pulled > FLICK_MIN_PX && Math.sign(s.x) * speed > FLICK_PX_PER_MS)
       const toNext = s.x < 0
-      if (!far || edgeStart || (toNext ? !hasNext.value : !hasPrev.value)) return // spring back to 0
+      if (!far || (toNext ? !hasNext.value : !hasPrev.value)) return // spring back to 0
 
       if (inRoom.value) {
         // The room carries on to the right as it goes (its own transition).

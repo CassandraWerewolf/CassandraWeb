@@ -3,7 +3,7 @@
 // own shapes (cassy-shared/api), so the screens can't tell it from the real API.
 // Times are relative to page load, so countdowns and "unread" always look right.
 
-import type { CardTallyLine, Complexity, Front, FrontGame, FrontMarker, FrontSignup, Me, MyGame, OrderTargetType, Signup, TallyVote } from 'cassy-shared/api'
+import type { CardTallyLine, Me, MyGame, OrderTargetType, Signup, TallyVote } from 'cassy-shared/api'
 import { avatars } from './avatars'
 
 /** UTC, ISO 8601. */
@@ -309,76 +309,6 @@ export const signups: Signup[] = [
     signed: 5, maxPlayers: 7, startDate: at(-10 * 24 * HOUR), automod: true,
     speed: 'Fast', dayMinutes: 48 * 60, nightMinutes: 24 * 60,
   }),
-]
-
-// --- The front page (GET /api/front, GET /api/front/markers) -----------------
-
-/** A running or ended game for the front page. */
-const frontGame = (
-  g: Pick<FrontGame, 'id' | 'number' | 'title' | 'complex' | 'phase' | 'day'> & Partial<FrontGame>,
-): FrontGame => ({ threadId: 3740000 + g.id, dusk: null, dawn: null, dayMinutes: null, nightMinutes: null, moderators: mods('Owlbear'), ...g })
-
-/** A game you play, as the front page lists it (the front page has its complexity). */
-const yours = (id: number, complex: Complexity, dusk: string, dawn: string): FrontGame => {
-  const g = games.find((x) => x.id === id)!
-  return frontGame({ id, number: g.number, threadId: g.threadId, title: g.title, complex, phase: g.phase, day: g.day, dusk, dawn, moderators: g.moderators })
-}
-
-/** A sign-up as the front page lists it. */
-const frontSignup = (s: Signup): FrontSignup => ({
-  id: s.id,
-  threadId: s.threadId,
-  title: s.title,
-  complex: s.complex,
-  whenFull: s.whenFull,
-  startDate: s.whenFull ? null : s.startDate,
-  dusk: s.dusk ? new Date(s.dusk).toLocaleTimeString('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit' }) : null,
-  dawn: s.dawn ? new Date(s.dawn).toLocaleTimeString('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit' }) : null,
-  dayMinutes: s.dayMinutes,
-  nightMinutes: s.nightMinutes,
-  automod: s.automod,
-  players: s.signed,
-  maxPlayers: s.maxPlayers,
-  moderators: s.moderators,
-})
-
-const open = signups.filter((s) => s.staleReason === null)
-
-/** The front page's six panels, the same for everyone. */
-export const front: Front = {
-  inProgressFast: [
-    frontGame({ id: 2122, number: 820, title: 'Speed Wolves IX', complex: 'Low', phase: 'night', day: 2, dayMinutes: 20, nightMinutes: 10, moderators: mods('Grimm') }),
-    frontGame({ id: 2124, number: 822, title: 'Lightning at Lantern Hill', complex: 'Medium', phase: 'day', day: 4, dayMinutes: 12 * 60, nightMinutes: 6 * 60, moderators: mods('Cassandra') }),
-  ],
-  inProgressStandard: [
-    yours(2101, 'Medium', '18:00', '09:00'),
-    yours(2098, 'Newbie', '17:00', '08:00'),
-    yours(2104, 'High', '21:00', '10:00'),
-    yours(2095, 'Extreme', '20:00', '08:00'),
-    yours(2107, 'Kima', '19:00', '07:00'),
-    frontGame({ id: 2093, number: 804, title: 'The Crimson Moon', complex: 'Medium', phase: 'day', day: 6, dusk: '18:00', dawn: '09:00', moderators: mods('Sable') }),
-    frontGame({ id: 2130, number: 825, title: 'Tiny Town', complex: 'Low', phase: 'night', day: 1, dusk: '20:00', dawn: '08:00', moderators: mods('Todd') }),
-    frontGame({ id: 2090, number: 801, title: 'Village of the Damned', complex: 'High', phase: 'night', day: 8, dusk: '22:00', dawn: '10:00', moderators: mods('Rook', 'Wren') }),
-  ],
-  recentlyEnded: [
-    frontGame({ id: 2088, number: 799, title: 'Frost on the Fields', complex: 'Medium', phase: 'night', day: 7, dusk: '18:00', dawn: '09:00', moderators: mods('Maple') }),
-    frontGame({ id: 2087, number: 798, title: 'The Tinker’s Gambit', complex: 'High', phase: 'day', day: 5, dusk: '19:00', dawn: '08:00', moderators: mods('Pip') }),
-    frontGame({ id: 2085, number: 796, title: 'Speed Wolves VIII', complex: 'Low', phase: 'day', day: 3, dayMinutes: 20, nightMinutes: 10, moderators: mods('Grimm') }),
-    frontGame({ id: 2084, number: 795, title: 'A Quiet Little Hamlet', complex: 'Newbie', phase: 'night', day: 4, dusk: '18:00', dawn: '09:00', moderators: mods('Bob Archer') }),
-    frontGame({ id: 2081, number: 792, title: 'Bloodlines', complex: 'Extreme', phase: 'day', day: 9, dusk: '21:00', dawn: '10:00', moderators: mods('Thistle') }),
-  ],
-  signupFast: open.filter((s) => s.speed === 'Fast').map(frontSignup),
-  signupStandard: open.filter((s) => s.speed === 'Standard' && !s.whenFull).map(frontSignup),
-  signupWhenFull: open.filter((s) => s.speed === 'Standard' && s.whenFull).map(frontSignup),
-}
-
-/** Your markers on the front page's games. */
-export const frontMarkers: FrontMarker[] = [
-  ...[2101, 2098, 2104, 2095, 2107].map((gameId) => ({ gameId, signedUp: true, newChat: [2101, 2098, 2095].includes(gameId), needsReplacement: false })),
-  { gameId: 2130, signedUp: true, newChat: false, needsReplacement: false },
-  { gameId: 2093, signedUp: false, newChat: false, needsReplacement: true },
-  { gameId: 2087, signedUp: true, newChat: false, needsReplacement: false },
-  { gameId: 2110, signedUp: true, newChat: false, needsReplacement: false },
 ]
 
 // --- Chat (as the tables hold it) ------------------------------------------
