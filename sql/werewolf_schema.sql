@@ -581,20 +581,28 @@ CREATE TABLE `Games` (
 CREATE TABLE `Item_orders` (
   `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(5) unsigned NOT NULL,
+  `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat that gave the order (whoever holds it); NULL only for some old orders',
   `game_id` int(5) unsigned NOT NULL,
   `item_id` int(5) unsigned NOT NULL,
-  `target_id` int(5) unsigned NOT NULL,
-  `target_type` enum('user','loc') NOT NULL,
+  `kind` enum('pickup','pass','drop') NOT NULL,
+  `target_seat_id` int(10) unsigned DEFAULT NULL COMMENT 'pass: the seat it goes to; NULL only for some old orders',
   `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
+  `outcome` enum('done','no_seat','dead','nowhere','not_here','hidden','fixed','not_held','target_gone','apart','too_many') DEFAULT NULL COMMENT 'What came of it once processed: done, or why not (NULL: active, canceled, or old)',
   `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`),
   KEY `fk_Item_orders_item_id` (`item_id`),
   KEY `fk_Item_orders_user_id` (`user_id`),
+  KEY `Item_orders_game_status` (`game_id`,`status`),
+  KEY `fk_Item_orders_seat` (`seat_id`,`game_id`),
+  KEY `fk_Item_orders_target_seat` (`target_seat_id`,`game_id`),
   CONSTRAINT `fk_Item_orders_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Item_orders_item_id` FOREIGN KEY (`item_id`) REFERENCES `Items` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Item_orders_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+  CONSTRAINT `fk_Item_orders_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Item_orders_seat` FOREIGN KEY (`seat_id`, `game_id`) REFERENCES `Seats` (`id`, `game_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Item_orders_target_seat` FOREIGN KEY (`target_seat_id`, `game_id`) REFERENCES `Seats` (`id`, `game_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Item_orders_target` CHECK (`kind` = 'pass' OR `target_seat_id` IS NULL)
+) COMMENT='Physics item orders (rebuild migration 37: by seat, with kind and outcome)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -784,18 +792,23 @@ CREATE TABLE `Moderators` (
 CREATE TABLE `Move_orders` (
   `id` int(5) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(4) unsigned NOT NULL,
+  `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'The seat that gave the order (whoever holds it); NULL only for some old orders',
   `game_id` int(4) unsigned NOT NULL,
   `exit_id` int(5) unsigned NOT NULL,
   `status` enum('active','canceled','processed') NOT NULL DEFAULT 'active',
+  `outcome` enum('done','no_seat','dead','nowhere','no_exit','no_key','too_heavy','exhausted') DEFAULT NULL COMMENT 'What came of it once processed: done, or why not (NULL: active, canceled, or old)',
   `last_updated` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `game_id` (`game_id`),
   KEY `fk_Move_orders_exit_id` (`exit_id`),
   KEY `fk_Move_orders_user_id` (`user_id`),
+  KEY `Move_orders_game_status` (`game_id`,`status`),
+  KEY `fk_Move_orders_seat` (`seat_id`,`game_id`),
   CONSTRAINT `fk_Move_orders_exit_id` FOREIGN KEY (`exit_id`) REFERENCES `Exits` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Move_orders_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Move_orders_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+  CONSTRAINT `fk_Move_orders_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Move_orders_seat` FOREIGN KEY (`seat_id`, `game_id`) REFERENCES `Seats` (`id`, `game_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='Physics move orders (rebuild migration 37: by seat, with outcome)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --

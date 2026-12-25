@@ -2,9 +2,12 @@
 // runs by hand.
 //
 //   npm run jobs -- run
-//       the jobs service: a collector round, then a 60 s pause, until TERM or
-//       INT (src/jobs/service.ts); Fun Statistics once an hour; the BGG
-//       outbox every 15 s
+//       the jobs service: physics processing and a collector round, then a
+//       60 s pause, until TERM or INT (src/jobs/service.ts); Fun Statistics
+//       once an hour; the BGG outbox every 15 s
+//   npm run jobs -- physics [<game>]
+//       carry out the physics orders whose time has come now (one physics
+//       round, src/jobs/physics.ts; <game>: that game's only)
 //   npm run jobs -- collect <game>
 //       fetch the game's thread from BGG now, due or not, save its new posts,
 //       scan them for votes and post a changed tally (one collector round for
@@ -32,20 +35,27 @@
 //   BGG_USERNAME, BGG_PASSWORD    Cassandra's BGG login (or BGG_PASSWORD_FILE), when writing is on
 //   CASSY_BGG_WRITE_THREADS       optional: write only in these threads (comma-separated ids)
 //   CASSY_BGG_MAIL_TO             optional: GeekMail only these BGG names (comma-separated)
+//   CASSY_VALKEY_URL              optional (run, physics): the live doorbell (redis://host:port),
+//                                 rung after each round's work; missing: the API's 2 s poll alone
+//   CASSY_VALKEY_USER             its ACL user (jobs)
+//   CASSY_VALKEY_PASSWORD         its password, or CASSY_VALKEY_PASSWORD_FILE
 // Passwords and the token are never printed. Output: counts and ids only.
 
 import { readFileSync } from 'node:fs';
-import { secret } from '../api/config.ts';
+import { secret, type ValkeyConfig } from '../api/config.ts';
 import { callProc, closeDb, configureDb, type DbConfig } from '../db/callProc.ts';
 import { bggWriterFromEnv } from '../bgg/write.ts';
 import { bggThreadFetcher, collectRound, type CollectDeps } from './collector.ts';
+import { ValkeyRinger } from '../live/doorbell.ts';
 import { bggFirstArticleFinder, outboxSender, type OutboxDeps } from './outbox.ts';
+import { physicsRound } from './physics.ts';
 import { runService } from './service.ts';
 import { tallyPoster } from './tallyPost.ts';
 import { NEW_VOTE_SCAN, PERL_VOTE_SCAN, runVoteScan } from './votes.ts';
 
 const USAGE = `usage: jobs <command> [<game>] [options]
   run
+  physics [<game>]
   collect <game>
   outbox
   scan-votes <game> [--perl] [--up-to <article>]
@@ -69,6 +79,17 @@ export function jobsDbConfig(env: NodeJS.ProcessEnv = process.env): DbConfig {
     db.port = Number(env.CASSY_DB_PORT || 3306);
   }
   return db;
+}
+
+/** The live doorbell's settings, or null when CASSY_VALKEY_URL is unset. */
+export function jobsValkeyConfig(env: NodeJS.ProcessEnv = process.env): ValkeyConfig | null {
+  if (!env.CASSY_VALKEY_URL) return null;
+  if (!/^rediss?:\/\/[^/\s]+/.test(env.CASSY_VALKEY_URL)) throw new Error('CASSY_VALKEY_URL must look like redis://host:port');
+  const problems: string[] = [];
+  const password = secret(env, 'CASSY_VALKEY_PASSWORD', problems);
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+  if (!password) throw new Error('CASSY_VALKEY_URL is set but CASSY_VALKEY_PASSWORD (or _FILE) is missing');
+  return { url: env.CASSY_VALKEY_URL, user: env.CASSY_VALKEY_USER || 'jobs', password };
 }
 
 function gameId(arg: string | undefined): number {
@@ -105,6 +126,13 @@ export function collectDeps(env: NodeJS.ProcessEnv = process.env, writer: Outbox
 
 export async function main(argv: string[]): Promise<number> {
   const [command, game, ...rest] = argv;
+  let ringer: ValkeyRinger | null = null;
+  const openRinger = () => {
+    const valkey = jobsValkeyConfig();
+    ringer = valkey ? new ValkeyRinger(valkey, log) : null;
+    log(ringer ? '[live] the doorbell rings after each round' : '[live] CASSY_VALKEY_URL is not set: the API finds new events by its 2 s poll');
+    return ringer;
+  };
   try {
     if (command === 'run') {
       if (game !== undefined) throw new UsageError(`unknown option ${game}`);
@@ -117,7 +145,23 @@ export async function main(argv: string[]): Promise<number> {
       process.once('SIGINT', onSignal);
       log(`[bgg] ${bgg.why}`);
       const outbox = outboxSender({ writer: bgg.writer, why: bgg.why, firstArticle: bggFirstArticleFinder(bgg.token), log });
-      await runService({ deps, signal: stop.signal, heartbeatUrl: process.env.CASSY_HEARTBEAT_URL || null, outbox });
+      const bell = openRinger();
+      await runService({
+        deps,
+        signal: stop.signal,
+        heartbeatUrl: process.env.CASSY_HEARTBEAT_URL || null,
+        outbox,
+        tasks: [{ name: 'physics', at: 'start', run: () => physicsRound(log) }],
+        ...(bell ? { ring: () => bell.ring() } : {}),
+      });
+    } else if (command === 'physics') {
+      const only = game === undefined ? undefined : gameId(game);
+      if (rest.length > 0) throw new UsageError(`unknown option ${rest[0]}`);
+      configureDb(jobsDbConfig());
+      const bell = openRinger();
+      const round = await physicsRound(log, only === undefined ? {} : { gameId: only });
+      if (round.changed > 0) await bell?.ring();
+      console.log(JSON.stringify({ runs: round.runs.length, changed: round.changed }));
     } else if (command === 'outbox') {
       if (game !== undefined) throw new UsageError(`unknown option ${game}`);
       const bgg = bggSetup();
@@ -164,6 +208,7 @@ export async function main(argv: string[]): Promise<number> {
     console.error(err instanceof Error ? err.message : String(err));
     return 1;
   } finally {
+    (ringer as ValkeyRinger | null)?.close();
     await closeDb();
   }
 }
