@@ -87,7 +87,7 @@ export const AREAS: readonly Area[] = [
     title: 'Stats and awards',
     about: 'Fun Statistics, the Wolfy Awards, Wolf of the Week and the 2007 Cassandra Competition records.',
     color: '#d9f0f0',
-    tables: ['Stats', 'Stat_rows', 'Stat_results', 'Wolfy_awards', 'Wolfy_games', 'Wolfy_players', 'Wotw', 'CC_info', 'CC_players'],
+    tables: ['Stat_rows', 'Stat_results', 'Wolfy_awards', 'Wolfy_games', 'Wolfy_players', 'Wotw', 'CC_info', 'CC_players'],
   },
   {
     id: 'jobs',

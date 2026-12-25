@@ -67,7 +67,7 @@ Accounts and levels, logins, profiles, saved choices, time zones and social site
 
 Fun Statistics, the Wolfy Awards, Wolf of the Week and the 2007 Cassandra Competition records.
 
-`Stats`, `Stat_rows`, `Stat_results`, `Wolfy_awards`, `Wolfy_games`, `Wolfy_players`, `Wotw`, `CC_info`, `CC_players`
+`Stat_rows`, `Stat_results`, `Wolfy_awards`, `Wolfy_games`, `Wolfy_players`, `Wotw`, `CC_info`, `CC_players`
 
 ### [Jobs, push and BGG](jobs.svg)
 

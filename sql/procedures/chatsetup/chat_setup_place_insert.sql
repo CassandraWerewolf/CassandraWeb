@@ -68,9 +68,9 @@ BEGIN
     SET v_color = p_color;
   END IF;
 
-  INSERT INTO Chat_users (room_id, seat_id, user_id, color, alias, max_post, remaining_post, `open`, last_view)
+  INSERT INTO Chat_users (room_id, seat_id, user_id, color, alias, max_post, remaining_post, `open`)
   VALUES (p_room_id, p_seat_id, p_member_user_id, COALESCE(v_color, '#000000'),
           IF(COALESCE(p_hidden, 0), '<!-- invis -->', NULLIF(p_alias, '')),
-          p_max_post, p_max_post, NOW(), NOW());
+          p_max_post, p_max_post, NOW());
   SET p_place_id = LAST_INSERT_ID();
 END

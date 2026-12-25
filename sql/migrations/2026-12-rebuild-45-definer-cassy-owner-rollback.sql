@@ -4,7 +4,7 @@
 --
 -- dbuser must still exist (before cutover step C2's DROP USER); if it is gone,
 -- create it again first, or each object fails when used. Replacements_ai's
--- table must still exist (before cutover step B5's cleanup migration).
+-- table must still exist (before rebuild migration 47).
 --
 -- A development tool: the cutover never runs it (there is no rollback to the
 -- old site). Run as root. Running it again changes nothing.

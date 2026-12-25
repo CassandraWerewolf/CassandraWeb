@@ -259,15 +259,17 @@ what players posted since the cutover.
        run "$f" || break
      done
      ```
-  3. A6's check, then migrations 43, 44, 45 and 46 the same way (`run <file>` for each).
+  3. A6's check, then migrations 43, 44, 45, 46 and 47 the same way (`run <file>` for each).
      **Migration 44** moves the six login accounts to the app network
      (`10.251.0.0/255.255.255.0`), lets root in over the socket, and drops `root@'%'`
      (see C3 and C4). **Migration 45** moves the 20 views, functions and triggers off
      `dbuser` and gives `cassy_owner` the `TRIGGER` right (under a second on a copy of the VM
      data). Its last query lists anything still running as `dbuser`: expect nothing.
      **Migration 46** adds `Users.password_breached_at` (step 7.3's breach check at login).
-  4. The cleanup migration (to write; Todd OKs the list) drops what only the migrations'
-     rollback files needed, now that there is no rollback:
+  4. **Migration 47**, the cleanup (`2026-12-rebuild-47-cleanup.sql`; Todd OKed the list
+     2026-12-25), drops what only the migrations' rollback files or the old site used, now
+     that there is no rollback. Its last query lists anything left: expect nothing (the
+     rebuild's procedures arrive in B6, already without `last_view`):
      - every `Rebuild*` table: 46 on the VM's copy, about 32 MB. Ten keep data from
        migrations 21 to 37 (`Rebuild21_replacements`, with its trigger `Replacements_ai`,
        `Rebuild21_chat_users`, `Rebuild25_names`, `Rebuild25_deleted_users`,
@@ -278,7 +280,7 @@ what players posted since the cutover.
      - `Chat_users.secret` and `Chat_users.last_view`. Three things still write `last_view`
        and change with it: the trigger `Moderators_ai` (recreated by the migration) and the
        procedures `chat_setup_place_insert` and `physics_room_open` (their files, loaded in
-       B6), with `sql/werewolf_schema.sql` and the test fixtures;
+       B6);
      - the `Stats` table, the old Fun Statistics SQL, which nothing reads since migration 28.
      The `Rebuild*` tables exist only on migrated databases, not in `werewolf_schema.sql`.
   5. The account passwords are not set here: `cassy-stack accounts` does it in B6d, after
