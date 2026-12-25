@@ -301,28 +301,6 @@ export async function checkOwnPassword(
   return { status: 'ok' };
 }
 
-/**
- * After the logged-in user `userId` changed their password: log out every
- * other browser and device, and give this one a new token, kept the way it
- * was ("Permanent Login" or not).
- */
-export async function passwordChanged(
-  account: UserAccount,
-  userId: number,
-  current: Token | null,
-): Promise<{ token: Token; cookies: CookieChange[] }> {
-  const token = newToken();
-  const rows = await callProc(account, 'auth_tokens_rotate', [
-    userId,
-    current ? selectorBytes(current) : null,
-    current ? validatorHash(current) : null,
-    selectorBytes(token),
-    validatorHash(token),
-  ]);
-  const persistent = PersistentRow.parse(rows[0]).persistent === 1;
-  return { token, cookies: [authCookie(token, persistent)] };
-}
-
 export type ChangePasswordResult =
   | { status: 'ok'; cookies: CookieChange[] }
   | { status: 'wrong' }

@@ -2,7 +2,7 @@
 -- expired more than a day ago.
 --
 -- Access: none
--- Called by: auth_login, auth_tokens_rotate (inventory: werewolf/php/auth.php)
+-- Called by: auth_login, auth_password_change (inventory: werewolf/php/auth.php)
 -- Parameters: p_user_id; p_persistent: "Permanent Login"; p_selector (8 bytes)
 --   and p_validator_hash (SHA-256 of the validator, 32 bytes)
 -- Returns: nothing
