@@ -15,6 +15,10 @@
 //     database step also handles the physics side: the seat's items and a
 //     corpse at its location.)
 //   - vote and unvote are saved only during the day, with the day's number.
+//   - close (new games only: a holder who took a seat while holding another;
+//     src/votes/scanner.ts, `seatTurns`): during the day, their own open vote
+//     of the day is closed, as seat_handover does; at night nothing happens.
+//   - a killed event that names its seat (`seatTurns`) kills that seat.
 //   - an event whose type equals the game's physics "reset moves" phase resets
 //     everyone's moves (before anything else for that event).
 //
@@ -43,6 +47,8 @@ export interface HandedEvent {
   misc: string;
   valid: number | string | null;
   edited: number | string | null;
+  /** A [killed]'s seat (`seatTurns`). */
+  seat?: number;
 }
 
 export type Write =
@@ -50,7 +56,8 @@ export type Write =
   | { kind: 'game_set'; phase: string; day: number; updatedTally: 0 | 1 }
   | { kind: 'day_log'; phase: string; day: number; articleId: number }
   | { kind: 'night_targets'; votee: number | null }
-  | { kind: 'death'; votee: number | null; deathPhase: string; deathDay: number }
+  | { kind: 'death'; votee: number | null; deathPhase: string; deathDay: number; seat?: number }
+  | { kind: 'close'; day: number; voter: number }
   | {
       kind: 'vote';
       articleId: number;
@@ -123,7 +130,9 @@ export function applyEvents(game: ApplyGame, events: readonly HandedEvent[]): Ap
         deathDay = day;
         writes.push({ kind: 'night_targets', votee: e.votee });
       }
-      writes.push({ kind: 'death', votee: e.votee, deathPhase, deathDay });
+      writes.push({ kind: 'death', votee: e.votee, deathPhase, deathDay, ...(e.seat === undefined ? {} : { seat: e.seat }) });
+    } else if (e.type === 'close') {
+      if (phase === 'day') writes.push({ kind: 'close', day, voter: e.voter });
     } else if (phase === 'day' && (e.type === 'vote' || e.type === 'unvote')) {
       writes.push({
         kind: 'vote',

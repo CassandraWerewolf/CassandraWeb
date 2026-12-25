@@ -15,8 +15,10 @@
 --     {"kind":"day_log","phase","day","article_id"}   when the phase began (first one kept)
 --     {"kind":"night_targets","votee"}            orders aimed at "today's day kill
 --                                                 victim" now aim at votee
---     {"kind":"death","votee","death_phase","death_day"}
+--     {"kind":"death","votee","death_phase","death_day"[,"seat"]}
 --     {"kind":"vote","article_id","day","voter","votee","type","misc","valid","edited"}
+--     {"kind":"close","day","voter"}   voter took a seat while holding another
+--                                      (new games; Todd, 2026-12-24)
 -- Returns: one row: phase, day, updated_tally, votes_scanned_to (after the save)
 -- Errors: game_not_found; scan_conflict (the game moved on since the scan read
 --   it: another scan saved, or its phase or day changed; scan again);
@@ -24,12 +26,19 @@
 --
 -- A death, as the Perl did it: the seat the person holds (the one they hold
 -- now and still alive, if more than one) gets the death phase and day and
--- leaves its location. If it was somewhere, the items of the seat's first
+-- leaves its location. In new games the scan names the seat (the one the
+-- named player held when the kill was posted; if the person holds no such
+-- seat in this game, the rule above applies). If it was somewhere, the items of the seat's first
 -- holder are left there, with a corpse (template 1, as before). Someone who
 -- holds no seat in the game: nothing happens.
 --
 -- A vote goes into Votes; the old trigger Votes_bi keeps Tally and
--- updated_tally as before. A save that changed anything adds a live 'game'
+-- updated_tally as before. A close does what seat_handover does for a player
+-- who steps into a second seat by day: the voter's own open vote of that day
+-- (unvote = 0, nightfall = 0, from a post of theirs, so not one the seat's
+-- earlier holders cast) gets unvote = 1 with no unvote_article. It repeats
+-- the hand-over when a scan reads the posts around it again; where the
+-- hand-over already closed it, nothing is left to close. A save that changed anything adds a live 'game'
 -- event.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `votes_scan_apply`(
     IN p_game_id int unsigned, IN p_from int, IN p_to int, IN p_day int, IN p_phase varchar(5), IN p_writes longtext)
@@ -55,13 +64,14 @@ BEGIN
   DECLARE w_misc mediumtext;
   DECLARE w_valid tinyint;
   DECLARE w_edited tinyint;
+  DECLARE w_seat int unsigned;
   DECLARE v_seat int unsigned;
   DECLARE v_loc int unsigned;
   DECLARE v_signer int unsigned;
   DECLARE v_name varchar(50);
   DECLARE cur CURSOR FOR
     SELECT j.kind, j.phase, j.day, j.updated_tally, j.article_id, j.votee, j.voter, j.death_phase, j.death_day,
-           j.type, j.misc, j.valid, j.edited
+           j.type, j.misc, j.valid, j.edited, j.seat
       FROM JSON_TABLE(p_writes, '$[*]' COLUMNS (
              n FOR ORDINALITY,
              kind varchar(20) PATH '$.kind',
@@ -76,7 +86,8 @@ BEGIN
              type varchar(20) PATH '$.type',
              misc mediumtext PATH '$.misc',
              valid tinyint PATH '$.valid',
-             edited tinyint PATH '$.edited')) j
+             edited tinyint PATH '$.edited',
+             seat int unsigned PATH '$.seat')) j
      ORDER BY j.n;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = TRUE;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -102,7 +113,7 @@ BEGIN
   writes: LOOP
     SET v_done = FALSE;
     FETCH cur INTO w_kind, w_phase, w_day, w_tally, w_article, w_votee, w_voter, w_death_phase, w_death_day,
-                   w_type, w_misc, w_valid, w_edited;
+                   w_type, w_misc, w_valid, w_edited, w_seat;
     IF v_done THEN
       LEAVE writes;
     END IF;
@@ -130,7 +141,8 @@ BEGIN
       SELECT p.seat_id, s.loc_id INTO v_seat, v_loc
         FROM Players p JOIN Seats s ON s.id = p.seat_id
        WHERE p.game_id = p_game_id AND p.user_id = w_votee
-       ORDER BY NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number) DESC,
+       ORDER BY (p.seat_id <=> w_seat) DESC,
+                NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number) DESC,
                 (COALESCE(s.death_phase, '') IN ('', 'Alive')) DESC, p.seat_id
        LIMIT 1;
       IF v_seat IS NOT NULL THEN
@@ -145,6 +157,11 @@ BEGIN
                   CONCAT('You are holding ', v_name, '''s corpse. You cannot take it with you.'), 'heavy', NOW());
         END IF;
       END IF;
+
+    ELSEIF w_kind = 'close' THEN
+      UPDATE Tally t JOIN Posts p ON p.article_id = t.vote_article AND p.user_id = t.voter
+         SET t.unvote = 1
+       WHERE t.game_id = p_game_id AND t.day = w_day AND t.voter = w_voter AND t.unvote = 0 AND t.nightfall = 0;
 
     ELSEIF w_kind = 'vote' THEN
       INSERT INTO Votes (game_id, article_id, day, voter, votee, type, misc, valid, edited)

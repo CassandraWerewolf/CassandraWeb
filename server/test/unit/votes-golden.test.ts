@@ -68,6 +68,8 @@ function asPerlLog(w: Write): (string | null)[] {
       return ['night_targets', s(w.votee ?? ''), '1'];
     case 'death':
       return ['death', w.deathPhase, s(w.deathDay), s(w.votee), '1'];
+    case 'close': // new games only; the Perl had no such write
+      return ['close', s(w.day), s(w.voter)];
   }
 }
 

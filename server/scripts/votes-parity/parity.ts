@@ -21,8 +21,8 @@
 //   - each fix or decision on its own, against Perl mode, listing the games and
 //     articles it changes (Todd, 2026-12-24): `unicode` (accents), `comma`
 //     (an unknown vote's text with a comma), `skipEmptyPosts`, the new
-//     runner's input (votes_scan_people, votes_nicknames, votes_scan_posts) and
-//     `holderTimes` on it.
+//     runner's input (votes_scan_people, votes_nicknames, votes_scan_posts),
+//     `holderTimes` on it, and `seatTurns` on top of that (options A and B).
 //   - the new scan as a whole (NEW_SCAN on the runner's input) against the
 //     Perl: every article that differs must be one some fix above changes.
 
@@ -167,8 +167,8 @@ if (mode === 'plan') {
 
 // compare
 type Changes = Record<string, number[]>; // game id -> article ids
-const fixes = ['unicode', 'comma', 'skipEmptyPosts', 'runnerInput', 'holderTimes'] as const;
-const changed: Record<(typeof fixes)[number], Changes> = { unicode: {}, comma: {}, skipEmptyPosts: {}, runnerInput: {}, holderTimes: {} };
+const fixes = ['unicode', 'comma', 'skipEmptyPosts', 'runnerInput', 'holderTimes', 'seatTurns'] as const;
+const changed: Record<(typeof fixes)[number], Changes> = { unicode: {}, comma: {}, skipEmptyPosts: {}, runnerInput: {}, holderTimes: {}, seatTurns: {} };
 const parityDiffs: Changes = {};
 const parityDied: number[] = [];
 const newUnexplained: Changes = {};
@@ -222,7 +222,9 @@ for (const id of games) {
   if (nin.posts.length !== pin.posts.length) inc('games where the runner reads a different number of posts');
   const ninPerl = segmented(nin, PERL_SCAN).events.map(perlModeLine);
   record('runnerInput', diffArticles(baseBytes, ninPerl));
-  record('holderTimes', diffArticles(ninPerl, segmented(nin, { ...PERL_SCAN, holderTimes: true }).events.map(perlModeLine)));
+  const ninTimes = segmented(nin, { ...PERL_SCAN, holderTimes: true }).events.map(perlModeLine);
+  record('holderTimes', diffArticles(ninPerl, ninTimes));
+  record('seatTurns', diffArticles(ninTimes, segmented(nin, { ...PERL_SCAN, holderTimes: true, seatTurns: true }).events.map(perlModeLine)));
 
   // The new scan against the Perl.
   const full = scanPosts(nin, NEW_SCAN).events.map(unicodeLine);

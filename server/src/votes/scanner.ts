@@ -33,6 +33,17 @@
 //   - `skipEmptyPosts`: an empty post (or one of only spaces or comments) is
 //     skipped. The Perl died on it; the collector stopped (set -e), so that
 //     scan's votes were never saved, and the next scan started after it.
+//   - `seatTurns` (with `holderTimes`; Todd, 2026-12-24, options A and B): a
+//     player may hold two seats in a game (a dead player who steps into a
+//     second seat, since 5.5b), so posts and kills go by seat and time:
+//       A. A seat's current holder counts only from when they took it, as a
+//          former holder already counts only while they held it. A
+//          [killed NAME] kills the seat the named player held when it was
+//          posted (the event's `seat`), and only that seat stops voting.
+//       B. When a holder took the seat while holding another one in the game,
+//          the scan closes their own open vote at that moment ('close'; it
+//          counts only by day), as seat_handover did when it happened, so one
+//          person never has two open votes.
 // Dropped (Todd, 2026-12-24): the Perl's hard-coded rule for game 3147 (anyone
 // could be voted for).
 
@@ -43,6 +54,8 @@ import { Trigram } from './trigram.ts';
 export const CASSANDRA_USER_ID = 306;
 
 export type ActionType = 'vote' | 'unvote' | 'dawn' | 'dusk' | 'killed' | 'tally';
+/** 'close': a holder who took a seat while holding another closes their own open vote (`seatTurns`). */
+export type EventType = ActionType | 'close';
 
 export interface ScanGame {
   voteByAlias: boolean;
@@ -67,7 +80,15 @@ export interface ScanHolder extends ScanPerson {
 }
 
 export interface ScanSeat {
-  /** Who has held the seat, first to current. Only seats that changed hands matter. */
+  /** Seats.id (for `seatTurns`: where a death goes). */
+  seatId?: number;
+  /** Whether the seat is living when the scan starts; when not given, whether its current holder is a living player. */
+  living?: boolean;
+  /**
+   * Who has held the seat, first to current. Without `seatTurns` only seats
+   * that changed hands matter; with it, a living player with no seat here
+   * holds one of their own from the start.
+   */
   holders: ScanHolder[];
 }
 
@@ -102,24 +123,28 @@ export interface ScanOptions {
   unicode: boolean;
   holderTimes: boolean;
   skipEmptyPosts: boolean;
+  /** Only with `holderTimes`; missing counts as off (the golden files). */
+  seatTurns?: boolean;
 }
 
 /** How new games are scanned. */
-export const NEW_SCAN: Readonly<ScanOptions> = { unicode: true, holderTimes: true, skipEmptyPosts: true };
+export const NEW_SCAN: Readonly<ScanOptions> = { unicode: true, holderTimes: true, skipEmptyPosts: true, seatTurns: true };
 /** Exactly as the Perl scanned the old data (the parity harness). */
-export const PERL_SCAN: Readonly<ScanOptions> = { unicode: false, holderTimes: false, skipEmptyPosts: false };
+export const PERL_SCAN: Readonly<ScanOptions> = { unicode: false, holderTimes: false, skipEmptyPosts: false, seatTurns: false };
 
 export interface ScanEvent {
   articleId: number;
   /** The seat's current holder. */
   voter: number;
-  /** The player voted for, unvoted or killed; null for dawn, dusk, tally and non-players. */
+  /** The player voted for, unvoted or killed; null for dawn, dusk, tally, close and non-players. */
   votee: number | null;
-  type: ActionType;
+  type: EventType;
   /** "nightfall", "No Kill", "all", "unknown:<text>", … or "". */
   misc: string;
   valid: 0 | 1;
   edited: 0 | 1;
+  /** `seatTurns`, a [killed]: the seat that dies (Seats.id); missing: the seat the person holds now. */
+  seat?: number;
 }
 
 export interface ScanResult {
@@ -149,6 +174,75 @@ interface Turn {
   current: number;
   start: number | null;
   end: number;
+}
+
+/** `seatTurns`: one holder's time on a seat. */
+interface SeatTurn {
+  userId: number;
+  /** null: from the start. */
+  start: number | null;
+  /** Infinity for the current holder; null when the next holder's start isn't known (never counts). */
+  end: number | null;
+}
+
+interface SeatState {
+  seatId: number | null;
+  current: number;
+  living: boolean;
+  turns: SeatTurn[];
+}
+
+const covers = (t: SeatTurn, time: number): boolean =>
+  (t.start === null || time >= t.start) && t.end !== null && (t.end === Infinity || time < t.end);
+
+/** `seatTurns`: every seat with its holders' times, living players with no seat given holding one from the start. */
+function seatStates(input: ScanInput): SeatState[] {
+  const unseated = new Map<number, number>();
+  for (const p of input.living) unseated.set(p.userId, (unseated.get(p.userId) ?? 0) + 1);
+  const out: SeatState[] = [];
+  for (const seat of input.seats) {
+    const h = seat.holders;
+    const current = h.at(-1)?.userId;
+    if (current === undefined) continue;
+    const left = unseated.get(current) ?? 0;
+    const living = seat.living ?? left > 0;
+    if (living && left > 0) unseated.set(current, left - 1);
+    out.push({
+      seatId: seat.seatId ?? null,
+      current,
+      living,
+      turns: h.map((x, i) => ({
+        userId: x.userId,
+        start: i === 0 ? null : x.startedAt,
+        end: i === h.length - 1 ? Infinity : h[i + 1]!.startedAt,
+      })),
+    });
+  }
+  for (const [userId, n] of unseated) {
+    for (let i = 0; i < n; i++) out.push({ seatId: null, current: userId, living: true, turns: [{ userId, start: null, end: Infinity }] });
+  }
+  return out;
+}
+
+interface Close {
+  at: number;
+  voter: number;
+  done: boolean;
+}
+
+/** B: holders who took a seat while holding another in the game, by when. */
+function closesOf(seats: readonly SeatState[]): Close[] {
+  const out: Close[] = [];
+  for (const s of seats) {
+    for (const t of s.turns) {
+      if (t.start === null) continue;
+      const at = t.start;
+      if (seats.some((o) => o !== s && o.turns.some((x) => x.userId === t.userId && covers(x, at)))) {
+        out.push({ at, voter: t.userId, done: false });
+      }
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
 }
 
 export function scanPosts(input: ScanInput, options: ScanOptions): ScanResult {
@@ -192,6 +286,8 @@ export function scanPosts(input: ScanInput, options: ScanOptions): ScanResult {
   // (not added to the fuzzy list), and with `holderTimes`, their posts from
   // while they held it.
   const formerNames = new Set<string>();
+  /** A former holder's name -> their user id (`seatTurns`: whose seat a kill names). */
+  const formerUsers = new Map<string, number>();
   const pastTurns = new Map<number, Turn[]>();
   for (const seat of input.seats) {
     const turns = seat.holders;
@@ -204,6 +300,7 @@ export function scanPosts(input: ScanInput, options: ScanOptions): ScanResult {
       if (!ids.has(pastName)) {
         ids.set(pastName, current);
         formerNames.add(pastName);
+        formerUsers.set(pastName, past.userId);
       }
       const end = options.holderTimes ? turns[i + 1]!.startedAt : null;
       if (end === null) continue;
@@ -224,10 +321,36 @@ export function scanPosts(input: ScanInput, options: ScanOptions): ScanResult {
     return perlTrue(real) ? real : m;
   };
 
+  const bySeat = options.holderTimes && options.seatTurns === true;
+  const seats = bySeat ? seatStates(input) : [];
+  const closes = bySeat ? closesOf(seats) : [];
+  /** The living seat `userId` held at `time`. */
+  const seatAt = (userId: number, time: number, livingOnly: boolean): SeatState | undefined => {
+    const held = seats.filter((s) => s.turns.some((t) => t.userId === userId && covers(t, time)));
+    return held.find((s) => s.living) ?? (livingOnly ? undefined : held[0]);
+  };
+
   const events: ScanEvent[] = [];
+  let earliest = Infinity;
+  const closeUpTo = (time: number, articleId: number): void => {
+    for (const c of closes) {
+      if (c.done || c.at > time) continue;
+      c.done = true;
+      // Only where this scan passes the moment; an earlier scan (or the hand-over itself) did it otherwise.
+      if (earliest < c.at) events.push({ articleId, voter: c.voter, votee: null, type: 'close', misc: '', valid: 1, edited: 0 });
+    }
+  };
   for (const post of input.posts) {
     let userId = post.userId;
-    if (!perlTrue(moderators.get(userId)) && !perlTrue(names.get(userId))) {
+    if (bySeat) {
+      closeUpTo(post.time, post.articleId);
+      earliest = Math.min(earliest, post.time);
+      if (!perlTrue(moderators.get(userId))) {
+        const seat = seatAt(userId, post.time, true);
+        if (seat === undefined) continue;
+        userId = seat.current;
+      }
+    } else if (!perlTrue(moderators.get(userId)) && !perlTrue(names.get(userId))) {
       for (const turn of pastTurns.get(userId) ?? []) {
         if ((turn.start === null || post.time >= turn.start) && post.time < turn.end) {
           userId = turn.current;
@@ -286,6 +409,14 @@ export function scanPosts(input: ScanInput, options: ScanOptions): ScanResult {
           event({ misc: 'invalid unvote', valid: 0 });
         } else {
           const id = ids.get(votee) ?? null;
+          if (bySeat && type === 'killed' && id !== null) {
+            // The seat the named player held when this was posted; only it stops voting.
+            // (Held none then: the seat they hold now, as without seatTurns.)
+            const seat = seatAt(formerUsers.get(votee) ?? id, post.time, false) ?? seats.find((s) => s.living && s.current === id);
+            if (seat !== undefined) seat.living = false;
+            event(seat !== undefined && seat.seatId !== null ? { votee: id, seat: seat.seatId } : { votee: id });
+            continue;
+          }
           event({ votee: id });
           // A killed player can't vote for the rest of the scan.
           if (type === 'killed' && id !== null) names.delete(id);
@@ -293,5 +424,6 @@ export function scanPosts(input: ScanInput, options: ScanOptions): ScanResult {
       }
     }
   }
+  if (bySeat && input.posts.length > 0) closeUpTo(Infinity, input.posts.at(-1)!.articleId);
   return { events, stoppedAt: null };
 }

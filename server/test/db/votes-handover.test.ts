@@ -6,11 +6,12 @@
 //
 // Game 2022: two hand-overs of one seat (Ben to Dan to Fay). Game 2023: a
 // player whose own seat is dead steps into a second seat (allowed since
-// 5.5b; the old site refused anyone already in the game). That case FAILS
-// today and is reported to Todd (2026-12-24): the player then has two open
-// votes in the day (one from each seat), and the Votes_bi trigger's lookup of
-// "this voter's open vote" finds two rows, so the scan stops with "Result
-// consisted of more than one row". It is marked it.fails until decided.
+// 5.5b; the old site refused anyone already in the game). Its hand-over
+// closes the dead seat's open vote (seat_handover, rebuild/classic c54e0ba),
+// and the scan does the same where it reads past that moment; a kill goes to
+// the seat the named player held when it was posted (the scanner's
+// `seatTurns`, Todd 2026-12-24, options A and B). A scan from the start then
+// matches the game but for one field (below).
 // Test data: users 2026-2031, games 2022-2023 (fixtures.sql, the jobs section).
 import { describe, expect, it } from 'vitest';
 import { callProc } from '../../src/db/callProc.ts';
@@ -100,7 +101,7 @@ describe.runIf(withFixtures)('the vote scan across seat hand-overs', () => {
     expect(byArticle.has(202208)).toBe(false);
   });
 
-  it.fails('a dead player stepping into a second seat (reported 2026-12-24: two open votes for one person stop the scan)', async () => {
+  it("a dead player stepping into a second seat: the kill stays on the seat held then, and the dead seat's vote is closed", async () => {
     const G = 2023;
     await addPosts(G, [
       [202301, U.mod, '09:00', '<b>[dawn]</b>'],
@@ -116,6 +117,32 @@ describe.runIf(withFixtures)('the vote scan across seat hand-overs', () => {
     await scan(G);
     const asPlayed = await snapshot(G);
     await rescanFromStart(G);
-    expect(asPlayed).toEqual(await snapshot(G));
+    const allAtOnce = await snapshot(G);
+
+    const tallyOf = (snap: typeof asPlayed, article: number) => snap.tally.find((t) => Number(t.vote_article) === article);
+    for (const snap of [asPlayed, allAtOnce]) {
+      // The kill, posted before Dan took Ben's seat, is on Dan's own seat.
+      expect(snap.deaths).toEqual([
+        { id: 202301, death_phase: null, death_day: null },
+        { id: 202302, death_phase: null, death_day: null },
+        { id: 202303, death_phase: null, death_day: null },
+        { id: 202304, death_phase: 'Night', death_day: 0 },
+      ]);
+      // His dead seat's vote was closed when he took the seat, by no post.
+      expect(tallyOf(snap, 202304)).toMatchObject({ voter: U.dan, votee: U.ann, unvote: 1, unvote_article: null });
+      // He votes from the new seat.
+      expect(tallyOf(snap, 202306)).toMatchObject({ voter: U.dan, votee: U.cal, unvote: 0 });
+    }
+    // One known difference (reported 2026-12-25): votes are kept by person,
+    // so a scan from the start puts Ben's vote (202303, the seat's) under Dan
+    // from the start, and Dan's own vote of 09:25 then closes it, while in
+    // the game it stayed open until Dan's vote of 09:50.
+    expect(tallyOf(asPlayed, 202303)).toMatchObject({ voter: U.dan, unvote: 1, unvote_article: 202306 });
+    expect(tallyOf(allAtOnce, 202303)).toMatchObject({ voter: U.dan, unvote: 1, unvote_article: 202304 });
+    const sameAs = (snap: typeof asPlayed) => ({
+      ...snap,
+      tally: snap.tally.map((t) => (Number(t.vote_article) === 202303 ? { ...t, unvote_article: 'differs' } : t)),
+    });
+    expect(sameAs(allAtOnce)).toEqual(sameAs(asPlayed));
   });
 });
