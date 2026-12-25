@@ -48,10 +48,10 @@ BEGIN
       FROM Chat_users cu WHERE cu.room_id = p_room_id AND cu.seat_id = p_seat_id FOR UPDATE;
     IF v_place IS NULL THEN
       SELECT p.user_id INTO v_person FROM Players p WHERE p.seat_id = p_seat_id ORDER BY p.holder_number DESC LIMIT 1;
-      INSERT INTO Chat_users (room_id, seat_id, color, alias, `open`, last_view)
+      INSERT INTO Chat_users (room_id, seat_id, color, alias, `open`)
       VALUES (p_room_id, p_seat_id,
               COALESCE(v_color, (SELECT b.chat_color FROM Bio b WHERE b.user_id = v_person), '#000000'),
-              v_alias, NOW(), NOW());
+              v_alias, NOW());
       SET v_place = LAST_INSERT_ID(), v_announce = 1;
     ELSEIF v_close IS NOT NULL THEN
       IF v_lock = 'On' THEN

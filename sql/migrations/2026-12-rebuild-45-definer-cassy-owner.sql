@@ -15,7 +15,7 @@
 --   - 9 triggers: Chat_rooms_bu, Chat_rooms_bd, Chat_users_bi, Chat_users_bu,
 --     Games_bu, Games_bd, Moderators_ai, Votes_bi, and Replacements_ai on
 --     Rebuild21_replacements (the parking table rebuild migration 21 kept for
---     its rollback; the cleanup migration in cutover step B5 drops both).
+--     its rollback; rebuild migration 47, in cutover step B5, drops both).
 -- Each keeps its code, its SQL SECURITY DEFINER and the strict SQL mode of
 -- rebuild migration 08; only the definer changes. A trigger runs with its
 -- definer's rights, which include the TRIGGER right on its table: cassy_owner

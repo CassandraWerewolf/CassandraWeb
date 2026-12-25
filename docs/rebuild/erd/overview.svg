@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1146" height="899" viewBox="0 0 1146 899" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1108" height="899" viewBox="0 0 1108 899" font-family="Helvetica, Arial, sans-serif">
 <title>The data model: every table by area (sql/werewolf_schema.sql)</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
-<text x="573" y="22" text-anchor="middle" font-size="16">The data model: every table by area (sql/werewolf_schema.sql)</text>
+<text x="554" y="22" text-anchor="middle" font-size="16">The data model: every table by area (sql/werewolf_schema.sql)</text>
 <a href="games.svg"><g class="area"><title>Games and seats: Games, their seats and who holds them, moderators, roles, phases and game orders.</title><rect x="16" y="50" width="497" height="241" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="70" font-size="12" font-weight="bold">Games and seats</text><text x="28" y="283" font-size="10" fill="#666666">Points at: Posts and votes, Chat and live updates, Physics, Automod, Players and accounts</text></g>
 <g class="table"><title>Games</title><rect x="307" y="245" width="60" height="24" rx="5" fill="#dbe8f6" stroke="#333333"/><text x="337" y="261" text-anchor="middle" font-size="11">Games</text></g>
 <g class="table"><title>The places in a game (rebuild migration 21; was Players). Who holds each: Players</title><rect x="194.7" y="116" width="53" height="24" rx="5" fill="#dbe8f6" stroke="#333333"/><text x="221.2" y="132" text-anchor="middle" font-size="11">Seats</text></g>
@@ -59,28 +59,27 @@
 <g class="table"><title>Social sites players list themselves on</title><rect x="196" y="847" width="83" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="237.5" y="863" text-anchor="middle" font-size="11">Social_sites</text></g>
 <g class="table"><title>Players' names or addresses on social sites</title><rect x="65" y="843" width="87" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="108.5" y="859" text-anchor="middle" font-size="11">Social_users</text></g>
 </a>
-<a href="stats.svg"><g class="area"><title>Stats and awards: Fun Statistics, the Wolfy Awards, Wolf of the Week and the 2007 Cassandra Competition records.</title><rect x="441" y="595" width="314" height="188" rx="8" fill="#ffffff" stroke="#999999"/><text x="453" y="615" font-size="12" font-weight="bold">Stats and awards</text><text x="453" y="775" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
-<g class="table"><title>The old Fun Statistics: title and the query the old page ran; the rebuild uses stat_&lt;id&gt; procedures (Stat_results)</title><rect x="453" y="625" width="50" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="478" y="641" text-anchor="middle" font-size="11">Stats</text></g>
+<a href="stats.svg"><g class="area"><title>Stats and awards: Fun Statistics, the Wolfy Awards, Wolf of the Week and the 2007 Cassandra Competition records.</title><rect x="441" y="595" width="256" height="188" rx="8" fill="#ffffff" stroke="#999999"/><text x="453" y="615" font-size="12" font-weight="bold">Stats and awards</text><text x="453" y="775" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
 <g class="table"><title>Each Fun Statistic's rows in order (rebuild migration 28)</title><rect x="453" y="663" width="73" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="489.5" y="679" text-anchor="middle" font-size="11">Stat_rows</text></g>
 <g class="table"><title>Fun Statistics, worked out ahead of time by stats_refresh (rebuild migration 28); rows in Stat_rows</title><rect x="570" y="663" width="83" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="611.5" y="679" text-anchor="middle" font-size="11">Stat_results</text></g>
 <g class="table"><title>The Wolfy Award categories</title><rect x="591" y="737" width="94" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="638" y="753" text-anchor="middle" font-size="11">Wolfy_awards</text></g>
 <g class="table"><title>Wolfy Awards given to games</title><rect x="456" y="737" width="91" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="501.5" y="753" text-anchor="middle" font-size="11">Wolfy_games</text></g>
 <g class="table"><title>Wolfy Awards given to players</title><rect x="453" y="701" width="94" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="500" y="717" text-anchor="middle" font-size="11">Wolfy_players</text></g>
-<g class="table"><title>Wolf of the Week: one player each week</title><rect x="517" y="625" width="52" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="543" y="641" text-anchor="middle" font-size="11">Wotw</text></g>
-<g class="table"><title>Cassandra Competition (2007) claims: a player claimed a game to complete its records; kept as history</title><rect x="583" y="625" width="64" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="615" y="641" text-anchor="middle" font-size="11">CC_info</text></g>
-<g class="table"><title>Cassandra Competition (2007) teams; kept as history</title><rect x="661" y="625" width="82" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="702" y="641" text-anchor="middle" font-size="11">CC_players</text></g>
+<g class="table"><title>Wolf of the Week: one player each week</title><rect x="453" y="625" width="52" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="479" y="641" text-anchor="middle" font-size="11">Wotw</text></g>
+<g class="table"><title>Cassandra Competition (2007) claims: a player claimed a game to complete its records; kept as history</title><rect x="519" y="625" width="64" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="551" y="641" text-anchor="middle" font-size="11">CC_info</text></g>
+<g class="table"><title>Cassandra Competition (2007) teams; kept as history</title><rect x="597" y="625" width="82" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="638" y="641" text-anchor="middle" font-size="11">CC_players</text></g>
 </a>
-<a href="jobs.svg"><g class="area"><title>Jobs, push and BGG: The jobs service's records, the BGG outbox, Web Push, and the installed-routines list.</title><rect x="779" y="595" width="351" height="228" rx="8" fill="#ffffff" stroke="#999999"/><text x="791" y="615" font-size="12" font-weight="bold">Jobs, push and BGG</text><text x="791" y="815" font-size="10" fill="#666666">Points at: Games and seats, Chat and live updates, Players and accounts</text></g>
-<g class="table"><title>The jobs service's daily jobs: the day each last ran (rebuild migration 41)</title><rect x="791" y="625" width="70" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="826" y="641" text-anchor="middle" font-size="11">Job_runs</text></g>
-<g class="table"><title>The jobs service's place in the live-event outbox, per reader (rebuild migration 42)</title><rect x="875" y="625" width="84" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="917" y="641" text-anchor="middle" font-size="11">Job_cursors</text></g>
-<g class="table"><title>What to tell BGG (posts, GeekMail), ids only; sent by the jobs service; rebuild migration 30</title><rect x="944" y="777" width="85" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="986.5" y="793" text-anchor="middle" font-size="11">Bgg_actions</text></g>
-<g class="table"><title>The stored text of an outbox row (rebuild migration 40)</title><rect x="791" y="777" width="109" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="845.5" y="793" text-anchor="middle" font-size="11">Bgg_action_texts</text></g>
-<g class="table"><title>Web Push: each device's subscription and its kind switches (rebuild migration 42)</title><rect x="924" y="701" width="120" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="984" y="717" text-anchor="middle" font-size="11">Push_subscriptions</text></g>
-<g class="table"><title>Web Push: the kind switches a new device starts with (your last choices; rebuild migration 42)</title><rect x="973" y="625" width="94" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="1020" y="641" text-anchor="middle" font-size="11">Push_settings</text></g>
-<g class="table"><title>Web Push: games muted on every device (rebuild migration 42)</title><rect x="791" y="701" width="119" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="850.5" y="717" text-anchor="middle" font-size="11">Push_game_mutes</text></g>
-<g class="table"><title>Web Push: one new-messages notification per room until it is read (rebuild migration 42)</title><rect x="910" y="663" width="111" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="965.5" y="679" text-anchor="middle" font-size="11">Push_room_state</text></g>
-<g class="table"><title>Web Push: the deadline reminders sent, one per player, game, day and phase (rebuild migration 42)</title><rect x="791" y="663" width="105" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="843.5" y="679" text-anchor="middle" font-size="11">Push_reminders</text></g>
-<g class="table"><title>Routines installed from sql/procedures/; rebuild migration 20</title><rect x="791" y="739" width="126" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="854" y="755" text-anchor="middle" font-size="11">Schema_procedures</text></g>
+<a href="jobs.svg"><g class="area"><title>Jobs, push and BGG: The jobs service's records, the BGG outbox, Web Push, and the installed-routines list.</title><rect x="721" y="595" width="351" height="228" rx="8" fill="#ffffff" stroke="#999999"/><text x="733" y="615" font-size="12" font-weight="bold">Jobs, push and BGG</text><text x="733" y="815" font-size="10" fill="#666666">Points at: Games and seats, Chat and live updates, Players and accounts</text></g>
+<g class="table"><title>The jobs service's daily jobs: the day each last ran (rebuild migration 41)</title><rect x="733" y="625" width="70" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="768" y="641" text-anchor="middle" font-size="11">Job_runs</text></g>
+<g class="table"><title>The jobs service's place in the live-event outbox, per reader (rebuild migration 42)</title><rect x="817" y="625" width="84" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="859" y="641" text-anchor="middle" font-size="11">Job_cursors</text></g>
+<g class="table"><title>What to tell BGG (posts, GeekMail), ids only; sent by the jobs service; rebuild migration 30</title><rect x="886" y="777" width="85" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="928.5" y="793" text-anchor="middle" font-size="11">Bgg_actions</text></g>
+<g class="table"><title>The stored text of an outbox row (rebuild migration 40)</title><rect x="733" y="777" width="109" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="787.5" y="793" text-anchor="middle" font-size="11">Bgg_action_texts</text></g>
+<g class="table"><title>Web Push: each device's subscription and its kind switches (rebuild migration 42)</title><rect x="866" y="701" width="120" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="926" y="717" text-anchor="middle" font-size="11">Push_subscriptions</text></g>
+<g class="table"><title>Web Push: the kind switches a new device starts with (your last choices; rebuild migration 42)</title><rect x="915" y="625" width="94" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="962" y="641" text-anchor="middle" font-size="11">Push_settings</text></g>
+<g class="table"><title>Web Push: games muted on every device (rebuild migration 42)</title><rect x="733" y="701" width="119" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="792.5" y="717" text-anchor="middle" font-size="11">Push_game_mutes</text></g>
+<g class="table"><title>Web Push: one new-messages notification per room until it is read (rebuild migration 42)</title><rect x="852" y="663" width="111" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="907.5" y="679" text-anchor="middle" font-size="11">Push_room_state</text></g>
+<g class="table"><title>Web Push: the deadline reminders sent, one per player, game, day and phase (rebuild migration 42)</title><rect x="733" y="663" width="105" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="785.5" y="679" text-anchor="middle" font-size="11">Push_reminders</text></g>
+<g class="table"><title>Routines installed from sql/procedures/; rebuild migration 20</title><rect x="733" y="739" width="126" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="796" y="755" text-anchor="middle" font-size="11">Schema_procedures</text></g>
 </a>
 <g fill="none" stroke="#555555" stroke-width="1.2">
 <path d="M927 357 L971 357"><title>AM_roles → AM_template</title></path>
@@ -89,7 +88,7 @@ Game_day_log → Games
 Game_orders → Games
 Moderators → Games
 Seats → Games</title></path>
-<path d="M900 789 L944 789"><title>Bgg_action_texts → Bgg_actions</title></path>
+<path d="M842 789 L886 789"><title>Bgg_action_texts → Bgg_actions</title></path>
 <path d="M152 679 L162 679 M152 711 L162 711 M152 747 L162 747 M152 783 L162 783 M152 819 L211 819 M152 851 L162 851 M162 679 L162 851"><title>Bio → Users
 Misc_users → Users
 Remember_tokens → Users
@@ -142,7 +141,7 @@ Wolfy_players → Wolfy_awards</title></path>
 <path d="M646 168 l-7 -3.5 v7 z"/>
 <path d="M708 452 l-7 -3.5 v7 z"/>
 <path d="M708 492 l-7 -3.5 v7 z"/>
-<path d="M944 789 l-7 -3.5 v7 z"/>
+<path d="M886 789 l-7 -3.5 v7 z"/>
 <path d="M971 357 l-7 -3.5 v7 z"/>
 <circle cx="130" cy="128" r="2.5"/>
 <circle cx="162" cy="711" r="2.5"/>

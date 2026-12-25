@@ -26,7 +26,9 @@ cd ~/Projects/CassandraWeb && ssh -o ServerAliveInterval=30 -o ServerAliveCountM
 
 - **Leave the other copies alone.** `~/cassy-test` (Compose project `cassandraweb`: the rebuild's
   working database, which other sessions use) and `~/cassy-old` (frozen for comparisons) are
-  never changed. The rehearsal never touches their containers, volumes or files. Migration 44
+  never changed, with one planned exception: R4 runs migration 47 on `~/cassy-test`'s
+  database (Todd, 2026-12-25). Otherwise the rehearsal never touches their containers,
+  volumes or files. Migration 44
   (the accounts only from the app network, root only by socket) runs on the rehearsal's own
   database only, so the VM's other databases keep their accounts as they are; resetting the
   VM (R3) removes the rehearsal's database with its accounts.
@@ -244,14 +246,14 @@ is a finding to fix before the day. Then:
 M=~/cassy-rehearsal/new/sql/migrations
 run $M/2026-12-rebuild-43-table-column-comments.sql && run $M/2026-12-rebuild-44-stack-account-hosts.sql && run $M/2026-12-rebuild-45-definer-cassy-owner.sql
 run $M/2026-12-rebuild-46-password-breached.sql   # Users.password_breached_at (step 7.3)
-# then the cleanup migration (cutover.md B5 step 4), once it is written: run $M/<its file>
+run $M/2026-12-rebuild-47-cleanup.sql   # the cleanup (cutover.md B5 step 4)
 docker exec "$db" mariadb -uroot -e "SELECT user, host FROM mysql.user ORDER BY 1"
 docker exec "$db" mariadb -uroot -N -e "SHOW TABLES LIKE 'Rebuild%'" werewolf; mark "B5 end"
 ```
 
 Check: no errors in `migrations-run1.log`; migration 45's last query lists nothing; the six
 `cassy_` accounts at `10.251.0.0/255.255.255.0`, `root` only at `localhost`, and `dbuser`
-still there; with the cleanup migration run, no `Rebuild*` table is left. The `-rollback.sql`
+still there; migration 47's last query lists nothing. The `-rollback.sql`
 files are never run.
 
 **B6. Secrets, accounts and avatars** (B6a, the merge, and B6b, installing the tools, are left
@@ -348,6 +350,36 @@ Before removing `~/cassy-rehearsal`, copy the results to the Mac (`times-*.txt`,
 the downloaded dumps on the Mac too. Check: `docker ps -a` and `docker volume ls` show only the
 other projects' containers and volumes.
 
+## R4. Migration 47 on the VM's working database (once, at the rehearsal)
+
+Todd's timing (2026-12-25): the cleanup migration runs on `~/cassy-test`'s database at the
+rehearsal, not before, with Todd's OK at the time. Other sessions use that database, so the
+three steps follow each other with no gap: from the moment 47 runs until the procedures are
+loaded again, adding someone to a chat room or a physics room fails.
+
+1. **The backup**, on the VM (it stays there until the cutover, then is deleted):
+
+   ```bash
+   docker exec cassandraweb-db-1 sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction --quick --routines --triggers --events --hex-blob werewolf' | gzip -6 > ~/cassy-test-before-47.sql.gz
+   ls -l ~/cassy-test-before-47.sql.gz && zcat ~/cassy-test-before-47.sql.gz | tail -n 1   # "-- Dump completed"
+   ```
+2. **Migration 47**, from the Mac, in the `rebuild/classic` checkout (after migration 46 is
+   on that database):
+
+   ```bash
+   cd ~/Projects/CassandraWeb-rebuild && ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 todd@172.16.69.50 'docker exec -i cassandraweb-db-1 sh -c '"'"'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot werewolf'"'"'' < sql/migrations/2026-12-rebuild-47-cleanup.sql
+   ```
+
+   Its last query lists `chat_setup_place_insert` and `physics_room_open` (the database
+   already has the procedures, in their old form).
+3. **Right after, the procedures**, from the same checkout: `npm run db:procedures -- --vm`.
+   It loads the two changed procedures. Check: running 47's last query again (or
+   `npm run db:procedures -- --vm --check`) lists nothing.
+4. **Retire the vote-scanner parity script** in the same step (Todd, 2026-12-25): delete
+   `server/scripts/votes-parity/` on `rebuild/classic` and commit (git history keeps it). It
+   compared the TypeScript scanner with the old Perl and reads `Rebuild21_replacements`,
+   which migration 47 drops.
+
 ## What to time and record
 
 For each run, `times-run1.txt` and `times-run2.txt` hold the marks; from them, fill in:
@@ -359,7 +391,7 @@ For each run, `times-run1.txt` and `times-run2.txt` hold the marks; from them, f
 | B4 local dump | | | dump size |
 | B5 migrations 01 to 42 | | | the slowest ones (16 took about 8 minutes before) |
 | A6 check | | | differences found |
-| B5 migrations 43, 44, 45, 46 | | | |
+| B5 migrations 43 to 47 | | | |
 | B6 secrets, accounts, avatars | | | |
 | B7 stack update until api 3/3 | | | api restarts before the procedures |
 | B7 `cassy-deploy`, first and second run | | | created / granted counts |
