@@ -22,6 +22,7 @@
 -- table twice in one statement.
 
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_delete_rows`()
+  COMMENT 'Delete a set of games (a game and its sub-threads) and every row that belongs to them'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN
@@ -48,6 +49,9 @@ BEGIN
   DELETE x FROM Chat_mentions x JOIN Chat_messages cm ON cm.id = x.message_id JOIN Chat_rooms r ON r.id = cm.room_id
    WHERE r.game_id IN (SELECT id FROM games_to_delete);
   DELETE x FROM Chat_reads x JOIN Chat_rooms r ON r.id = x.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  -- What Web Push told each person about these rooms (rebuild migration 42).
+  DELETE x FROM Push_room_state x JOIN Chat_rooms r ON r.id = x.room_id
    WHERE r.game_id IN (SELECT id FROM games_to_delete);
   DELETE cu FROM Chat_users cu JOIN Chat_rooms r ON r.id = cu.room_id
    WHERE r.game_id IN (SELECT id FROM games_to_delete);
@@ -90,6 +94,9 @@ BEGIN
   DELETE FROM Physics_processing WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM CC_info WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Wolfy_games WHERE game_id IN (SELECT id FROM games_to_delete);
+  -- Web Push: the games' mutes and the reminders sent (rebuild migration 42).
+  DELETE FROM Push_game_mutes WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Push_reminders WHERE game_id IN (SELECT id FROM games_to_delete);
 
   -- The threads: day log and votes point at posts, so they go first.
   DELETE FROM Game_day_log WHERE game_id IN (SELECT id FROM games_to_delete);

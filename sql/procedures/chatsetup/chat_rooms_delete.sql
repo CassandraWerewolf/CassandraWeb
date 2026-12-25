@@ -21,6 +21,7 @@
 -- room are told on the live stream before it goes.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_rooms_delete`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_rooms longtext)
+  COMMENT 'A moderator deletes chat rooms of the game, with everything in them'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN
@@ -74,6 +75,7 @@ BEGIN
   DELETE x FROM Chat_reactions x JOIN Chat_messages m ON m.id = x.message_id JOIN rooms_to_delete d ON d.id = m.room_id;
   DELETE x FROM Chat_mentions x JOIN Chat_messages m ON m.id = x.message_id JOIN rooms_to_delete d ON d.id = m.room_id;
   DELETE FROM Chat_reads WHERE room_id IN (SELECT id FROM rooms_to_delete);
+  DELETE FROM Push_room_state WHERE room_id IN (SELECT id FROM rooms_to_delete);
   DELETE FROM Chat_users WHERE room_id IN (SELECT id FROM rooms_to_delete);
   DELETE FROM Chat_messages WHERE room_id IN (SELECT id FROM rooms_to_delete) ORDER BY id DESC;
   DELETE FROM Chat_rooms WHERE id IN (SELECT id FROM rooms_to_delete);
