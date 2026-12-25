@@ -71,8 +71,8 @@ async function submit() {
           <v-checkbox v-model="remember" label="Permanent Login (less secure)" density="compact" hide-details />
           <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mt-2 login-error">{{ error }}</v-alert>
           <p class="mt-3 help">
-            If you don't have a password or have forgotten your password, please
-            <a href="/signup.php">request a password</a>.
+            New here? <router-link to="/password/request?new" @click="user.loginOpen = false">Create an account</router-link> ·
+            <router-link to="/password/request" @click="user.loginOpen = false">Forgot your password?</router-link>
           </p>
         </v-card-text>
         <v-card-actions>

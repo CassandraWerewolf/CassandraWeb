@@ -37,9 +37,12 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     title: 'Cassandra',
     optional: false,
     links: [
-      { title: 'Get a Password', href: '/signup.php' },
+      { title: 'Create an Account', href: '/password/request?new' },
+      { title: 'Forgot Password', href: '/password/request' },
       { title: 'Change Password', href: '/password' },
       { title: 'Our Pledge', href: '/pledge', after: ' - Please Read' },
+      // Always shown, so anyone can report a problem (Todd, 2026-12-25).
+      { title: 'Report an Issue on GitHub', href: 'https://github.com/CassandraWerewolf/CassandraWeb/issues' },
       { title: 'Admin Pages', href: '/admin/', adminOnly: true },
       {
         title: 'Discord chat',
@@ -71,9 +74,8 @@ export const FOOTER_SECTIONS: FooterSection[] = [
       { title: 'Player Picture Thread', href: 'https://boardgamegeek.com/thread/225928', also: { title: 'By Player', href: '/game/225928' } },
       { title: 'Player Timezone Chart', href: '/timezones' },
       { title: 'Find WW players Elsewhere', href: '/social/' },
-      // The site's history and its issue list live on GitHub (Todd, 2026-12-25; the old change log page is gone).
+      // The site's history lives on GitHub (Todd, 2026-12-25; the old change log page is gone).
       { title: 'Site History on GitHub', href: 'https://github.com/CassandraWerewolf/CassandraWeb/commits/main' },
-      { title: 'Report an Issue on GitHub', href: 'https://github.com/CassandraWerewolf/CassandraWeb/issues' },
     ],
   },
 ]

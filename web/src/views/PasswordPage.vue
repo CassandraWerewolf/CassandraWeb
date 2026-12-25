@@ -130,7 +130,7 @@ const errorOn = (field: 'current' | 'new') => (refusal.value?.field === field ? 
       </div>
       <p class="note mt-3 mb-0">
         Any characters work, spaces and emoji included. Changing it logs out your other browsers and devices. Forgot your
-        current password? <a href="/signup.php">Request a new one</a>.
+        current password? <router-link to="/password/request">Request a new one</router-link>.
       </p>
     </v-form>
   </v-card>

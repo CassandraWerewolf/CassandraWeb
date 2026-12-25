@@ -12,6 +12,6 @@ onMounted(() => user.openLogin())
   <div class="text-center">
     <h1>Login Required</h1>
     <p>You must <a href="#" @click.prevent="user.openLogin()">log in</a> to see this page.</p>
-    <p>If you don't have a password or have forgotten your password, please <a href="/signup.php">request a password</a>.</p>
+    <p>New here? <router-link to="/password/request?new">Create an account</router-link> · <router-link to="/password/request">Forgot your password?</router-link></p>
   </div>
 </template>
