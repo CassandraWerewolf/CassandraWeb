@@ -1,5 +1,6 @@
 // Shared pieces for the automod rule tests: a seeded random, a role maker
 // and a small template like the starter rule set's.
+import type { ActivitySeat } from '../../../src/automod/rules/activity.ts';
 import type { RuleSeat, RuleTemplate, TemplateRole } from '../../../src/automod/rules/model.ts';
 
 /** A seeded random in [0, 1) (mulberry32), so every run deals the same. */
@@ -99,4 +100,18 @@ export function seatsFor(template: RuleTemplate, roleIds: number[], over: Partia
     locked: false,
     ...over[i],
   }));
+}
+
+/** Seats for the activity check: held since two days before the last dawn. */
+export function activityFixture() {
+  const lastDawn = Temporal.Instant.from('2027-01-10T15:01:00Z');
+  const seat = (id: number, over: Partial<ActivitySeat>): ActivitySeat => ({
+    id,
+    alive: true,
+    needReplace: false,
+    heldSince: lastDawn.subtract({ hours: 48 }),
+    lastPost: null,
+    ...over,
+  });
+  return { lastDawn, seat };
 }
