@@ -6,8 +6,15 @@
 //   CASSY_API_HOST            address to listen on (127.0.0.1; 0.0.0.0 in a container)
 //   CASSY_API_PORT            port (3100)
 //   CASSY_LOG_LEVEL           fatal, error, warn, info (default), debug, trace or silent
-//   CASSY_TRUST_PROXY         unset: no proxy; else the proxy's addresses (e.g. 10.0.0.0/8),
-//                             so the visitor's address comes from X-Forwarded-For
+//   CASSY_TRUST_PROXY         unset: the socket's address is the visitor's; else the tunnel
+//                             network's ranges (e.g. 10.250.0.0/24), whose CF-Connecting-IP
+//                             header is believed (src/web/net.ts)
+//   CASSY_ALLOWED_HOSTS       the site names answered for, comma-separated (default
+//                             cassandrawerewolf.com); * for any (development, tests)
+//   CASSY_WEB_DIST            optional: the desktop site's build (web/dist) to serve
+//   CASSY_MOBILE_DIST         optional: the mobile app's build (mobile/dist), served at /m/
+//   CASSY_WEB_ASSETS_DIR      optional: the shared web_assets folder, so copies of
+//                             different versions serve each other's files (src/web/assets.ts)
 //   CASSY_DB_HOST / CASSY_DB_PORT (127.0.0.1 / 3306) or CASSY_DB_SOCKET
 //   CASSY_DB_NAME             (werewolf)
 //   CASSY_DB_PASSWORD_GUEST, _PLAYER, _STAFF, _ADMIN
@@ -36,6 +43,8 @@ import { parseCookieKey } from '../auth/bggCookie.ts';
 import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
 import { P256DH_BYTES, pushKey } from '../push/subscription.ts';
 import type { DbAccount, DbConfig } from '../db/callProc.ts';
+import { allowedHosts, trustedNets } from '../web/net.ts';
+import type { SiteOptions } from '../web/site.ts';
 
 /** The accounts the API uses; cassy_jobs belongs to the jobs service. */
 export const API_ACCOUNTS = ['guest', 'player', 'staff', 'admin'] as const satisfies readonly DbAccount[];
@@ -53,8 +62,12 @@ export interface ApiConfig {
   port: number;
   /** How much the request log says. */
   logLevel: LogLevel;
-  /** false, or the addresses of the proxy in front of the API. */
+  /** false, or the tunnel network's ranges whose CF-Connecting-IP header is believed. */
   trustProxy: false | string;
+  /** The site names answered for, or null for any. */
+  allowedHosts: string[] | null;
+  /** The site's files and pages, or null when no build is configured (development uses Vite). */
+  site: SiteOptions | null;
   /** How to reach the database, and each account's password. */
   db: DbConfig;
   /** The "Remember BGG password" key, or null: that feature is off. */
@@ -165,8 +178,24 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     if (!vapidPublicKey) problems.push('CASSY_VAPID_PUBLIC_KEY must be a VAPID public key (65 bytes, base64url)');
   }
 
+  try {
+    trustedNets(env.CASSY_TRUST_PROXY);
+  } catch {
+    problems.push('CASSY_TRUST_PROXY must be address ranges like 10.250.0.0/24, separated by commas');
+  }
+  const absolute = (name: string): string | null => {
+    const value = env[name]?.trim();
+    if (!value) return null;
+    if (!value.startsWith('/')) problems.push(`${name} must be an absolute path`);
+    return value;
+  };
+  const webDist = absolute('CASSY_WEB_DIST');
+  const mobileDist = absolute('CASSY_MOBILE_DIST');
+  const sharedAssets = absolute('CASSY_WEB_ASSETS_DIR');
+
   if (problems.length > 0) throw new ConfigError(problems);
 
+  const avatarDir = env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR;
   const db: DbConfig = { database: env.CASSY_DB_NAME || 'werewolf', passwords };
   if (env.CASSY_DB_SOCKET) db.socketPath = env.CASSY_DB_SOCKET;
   else {
@@ -178,10 +207,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     port: apiPort.data ?? 3100,
     logLevel: logLevel.data ?? 'info',
     trustProxy: env.CASSY_TRUST_PROXY ? env.CASSY_TRUST_PROXY : false,
+    allowedHosts: allowedHosts(env.CASSY_ALLOWED_HOSTS),
+    site: webDist || mobileDist ? { webDist, mobileDist, avatarDir, sharedAssets } : null,
     db,
     bggCookieKey: parseCookieKey(cookieKeyText),
     bggToken,
-    avatarDir: env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR,
+    avatarDir,
     discordWidget: env.CASSY_DISCORD_WIDGET !== 'off',
     live: livePassword !== null,
     valkey,

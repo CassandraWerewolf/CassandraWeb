@@ -60,7 +60,12 @@ export interface AuthLib {
   deleteToken: typeof deleteToken;
 }
 
-/** The account a user's requests run as. */
+/**
+ * The account a user's requests run as.
+ *
+ * @param user - the logged-in user, or null
+ * @returns admin (level 1), staff (2), player (3), else guest (blocked users and visitors)
+ */
 export function accountFor(user: AuthUser | null): DbAccount {
   switch (user?.level) {
     case 1:
@@ -82,7 +87,12 @@ export const MESSAGES = {
   forbidden: "You don't have access to this.",
 } as const;
 
-/** Sends the login library's cookie changes with the reply. */
+/**
+ * Sends the login library's cookie changes with the reply.
+ *
+ * @param reply - the answer
+ * @param changes - the cookies to set or delete
+ */
 export function applyCookies(reply: FastifyReply, changes: readonly CookieChange[]): void {
   for (const c of changes) {
     const o = c.options;
@@ -99,12 +109,13 @@ export function applyCookies(reply: FastifyReply, changes: readonly CookieChange
   }
 }
 
-/** Marks the reply with the user id, for nginx's access log (which hides it from the browser). */
-export function markUser(reply: FastifyReply, user: AuthUser | null): void {
-  if (user) void reply.header('X-Cassy-Uid', String(user.id));
-}
-
-/** Adds the auth hook to every route of `api`. */
+/**
+ * Adds the auth hook to every route of `api`: CSRF check, login, blocked users, and the route's access rule.
+ *
+ * @param api - the /api plugin
+ * @param auth - the login library (tests give a fake)
+ * @remarks The visitor's address comes from `req.clientIp` (src/web/hooks.ts).
+ */
 export function addSessionHook(api: FastifyInstance, auth: AuthLib): void {
   api.decorateRequest('auth', null as unknown as RequestAuth);
 
@@ -115,7 +126,7 @@ export function addSessionHook(api: FastifyInstance, auth: AuthLib): void {
       return reply.code(403).send(apiError('forbidden', MESSAGES.forbiddenCsrf));
     }
 
-    const ip = normalizeIp(req.ip);
+    const ip = normalizeIp(req.clientIp);
     const session = await auth.resolveSession(req.cookies, ip);
     let { user, token } = session;
     const changes = [...session.cookies];
@@ -128,7 +139,6 @@ export function addSessionHook(api: FastifyInstance, auth: AuthLib): void {
     }
     applyCookies(reply, changes);
     req.auth = { user, token, account: accountFor(user), ip, blocked };
-    markUser(reply, user);
 
     const { login, maxLevel } = req.routeOptions.config;
     if ((login || maxLevel) && !user) {
