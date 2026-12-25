@@ -159,6 +159,7 @@ export function scanInput(game: GameRow, people: PersonRow[], nicknames: { nickn
   const moderators: ScanPerson[] = [];
   const living: (ScanPlayer & { seat: number })[] = [];
   const seats = new Map<number, ScanHolder[]>();
+  const livingSeats = new Set<number>();
   for (const p of people) {
     if (p.kind === 'moderator') {
       moderators.push({ userId: p.user_id, name: p.name });
@@ -174,11 +175,13 @@ export function scanInput(game: GameRow, people: PersonRow[], nicknames: { nickn
     seats.set(seat, holders);
     if (Number(p.is_current) === 1 && isLiving(p.death_phase, p.death_day, aliveIsLiving)) {
       living.push({ userId: p.user_id, name: p.name, alias: p.alias, seat });
+      livingSeats.add(seat);
     }
   }
   // The Perl read living players in user id order.
   living.sort((a, b) => a.userId - b.userId || a.seat - b.seat);
-  const changedHands: ScanSeat[] = [...seats.values()].filter((h) => h.length > 1).map((holders) => ({ holders }));
+  // Every seat (the Perl way reads only those that changed hands; `seatTurns` reads them all).
+  const allSeats: ScanSeat[] = [...seats].map(([seatId, holders]) => ({ seatId, living: livingSeats.has(seatId), holders }));
   const scanPostsIn: ScanPost[] = posts.map((p) => ({
     articleId: p.article_id,
     userId: p.user_id,
@@ -194,7 +197,7 @@ export function scanInput(game: GameRow, people: PersonRow[], nicknames: { nickn
     },
     living: living.map(({ userId, name, alias }) => ({ userId, name, alias })),
     moderators,
-    seats: changedHands,
+    seats: allSeats,
     nicknames: nicknames.map((n) => ({ abbrev: n.nickname, name: n.name })),
     posts: scanPostsIn,
   };
@@ -229,7 +232,10 @@ export function writesJson(
       case 'death':
         if (!game.number && options.subThreadDeaths !== 'always') break;
         if (options.subThreadDeaths === 'never' && isSubThread(game)) break;
-        out.push({ kind: w.kind, votee: w.votee, death_phase: w.deathPhase, death_day: w.deathDay });
+        out.push({ kind: w.kind, votee: w.votee, death_phase: w.deathPhase, death_day: w.deathDay, ...(w.seat === undefined ? {} : { seat: w.seat }) });
+        break;
+      case 'close':
+        out.push({ kind: w.kind, day: w.day, voter: w.voter });
         break;
       case 'vote': {
         let valid = w.valid;

@@ -57,6 +57,14 @@ describe('writesJson', () => {
     ]);
   });
 
+  it("sends a death's seat and a close (seatTurns)", () => {
+    const json = writesJson([{ ...death, seat: 44 }, { kind: 'close', day: 2, voter: 3 }], NEW_VOTE_SCAN, main);
+    expect(JSON.parse(json)).toEqual([
+      { kind: 'death', votee: 3, death_phase: 'night', death_day: 0, seat: 44 },
+      { kind: 'close', day: 2, voter: 3 },
+    ]);
+  });
+
   it('Perl mode: loose values, a vote the old insert refused is dropped, no death without a game number', () => {
     const json = writesJson([vote(' y', '0'), vote(null, '0'), death], PERL_VOTE_SCAN, sub);
     expect(JSON.parse(json)).toEqual([
@@ -106,7 +114,7 @@ describe('scanInput', () => {
     signer_id: user,
   });
 
-  it('builds the living players, moderators and seats that changed hands', () => {
+  it('builds the living players, moderators and every seat', () => {
     const input = scanInput(
       game,
       [
@@ -127,12 +135,16 @@ describe('scanInput', () => {
       { userId: 5, name: 'U5', alias: null },
     ]);
     expect(input.seats).toEqual([
+      { seatId: 11, living: true, holders: [{ userId: 5, name: 'U5', startedAt: null }] },
       {
+        seatId: 12,
+        living: true,
         holders: [
           { userId: 3, name: 'U3', startedAt: null },
           { userId: 4, name: 'U4', startedAt: Date.parse('2026-01-02T18:00:00Z') },
         ],
       },
+      { seatId: 13, living: false, holders: [{ userId: 2, name: 'U2', startedAt: null }] },
     ]);
     expect(input.nicknames).toEqual([{ abbrev: 'u5', name: 'U5' }]);
     expect(input.posts).toEqual([{ articleId: 100, userId: 5, time: Date.parse('2026-01-02T15:00:00Z'), text: 'x', numEdits: 0 }]);
