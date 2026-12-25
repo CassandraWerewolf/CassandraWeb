@@ -19,13 +19,6 @@ export default [
       // The old site and its tools.
       'werewolf/**',
       'bin/**',
-      // Phase 7.1 pages, still being built in another session; document them
-      // and take them off this list when they settle.
-      'web/src/views/**',
-      'web/src/mock/**',
-      'web/src/router.ts',
-      'web/src/lib/footerLinks.ts',
-      'web/src/lib/listGame.ts',
     ],
   },
   {

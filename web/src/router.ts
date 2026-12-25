@@ -26,6 +26,7 @@ import WotwPage from '@/views/WotwPage.vue'
 // { maxLevel: 2 }. Nothing else: the gate in App.vue (components/PageGate.vue) shows
 // "Login Required" or "Access Denied" in its place, at the same address, so after a
 // login you are on exactly the page you asked for.
+/** Every page of the site, with what each one needs (`meta`). */
 export const routes: RouteRecordRaw[] = [
   { path: '/', component: FrontPage },
   { path: '/game/:thread(\\d+)', component: GamePage },

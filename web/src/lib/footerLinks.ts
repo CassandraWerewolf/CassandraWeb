@@ -2,8 +2,10 @@
 // hide the others under "Customize" on the front page.
 // Dropped from the old footer: the RSA and Shamir apps (unused) and Bookmarklets (broken).
 
+/** The footer's sections, by id (saved in a player's footer choices). */
 export type FooterSectionId = 'cassandra' | 'stats' | 'more'
 
+/** One link in the footer. */
 export interface FooterLink {
   title: string
   href: string
@@ -19,6 +21,7 @@ export interface FooterLink {
   badge?: 'discord'
 }
 
+/** One section of the footer: a heading and its links. */
 export interface FooterSection {
   id: FooterSectionId
   title: string
@@ -27,6 +30,7 @@ export interface FooterSection {
   links: FooterLink[]
 }
 
+/** Every footer section, in the order shown. */
 export const FOOTER_SECTIONS: FooterSection[] = [
   {
     id: 'cassandra',
