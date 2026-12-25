@@ -16,9 +16,12 @@
 
 import { callProc } from '../db/callProc.ts';
 
+/** The default time of day the daily jobs run, HH:MM in UTC (4 or 5 in the morning on the game clock). */
 export const DAILY_AT_UTC = '10:00';
+/** How often the service checks whether a daily job is due, in milliseconds. */
 export const DAILY_CHECK_MS = 60_000;
 
+/** One daily job: its Job_runs name and the work. */
 export interface DailyTask {
   /** Job_runs.name: 'stale_games', 'avatars', 'live_events_trim'. */
   name: string;
@@ -26,25 +29,40 @@ export interface DailyTask {
   run: () => Promise<string>;
 }
 
+/** What a daily check needs: a log, the time of day, and test hooks. */
 export interface DailyDeps {
+  /** Where each job's result line goes. */
   log: (line: string) => void;
-  /** 'HH:MM', UTC. */
+  /** 'HH:MM', UTC; defaults to {@link DAILY_AT_UTC}. */
   at?: string;
+  /** For tests: the current time. */
   now?: () => Temporal.Instant;
-  /** For tests: job_daily_claim and job_daily_done. */
+  /** For tests: replaces job_daily_claim (true when this run won the day). */
   claim?: (name: string, day: string) => Promise<boolean>;
+  /** For tests: replaces job_daily_done. */
   done?: (name: string, result: string) => Promise<void>;
 }
 
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-/** A daily time setting ('HH:MM', UTC), or null when it isn't one. */
+/**
+ * A daily time setting ('HH:MM', UTC), or null when it isn't one.
+ *
+ * @param value - the setting as written
+ * @returns the hour and minute, or null
+ */
 export function dailyTime(value: string): { hour: number; minute: number } | null {
   const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value.trim());
   return m ? { hour: Number(m[1]), minute: Number(m[2]) } : null;
 }
 
-/** The day whose run is due at `now` (UTC 'YYYY-MM-DD'): today once its time has come, else yesterday. */
+/**
+ * The day whose run is due at `now` (UTC 'YYYY-MM-DD'): today once its time has come, else yesterday.
+ *
+ * @param now - the current instant
+ * @param at - the daily time, 'HH:MM' UTC (an invalid value falls back to {@link DAILY_AT_UTC})
+ * @returns the due day as 'YYYY-MM-DD'
+ */
 export function dueDay(now: Temporal.Instant, at: string = DAILY_AT_UTC): string {
   const time = dailyTime(at) ?? dailyTime(DAILY_AT_UTC)!;
   const utc = now.toZonedDateTimeISO('UTC');
@@ -53,16 +71,36 @@ export function dueDay(now: Temporal.Instant, at: string = DAILY_AT_UTC): string
   return (Temporal.ZonedDateTime.compare(utc, slot) >= 0 ? today : today.subtract({ days: 1 })).toString();
 }
 
+/**
+ * Claim a job's run for a day (job_daily_claim).
+ *
+ * @param name - the job's Job_runs name
+ * @param day - the due day, 'YYYY-MM-DD'
+ * @returns true when this call claimed it; false when it has run (or is running) for that day
+ */
 async function claimRun(name: string, day: string): Promise<boolean> {
   const [row] = await callProc<{ claimed: number }>('jobs', 'job_daily_claim', [name, day]);
   return Number(row?.claimed) === 1;
 }
 
+/**
+ * Record a job's result (job_daily_done).
+ *
+ * @param name - the job's Job_runs name
+ * @param result - the counts line, or `failed: <message>`
+ */
 async function recordDone(name: string, result: string): Promise<void> {
   await callProc('jobs', 'job_daily_done', [name, result]);
 }
 
-/** One check: every daily job not yet run for the day due runs now, in order. Returns the names that ran. */
+/**
+ * One check: every daily job not yet run for the day due runs now, in order.
+ *
+ * @param tasks - the daily jobs, in order
+ * @param deps - the log, the time of day and test hooks
+ * @returns the names of the jobs that ran (failed ones included)
+ * @remarks Never throws: a failed claim waits for the next check, a failed job is logged and recorded.
+ */
 export async function dailyRound(tasks: readonly DailyTask[], deps: DailyDeps): Promise<string[]> {
   const day = dueDay((deps.now ?? Temporal.Now.instant)(), deps.at);
   const claim = deps.claim ?? claimRun;
@@ -96,7 +134,11 @@ export async function dailyRound(tasks: readonly DailyTask[], deps: DailyDeps): 
   return ran;
 }
 
-/** The live-event trim: the outbox's rows older than a day. */
+/**
+ * The live-event trim: deletes Live_events rows older than a day (live_events_trim).
+ *
+ * @returns the counts line for the log and Job_runs
+ */
 export async function trimLiveEvents(): Promise<string> {
   const [row] = await callProc<{ deleted: number }>('jobs', 'live_events_trim');
   return `${Number(row?.deleted ?? 0)} live events deleted`;

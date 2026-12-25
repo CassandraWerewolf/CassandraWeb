@@ -4,7 +4,7 @@
 // game_cancel_stale), bgg_mail_user_add, and live_events_trim. Test data:
 // users 2040-2042, games 2027-2032 (fixtures.sql). The other fixtures' games
 // are left out of the checks: the job's lists cover the whole database.
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { callProc } from '../../src/db/callProc.ts';
 import { dailyRound } from '../../src/jobs/daily.ts';
 import { staleGamesList } from '../../src/jobs/staleGames.ts';
@@ -21,6 +21,17 @@ const game = async (id: number) =>
   ))[0]!;
 
 describe.runIf(withFixtures)('the daily jobs (database)', () => {
+  // The fixtures' state again: the access test calls stale_games_tidy (with
+  // the rest of the jobs procedures), and the test files' order varies.
+  beforeAll(async () => {
+    await rootQuery(
+      `UPDATE Games SET full_since = NULL, status = IF(id = 2030, 'In Progress', 'Sign-up'),
+              stale_notice_at = CASE id WHEN 2028 THEN NOW() - INTERVAL 20 DAY WHEN 2030 THEN NOW() - INTERVAL 5 DAY
+                                        WHEN 2031 THEN NOW() - INTERVAL 20 DAY WHEN 2032 THEN NOW() - INTERVAL 3 DAY END
+        WHERE id BETWEEN 2027 AND 2032`,
+    );
+  });
+
   afterAll(async () => {
     await rootQuery("DELETE FROM Job_runs WHERE name LIKE 'test_%'");
     await rootQuery('DELETE FROM Bgg_actions WHERE game_id BETWEEN 2027 AND 2032 OR user_id BETWEEN 2040 AND 2042');

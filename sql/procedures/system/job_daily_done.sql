@@ -8,6 +8,7 @@
 -- Returns: nothing
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `job_daily_done`(IN p_name varchar(40), IN p_result varchar(2000))
+  COMMENT 'A daily job''s run ended'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

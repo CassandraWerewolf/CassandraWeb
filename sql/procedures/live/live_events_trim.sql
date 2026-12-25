@@ -11,6 +11,7 @@
 -- (live_events_after). The newest row always stays, so a quiet day still
 -- tells live_events_after where the events stand.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `live_events_trim`()
+  COMMENT 'Delete live events older than a day'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

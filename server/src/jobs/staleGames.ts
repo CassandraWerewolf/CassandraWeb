@@ -24,9 +24,12 @@ import { callProc } from '../db/callProc.ts';
 import { GAME_TZ } from '../games/deadlines.ts';
 import { SITE } from './bggTexts.ts';
 
+/** Days between a stale game's warning and its cancellation. */
 export const GRACE_DAYS = 14;
 
+/** One moderator in a stale_games_list row (user id and account name). */
 const Moderator = z.object({ id: z.coerce.number(), name: z.string() });
+/** A stale_games_list row: the game, why it is stale, and the step the job takes for it. */
 const StaleRow = z.object({
   id: z.coerce.number(),
   title: z.string(),
@@ -38,27 +41,47 @@ const StaleRow = z.object({
   step: z.enum(['fill', 'forget', 'cancel', 'warn']),
   moderators: z.union([z.string().transform((t) => JSON.parse(t) as unknown), z.unknown()]).pipe(z.array(Moderator)),
 });
+/** A game the stale-game job looks at, and the step it takes (fill, forget, cancel or warn). */
 export type StaleGame = z.output<typeof StaleRow>;
+/** A moderator to GeekMail: user id and account name. */
 export type Mod = z.output<typeof Moderator>;
 
+/** One GeekMail the job queues (or would queue, in a dry run). */
 export interface StaleMail {
+  /** The moderator it goes to. */
   to: Mod;
+  /** `canceled`: games canceled now; `warning`: games warned now. */
   kind: 'canceled' | 'warning';
+  /** The game ids it lists. */
   games: number[];
+  /** The GeekMail's subject. */
   subject: string;
+  /** The GeekMail's body. */
   body: string;
 }
 
+/** What one stale-game run did (or would do, in a dry run). */
 export interface StaleResult {
+  /** False for a dry run: nothing was changed. */
   apply: boolean;
+  /** Full starts-when-full games given a full_since date. */
   filled: number;
+  /** Warnings cleared. */
   forgotten: number;
+  /** The ids of the games canceled. */
   canceled: number[];
+  /** The ids of the games warned. */
   warned: number[];
+  /** The GeekMails queued. */
   mails: StaleMail[];
 }
 
-/** 'YYYY-MM-DD …' as "December 5, 2026" (the old job's date('F j, Y')). */
+/**
+ * 'YYYY-MM-DD …' as "December 5, 2026" (the old job's date('F j, Y')).
+ *
+ * @param value - a date or datetime as text, or null
+ * @returns the long US date, or "an unknown day"
+ */
 export function dayText(value: string | null): string {
   const m = value ? /^(\d{4})-(\d\d)-(\d\d)/.exec(value) : null;
   if (!m) return 'an unknown day';
@@ -66,19 +89,35 @@ export function dayText(value: string | null): string {
   return d.toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
-/** The day a warning runs out, on the game clock: "Friday, January 8" (date('l, F j', +14 days)). */
+/**
+ * The day a warning runs out, on the game clock: "Friday, January 8" (date('l, F j', +14 days)).
+ *
+ * @param now - the current instant
+ * @returns the weekday, month and day {@link GRACE_DAYS} days from now, in America/Chicago
+ */
 export function deadlineText(now: Temporal.Instant): string {
   const d = now.toZonedDateTimeISO(GAME_TZ).toPlainDate().add({ days: GRACE_DAYS });
   return d.toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-/** Why the game is stale, in a few words, for a list in a GeekMail. */
+/**
+ * Why the game is stale, in a few words, for a list in a GeekMail.
+ *
+ * @param g - the game
+ * @returns e.g. "full since December 5, 2026, not started"
+ */
 function why(g: StaleGame): string {
   if (g.reason === 'full') return `full since ${dayText(g.full_since)}, not started`;
   if (g.reason === 'open') return `open since ${dayText(g.start_date)}, still not full`;
   return `was to start ${dayText(g.start_date)}`;
 }
 
+/**
+ * The games as a GeekMail list: title, why, and a link to each game page.
+ *
+ * @param games - the games to list
+ * @returns two lines per game
+ */
 function gameLines(games: readonly StaleGame[]): string {
   return games.map((g) => `- "${g.title}" (${why(g)})\n  ${SITE}/game/${g.thread_id ?? ''}\n`).join('');
 }
@@ -93,7 +132,12 @@ const TIPS: [NonNullable<StaleGame['reason']>, string][] = [
   ],
 ];
 
-/** What a moderator can do about each kind of stale game among `games`. */
+/**
+ * What a moderator can do about each kind of stale game among `games`.
+ *
+ * @param games - the games in the GeekMail
+ * @returns one tip per kind of stale game (bulleted when there are several)
+ */
 function advice(games: readonly StaleGame[]): string {
   const reasons = new Set(games.map((g) => g.reason));
   return TIPS.filter(([kind]) => reasons.has(kind))
@@ -101,6 +145,13 @@ function advice(games: readonly StaleGame[]): string {
     .join('');
 }
 
+/**
+ * The warning GeekMail: these games are hidden as stale and will be canceled on `deadline`.
+ *
+ * @param games - one moderator's games warned now (at least one)
+ * @param deadline - the day they will be canceled, as {@link deadlineText} writes it
+ * @returns the GeekMail's subject and body
+ */
 export function warningMail(games: readonly StaleGame[], deadline: string): { subject: string; body: string } {
   const one = games.length === 1;
   return {
@@ -119,6 +170,12 @@ export function warningMail(games: readonly StaleGame[], deadline: string): { su
   };
 }
 
+/**
+ * The GeekMail that tells a moderator their games were canceled as stale.
+ *
+ * @param games - one moderator's games canceled now (at least one)
+ * @returns the GeekMail's subject and body
+ */
 export function canceledMail(games: readonly StaleGame[]): { subject: string; body: string } {
   const one = games.length === 1;
   return {
@@ -136,7 +193,12 @@ export function canceledMail(games: readonly StaleGame[]): { subject: string; bo
 
 const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
-/** Each moderator's games, by name (natural order, ignoring case). */
+/**
+ * Each moderator's games, by name (natural order, ignoring case).
+ *
+ * @param games - the games, each with its moderators
+ * @returns one entry per moderator with their games; a game with two moderators is in both
+ */
 export function byModerator(games: readonly StaleGame[]): [Mod, StaleGame[]][] {
   const out = new Map<number, [Mod, StaleGame[]]>();
   for (const g of games) {
@@ -149,12 +211,22 @@ export function byModerator(games: readonly StaleGame[]): [Mod, StaleGame[]][] {
   return [...out.values()].sort((a, b) => byName.compare(a[0].name, b[0].name));
 }
 
-/** What the job would do now, game by game (stale_games_list). */
+/**
+ * What the job would do now, game by game (stale_games_list).
+ *
+ * @returns each stale or warned game with its step
+ */
 export async function staleGamesList(): Promise<StaleGame[]> {
   return z.array(StaleRow).parse(await callProc('jobs', 'stale_games_list'));
 }
 
-/** One run. With `apply` false nothing changes: it reports what it would do. */
+/**
+ * One run: tidy, cancel, warn, then queue each moderator's GeekMails.
+ *
+ * @param log - where each step's line goes
+ * @param options - `apply` false for a dry run (nothing changes); `now` for tests
+ * @returns what was done (or would be)
+ */
 export async function staleGamesRun(
   log: (line: string) => void,
   options: { apply: boolean; now?: Temporal.Instant },
@@ -209,7 +281,12 @@ export async function staleGamesRun(
   return result;
 }
 
-/** The daily task's line. */
+/**
+ * The daily task: one applied run.
+ *
+ * @param log - where each step's line goes
+ * @returns the counts line for the log and Job_runs
+ */
 export async function staleGamesDaily(log: (line: string) => void): Promise<string> {
   const r = await staleGamesRun(log, { apply: true });
   return `${r.canceled.length} canceled, ${r.warned.length} warned, ${r.mails.length} GeekMails queued, ${r.filled} filled in, ${r.forgotten} warnings cleared`;

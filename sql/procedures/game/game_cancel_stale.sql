@@ -21,6 +21,7 @@
 -- (Games.stale_notice_at) at least 14 days ago.
 
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_cancel_stale`(IN p_game_id int unsigned)
+  COMMENT 'The stale-game job cancels a game that is still stale 14 days after its moderators were warned'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN
