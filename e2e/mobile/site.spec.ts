@@ -5,7 +5,8 @@
 // full site's. Touches are real touch events (Chrome's
 // DevTools protocol), as a finger sends them: Playwright's mouse would drag links.
 import { expect, test, type CDPSession, type Frame, type Page } from '@playwright/test';
-import { DIST_URL, PASSWORD } from '../helpers';
+import { PASSWORD } from '../helpers';
+import { appUrl } from './app';
 
 /**
  * Moves one finger from one point to another in steps, then lifts it.
@@ -39,32 +40,33 @@ async function siteFrame(page: Page): Promise<Frame> {
   return frame;
 }
 
-test('the full site: opened by a swipe, swiped back, a wide table first, pulled to reload', async ({ page }) => {
-  await page.goto(`${DIST_URL}/m/login`);
+test('the full site: opened by a swipe, swiped back, a wide table first, pulled to reload', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', "touch is driven through Chromium's DevTools protocol");
+  await page.goto(`${appUrl()}/m/login`);
   await page.getByLabel('User name').fill('Mb Ann');
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: /log in/i }).click();
-  await expect(page).toHaveURL(`${DIST_URL}/m/`);
+  await expect(page).toHaveURL(`${appUrl()}/m/`);
   // Not loaded until first shown.
   await expect(page.locator('iframe')).toHaveCount(0);
 
   const cdp = await page.context().newCDPSession(page);
   const { width } = page.viewportSize()!;
   await page.getByRole('button', { name: 'Sign-ups' }).click();
-  await expect(page).toHaveURL(`${DIST_URL}/m/signups`);
+  await expect(page).toHaveURL(`${appUrl()}/m/signups`);
   const bar = page.locator('header.app-bar');
   await expect(bar).toBeVisible();
 
   // Let go early: the page springs back to Sign-ups, and the bar stays.
   await drag(cdp, page, { x: width - 60, y: 400 }, { x: width - 120, y: 401 });
   await page.waitForTimeout(500);
-  await expect(page).toHaveURL(`${DIST_URL}/m/signups`);
+  await expect(page).toHaveURL(`${appUrl()}/m/signups`);
   await expect(bar).toBeVisible();
   await expect(bar).toHaveCSS('opacity', '1');
 
   // Swipe left from Sign-ups: the full site, on its front page, framed by the policy's leave.
   await drag(cdp, page, { x: width - 60, y: 400 }, { x: 60, y: 402 });
-  await expect(page).toHaveURL(`${DIST_URL}/m/site`);
+  await expect(page).toHaveURL(`${appUrl()}/m/site`);
   // No Cassandra bar here: the frame starts at the top of the screen.
   await expect(bar).toBeHidden();
   expect(await page.locator('iframe.frame').evaluate((f) => f.getBoundingClientRect().top)).toBeLessThan(5);
@@ -76,16 +78,16 @@ test('the full site: opened by a swipe, swiped back, a wide table first, pulled 
   // From the browser's edge, a swipe is the browser's (Back): nothing changes.
   await drag(cdp, page, { x: 6, y: 400 }, { x: width - 80, y: 402 });
   await page.waitForTimeout(500);
-  await expect(page).toHaveURL(`${DIST_URL}/m/site`);
+  await expect(page).toHaveURL(`${appUrl()}/m/site`);
 
   // Swipe right inside the site: back to Sign-ups, and its bar.
   await drag(cdp, page, { x: 60, y: 400 }, { x: width - 60, y: 402 });
-  await expect(page).toHaveURL(`${DIST_URL}/m/signups`);
+  await expect(page).toHaveURL(`${appUrl()}/m/signups`);
   await expect(bar).toBeVisible();
 
   // The globe: the site again, where it was, with no bar.
   await page.getByRole('button', { name: 'Full site' }).click();
-  await expect(page).toHaveURL(`${DIST_URL}/m/site`);
+  await expect(page).toHaveURL(`${appUrl()}/m/site`);
   await expect(bar).toBeHidden();
 
   // A wide table scrolled sideways: a right swipe scrolls it; at its left end, it goes back.
@@ -103,13 +105,13 @@ test('the full site: opened by a swipe, swiped back, a wide table first, pulled 
   const onTable = top + 320;
   await drag(cdp, page, { x: 80, y: onTable }, { x: 260, y: onTable + 2 });
   await page.waitForTimeout(500);
-  await expect(page).toHaveURL(`${DIST_URL}/m/site`);
+  await expect(page).toHaveURL(`${appUrl()}/m/site`);
   expect(await frame.evaluate(() => document.getElementById('wide')!.scrollLeft)).toBeLessThan(250);
   await frame.evaluate(() => (document.getElementById('wide')!.scrollLeft = 0));
   await drag(cdp, page, { x: 80, y: onTable }, { x: width - 60, y: onTable + 2 });
-  await expect(page).toHaveURL(`${DIST_URL}/m/signups`);
+  await expect(page).toHaveURL(`${appUrl()}/m/signups`);
   await page.getByRole('button', { name: 'Full site' }).click();
-  await expect(page).toHaveURL(`${DIST_URL}/m/site`);
+  await expect(page).toHaveURL(`${appUrl()}/m/site`);
 
   // Pulled down at the top: the frame loads again (the mark set on its window is gone).
   await frame.evaluate(() => {

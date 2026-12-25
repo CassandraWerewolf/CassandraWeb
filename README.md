@@ -100,7 +100,7 @@ Run these from the repo root.
 | `npm test` | ESLint (including the doc-comment rules and "no SQL outside `server/src/db/`"), then the server's and the web app's unit tests. No database. |
 | `npm run typecheck` | TypeScript, in every workspace |
 | `npm run test:db` | The database tests, on a throwaway database with the test data on the dev VM. `npm run test:db -- --local` runs them on your machine in Docker instead; `-- --real` runs the read-only ones on the VM's real data. |
-| `npm run e2e` | The browser tests: a throwaway database, the API and the site, then Playwright. Needs Docker, and `npx playwright install chromium` once. |
+| `npm run e2e` | The browser tests: a throwaway database, the API and the site, then Playwright. The mobile app's tests run in Chromium and in WebKit (Safari's engine) at an iPhone's size. Needs Docker, and `npx playwright install chromium webkit` once. |
 | `node bin/rebuild-inventory-check.mjs` | Every part of the old site has a row in `docs/rebuild/inventory.md` |
 | `npm run openapi` | Regenerates the API reference (`docs/api/openapi.json`) after a route changes |
 | `npm run erd` | Regenerates the data model diagrams (`docs/rebuild/erd/`) after a schema change |

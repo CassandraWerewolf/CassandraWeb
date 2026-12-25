@@ -5,7 +5,8 @@
 // site sends the app to its login screen with the screen it was on kept; "Keep me
 // logged in" and "Permanent Login" decide whether the cookie outlives the browser.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { DIST_URL, fillLogin, PASSWORD } from '../helpers';
+import { fillLogin, PASSWORD } from '../helpers';
+import { appUrl } from './app';
 
 /**
  * Logs in on the app's login screen.
@@ -15,12 +16,12 @@ import { DIST_URL, fillLogin, PASSWORD } from '../helpers';
  * @param keep - tick "Keep me logged in"
  */
 async function appLogIn(page: Page, name: string, keep = false): Promise<void> {
-  await page.goto(`${DIST_URL}/m/login`);
+  await page.goto(`${appUrl()}/m/login`);
   await page.getByLabel('User name').fill(name);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   if (keep) await page.getByText('Keep me logged in').click();
   await page.getByRole('button', { name: /log in/i }).click();
-  await expect(page).toHaveURL(`${DIST_URL}/m/`);
+  await expect(page).toHaveURL(`${appUrl()}/m/`);
 }
 
 /**
@@ -30,7 +31,7 @@ async function appLogIn(page: Page, name: string, keep = false): Promise<void> {
  * @returns its expiry, in seconds since 1970
  */
 async function loginCookieExpiry(context: BrowserContext): Promise<number> {
-  const cookie = (await context.cookies(DIST_URL)).find((c) => c.name.startsWith('__Host-'));
+  const cookie = (await context.cookies(appUrl())).find((c) => c.name.startsWith('__Host-'));
   if (!cookie) throw new Error('no login cookie');
   return cookie.expires;
 }
@@ -40,22 +41,22 @@ test('the app and the site share one login, both ways, in other tabs and in the 
   await appLogIn(page, 'Mb Ann');
   expect(await loginCookieExpiry(context)).toBe(-1); // not kept: ends with the browser
   const site = await context.newPage();
-  await site.goto(`${DIST_URL}/`);
+  await site.goto(`${appUrl()}/`);
   await expect(site.getByText('Welcome, Mb Ann')).toBeVisible();
 
   // Log out on the site: the app, on a chat room, goes to its login screen at once, keeping the room.
-  await page.goto(`${DIST_URL}/m/chat/400001`);
+  await page.goto(`${appUrl()}/m/chat/400001`);
   await expect(page.locator('.composer-input')).toBeVisible();
   await site.getByText('Log Out', { exact: true }).click();
-  await expect(page).toHaveURL(`${DIST_URL}/m/login?next=/chat/400001`);
+  await expect(page).toHaveURL(`${appUrl()}/m/login?next=/chat/400001`);
 
   // Log in on the site: the app, on its login screen, goes on to the room.
   await site.getByText('Log In', { exact: true }).click();
   await fillLogin(site, 'Mb Ann');
-  await expect(page).toHaveURL(`${DIST_URL}/m/chat/400001`);
+  await expect(page).toHaveURL(`${appUrl()}/m/chat/400001`);
 
   // The Full site tab: the site in the app's frame is logged in too.
-  await page.goto(`${DIST_URL}/m/`);
+  await page.goto(`${appUrl()}/m/`);
   await page.getByRole('button', { name: 'Full site' }).click();
   await expect(page.frameLocator('iframe.frame').getByText('Welcome, Mb Ann')).toBeVisible();
 
@@ -63,7 +64,7 @@ test('the app and the site share one login, both ways, in other tabs and in the 
   await page.getByRole('button', { name: 'Sign-ups' }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Log out' }).click();
-  await expect(page).toHaveURL(`${DIST_URL}/m/login`);
+  await expect(page).toHaveURL(`${appUrl()}/m/login`);
   await expect(site.getByText('Log In', { exact: true })).toBeVisible();
 });
 
@@ -78,14 +79,14 @@ test('"Keep me logged in" in the app and "Permanent Login" on the site keep the 
 
   const site = await browser.newContext();
   const sitePage = await site.newPage();
-  await sitePage.goto(`${DIST_URL}/`);
+  await sitePage.goto(`${appUrl()}/`);
   await sitePage.getByText('Log In', { exact: true }).click();
   await sitePage.getByLabel('Permanent Login (less secure)').check();
   await fillLogin(sitePage, 'Mb Ann');
   expect(inDays(await loginCookieExpiry(site))).toBeGreaterThan(1);
   // And the app opened in that browser is logged in, with no login screen.
-  await sitePage.goto(`${DIST_URL}/m/`);
-  await expect(sitePage).toHaveURL(`${DIST_URL}/m/`);
+  await sitePage.goto(`${appUrl()}/m/`);
+  await expect(sitePage).toHaveURL(`${appUrl()}/m/`);
   await expect(sitePage.getByRole('button', { name: 'Full site' })).toBeVisible();
   await site.close();
 });

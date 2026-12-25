@@ -2,7 +2,7 @@
 // by the API as in production. A "next deploy" is the same worker registered
 // under another address, which the browser takes for a new version.
 import { expect, test, type Page } from '@playwright/test';
-import { DIST_URL } from '../helpers';
+import { appUrl } from './app';
 
 /**
  * Opens the login screen under its installed worker, and marks the page so a
@@ -11,7 +11,7 @@ import { DIST_URL } from '../helpers';
  * @param page - the browser page
  */
 async function installed(page: Page): Promise<void> {
-  await page.goto(`${DIST_URL}/m/login`);
+  await page.goto(`${appUrl()}/m/login`);
   await expect
     .poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state))
     .toBe('activated');
