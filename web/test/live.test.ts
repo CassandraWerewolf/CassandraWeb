@@ -283,6 +283,18 @@ describe('the web store (stores/live.ts)', () => {
     live.stop()
   })
 
+  it('wake: a stream that is down reconnects at once; a connected one is left alone', async () => {
+    const { live, wrapper } = await mountWithQueries(PLAYER)
+    latest().send('hello', { stream: 's', position: 1 })
+    live.wake()
+    expect(FakeSource.all).toHaveLength(1)
+    latest().refuse() // the server refused it: the next try would wait
+    live.wake()
+    expect(FakeSource.all).toHaveLength(2)
+    wrapper.unmount()
+    live.stop()
+  })
+
   it("the mobile app's options: no stream while logged out; one once you log in", async () => {
     const { live, user, wrapper } = await mountWithQueries(null, { loggedOut: false, onUserChange: 'reload' })
     expect(FakeSource.all).toHaveLength(0)

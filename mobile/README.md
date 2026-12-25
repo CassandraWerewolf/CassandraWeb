@@ -55,7 +55,9 @@ It answers one question: **what needs me right now?**
   permission only after the tap), four switches (New messages, Mentions and thread replies, Dusk reminder, Dawn
   reminder), your other devices, Send a test, and your muted games. In a Safari tab on an iPhone it explains adding
   the Home Screen app instead (iOS 16.4 or later). A notification names only the game. Logging out turns this phone off first.
-- **Reconnecting:** while the live stream is down, the header says "Reconnecting".
+- **Reconnecting:** while the live stream is down, the header says "Reconnecting", and the screen reloads every
+  15 seconds until the stream is back (`composables/useAutoRefresh.ts`; no timer while it's up). Coming back to the
+  app with the stream down reconnects it at once and reloads the screen.
 - **Bottom sheets** (filters, game actions) close with a swipe down (`AppSheet`, `useSheetSwipe`).
 - **Full site tab** (the globe, furthest right, `/m/site`, `views/SiteView.vue`): the main site itself, in a frame
   filling the screen below the phone's status bar. The Cassandra bar isn't shown there (the site's menu is at

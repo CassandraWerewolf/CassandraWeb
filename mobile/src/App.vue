@@ -16,7 +16,7 @@ import ChatListView from '@/views/ChatListView.vue'
 import SignupsView from '@/views/SignupsView.vue'
 import SiteView from '@/views/SiteView.vue'
 
-// Reload when the connection comes back, or after a minute away from the app.
+// Reload while the live stream is down, when the connection comes back, and on coming back to the app.
 useAutoRefresh()
 // The live stream: new chat lines, votes and orders arrive as they happen.
 useLiveStore().start({ loggedOut: false, onUserChange: 'reload' })

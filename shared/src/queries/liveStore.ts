@@ -139,10 +139,19 @@ export const useLiveStore = defineStore('live', () => {
     stream?.setRoom(next);
   }
 
+  /**
+   * The app is back on screen (a phone suspends a Home Screen app, and its stream
+   * with it): a stream that isn't connected reconnects now, not at its next retry.
+   * It resumes from its last event, so nothing in between is lost.
+   */
+  function wake(): void {
+    if (stream && !up.value) open();
+  }
+
   /** You're typing in the room on screen: call on each keystroke; sent at most every 2 s. */
   function typing(): void {
     void stream?.typing().catch(() => {});
   }
 
-  return { room, connected, up, start, stop, setRoom, typing, on };
+  return { room, connected, up, start, stop, wake, setRoom, typing, on };
 });
