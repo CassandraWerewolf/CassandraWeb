@@ -6,7 +6,8 @@ It answers one question: **what needs me right now?**
 > **Status: phase 8 of the main-site rebuild** (`docs/rebuild/mobile-plan.md`). The app is moving
 > to the new TypeScript API (`server/`) and the code shared with the desktop site (`shared/`, the
 > `cassy-shared` package): its zod shapes, API client, Pinia Colada queries and live stream.
-> Steps 8.0 (foundation) and 8.1 (mockups on fake data) are done; the screens join the real API in 8.2 and 8.3.
+> Steps 8.0 (foundation), 8.1 (mockups on fake data), 8.2 (login, games, sign-ups and orders on the real API)
+> and 8.3 (the shared chat store) are done.
 
 ## What it does
 
@@ -149,7 +150,8 @@ src/
   mock/server.ts      The fake API and live stream for mock mode. Never in a build.
   mock/data.ts        Fake data in the API's shapes: games, tallies, sign-ups, chat rooms and messages, orders.
   mock/avatars.ts     Stand-in avatars for the mock players.
-  stores/             Pinia stores on Pinia Colada queries: session, games, signups, chat, push (the stream is cassy-shared's useLiveStore).
+  stores/             Pinia stores on Pinia Colada queries: session, games, signups, push. The live stream and chat are
+                      cassy-shared's useLiveStore and useChatStore, which the desktop site uses too (stores/chat.ts re-exports it).
   views/              One file per screen: HomeView (games), SignupsView, ChatListView, ChatRoomView (rooms and
                       threads), NotificationsView, LoginView.
   components/         GameCard, GameActionSheet, AppBar, AppNav (floating tab bar), AppSheet (swipe-to-close bottom
