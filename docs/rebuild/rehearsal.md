@@ -1,8 +1,9 @@
 # Cutover rehearsal on the dev VM (December 28 and 29)
 
 The runbook for `docs/rebuild/cutover.md`, step A5: on the dev VM, a fresh production dump goes
-through the cutover's steps B3 to B9, timed, and then the way back is tested. It is run twice,
-the second time with the next night's dump. The times and answers go back into `cutover.md`
+through the cutover's steps B3 to B9, timed. It is run twice, the second time with the next
+night's dump, and the VM's copy is reset in between. There is no rollback test: the cutover
+has no rollback (`cutover.md`, "Emergency only"). The times and answers go back into `cutover.md`
 (A5's "Times", and each "To confirm" the rehearsal settles).
 
 This file is a plan. Nothing in it has been run yet.
@@ -25,7 +26,10 @@ cd ~/Projects/CassandraWeb && ssh -o ServerAliveInterval=30 -o ServerAliveCountM
 
 - **Leave the other copies alone.** `~/cassy-test` (Compose project `cassandraweb`: the rebuild's
   working database, which other sessions use) and `~/cassy-old` (frozen for comparisons) are
-  never changed. The rehearsal never touches their containers, volumes or files.
+  never changed. The rehearsal never touches their containers, volumes or files. Migration 44
+  (the accounts only from the app network, root only by socket) runs on the rehearsal's own
+  database only, so the VM's other databases keep their accounts as they are; resetting the
+  VM (R3) removes the rehearsal's database with its accounts.
 - **The stack is called `cassyreh`, not `cassandraweb`.** Both stack files name a volume
   `avatars`, and a Swarm stack called `cassandraweb` would share `cassandraweb_avatars` with
   `~/cassy-test`. So every cutover command is run with `cassyreh` in place of `cassandraweb`,
@@ -48,9 +52,9 @@ cd ~/Projects/CassandraWeb && ssh -o ServerAliveInterval=30 -o ServerAliveCountM
 | `cassy-deploy` from `deploy/` | A copy with the stack name changed, the two `docker pull` lines removed, and the cleanup step removed | No pull (local images); the cleanup prunes every stopped container on the host, which could include the other projects' |
 | `cassy-stack` in `/usr/local/sbin`, values in `/root/.secrets/stack` | A copy run with `sudo`, values in `/root/.secrets/cassyreh` | The stack name; keeps nothing in production's paths |
 | Portainer updates the stack | `docker stack deploy` with an environment file | No Portainer on the VM |
-| `cloudflared`, then the tunnel switch (B8) | No tunnel. A small "peek" service forwards port 8090 to `web:443` or `api:3100`, reached from the Mac through SSH | B8 is a Cloudflare change and is not rehearsed (option B below can) |
+| `cloudflared`, then the tunnel switch (B8) | No tunnel. A small "peek" service forwards port 8090 to `web:443` (the starting point) or `api:3100`, reached from the Mac through SSH | B8 is a Cloudflare change and is not rehearsed (option B below can) |
 | `cassy-backup` to S3, then a local dump (B4) | The local dump only | No S3 from the VM |
-| Old site from Todd's live Portainer stack file | The same file (saved early, B3 step 2), with throwaway passwords | The VM needs the old site running first, as the starting point |
+| The old site running in production | The old stack file (`main`'s `docker-compose.prod.yml`, or Todd's export from Portainer), with throwaway passwords | The cutover starts from the old site, so the VM needs it running first |
 
 **Option B (Recommended for run 2 if time allows):** the temporary Cloudflare tunnel name
 already approved for Web Push testing, with its own tunnel token, in place of the peek service.
@@ -116,10 +120,10 @@ sed 's/CASSY_ALLOWED_HOSTS: cassandrawerewolf.com$/CASSY_ALLOWED_HOSTS: cassandr
 Check: the `diff`s show only those changes (the stack name, the two pulls, the cleanup call, the
 secrets folder, the allowed hosts).
 
-**f. The old stack file:** Todd's export of the live stack from Portainer (**Stacks →
-cassandraweb → Editor**, copy all; this is B3 step 2 done early), copied to the VM as
-`~/cassy-rehearsal/old-stack.yml`. If it differs from `main`'s `docker-compose.prod.yml`,
-note how.
+**f. The old stack file,** the starting point: `main`'s `docker-compose.prod.yml`
+(`cp ~/cassy-rehearsal/old/docker-compose.prod.yml ~/cassy-rehearsal/old-stack.yml`), or
+Todd's export of the live stack from Portainer (**Stacks → cassandraweb → Editor**, copy all)
+if he wants the exact live copy.
 
 **g. The environment files**, made on the VM with throwaway values (never printed):
 
@@ -206,17 +210,20 @@ Each step names its `cutover.md` step; the commands are the same with `cassyreh`
 **B3. Stop the old site** (`mark "B3"`: the outage starts here):
 
 ```bash
-docker service inspect --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' cassyreh_web | tee ~/cassy-rehearsal/old-image.txt
 docker service scale cassyreh_web=0 cassyreh_scripts=0
 ```
 
-**B4. The local dump** (the S3 upload is left out on the VM):
+**B4. The snapshot**, before any migration (the S3 upload is left out on the VM; time the
+local dump and note its size):
 
 ```bash
 mark "B4 start"; db=$(docker ps -q -f name=cassyreh_db)
 time docker exec "$db" sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction --quick --routines --triggers --events --hex-blob werewolf' | gzip -6 > ~/cassy-rehearsal/cutover-dump.sql.gz
 ls -l ~/cassy-rehearsal/cutover-dump.sql.gz && zcat ~/cassy-rehearsal/cutover-dump.sql.gz | tail -n 1; mark "B4 end"
 ```
+
+Check: the dump completed (its last line is "-- Dump completed"), and its size is noted in the
+record. B5 doesn't start until this check passes.
 
 **B5. The migrations** (each one is timed by `run`):
 
@@ -236,12 +243,15 @@ is a finding to fix before the day. Then:
 ```bash
 M=~/cassy-rehearsal/new/sql/migrations
 run $M/2026-12-rebuild-43-table-column-comments.sql && run $M/2026-12-rebuild-44-stack-account-hosts.sql && run $M/2026-12-rebuild-45-definer-cassy-owner.sql
-docker exec "$db" mariadb -uroot -e "SELECT user, host FROM mysql.user ORDER BY 1"; mark "B5 end"
+# then the cleanup migration (cutover.md B5 step 4), once it is written: run $M/<its file>
+docker exec "$db" mariadb -uroot -e "SELECT user, host FROM mysql.user ORDER BY 1"
+docker exec "$db" mariadb -uroot -N -e "SHOW TABLES LIKE 'Rebuild%'" werewolf; mark "B5 end"
 ```
 
 Check: no errors in `migrations-run1.log`; migration 45's last query lists nothing; the six
 `cassy_` accounts at `10.251.0.0/255.255.255.0`, `root` only at `localhost`, and `dbuser`
-still there.
+still there; with the cleanup migration run, no `Rebuild*` table is left. The `-rollback.sql`
+files are never run.
 
 **B6. Secrets, accounts and avatars** (B6a, the merge, and B6b, installing the tools, are left
 out on the VM):
@@ -307,40 +317,10 @@ and lands back on the same page; a chat message shows up in a second tab (the li
 day. The Fun Statistics appear within an hour of `jobs` starting. `mark "B9 end"`: the outage
 ends here.
 
-## R3. The way back, timed (after run 1)
+## R3. Resetting the VM between runs, and the teardown
 
-`cutover.md` B7's way back, in its order, starting from the end of R2 (`mark` each step):
-
-```bash
-mark "WB start"
-stack_deploy old && docker service scale -d cassyreh_web=0 cassyreh_scripts=0     # 1. the old stack file
-db=$(docker ps -q -f name=cassyreh_db)   # the db restarted: wait until it is healthy
-run ~/cassy-rehearsal/new/sql/migrations/2026-12-rebuild-44-stack-account-hosts-rollback.sql   # 2a.
-mark "WB restore start"; zcat ~/cassy-rehearsal/cutover-dump.sql.gz | docker exec -i "$db" sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot werewolf'; mark "WB restore end"   # 2b.
-docker run --rm --network none --user 0:0 -v cassyreh_avatars:/v cassandraproject/jobs:$sha chown -R 33:33 /v   # 3.
-docker service scale cassyreh_web=3 && peek web 443; mark "WB end"
-docker exec "$db" sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot -N -e "SHOW FULL TABLES" werewolf' > tables-after-wayback.txt
-diff tables-before-run1.txt tables-after-wayback.txt
-```
-
-Step 4 on the day (putting the old `cassy-deploy` back and deploying the old image) is left
-out: the old tool pulls from Docker Hub, and the old stack file already runs the old image.
-
-Check: the old site's front page answers 200 through the peek service, and Todd's login works
-in the browser at `https://localhost:8090`.
-
-**Record what the restore leaves behind.** The dump drops and recreates only its own tables
-and routines, so the rebuild's new tables (the `diff` above), `Rebuild*` parking tables and
-the 322 procedures stay. The old site ignores them, but a second cutover attempt would stop at
-the first migration that creates a table that already exists. **To confirm (Todd):** should
-`cutover.md`'s way back restore into an emptied database instead
-(`DROP DATABASE werewolf; CREATE DATABASE werewolf;`, then the dump)? If time allows, time that
-variant too.
-
-## R4. Between the runs, and the teardown
-
-**Between runs** (end of day 1): remove the stack and its data, keep Swarm, the images and the
-tools:
+**Resetting the VM** (end of day 1): remove the rehearsal's stack and its data, including its
+database with the accounts migration 44 changed; keep Swarm, the images and the tools:
 
 ```bash
 docker service rm cassyreh_peek; docker stack rm cassyreh; sleep 30
@@ -384,15 +364,15 @@ For each run, `times-run1.txt` and `times-run2.txt` hold the marks; from them, f
 | B7 `cassy-deploy`, first and second run | | | created / granted counts |
 | B9 smoke tests | | | each check's result |
 | **Outage, B3 to the end of B9** | | | the number for the players' notice (A9) |
-| Way back (run 1 only): stack, 44 rollback, restore, chown, old site up | | | leftovers after the restore |
 
 Also record:
 - the answers to `cutover.md`'s "To confirm" points the rehearsal settles: B5's older
-  migrations (R1 step 4), A5's times, A6's differences, and the way back's leftovers (R3);
+  migrations (R1 step 4), A5's times and A6's differences;
 - every error, every command that had to change, and every step that took much longer than
   expected, with the fix written into `cutover.md` before the day;
 - the VM's peak memory (`free -m` during B7) and free disk after B5;
-- whether `cassy-deploy`'s smoke test and rollback behaved as `deploy/README.md` says.
+- whether `cassy-deploy`'s smoke test and its automatic service rollback (a failed update
+  goes back to the previous image) behaved as `deploy/README.md` says.
 
 Claude then updates `cutover.md`: A5's times, the outage estimate for A9's notice, and each
 settled "To confirm".

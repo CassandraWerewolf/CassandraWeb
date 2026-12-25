@@ -314,7 +314,7 @@ rebuild, each for Todd to decide (his OK per removal):
   `Get_name` only from the other three. `npm run db:procedures` lists them as orphans
   (`cassy_owner`, no file) and keeps them;
 - the trigger `Replacements_ai`, on the parking table `Rebuild21_replacements` that nothing
-  writes; cutover step C3 drops it with the table;
+  writes; the cleanup migration in cutover step B5 drops it with the table;
 - the view `Users_series_result`: nothing reads it, but game series were kept for a future
   feature (2026-12-21).
 
