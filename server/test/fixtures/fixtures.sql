@@ -21,6 +21,7 @@
 -- Users 1090-1096, games 600-611, rooms 700-701: moderator tools, part one (test/db/api-moderation.test.ts).
 -- Users 1097-1106, games 612-619, room 710: moderator tools, part two (test/db/api-seats.test.ts).
 -- Users 1107-1118, games 620-628, rooms 711-720: chat room setup (test/db/api-chat-setup.test.ts).
+-- Users 1120-1125: the admin pages (test/db/api-admin.test.ts).
 -- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -920,6 +921,12 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
  (67101,671,1030,NULL,'sub news',NOW() - INTERVAL 1 HOUR),
  (67201,672,1031,54001,'all read',NOW() - INTERVAL 1 HOUR);
 INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (1031,672,67201);
+
+-- The admin pages (step 5.6; test/db/api-admin.test.ts): two admins, staff,
+-- a player, a player whose level the tests change, and a blocked account.
+-- The test sets their passwords and puts the levels back when it ends.
+INSERT INTO Users (id, name, level) VALUES (1120,'AdAdmin',1),(1121,'AdAdminTwo',1),(1122,'AdStaff',2),(1123,'AdPlayer',3),
+ (1124,'AdTarget',3),(1125,'AdBlocked',0);
 
 -- ---------------------------------------------------------------------------
 -- The jobs branch (rebuild/jobs, phase 6): ids 2000-2999.

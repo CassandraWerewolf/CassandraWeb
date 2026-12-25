@@ -118,6 +118,15 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_chat_value: { status: 400, message: "One of those chat room values doesn't fit." },
   bad_window: { status: 400, message: 'A read window needs an open time, and its close must come after it.' },
 
+  // Admin pages (sql/procedures/admin/, step 5.6).
+  own_level: { status: 403, message: "You can't change your own level." },
+  bad_level: { status: 400, message: 'A level is 0 (Blocked), 1 (Admin), 2 (Staff) or 3 (Player).' },
+  bad_filter: { status: 400, message: 'The list is all, privileged, admin, staff or blocked.' },
+  account_not_found: { status: 404, message: "There's no account with that id." },
+  bad_nickname: { status: 400, message: 'A nickname is 1 to 50 characters.' },
+  nickname_taken: { status: 409, message: 'That nickname is already taken.' },
+  nickname_not_found: { status: 404, message: "There's no such nickname." },
+
   // Players and their pages (sql/procedures/players/, step 5.4a).
   player_not_found: { status: 404, message: "There's no player by that name." },
   game_in_signup: { status: 409, message: "The game hasn't started yet: comments open once it has." },

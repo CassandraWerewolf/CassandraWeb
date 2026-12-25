@@ -169,6 +169,50 @@ describe('who may call', () => {
   });
 });
 
+/** The admin pages (5.6): level 1 only. */
+const ADMIN_ENDPOINTS: [string, string][] = [
+  ['GET', '/api/admin/games'],
+  ['GET', '/api/admin/users'],
+  ['PUT', '/api/admin/users/5/level'],
+  ['GET', '/api/admin/level-changes'],
+  ['GET', '/api/admin/vote-nicknames'],
+  ['POST', '/api/admin/vote-nicknames'],
+  ['DELETE', '/api/admin/vote-nicknames/5'],
+];
+
+describe('the admin pages (5.6): level 1 only', () => {
+  it.each(ADMIN_ENDPOINTS)('%s %s: 401 logged out and blocked, 403 player and staff', async (method, url) => {
+    const a = app();
+    expect((await call(a, method, url)).statusCode).toBe(401);
+    expect((await call(a, method, url, 'blocked')).json().error).toBe('blocked');
+    for (const who of ['player', 'staff']) {
+      const res = await call(a, method, url, who, method === 'GET' || method === 'DELETE' ? undefined : {});
+      expect(res.statusCode, who).toBe(403);
+    }
+  });
+
+  it.each([
+    ['GET', '/api/admin/users?level=players', undefined],
+    ['GET', '/api/admin/users?level=0', undefined],
+    ['GET', '/api/admin/users?sort=name', undefined],
+    ['GET', '/api/admin/level-changes?limit=501', undefined],
+    ['GET', '/api/admin/level-changes?user=0', undefined],
+    ['PUT', '/api/admin/users/5/level', {}],
+    ['PUT', '/api/admin/users/5/level', { level: 4 }],
+    ['PUT', '/api/admin/users/5/level', { level: '1' }],
+    ['PUT', '/api/admin/users/5/level', { level: 2, reason: 'x' }],
+    ['PUT', '/api/admin/users/x/level', { level: 2 }],
+    ['POST', '/api/admin/vote-nicknames', { userId: 5 }],
+    ['POST', '/api/admin/vote-nicknames', { userId: 5, nickname: '' }],
+    ['POST', '/api/admin/vote-nicknames', { userId: 0, nickname: 'pds' }],
+    ['DELETE', '/api/admin/vote-nicknames/x', undefined],
+  ])('%s %s %j: 400 before anything is asked of the database', async (method, url, payload) => {
+    const res = await call(app(), method, url, 'admin', payload);
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('bad_request');
+  });
+});
+
 describe('procedure refusals', () => {
   /** Every code a procedure can refuse with: SIGNAL ... MESSAGE_TEXT = '<code>', and chat_post_refusal's reasons. */
   function signalCodes(): Set<string> {

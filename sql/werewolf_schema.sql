@@ -1134,6 +1134,31 @@ CREATE TABLE `Timezones` (
 
 
 --
+-- Table structure for table `User_level_changes`
+-- (rebuild migration 35)
+--
+
+CREATE TABLE `User_level_changes` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned NOT NULL COMMENT 'Whose level changed',
+  `changed_by` int(10) unsigned NOT NULL COMMENT 'The admin who changed it',
+  `from_level` tinyint(3) unsigned NOT NULL,
+  `to_level` tinyint(3) unsigned NOT NULL,
+  `changed_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `fk_User_level_changes_user_id` (`user_id`),
+  KEY `fk_User_level_changes_changed_by` (`changed_by`),
+  KEY `fk_User_level_changes_from_level` (`from_level`),
+  KEY `fk_User_level_changes_to_level` (`to_level`),
+  CONSTRAINT `fk_User_level_changes_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_User_level_changes_changed_by` FOREIGN KEY (`changed_by`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_User_level_changes_from_level` FOREIGN KEY (`from_level`) REFERENCES `User_levels` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_User_level_changes_to_level` FOREIGN KEY (`to_level`) REFERENCES `User_levels` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_User_level_changes_changed` CHECK (`from_level` <> `to_level`),
+  CONSTRAINT `chk_User_level_changes_not_self` CHECK (`user_id` <> `changed_by`)
+) ENGINE=InnoDB COMMENT='Every change to a player''s level, by an admin; rebuild migration 35';
+
+--
 -- Table structure for table `User_levels`
 -- (the names of Users.level; rebuild migration 17. Its rows are part of the
 -- structure, so they are here rather than in the data dump.)
