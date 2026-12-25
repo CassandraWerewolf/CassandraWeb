@@ -35,6 +35,9 @@
 //   BGG_USERNAME, BGG_PASSWORD    Cassandra's BGG login (or BGG_PASSWORD_FILE), when writing is on
 //   CASSY_BGG_WRITE_THREADS       optional: write only in these threads (comma-separated ids)
 //   CASSY_BGG_MAIL_TO             optional: GeekMail only these BGG names (comma-separated)
+//   CASSY_BGG_CREATE_THREADS      on: Cassandra may make new threads (automod's thread_create), in
+//                                 the forum CASSY_BGG_FORUM_ID; anything else: never (keep it off
+//                                 until the request is confirmed: src/bgg/write.ts)
 //   CASSY_VALKEY_URL              optional (run, physics): the live doorbell (redis://host:port),
 //                                 rung after each round's work; missing: the API's 2 s poll alone
 //   CASSY_VALKEY_USER             its ACL user (jobs)

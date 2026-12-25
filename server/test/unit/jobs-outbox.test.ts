@@ -161,7 +161,7 @@ describe('what each outbox row says', () => {
 });
 
 /** A writer stand-in: records what it was asked, answers from a list. */
-function fakeWriter(results: WriteResult[], opts: { ready?: boolean; mailOk?: boolean } = {}) {
+function fakeWriter(results: WriteResult[], opts: { ready?: boolean; mailOk?: boolean; forum?: number } = {}) {
   const asked: unknown[] = [];
   const next = async (what: unknown): Promise<WriteResult> => {
     asked.push(what);
@@ -174,6 +174,8 @@ function fakeWriter(results: WriteResult[], opts: { ready?: boolean; mailOk?: bo
     reply: (threadId: number, replyTo: number | null, body: string) => next({ reply: threadId, replyTo, body }),
     edit: (articleId: number, threadId: number, body: string) => next({ edit: articleId, threadId, body }),
     geekmail: (to: string[], subject: string, body: string) => next({ mail: to, subject, body }),
+    threadForum: opts.forum ?? null,
+    createThread: (forum: number, subject: string, body: string) => next({ create: forum, subject, body }),
   };
   return { writer: w as unknown as BggWriter, asked };
 }
@@ -250,6 +252,31 @@ describe('an outbox round', () => {
       ['bgg_action_failed', 1, 'BGG answered 429', 15],
       ['bgg_action_failed', 2, "thread 555 isn't allowed here (CASSY_BGG_WRITE_THREADS)", 60],
     ]);
+  });
+
+  it('a new thread: held while creating threads is off; made and recorded when on; an answer without the thread is unknown', async () => {
+    answers.bgg_actions_due = () => [{ id: 9, kind: 'thread_create', user_name: null }];
+    answers.bgg_action_thread_made = () => [{ game_id: 10, thread_set: 1 }];
+    const row = { ...base, id: 9, kind: 'thread_create', thread_id: null, subject: 'Game 1', body: 'Rules' };
+    claims = { 9: { ...row } };
+    const off = fakeWriter([]);
+    expect(await outboxSender({ writer: off.writer, firstArticle: async () => null, log: (l) => log.push(l) })()).toMatchObject({ held: 1 });
+    expect(off.asked).toEqual([]);
+    expect(recorded()).toEqual([['bgg_action_failed', 9, 'creating threads is off (CASSY_BGG_CREATE_THREADS)', 60]]);
+
+    calls.length = 0;
+    claims = { 9: { ...row } };
+    const on = fakeWriter([{ kind: 'sent', status: 200, postId: 900010, threadId: 3300001 }], { forum: 76 });
+    expect(await outboxSender({ writer: on.writer, firstArticle: async () => null, log: (l) => log.push(l) })()).toMatchObject({ sent: 1 });
+    expect(on.asked).toEqual([{ create: 76, subject: 'Game 1', body: 'Rules' }]);
+    expect(calls.find((c) => c.name === 'bgg_action_thread_made')!.params).toEqual([9, 3300001, 900010]);
+    expect(recorded()).toEqual([]);
+
+    calls.length = 0;
+    claims = { 9: { ...row } };
+    const lost = fakeWriter([{ kind: 'sent', status: 200, postId: 900011, threadId: null }], { forum: 76 });
+    expect(await outboxSender({ writer: lost.writer, firstArticle: async () => null, log: (l) => log.push(l) })()).toMatchObject({ unknown: 1 });
+    expect(recorded()).toEqual([['bgg_action_unknown', 9, "BGG made a thread but its answer didn't say which"]]);
   });
 
   it('a failed login ends the round after that row', async () => {
