@@ -41,6 +41,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_rooms_view`(IN p_user_id int unsigned, IN p_room_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Chat rooms as the logged-in user sees them: one room, or the chat list.'
 BEGIN
   DECLARE v_game_id int unsigned;
   DECLARE v_readable boolean;

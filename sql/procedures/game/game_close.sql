@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_close`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A level 1 admin closes a game its moderators abandoned: set to Finished, with nothing else changed (winner, roles, phase and day stay).'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_status = NULL;

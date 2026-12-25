@@ -1,5 +1,5 @@
 -- game_seats_set: a moderator changes seats: role, role type, team, result,
--- alias and its colour, death, the moderator's comment; one seat or many at
+-- alias and its color, death, the moderator's comment; one seat or many at
 -- once, only the fields sent.
 --
 -- Access: player, staff, admin
@@ -27,6 +27,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_seats_set`
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_seats longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator changes seats: role, role type, team, result, alias and its color, death, the moderator''s comment; one seat or many at once, only the fields sent.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

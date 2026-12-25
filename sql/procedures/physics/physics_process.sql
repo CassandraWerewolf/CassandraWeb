@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_process
     IN p_game_id int unsigned, IN p_type varchar(10), OUT p_done int, OUT p_refused int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Carry out a game''s active item or move orders, oldest first, until none is left.'
 BEGIN
   DECLARE v_order int unsigned DEFAULT NULL;
   DECLARE v_outcome varchar(12);

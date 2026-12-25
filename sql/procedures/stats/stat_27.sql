@@ -17,6 +17,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_27`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 27, "Players by Average Messages Per Chat (smallest)".'
 BEGIN
   CALL stat_header(27, 'Players by Average Messages Per Chat (smallest)',
     '[{"key":"player","label":"Player","kind":"player"},{"key":"messages","label":"Messages","kind":"int"},{"key":"average","label":"Average","kind":"decimal"}]');

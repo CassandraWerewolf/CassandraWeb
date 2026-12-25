@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_25`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 25, "Players by Chat Messages (largest)".'
 BEGIN
   CALL stat_header(25, 'Players by Chat Messages (largest)',
     '[{"key":"player","label":"Player","kind":"player"},{"key":"messages","label":"Messages","kind":"int"}]');

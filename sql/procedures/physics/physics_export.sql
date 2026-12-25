@@ -29,6 +29,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_export`
     IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A game''s physics setup as one JSON document, to save or to import into another game (and so to copy one game''s world to another).'
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM Games WHERE id = p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'game_not_found';

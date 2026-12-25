@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_14`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 14, "Players by Good Win Percentage [5 won min] (Largest)".'
 BEGIN
   CALL stat_header(14, 'Players by Good Win Percentage [5 won min] (Largest)',
     '[{"key":"player","label":"Player","kind":"player"},{"key":"games","label":"Games Won","kind":"int"},{"key":"percentage","label":"Percentage","kind":"percent"}]');

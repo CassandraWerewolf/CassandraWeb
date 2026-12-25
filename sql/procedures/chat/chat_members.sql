@@ -21,13 +21,14 @@
 --     player can't tell who is reading a room);
 --   - mine compares places, not names (the old app compared names, so two
 --     members sharing a name were both "mine");
---   - members who look the same (one alias, one colour) are ordered by what
+--   - members who look the same (one alias, one color) are ordered by what
 --     the viewer sees, with your own first, never by user id: a stable order
 --     by id would let players match up the same "Anonymous" across rooms
 --     (the old list left such ties in no particular order).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_members`(IN p_user_id int unsigned, IN p_room_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The members of a chat room that the logged-in user is shown.'
 BEGIN
   DECLARE v_game_id int unsigned;
   DECLARE v_readable boolean;

@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `wotw_list`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Wolf of the Week, newest week first.'
 BEGIN
   SELECT w.id, w.num, w.start_date, w.thread_id, u.id AS user_id, u.name
     FROM Wotw w JOIN Users u ON u.id = w.user_id

@@ -19,6 +19,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_phase_log`(IN p_user_id int unsigned, IN p_room_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'When each phase of a chat room''s game began, oldest first, for the Day/Night labels between chat messages.'
 BEGIN
   DECLARE v_game_id int unsigned;
   DECLARE v_readable boolean;

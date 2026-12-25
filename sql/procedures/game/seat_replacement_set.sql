@@ -21,6 +21,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `seat_replacemen
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_seat_id int unsigned, IN p_on tinyint)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Ask for a replacement for a seat, or withdraw the request.'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT NULL;
   DECLARE v_holder int unsigned;

@@ -1,4 +1,4 @@
--- chat_place_set: a moderator changes one place: colour, alias, hidden, post
+-- chat_place_set: a moderator changes one place: color, alias, hidden, post
 -- limit.
 --
 -- Access: player, staff, admin
@@ -7,7 +7,7 @@
 --   changed row; rpc:display_edit_dialog)
 -- Parameters: p_user_id (the logged-in user), p_game_id, p_room_id,
 --   p_place_id; p_changes: a JSON object with any of color (#rrggbb),
---   profileColor (true: the profile colour of the person, the seat's holder
+--   profileColor (true: the profile color of the person, the seat's holder
 --   now for a seat), alias (null or empty: none), hidden (true or false), maxPosts (null: no
 --   limit)
 -- Returns: nothing
@@ -25,6 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_place_set`
     IN p_changes longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator changes one place: color, alias, hidden, post limit.'
 BEGIN
   DECLARE v_moderator tinyint;
   DECLARE v_has_color, v_has_profile, v_has_alias, v_has_hidden, v_has_max tinyint;

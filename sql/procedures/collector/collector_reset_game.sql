@@ -18,6 +18,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `collector_reset_game`(IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Forget everything collected for a game, so the collector fetches its thread and scans its votes again from the start.'
 BEGIN
   DECLARE v_found boolean DEFAULT FALSE;
   DECLARE v_votes int unsigned;

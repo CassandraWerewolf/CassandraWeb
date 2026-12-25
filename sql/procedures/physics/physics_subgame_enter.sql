@@ -12,6 +12,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_subgame
     IN p_seat_id int unsigned, IN p_subgame_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A seat came into a location tied to a sub-thread: its holder now gets a seat in that sub-thread, unless they hold one there already (Todd, 2026-12-25: built, fixed; the old code swapped the two ids).'
 BEGIN
   DECLARE v_person int unsigned DEFAULT NULL;
   DECLARE v_seat int unsigned;

@@ -25,6 +25,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `front_markers`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The logged-in player''s markers on the front page''s games.'
 BEGIN
   SELECT x.game_id, MAX(x.signed_up) AS signed_up, MAX(x.new_chat) AS new_chat,
          MAX(x.needs_replacement) AS needs_replacement

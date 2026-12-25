@@ -40,6 +40,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_seats`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The game page''s player table, one row per seat, with only what the logged-in user may see.'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT perm_effective_status(p_game_id);
   DECLARE v_edit boolean DEFAULT perm_can_edit_game(p_user_id, p_game_id);

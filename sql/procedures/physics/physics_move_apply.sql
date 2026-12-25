@@ -25,6 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_move_ap
     IN p_game_id int unsigned, IN p_order_id int unsigned, OUT p_outcome varchar(12))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Carry out one active move order, and record what came of it (Move_orders.outcome; rebuild migration 37).'
 BEGIN
   DECLARE v_seat, v_exit, v_loc, v_to, v_modchat, v_key int unsigned DEFAULT NULL;
   DECLARE v_dead tinyint DEFAULT 0;

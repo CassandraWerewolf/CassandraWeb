@@ -26,6 +26,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `collector_save_
     IN p_game_id int unsigned, IN p_final tinyint, IN p_posts longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Save the posts the collector fetched from a game''s thread, and when it fetched them, in one transaction.'
 BEGIN
   DECLARE v_found boolean DEFAULT FALSE;
   DECLARE v_inserted int unsigned DEFAULT 0;

@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_modera
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_user_ids longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The game''s moderators, as a whole list.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE v_count int unsigned;

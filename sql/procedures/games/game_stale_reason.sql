@@ -23,6 +23,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `game_stale_reaso
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Why a game in Sign-up is stale: ''date'', ''full'' or ''open''; NULL when it isn''t stale (or isn''t in Sign-up, or doesn''t exist).'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE v_automod_id int unsigned;

@@ -21,6 +21,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `games_list`(IN p_type varchar(20))
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'One of the game lists the front page''s counts link to.'
 BEGIN
   IF p_type IS NULL OR p_type NOT IN ('all', 'evil', 'good', 'other', 'in_progress', 'missing_info') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bad_type';

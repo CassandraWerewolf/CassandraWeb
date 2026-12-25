@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_active_leve
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A user''s level when they count as logged in (1 Admin, 2 Staff, 3 Player); NULL for no user, an unknown user or a blocked one (level 0).'
 BEGIN
   DECLARE v_level tinyint unsigned DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_level = NULL;

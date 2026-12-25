@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_seat_remov
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_seat_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator removes a seat (and its player) before the game starts.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

@@ -11,6 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `admin_nicknames_list`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The vote nicknames the vote scanner reads, for the admins'' page.'
 BEGIN
   SELECT n.id, n.nickname, n.user_id, u.name
     FROM Vote_nicknames n JOIN Users u ON u.id = n.user_id

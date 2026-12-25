@@ -12,6 +12,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stats_list`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The Fun Statistics to choose from.'
 BEGIN
   SELECT r.stat_id AS id, r.title, r.row_count, r.refreshed_at
     FROM Stat_results r

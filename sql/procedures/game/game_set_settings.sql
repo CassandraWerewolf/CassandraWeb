@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_settin
     IN p_phys_by_alias tinyint, IN p_missing_hr int, IN p_dawn_chat_reset tinyint)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A game''s alias, missing-player warning and dawn chat reset settings.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

@@ -11,6 +11,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `physics_json_id`
   DETERMINISTIC
   NO SQL
   SQL SECURITY DEFINER
+  COMMENT 'A whole-number field of a physics edit (an id or a limit), from its JSON.'
 BEGIN
   DECLARE v_value longtext DEFAULT JSON_EXTRACT(p_json, p_path);
   IF v_value IS NULL OR JSON_TYPE(v_value) = 'NULL' THEN

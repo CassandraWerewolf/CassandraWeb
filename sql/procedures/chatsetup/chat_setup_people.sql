@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_setup_peop
     IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Who can be put in the game''s rooms: its seats (with their holders now) and its moderators.'
 BEGIN
   CALL chat_setup_check(p_user_id, p_game_id);
   SELECT x.kind, x.seat_id, x.user_id, u.name, x.alias, x.dead, x.modchat_id, b.chat_color AS profile_color

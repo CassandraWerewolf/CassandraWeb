@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_header`(
   IN p_columns longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Record a Fun Statistic''s title and columns.'
 BEGIN
   INSERT INTO Stat_results (stat_id, title, columns_json, row_count, refreshed_at, took_ms)
   VALUES (p_stat_id, p_title, p_columns, 0, SYSDATE(3), 0)

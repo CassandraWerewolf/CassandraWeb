@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `prefs_get`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Your saved choices (layouts, filters, panels), or no row when you have none yet.'
 BEGIN
   SELECT p.prefs, p.updated_at FROM User_prefs p WHERE p.user_id = p_user_id;
 END

@@ -18,6 +18,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_log`(IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_day int)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every game order in a game, for its editors.'
 BEGIN
   IF NOT perm_can_edit_game(p_user_id, p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_allowed';

@@ -12,6 +12,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `perm_record`(p_user_id int unsigned, p_table varchar(20), p_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The game a chat room or physics record belongs to, and whether the logged-in user may edit that game.'
 BEGIN
   DECLARE v_game_id int unsigned DEFAULT perm_record_game(p_table, p_id);
   SELECT v_game_id AS game_id,

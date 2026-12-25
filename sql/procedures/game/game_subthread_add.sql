@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_subthread_
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_thread_id int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Give a game a sub-thread: another BGG thread that belongs to it (a team''s discussion thread, say), with its own page.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE v_id int unsigned;

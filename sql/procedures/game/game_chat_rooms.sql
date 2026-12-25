@@ -18,6 +18,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_chat_rooms`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'One game''s chat rooms that the logged-in user may read: every room once the game is Finished (the chat archive), all of them for its editors, else the rooms they have a place in.'
 BEGIN
   DECLARE v_whole boolean DEFAULT perm_effective_status(p_game_id) <=> 'Finished' OR perm_can_edit_game(p_user_id, p_game_id);
   SELECT r.id, r.name, chat_place_id(p_user_id, r.id) IS NOT NULL AS member,

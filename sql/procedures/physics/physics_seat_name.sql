@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `physics_seat_nam
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The name physics notices use for a seat: its alias when the game shows physics by alias (Games.phys_by_alias) and the seat has one, else its holder now.'
 BEGIN
   DECLARE v_name varchar(100) DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;

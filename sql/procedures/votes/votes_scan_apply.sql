@@ -45,6 +45,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `votes_scan_appl
     IN p_game_id int unsigned, IN p_from int, IN p_to int, IN p_day int, IN p_phase varchar(5), IN p_writes longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Save one vote scan: its changes to the game, and how far it read, in one transaction.'
 BEGIN
   DECLARE v_found boolean DEFAULT FALSE;
   DECLARE v_scanned int;

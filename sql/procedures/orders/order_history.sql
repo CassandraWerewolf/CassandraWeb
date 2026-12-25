@@ -19,6 +19,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_history`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every game order of your seat in a game (and in a group, your group''s), newest first.'
 BEGIN
   DECLARE v_seat int unsigned;
   DECLARE v_day int;

@@ -24,6 +24,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `votes_scan_people`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Who may act in a game''s posts, for the vote scanner: its moderators and everyone who has held a seat.'
 BEGIN
   SELECT x.kind, x.seat_id, x.holder_number, x.is_current, x.user_id, x.name, x.alias,
          x.death_phase, x.death_day, x.started_at, x.signer_id

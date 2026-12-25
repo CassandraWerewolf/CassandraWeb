@@ -15,6 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_thread_mark_read`(IN p_user_id int unsigned, IN p_root_id int unsigned, IN p_up_to_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Move your read pointer in a thread forward.'
 BEGIN
   DECLARE v_room_id int unsigned DEFAULT NULL;
   DECLARE v_is_reply boolean DEFAULT FALSE;

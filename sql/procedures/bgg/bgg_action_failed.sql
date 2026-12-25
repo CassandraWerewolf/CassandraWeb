@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_action_fail
     IN p_id int unsigned, IN p_error text, IN p_retry_minutes int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'An outbox row wasn''t sent (BGG refused it, couldn''t be reached, or it isn''t allowed here); try again later, or give up.'
 BEGIN
   DECLARE v_kind varchar(30);
   DECLARE v_game int unsigned;

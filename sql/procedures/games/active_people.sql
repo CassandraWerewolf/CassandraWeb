@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `active_people`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Who is playing or moderating a running game now.'
 BEGIN
   SELECT a.kind, u.id, u.name
     FROM (

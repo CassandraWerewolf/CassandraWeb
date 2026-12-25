@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_user_by_id`(p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A user and their stored password hash, by id.'
 BEGIN
   SELECT u.id, u.name, u.level, b.avatar, u.password AS password_hash
     FROM Users u

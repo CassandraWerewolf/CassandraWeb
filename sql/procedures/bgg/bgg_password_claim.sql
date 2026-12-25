@@ -18,6 +18,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_password_claim`(IN p_id int unsigned, IN p_hash varchar(255))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Take a password GeekMail to send it now, setting the new password it carries.'
 BEGIN
   DECLARE v_user int unsigned DEFAULT NULL;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

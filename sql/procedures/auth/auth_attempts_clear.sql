@@ -18,6 +18,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_attempts_c
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Forget the attempts of a kind for a name from an IP, after the owner proved who they are.'
 BEGIN
   DELETE FROM Auth_attempts
    WHERE kind = p_kind AND name = p_name AND ip = INET6_ATON(p_ip);

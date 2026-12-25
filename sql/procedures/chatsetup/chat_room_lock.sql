@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_room_lock`
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_room_id int unsigned, IN p_lock varchar(10))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator sets a room''s lock.'
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN

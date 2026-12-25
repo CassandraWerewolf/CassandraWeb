@@ -3,7 +3,13 @@
 --
 -- Access: player, staff, admin
 -- Called by: POST /api/games/:id/signup-open (inventory: werewolf/move_to_signup.php)
--- Parameters: p_user_id (the logged-in user), p_game_id, then as game_create
+-- Parameters: p_user_id (the logged-in user), p_game_id; then as game_create:
+--   p_title (trimmed, 1-200); p_thread_id (the BGG sign-up thread, which Node
+--   has found on BGG); p_description (cleaned HTML, or NULL); p_swf (1: starts
+--   when full, and the start date is today); p_start (BGG time; ignored when
+--   p_swf); p_approx_length (days, or NULL); p_max_players (or NULL: no
+--   limit); p_complex; p_speed ('Standard' or 'Fast'); p_dusk, p_dawn (BGG
+--   clock times, Standard); p_day_length, p_night_length (Fast)
 -- Returns: nothing
 -- Errors: game_not_found; game_canceled; moderators_only (as the old page:
 --   the game's moderators, not admins); not_scheduled; bad_title;
@@ -19,6 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_open_signu
     IN p_day_length time, IN p_night_length time)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A Scheduled game gets its sign-up thread and opens for sign-ups.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_record_game
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The game a chat room or physics record belongs to.'
 BEGIN
   DECLARE v_game_id int unsigned DEFAULT NULL;
   IF p_id IS NULL THEN

@@ -19,6 +19,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_mark_all_read`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Mark every room of a game read, threads included.'
 BEGIN
   DECLARE v_rooms int unsigned DEFAULT 0;
   DECLARE v_finished boolean;

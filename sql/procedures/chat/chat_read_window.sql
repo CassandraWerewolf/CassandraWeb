@@ -29,6 +29,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_read_windo
     OUT p_from datetime, OUT p_until datetime)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'May a user read a chat room, and through which window?'
 body: BEGIN
   DECLARE v_open datetime DEFAULT NULL;
   DECLARE v_close datetime DEFAULT NULL;

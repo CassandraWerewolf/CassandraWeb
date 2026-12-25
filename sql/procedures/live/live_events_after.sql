@@ -17,6 +17,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `live_events_after`(IN p_after bigint unsigned, IN p_limit int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The live events after a given one, for the API''s live loop.'
 BEGIN
   DECLARE v_oldest bigint unsigned;
   DECLARE v_newest bigint unsigned;

@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_token_dele
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Log one browser out: delete its token.'
 BEGIN
   DELETE FROM Remember_tokens
    WHERE selector = p_selector AND validator_hash = p_validator_hash;

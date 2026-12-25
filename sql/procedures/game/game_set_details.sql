@@ -5,9 +5,10 @@
 -- Called by: PUT /api/games/:id/details (inventory: werewolf/edit_game.php
 --   s_name, s_description, s_thread, s_maxplayers, s_complex)
 -- Parameters: p_user_id (the logged-in user), p_game_id; for each part a flag
---   (1: change it) and its value: p_title (1-200), p_description (cleaned
---   HTML or NULL), p_thread_id (Node has found it on BGG), p_max_players (or
---   NULL: no limit), p_complex
+--   (1: change it) and its value: p_set_title, p_title (1-200);
+--   p_set_description, p_description (cleaned HTML or NULL); p_set_thread,
+--   p_thread_id (Node has found it on BGG); p_set_max_players, p_max_players
+--   (or NULL: no limit); p_set_complex, p_complex
 -- Returns: nothing
 -- Errors: game_not_found; game_canceled; not_editor; bad_title; thread_in_use
 --
@@ -23,6 +24,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_detail
     IN p_set_complex tinyint, IN p_complex varchar(10))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Change a game''s title, description, BGG thread, player limit or complexity; only the parts named are changed.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

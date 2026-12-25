@@ -12,6 +12,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_3`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 3, "Games by Number of Players (Smallest)".'
 BEGIN
   CALL stat_header(3, 'Games by Number of Players (Smallest)',
     '[{"key":"game","label":"Game","kind":"game"},{"key":"players","label":"Players","kind":"int"}]');

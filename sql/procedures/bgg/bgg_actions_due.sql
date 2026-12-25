@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_actions_due`(IN p_limit int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The BGG outbox rows ready to send now, oldest first.'
 BEGIN
   SELECT a.id, a.kind, u.name AS user_name
     FROM Bgg_actions a

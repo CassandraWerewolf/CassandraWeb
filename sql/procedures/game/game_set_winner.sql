@@ -10,6 +10,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_winner
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_winner varchar(5))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Who won: Evil, Good, Other, or not set.'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `search_players`(IN p_text varchar(200))
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Player names that start with the text, for the menu''s search box.'
 BEGIN
   DECLARE v_text varchar(200) DEFAULT REGEXP_REPLACE(COALESCE(p_text, ''), '^[[:space:]]+', '');
   IF CHAR_LENGTH(v_text) = 0 OR CHAR_LENGTH(v_text) > 100 THEN

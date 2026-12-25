@@ -20,6 +20,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `seat_handover_u
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_seat_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator takes back the latest handover of a seat (put the wrong person in, or it fell through).'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE v_last_id int unsigned;

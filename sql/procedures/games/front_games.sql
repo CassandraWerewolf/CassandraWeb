@@ -20,6 +20,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `front_games`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The front page''s running and recently ended games, in three panels.'
 BEGIN
   SELECT p.panel, g.id, g.number, g.thread_id, g.title, g.complex, g.phase, g.`day`,
          g.lynch_time, g.na_deadline, g.day_length, g.night_length,

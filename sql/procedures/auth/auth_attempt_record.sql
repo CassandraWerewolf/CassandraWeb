@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_attempt_re
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Count one attempt of a kind, for a name and/or from an IP, and forget attempts older than a day.'
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN

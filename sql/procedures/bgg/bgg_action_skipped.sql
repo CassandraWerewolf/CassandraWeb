@@ -11,6 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_action_skipped`(IN p_id int unsigned, IN p_reason text)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'An outbox row needs nothing sent after all (the game left Sign-up, has no thread or player-list post, no moderator to write to, the handover was undone, ...).'
 BEGIN
   UPDATE Bgg_actions
      SET sending_at = COALESCE(sending_at, NOW(3)), sent_at = NOW(3), last_error = LEFT(CONCAT('skipped: ', p_reason), 500)

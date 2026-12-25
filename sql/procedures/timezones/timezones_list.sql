@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `timezones_list`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The time zones players can choose in their profile.'
 BEGIN
   SELECT t.zone, t.GMT AS gmt, t.description FROM Timezones t ORDER BY t.GMT, t.zone;
 END

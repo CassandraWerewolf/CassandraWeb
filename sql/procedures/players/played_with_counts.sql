@@ -15,6 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `played_with_counts`(IN p_player_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Everyone a player shared a Finished game with, and how many games.'
 BEGIN
   SELECT u.id, u.name, COUNT(*) AS games
     FROM Players_all pa

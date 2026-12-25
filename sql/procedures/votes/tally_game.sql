@@ -23,6 +23,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `tally_game`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A game''s tally settings, and what Cassandra''s tally post says besides the tally lines.'
 BEGIN
   DECLARE v_day int;
   SET v_day = (SELECT g.day FROM Games g WHERE g.id = p_game_id);

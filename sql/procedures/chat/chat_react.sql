@@ -24,6 +24,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_react`(
     IN p_user_id int unsigned, IN p_message_id int unsigned, IN p_emoji varchar(255), IN p_on boolean)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Add an emoji reaction to a chat message, or take yours back.'
 BEGIN
   DECLARE v_room_id int unsigned DEFAULT NULL;
   DECLARE v_time datetime;

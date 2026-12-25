@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `role_types_list`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The role types a seat can have (Villager, Werewolf, ...), for the moderator''s seat editor.'
 BEGIN
   SELECT r.id, r.type FROM Roles r ORDER BY r.type, r.id;
 END

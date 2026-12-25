@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_room_set`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_room_id int unsigned, IN p_changes longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator renames a room or changes its post limit.'
 BEGIN
   DECLARE v_has_name, v_has_max tinyint;
   DECLARE v_name longtext;

@@ -12,6 +12,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `physics_seat_has
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Whether a seat may take one more item: it holds fewer than its own item limit, else the game''s (none set: always).'
 BEGIN
   DECLARE v_limit int DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_limit = NULL;

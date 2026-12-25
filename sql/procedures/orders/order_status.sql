@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_status`(IN p_user_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Your game order state in each running game where you hold a seat, for the game cards.'
 BEGIN
   DECLARE v_done boolean DEFAULT FALSE;
   DECLARE v_game int unsigned;

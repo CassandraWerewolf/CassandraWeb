@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `chat_place_id`(p
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The room place a user has now: the place of a seat they hold (Chat_users.seat_id; the seat''s current holder, rebuild migration 21), or else their own place as a person (a moderator, or someone else the moderators added). A replaced player no longer has their seat''s place.'
 BEGIN
   RETURN COALESCE(
     (SELECT cu.id

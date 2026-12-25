@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `timezone_people`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'People and the time zone their profile gives, for the time zone chart: everyone with a profile, or one game''s people.'
 BEGIN
   SELECT u.id, u.name, b.time_zone AS zone
     FROM Users u

@@ -22,6 +22,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `seat_comment_se
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Write (or clear) your own comment on a game you held a seat in.'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT NULL;
   DECLARE v_seats int DEFAULT 0;

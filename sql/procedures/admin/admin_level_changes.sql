@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `admin_level_cha
 )
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The latest changes to players'' levels, newest first.'
 BEGIN
   DECLARE v_limit int DEFAULT LEAST(GREATEST(COALESCE(p_limit, 100), 1), 500);
   SELECT c.id, c.user_id, u.name AS user_name, c.changed_by, b.name AS changed_by_name,

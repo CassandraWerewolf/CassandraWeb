@@ -10,6 +10,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `physics_json_tex
   DETERMINISTIC
   NO SQL
   SQL SECURITY DEFINER
+  COMMENT 'A text field of a physics edit, from its JSON.'
 BEGIN
   DECLARE v_value longtext DEFAULT JSON_EXTRACT(p_json, p_path);
   IF v_value IS NULL OR JSON_TYPE(v_value) = 'NULL' THEN

@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_setup_l
     IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The checks every physics setup change starts with, with the game''s row locked: the game''s moderators (admins only once a game is Finished, when setup is closed anyway), while the game (a sub-thread: its main game) is in Sign-up or In Progress, as chat setup (5.5c).'
 BEGIN
   DECLARE v_status varchar(20);
   CALL game_lock_for_edit(p_user_id, p_game_id, 0, v_status);

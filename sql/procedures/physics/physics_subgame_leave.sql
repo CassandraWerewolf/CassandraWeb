@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_subgame
     IN p_seat_id int unsigned, IN p_subgame_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A seat left a location tied to a sub-thread: the seat its holder now has there goes, unless it took part (chat lines, reactions, mentions or orders: the database keeps history), or someone else held it before them.'
 BEGIN
   DECLARE v_person int unsigned DEFAULT NULL;
   DECLARE v_seat int unsigned DEFAULT NULL;

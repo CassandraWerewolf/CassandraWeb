@@ -19,6 +19,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_delete`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Delete a game that hasn''t started, with its sub-threads and everything that belongs to them, in one transaction.'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT NULL;
   DECLARE v_count int unsigned DEFAULT 0;

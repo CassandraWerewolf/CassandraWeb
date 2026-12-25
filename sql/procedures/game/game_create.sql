@@ -26,6 +26,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_create`(
     IN p_day_length time, IN p_night_length time)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A player starts a new game in Sign-up, with themselves as its moderator.'
 BEGIN
   DECLARE v_id int unsigned;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

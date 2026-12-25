@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `moderator_comme
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Write (or clear) your own comment on a game you moderated (shown on your games-moderated list).'
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM Games g WHERE g.id = p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'game_not_found';

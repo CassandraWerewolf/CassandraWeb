@@ -11,6 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_info`(IN p_stat_id smallint unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'One Fun Statistic''s title and columns.'
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM Stat_results WHERE stat_id = p_stat_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'stat_not_found';

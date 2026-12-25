@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `password_request_name`(IN p_name varchar(50))
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The account a password request names, if there is one.'
 BEGIN
   SELECT id, name FROM Users WHERE name = p_name ORDER BY id LIMIT 1;
 END

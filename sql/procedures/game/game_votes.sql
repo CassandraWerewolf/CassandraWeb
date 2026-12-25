@@ -15,6 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_votes`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The game''s vote log (the vote counter''s finds in the thread), for the vote log page and VoteViewer.'
 BEGIN
   SELECT v.id, v.day, v.article_id, po.time_stamp AS posted_at, v.type, v.valid, v.edited,
          v.voter AS voter_id, game_vote_name(v.game_id, v.voter) AS voter,

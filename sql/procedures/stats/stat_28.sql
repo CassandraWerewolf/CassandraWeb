@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_28`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 28, "Players who have never been replaced by Games Played (Largest)".'
 BEGIN
   CALL stat_header(28, 'Players who have never been replaced by Games Played (Largest)',
     '[{"key":"rank","label":"Rank","kind":"int"},{"key":"player","label":"Player","kind":"player"},{"key":"gamesPlayed","label":"Games Played","kind":"int"}]');

@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `wolfy_awards_list`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The Wolfy Awards page: every award by year, players'' awards then games''.'
 BEGIN
   SELECT x.year, x.kind, x.award, x.post, x.user_id, x.name, x.game_id, x.number, x.title, x.thread_id,
          (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', u.id, 'name', u.name) ORDER BY u.name, u.id)

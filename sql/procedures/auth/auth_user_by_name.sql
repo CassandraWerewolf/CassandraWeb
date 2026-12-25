@@ -15,6 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_user_by_name`(p_name varchar(50))
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The user a login form names, with their stored password hash, so Node can check the typed password (bcrypt runs in Node).'
 BEGIN
   SELECT u.id, u.name, u.level, b.avatar, u.password AS password_hash
     FROM Users u

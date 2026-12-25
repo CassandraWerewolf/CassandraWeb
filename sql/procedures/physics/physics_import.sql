@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_import`
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_document longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Add a physics setup from a JSON document (physics_export''s format) to a game.'
 BEGIN
   DECLARE v_key bigint;
   DECLARE v_name varchar(255);

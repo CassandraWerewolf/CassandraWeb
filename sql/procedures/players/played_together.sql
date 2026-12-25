@@ -12,6 +12,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `played_together
 )
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The Finished games two players both played in.'
 BEGIN
   SELECT g.id, g.number, g.title, g.thread_id
     FROM Games g

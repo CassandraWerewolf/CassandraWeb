@@ -11,6 +11,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `admin_nickname_
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Remove a vote nickname. Votes already counted stay.'
 BEGIN
   DELETE FROM Vote_nicknames WHERE id = p_id;
   IF ROW_COUNT() = 0 THEN

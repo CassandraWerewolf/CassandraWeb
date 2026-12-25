@@ -18,6 +18,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `seat_delete_rows`(IN p_seat_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Removes a seat that never took part in the game, with its holders and its chat places.'
 BEGIN
   IF EXISTS (SELECT 1 FROM Chat_messages WHERE seat_id = p_seat_id)
      OR EXISTS (SELECT 1 FROM Chat_reactions WHERE seat_id = p_seat_id)

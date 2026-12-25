@@ -11,7 +11,7 @@
 --   room ids from order_rooms (NULL: none); p_cancel: cancel the order that
 --   counts today for this action (any target or note sent is ignored)
 -- Returns: one row: order_id, messages (a JSON array of {room_id, message_id})
--- Errors (in this order): no_seat; dead; locked; bad_action;
+-- Errors: checked in this order: no_seat; dead; locked; bad_action;
 --   nothing_to_cancel (a cancel with no order today for the action);
 --   bad_target (not on your list, or both a person and the day kill victim);
 --   daykill_at_night; target_required (your list has targets and you chose
@@ -32,6 +32,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_submit`(
     IN p_room_ids longtext, IN p_cancel boolean)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Give a game order, or cancel one, and post it to the chosen chat rooms.'
 BEGIN
   DECLARE v_seat int unsigned;
   DECLARE v_day int;

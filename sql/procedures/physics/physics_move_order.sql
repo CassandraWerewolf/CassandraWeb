@@ -20,6 +20,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_move_or
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_exit_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A player orders their seat to move through an exit, or cancels their move order.'
 BEGIN
   DECLARE v_seat, v_loc, v_order, v_found int unsigned DEFAULT NULL;
   DECLARE v_name varchar(100) DEFAULT NULL;

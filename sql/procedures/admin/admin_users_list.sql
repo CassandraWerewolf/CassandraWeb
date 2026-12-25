@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `admin_users_lis
 )
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Accounts by level (the admins'' lookup lists).'
 BEGIN
   IF p_filter IS NULL OR p_filter NOT IN ('all', 'privileged', 'admin', 'staff', 'blocked') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bad_filter';

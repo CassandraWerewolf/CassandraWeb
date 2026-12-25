@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_lock_for_e
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_moderators_only tinyint, OUT p_status varchar(20))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The checks every moderator tool starts with, on the locked game row, so nothing changes between the check and the change.'
 BEGIN
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET p_status = NULL;
   SET p_status = NULL;

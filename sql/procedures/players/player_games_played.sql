@@ -29,6 +29,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `player_games_pl
 )
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every seat a player held in a numbered game (as the one who signed up or as a replacement), with what the viewer may see.'
 BEGIN
   SELECT x.game_id, x.number, x.title, x.thread_id, x.status, x.seat_id,
          x.holder_number, x.period, x.number_taken, x.holders, x.posts,

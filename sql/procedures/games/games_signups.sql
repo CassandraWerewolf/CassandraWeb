@@ -31,6 +31,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `games_signups`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The front page''s sign-up lists, in three panels.'
 BEGIN
   SELECT s.panel, s.id, s.thread_id, s.title, s.complex, s.swf, s.start_date,
          s.lynch_time, s.na_deadline, s.day_length, s.night_length, s.automod,

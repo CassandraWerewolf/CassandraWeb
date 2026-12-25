@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_notice`
     IN p_game_id int unsigned, IN p_room_id int unsigned, IN p_html mediumtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A line from Cassandra in a room (kind ''notice''), and its live event.'
 BEGIN
   IF p_room_id IS NOT NULL AND COALESCE(p_html, '') <> '' THEN
     INSERT INTO Chat_messages (room_id, user_id, seat_id, message, post_time, kind)

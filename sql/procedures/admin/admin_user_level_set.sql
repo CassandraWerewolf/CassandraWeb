@@ -24,6 +24,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `admin_user_leve
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Change a player''s level (block, unblock, staff, admin), and record the change.'
 BEGIN
   DECLARE v_from tinyint unsigned DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_from = NULL;

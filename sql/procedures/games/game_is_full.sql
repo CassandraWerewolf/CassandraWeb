@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `game_is_full`(p_
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Whether a game has as many players as its limit.'
 BEGIN
   RETURN COALESCE((SELECT (SELECT COUNT(*) FROM Seats s WHERE s.game_id = g.id) >= g.max_players
                      FROM Games g WHERE g.id = p_game_id), 0);

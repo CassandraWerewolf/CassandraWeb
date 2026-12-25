@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stat_35`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Fun Statistic 35, "Players by Good Win Percentage Weighted By Experience".'
 BEGIN
   CALL stat_header(35, 'Players by Good Win Percentage Weighted By Experience',
     '[{"key":"player","label":"Player","kind":"player"},{"key":"wins","label":"Wins","kind":"int"},{"key":"percentage","label":"Percent","kind":"percent"},{"key":"rating","label":"Rating","kind":"decimal"}]');

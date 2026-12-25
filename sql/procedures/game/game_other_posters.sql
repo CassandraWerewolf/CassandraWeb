@@ -10,6 +10,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_other_posters`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'People who posted in the game''s thread without a seat in it or moderating it (the game page''s "Non-Players who posted").'
 BEGIN
   SELECT u.id, u.name, COUNT(*) AS posts
     FROM Posts po

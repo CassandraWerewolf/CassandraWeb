@@ -20,6 +20,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_seat_se
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_seat_id int unsigned, IN p_data longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A seat''s place in the world: its location, moves used, its own limits, and the mod chat that physics messages go to.'
 BEGIN
   DECLARE v_loc, v_moves, v_move_limit, v_item_limit, v_modchat int unsigned DEFAULT NULL;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

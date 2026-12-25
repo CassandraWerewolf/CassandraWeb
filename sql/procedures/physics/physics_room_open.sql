@@ -6,7 +6,7 @@
 --   physics_item_set (inventory: werewolf/configure_physics_functions.php
 --   add_player_to_loc and on_item_change_owner, their chat part)
 -- Parameters: p_game_id, p_seat_id, p_room_id; p_alias, p_color: an item's
---   room alias and colour (NULL: the seat's physics alias, when the game
+--   room alias and color (NULL: the seat's physics alias, when the game
 --   shows physics by alias); p_html: Cassandra's notice when the seat comes
 --   in ("X has entered <place>"), already safe HTML
 -- Returns: nothing
@@ -20,6 +20,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_room_op
     IN p_alias varchar(50), IN p_color varchar(7), IN p_html mediumtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A seat gets into a physics room (its location''s, or an item''s): its place there is made, or opened again from now.'
 BEGIN
   DECLARE v_place int unsigned DEFAULT NULL;
   DECLARE v_lock varchar(10);

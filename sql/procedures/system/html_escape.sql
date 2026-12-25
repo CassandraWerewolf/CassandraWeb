@@ -11,4 +11,5 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `html_escape`(p_t
   DETERMINISTIC
   NO SQL
   SQL SECURITY DEFINER
+  COMMENT 'Plain text made safe to put inside HTML: & < > " '' as entities.'
 RETURN REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p_text, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '''', '&#39;')

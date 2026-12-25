@@ -13,6 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `player_games_moderated`(IN p_player_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The numbered games a player moderated, with their own comment on each.'
 BEGIN
   SELECT g.id, g.number, g.title, g.thread_id, g.status, m.comment,
          (SELECT COUNT(*) FROM Posts po WHERE po.game_id = g.id AND po.user_id = p_player_id) AS posts

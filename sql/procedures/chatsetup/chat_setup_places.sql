@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_setup_plac
     IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every place (membership) of the game''s chat rooms, for the moderator''s setup page.'
 BEGIN
   CALL chat_setup_check(p_user_id, p_game_id);
   SELECT cu.id, cu.room_id, cu.seat_id, COALESCE(cu.user_id, p.user_id) AS user_id, u.name,

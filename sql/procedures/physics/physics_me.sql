@@ -25,6 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_me`(
     IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'What a player sees on their physics order form: where their seat stands, the exits they may take, the items lying there that they may pick up, what they hold, the living seats they may pass to, their active orders and when orders are processed.'
 BEGIN
   DECLARE v_seat, v_loc int unsigned DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;

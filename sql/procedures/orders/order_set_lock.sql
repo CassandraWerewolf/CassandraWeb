@@ -12,6 +12,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_set_lock`(IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_lock boolean)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Lock your game orders for the day, or unlock them.'
 BEGIN
   DECLARE v_seat int unsigned;
   DECLARE v_day int;

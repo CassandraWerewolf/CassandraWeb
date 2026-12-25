@@ -29,6 +29,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_search`(
     IN p_before_id int unsigned, IN p_limit int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Search a game''s chat: the messages containing some text.'
 BEGIN
   DECLARE v_done boolean DEFAULT FALSE;
   DECLARE v_room_id int unsigned;

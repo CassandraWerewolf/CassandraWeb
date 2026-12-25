@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `live_order_for`(IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_seat_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Whether a change to a seat''s game orders concerns a viewer, for the live stream.'
 BEGIN
   DECLARE v_mine int unsigned;
   SET v_mine = order_seat_id(p_user_id, p_game_id);

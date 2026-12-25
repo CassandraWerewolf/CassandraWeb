@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_can_read_ch
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'May this user read the chat room? Its members (a place of their own, or the place of a seat they hold: chat_place_id) and the game''s editors may; once the game is Finished, anyone logged in may.'
 BEGIN
   DECLARE v_game_id int unsigned;
   IF perm_active_level(p_user_id) IS NULL THEN

@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_effective_s
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A game''s status for the permission rules. A sub-thread takes its parent''s, since the parent decides whether the game is over.'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT NULL;
   DECLARE v_parent_status varchar(20) DEFAULT NULL;

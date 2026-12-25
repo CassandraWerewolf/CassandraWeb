@@ -17,6 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_setup_plac
     IN p_for varchar(10), OUT p_moderator tinyint)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Lock one place (membership) of a room for a change, and say whether it is a moderator''s.'
 BEGIN
   DECLARE v_id int unsigned DEFAULT NULL;
   DECLARE v_user int unsigned DEFAULT NULL;

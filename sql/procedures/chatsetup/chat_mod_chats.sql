@@ -9,15 +9,15 @@
 --   Physics Chat for Each Player" button)
 -- Parameters: p_user_id (the logged-in user), p_game_id; p_room_max (each
 --   room's post limit, NULL: none); p_player_max (the player's limit, NULL:
---   none); p_color (the player's colour, #rrggbb, NULL: black) or
---   p_profile_color (1: each player's profile colour); p_kind ('mod' or
+--   none); p_color (the player's color, #rrggbb, NULL: black) or
+--   p_profile_color (1: each player's profile color); p_kind ('mod' or
 --   'physics': the rooms' names)
 -- Returns: one row: created (how many rooms)
 -- Errors: game_not_found; game_canceled; not_editor; chat_setup_closed;
 --   bad_chat_value
 --
 -- One room per seat, named after its holder now, with the seat's place (a
--- replacement inherits it) and every moderator (their profile colours); the
+-- replacement inherits it) and every moderator (their profile colors); the
 -- seat records it (Seats.modchat_id). Seats that already have one are
 -- skipped (one mod chat per seat, of either kind), so pressing it again after adding a player makes only the missing
 -- rooms (the old button made a second set, and one per holder of a seat).
@@ -26,6 +26,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_mod_chats`
     IN p_color varchar(20), IN p_profile_color tinyint, IN p_kind varchar(10))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator makes a room for each seat to talk with the moderators ("Mod chat - <name>", or "Physics Chat - <name>" for a physics game: the same room, where physics also tells the seat where it is).'
 BEGIN
   DECLARE v_created int unsigned DEFAULT 0;
   DECLARE v_seat, v_moderator, v_room, v_place int unsigned;

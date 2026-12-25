@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_room_ch
     IN p_name varchar(100), OUT p_room_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The chat room a physics record names, made or checked.'
 BEGIN
   DECLARE v_value longtext DEFAULT JSON_EXTRACT(p_json, p_path);
   DECLARE v_member int unsigned;

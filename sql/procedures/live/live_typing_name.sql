@@ -1,4 +1,4 @@
--- live_typing_name: the name and colour "is typing" shows for a user in a
+-- live_typing_name: the name and color "is typing" shows for a user in a
 -- room, if they may show as typing there now.
 --
 -- Access: player, staff, admin
@@ -15,6 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `live_typing_name`(IN p_user_id int unsigned, IN p_room_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The name and color "is typing" shows for a user in a room, if they may show as typing there now.'
 BEGIN
   DECLARE v_refusal varchar(20);
   DECLARE v_name varchar(100);

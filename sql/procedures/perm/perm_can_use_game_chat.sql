@@ -12,6 +12,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_can_use_gam
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The game''s communications system: its participants while the game runs, anyone logged in once it is Finished.'
 BEGIN
   DECLARE v_status varchar(20);
   IF perm_active_level(p_user_id) IS NULL OR p_game_id IS NULL THEN

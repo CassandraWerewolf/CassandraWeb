@@ -12,6 +12,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_action_sent`(IN p_id int unsigned, IN p_post_id int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'An outbox row went to BGG.'
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN

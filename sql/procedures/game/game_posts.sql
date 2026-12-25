@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_posts`(IN 
     IN p_user_id int unsigned, IN p_after int, IN p_limit int)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'The game thread''s collected posts, a page at a time.'
 BEGIN
   DECLARE v_first int DEFAULT NULL;
   DECLARE v_limit int DEFAULT LEAST(GREATEST(COALESCE(p_limit, 50), 1), 100);

@@ -13,6 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_locatio
     IN p_game_id int unsigned, IN p_loc_id int unsigned, IN p_old_room int unsigned, IN p_old_sub int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'After a location''s room or sub-thread changed in setup, the seats standing there lose the old one and get the new one, as if they had walked out and back in.'
 BEGIN
   DECLARE v_seat int unsigned;
   DECLARE v_room, v_sub int unsigned DEFAULT NULL;

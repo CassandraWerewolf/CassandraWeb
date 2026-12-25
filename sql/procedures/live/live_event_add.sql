@@ -19,6 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `live_event_add`
     IN p_message_id int unsigned, IN p_order_id int unsigned, IN p_seat_id int unsigned, IN p_user_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Record that something a live page shows has changed, for the live stream (GET /api/live, server/src/live).'
 BEGIN
   INSERT INTO Live_events (kind, game_id, room_id, root_id, message_id, order_id, seat_id, user_id)
   VALUES (p_kind, p_game_id, p_room_id, p_root_id, p_message_id, p_order_id, p_seat_id, p_user_id);

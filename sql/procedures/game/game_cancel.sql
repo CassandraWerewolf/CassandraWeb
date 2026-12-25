@@ -24,6 +24,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_cancel`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator (or an admin) cancels a game in Sign-up, for good.'
 BEGIN
   DECLARE v_status varchar(20) DEFAULT NULL;
   DECLARE v_player_list_id int DEFAULT NULL;
