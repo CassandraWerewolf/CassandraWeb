@@ -33,7 +33,7 @@ Every error body is `{"error": "<code>", "message": "<a sentence for players>"}`
 | 409 | The state refuses it now: too late to edit, locked, dead, hidden by the moderator; or a foreign key refused the change (`conflict`). |
 | 429 | Too many: `wait` (with `Retry-After`, in seconds), `too_many` (searches, with `Retry-After`), `too_many_streams`, `throttled`. |
 | 500 | A server bug; nothing about it is in the answer. A refusal code missing from `refusals.ts` ends up here and is logged. |
-| 502 | BGG couldn't be asked (`bgg_error`): the avatar refresh, and checking a thread id (step 5.5a; a thread BGG says isn't there is 400 `bad_thread`). |
+| 502 | BGG couldn't be asked (`bgg_error`): the avatar refresh, checking a thread id (step 5.5a; a thread BGG says isn't there is 400 `bad_thread`), and checking a new player's name (step 5.5b; a name BGG doesn't know is 400 `no_bgg_user`). |
 
 **Procedure refusals** (`SIGNAL SQLSTATE '45000'`) answer as `refusals.ts` lists them; the code itself is the error code. A test reads every `SIGNAL` in `sql/procedures/` and fails if a code is missing from the table. A route may answer a code its own way where the thing is public anyway (`config.refusals`): a game's chat search and "mark all read" answer `not_allowed` with 403, since anyone may see that the game exists; hiding a message answers it with 403, since "no such message" and "not an editor" share that code, so 403 tells nothing either way.
 

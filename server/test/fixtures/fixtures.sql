@@ -19,6 +19,7 @@
 -- Users 1070-1079, games 570-578: players and their pages (test/db/api-players.test.ts).
 -- Users 1080-1085, games 580-593, rooms 690-693: Fun Statistics (test/db/api-stats.test.ts).
 -- Users 1090-1096, games 600-611, rooms 700-701: moderator tools, part one (test/db/api-moderation.test.ts).
+-- Users 1097-1106, games 612-619, room 710: moderator tools, part two (test/db/api-seats.test.ts).
 -- RESERVED for the jobs branch (rebuild/jobs, phase 6): users, games and rooms 2000-2999
 -- (seats game * 100 + n, messages and posts room * 100 + n); its fixtures go in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -482,6 +483,66 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
  (66002,660,1012,53002,'before I left',NOW() - INTERVAL 2 HOUR),
  (66101,661,1011,53001,'a secret',NOW() - INTERVAL 1 HOUR),
  (66201,662,1011,53001,'sub hello',NOW() - INTERVAL 1 HOUR);
+
+-- ---------------------------------------------------------------------------
+-- Moderator tools, part two (step 5.5b; test/db/api-seats.test.ts). Before
+-- the 5.5a block, so the jobs branch's section at the end merges cleanly.
+--   Users: 1097 SsMod (moderates every game here), 1098 SsA, 1099 SsB, 1100
+--   SsC, 1101 SsOut (in nothing), 1102 SsStaff (level 2), 1103 SsBlocked
+--   (level 0), 1104 SsDead (a dead seat in 618), 1105 SsRep, 1106 SsAdmin
+--   (level 1).
+--   Games: 612 Sign-up, max 2, SsA's seat 61201 waits for confirmation; 613
+--   In Progress; 614 Sign-up with room 710: SsB's seat 61401 has a place
+--   there, SsC's seat 61402 a place and a line; 615 Sign-up (moderator adds
+--   and removes); 616 In Progress: SsA 61601 (alias Fox), SsB 61602 (alias
+--   Owl), SsC 61603; 617 Sign-up with three seats (roles); 618 In Progress,
+--   day 2, day: SsA 61801, SsB 61802, SsDead 61803 (dead night 1), SsC 61804,
+--   with votes and the tally; 619 Finished with SsA's seat 61901.
+--   Votes in 618 (posts 61801-61805): day 1 SsDead on SsB (before dying);
+--   day 2 SsA on SsB, SsB on SsA, SsC on SsA.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1097,'SsMod',3),(1098,'SsA',3),(1099,'SsB',3),(1100,'SsC',3),(1101,'SsOut',3),
+ (1102,'SsStaff',2),(1103,'SsBlocked',0),(1104,'SsDead',3),(1105,'SsRep',3),(1106,'SsAdmin',1);
+INSERT INTO Games (id, number, title, status, winner, thread_id, deadline_speed, start_date, end_date, max_players, phase, day) VALUES
+ (612,NULL,'Ss signup','Sign-up','',1612,'Standard','2027-03-01 18:00:00',NULL,2,'night',0),
+ (613,9613,'Ss running','In Progress','',1613,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1),
+ (614,NULL,'Ss leave','Sign-up','',1614,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0),
+ (615,NULL,'Ss add','Sign-up','',1615,'Standard','2027-03-01 18:00:00',NULL,5,'night',0),
+ (616,9616,'Ss edit','In Progress','',1616,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',3),
+ (617,NULL,'Ss roles','Sign-up','',1617,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0),
+ (618,9618,'Ss replace','In Progress','',1618,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',2),
+ (619,9619,'Ss finished','Finished','Good',1619,'Standard','2026-01-01 18:00:00','2026-02-01 18:00:00',NULL,'day',4);
+INSERT INTO Moderators (user_id, game_id) VALUES (1097,612),(1097,613),(1097,614),(1097,615),(1097,616),(1097,617),(1097,618),(1097,619);
+INSERT INTO Seats (id, game_id, role_id, role_name, side, player_alias, alias_color, death_phase, death_day, need_to_confirm, mod_comment) VALUES
+ (61201,612,1,NULL,NULL,NULL,'#000000',NULL,NULL,1,NULL),
+ (61301,613,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,NULL),
+ (61401,614,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,NULL),(61402,614,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,NULL),
+ (61601,616,1,'Seer','Good','Fox','#112233',NULL,NULL,NULL,'note'),(61602,616,1,NULL,NULL,'Owl','#000000',NULL,NULL,NULL,NULL),
+ (61603,616,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,NULL),
+ (61701,617,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,NULL),(61702,617,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,NULL),
+ (61703,617,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,'first'),
+ (61801,618,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,NULL),(61802,618,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,NULL),
+ (61803,618,1,NULL,NULL,NULL,'#000000','Night',1,NULL,NULL),(61804,618,1,NULL,NULL,NULL,'#000000',NULL,NULL,NULL,NULL),
+ (61901,619,1,'Villager','Good',NULL,'#000000',NULL,NULL,NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, started_at) VALUES
+ (61201,612,1098,1,NOW() - INTERVAL 10 DAY),(61301,613,1098,1,NOW() - INTERVAL 10 DAY),
+ (61401,614,1099,1,NOW() - INTERVAL 10 DAY),(61402,614,1100,1,NOW() - INTERVAL 10 DAY),
+ (61601,616,1098,1,NOW() - INTERVAL 10 DAY),(61602,616,1099,1,NOW() - INTERVAL 10 DAY),(61603,616,1100,1,NOW() - INTERVAL 10 DAY),
+ (61701,617,1098,1,NOW() - INTERVAL 10 DAY),(61702,617,1099,1,NOW() - INTERVAL 10 DAY),(61703,617,1100,1,NOW() - INTERVAL 10 DAY),
+ (61801,618,1098,1,NOW() - INTERVAL 10 DAY),(61802,618,1099,1,NOW() - INTERVAL 10 DAY),
+ (61803,618,1104,1,NOW() - INTERVAL 10 DAY),(61804,618,1100,1,NOW() - INTERVAL 10 DAY),
+ (61901,619,1098,1,NOW() - INTERVAL 400 DAY);
+INSERT INTO Chat_rooms (id, game_id, name) VALUES (710,614,'Ss early room');
+INSERT INTO Chat_users (room_id, seat_id) VALUES (710,61401),(710,61402);
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VALUES (71001,710,1100,61402,'early hello',NOW() - INTERVAL 1 DAY);
+INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text) VALUES
+ (61801,618,1104,NOW() - INTERVAL 3 DAY,'vote SsB'),(61802,618,1098,NOW() - INTERVAL 1 DAY,'vote SsB'),
+ (61803,618,1099,NOW() - INTERVAL 1 DAY,'vote SsA'),(61804,618,1100,NOW() - INTERVAL 1 DAY,'vote SsA');
+INSERT INTO Votes (id, game_id, article_id, day, voter, votee, type, edited) VALUES
+ (61801,618,61801,1,1104,1099,'vote',0),(61802,618,61802,2,1098,1099,'vote',0),
+ (61803,618,61803,2,1099,1098,'vote',0),(61804,618,61804,2,1100,1098,'vote',0);
+INSERT INTO Tally (id, game_id, day, voter, votee, vote_article, vote_count) VALUES
+ (61801,618,1,1104,1099,61801,1),(61802,618,2,1098,1099,61802,1),(61803,618,2,1099,1098,61803,2),(61804,618,2,1100,1098,61804,3);
 
 -- ---------------------------------------------------------------------------
 -- Moderator tools, part one (step 5.5a; test/db/api-moderation.test.ts).

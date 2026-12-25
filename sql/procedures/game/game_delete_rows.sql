@@ -58,8 +58,10 @@ BEGIN
   -- What BGG was to be told about these games (rebuild migration 30), sent
   -- or not: it points at their seats.
   DELETE FROM Bgg_actions WHERE game_id IN (SELECT id FROM games_to_delete);
-  -- Seats: who held them, then the seats (they point at locations, chat
-  -- rooms and automod roles).
+  -- Seats: what their handovers moved (rebuild migration 31), who held them,
+  -- then the seats (they point at locations, chat rooms and automod roles).
+  DELETE m FROM Seat_vote_moves m JOIN Players p ON p.id = m.holder_id
+   WHERE p.game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Players WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Seats WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Moderators WHERE game_id IN (SELECT id FROM games_to_delete);

@@ -72,7 +72,7 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   game_not_found: { status: 404, message: NOT_FOUND },
   bad_mode: { status: 400, message: "Show everyone's posts, the players' posts or one person's." },
   game_started: { status: 409, message: "The game has started, so it can't be deleted." },
-  not_in_signup: { status: 409, message: 'Only a game in Sign-up can be canceled.' },
+  not_in_signup: { status: 409, message: 'That can only be done while the game is in Sign-up.' },
   // Moderator tools (step 5.5a).
   game_canceled: { status: 409, message: "This game was canceled, so it can't be changed." },
   not_editor: { status: 403, message: "Only this game's moderators can change it." },
@@ -80,7 +80,7 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_title: { status: 400, message: 'A game needs a title of 1 to 200 characters.' },
   thread_in_use: { status: 409, message: 'Another game already uses that BGG thread.' },
   not_scheduled: { status: 409, message: 'Only a Scheduled game can be changed this way.' },
-  not_in_progress: { status: 409, message: 'Only a game In Progress can be closed.' },
+  not_in_progress: { status: 409, message: 'That can only be done while the game is In Progress.' },
   not_for_subthread: { status: 409, message: "A sub-thread can't do that: change its main game instead." },
   bad_status_move: {
     status: 409,
@@ -89,6 +89,25 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   moderator_required: { status: 400, message: 'A game needs at least one moderator.' },
   bad_user: { status: 400, message: "One of those players doesn't exist." },
   subthread_not_found: { status: 404, message: "That isn't one of this game's sub-threads." },
+  // Sign-up and seats (step 5.5b).
+  moderator_cant_join: { status: 409, message: "A game's moderators can't take a seat in it." },
+  already_signed_up: { status: 409, message: "You're already signed up for this game." },
+  game_full: { status: 409, message: 'This game is full.' },
+  not_signed_up: { status: 409, message: "You aren't signed up for this game." },
+  seat_not_found: { status: 404, message: "That isn't one of this game's seats." },
+  seat_has_history: { status: 409, message: 'That seat already has chat lines or orders, so it stays: replace its player instead.' },
+  seat_game_started: { status: 409, message: "The game has started, so players can't be removed: replace them instead." },
+  bad_name: { status: 400, message: 'A player name is 1 to 50 characters.' },
+  player_blocked: { status: 409, message: 'That player is blocked from Cassandra.' },
+  already_in_game: { status: 409, message: 'That player already holds a living seat in this game.' },
+  bad_seat_value: { status: 400, message: "One of those seat values doesn't fit." },
+  alias_in_use: { status: 409, message: 'Another seat in this game already has that alias.' },
+  role_count: { status: 400, message: 'Give exactly one role for each seat.' },
+  no_longer_needed: { status: 409, message: 'This seat no longer needs a replacement.' },
+  game_not_started: { status: 409, message: "The game hasn't started yet: add or remove players instead." },
+  bad_period: { status: 400, message: 'Say the day or night (Day or Night, and its number) the replacement came in.' },
+  already_holds_seat: { status: 409, message: 'That player already holds this seat.' },
+  no_replacement: { status: 409, message: 'This seat has had no replacement to undo.' },
 
   // Players and their pages (sql/procedures/players/, step 5.4a).
   player_not_found: { status: 404, message: "There's no player by that name." },

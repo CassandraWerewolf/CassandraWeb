@@ -12,6 +12,7 @@ import { buildApp } from '../../src/api/app.ts';
 import { REFUSALS, refusalAnswer } from '../../src/api/refusals.ts';
 import type { AvatarRefresher } from '../../src/api/routes/me.ts';
 import type { ThreadChecker } from '../../src/bgg/thread.ts';
+import type { UserChecker } from '../../src/bgg/user.ts';
 import { answer } from '../../src/api/shapes.ts';
 import { composeMessage, STORED_MAX_BYTES } from '../../src/chat/rules.ts';
 import { ProcConflict, ProcRefusal } from '../../src/db/callProc.ts';
@@ -20,11 +21,11 @@ import { fakeAuth } from '../support/fake-auth.ts';
 
 const JS = { 'x-cassy-request': '1', 'sec-fetch-site': 'same-origin' };
 
-function app(over: { live?: LiveService | null; refreshAvatar?: AvatarRefresher; checkThread?: ThreadChecker } = {}) {
+function app(over: { live?: LiveService | null; refreshAvatar?: AvatarRefresher; checkThread?: ThreadChecker; checkUser?: UserChecker } = {}) {
   return buildApp({ logLevel: 'silent', trustProxy: false }, { auth: fakeAuth(), live: null, ...over });
 }
 
-/** The endpoints that need a login (5.1, 5.2): [method, address]. */
+/** The endpoints that need a login (5.1 to 5.5b): [method, address]. */
 const ENDPOINTS: [string, string][] = [
   ['GET', '/api/chat/rooms'],
   ['GET', '/api/chat/rooms/5'],
@@ -95,6 +96,20 @@ const ENDPOINTS: [string, string][] = [
   ['DELETE', '/api/games/5/subthreads/6'],
   ['PUT', '/api/games/5/settings'],
   ['PUT', '/api/games/5/vote-counter'],
+  ['POST', '/api/games/5/signup'],
+  ['PUT', '/api/games/5/signup/confirm'],
+  ['DELETE', '/api/games/5/signup'],
+  ['POST', '/api/games/5/seats'],
+  ['DELETE', '/api/games/5/seats/7'],
+  ['PUT', '/api/games/5/seats/7'],
+  ['PUT', '/api/games/5/seats'],
+  ['POST', '/api/games/5/roles/assign'],
+  ['POST', '/api/games/5/seats/7/replacement'],
+  ['DELETE', '/api/games/5/seats/7/replacement'],
+  ['POST', '/api/games/5/seats/7/replace'],
+  ['POST', '/api/games/5/seats/7/holders'],
+  ['DELETE', '/api/games/5/seats/7/holders/latest'],
+  ['GET', '/api/role-types'],
 ];
 
 /** A good new game (POST /api/games). */
@@ -235,6 +250,23 @@ describe('requests and answers', () => {
     ['PUT', '/api/games/5/settings', { aliasDisplay: 'None', voteByAlias: false, physByAlias: false, missingHours: 0, dawnChatReset: false }],
     ['PUT', '/api/games/5/vote-counter', { mode: 'on', nightfall: true, noKill: true }],
     ['POST', '/api/games/5/subthreads', { threadId: -3 }],
+    ['POST', '/api/games/5/seats', {}],
+    ['POST', '/api/games/5/seats', { name: '   ' }],
+    ['POST', '/api/games/5/seats', { name: 'x'.repeat(51) }],
+    ['POST', '/api/games/5/seats', { userId: 3, name: 'Both' }],
+    ['PUT', '/api/games/5/seats/7', {}],
+    ['PUT', '/api/games/5/seats/7', { aliasColor: 'red' }],
+    ['PUT', '/api/games/5/seats/7', { team: 'Wolves' }],
+    ['PUT', '/api/games/5/seats/7', { deathPhase: 'Dawn' }],
+    ['PUT', '/api/games/5/seats/7', { deathDay: -1 }],
+    ['PUT', '/api/games/5/seats/7', { roleName: 'x'.repeat(101) }],
+    ['PUT', '/api/games/5/seats/7', { seat: 8, roleName: 'Seer' }],
+    ['PUT', '/api/games/5/seats', { seats: [] }],
+    ['PUT', '/api/games/5/seats', { seats: [{ seat: 7 }] }],
+    ['POST', '/api/games/5/roles/assign', { roles: [] }],
+    ['POST', '/api/games/5/roles/assign', { roles: [{ name: ' ', hidden: false }] }],
+    ['POST', '/api/games/5/seats/7/holders', { userId: 3, period: 'day', number: 2 }],
+    ['POST', '/api/games/5/seats/7/holders', { userId: 3, period: 'Day' }],
   ])('%s %s %j: 400 before anything is asked of the database', async (method, url, payload) => {
     const res = await call(app(), method, url, 'player', payload);
     expect(res.statusCode).toBe(400);

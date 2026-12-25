@@ -126,7 +126,8 @@ CREATE TABLE `Auto_dusk` (
 CREATE TABLE `Bgg_actions` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `kind` enum('player_list','game_canceled','vote_counter_rules','thread_replacement_wanted','thread_replacement_withdrawn',
-              'mail_player_joined','mail_player_left','mail_replacement_wanted','mail_replacement_withdrawn','password_geekmail') NOT NULL
+              'mail_player_joined','mail_player_left','mail_replacement_wanted','mail_replacement_withdrawn','password_geekmail',
+              'thread_player_replaced','mail_player_replaced') NOT NULL
     COMMENT 'What to tell BGG; the jobs service writes the text when it sends',
   `game_id` int(10) unsigned DEFAULT NULL,
   `seat_id` int(10) unsigned DEFAULT NULL,
@@ -987,6 +988,20 @@ CREATE TABLE `Schema_procedures` (
   PRIMARY KEY (`name`),
   UNIQUE KEY `path` (`path`)
 ) COMMENT='Routines installed from sql/procedures/; rebuild migration 20';
+
+--
+-- Table structure for table `Seat_vote_moves`
+-- (rebuild migration 31)
+--
+
+CREATE TABLE `Seat_vote_moves` (
+  `holder_id` int(10) unsigned NOT NULL COMMENT 'The Players row (the new holder) whose handover moved it',
+  `table_name` enum('Votes','Tally') NOT NULL,
+  `row_id` int(11) NOT NULL COMMENT 'Votes.id or Tally.id',
+  `side` enum('voter','votee') NOT NULL COMMENT 'Which column moved',
+  PRIMARY KEY (`holder_id`, `table_name`, `row_id`, `side`),
+  CONSTRAINT `fk_Seat_vote_moves_holder_id` FOREIGN KEY (`holder_id`) REFERENCES `Players` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='The vote and tally rows each seat handover moved, so undoing it moves exactly those back (rebuild migration 31)';
 
 --
 -- Table structure for table `Seats`
