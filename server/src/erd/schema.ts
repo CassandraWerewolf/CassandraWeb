@@ -75,6 +75,7 @@ export function parseSchema(sql: string): Table[] {
   for (const line of sql.split('\n')) {
     const start = /^CREATE TABLE `([^`]+)` \($/.exec(line);
     if (start) {
+      // eslint-disable-next-line no-restricted-syntax -- a message about the schema file's text, not SQL sent anywhere
       if (table) throw new Error(`CREATE TABLE ${table.name} has no end.`);
       table = { name: start[1]!, comment: null, columns: [], primaryKey: [], foreignKeys: [] };
       continue;
@@ -111,6 +112,7 @@ export function parseSchema(sql: string): Table[] {
       table.foreignKeys.push({ name: fk[1]!, columns: names(fk[2]!), table: fk[3]!, refColumns: names(fk[4]!) });
     }
   }
+  // eslint-disable-next-line no-restricted-syntax -- a message about the schema file's text, not SQL sent anywhere
   if (table) throw new Error(`CREATE TABLE ${table.name} has no end.`);
   return tables;
 }
