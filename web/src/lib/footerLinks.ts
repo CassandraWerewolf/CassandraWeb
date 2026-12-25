@@ -38,7 +38,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     optional: false,
     links: [
       { title: 'Get a Password', href: '/signup.php' },
-      { title: 'Change Password', href: '/password.php' },
+      { title: 'Change Password', href: '/password' },
       { title: 'Our Pledge', href: '/pledge', after: ' - Please Read' },
       { title: 'Admin Pages', href: '/admin/', adminOnly: true },
       {

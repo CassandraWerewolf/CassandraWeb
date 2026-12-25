@@ -21,7 +21,9 @@ describe('the page and its Content Security Policy', () => {
     expect(csp).toContain("script-src 'self'");
     expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|https?:|\*/);
     expect(csp).toContain("style-src 'self' 'nonce-n0nce'");
-    expect(csp).toContain("frame-ancestors 'none'");
+    // Only our own pages may frame the site (the mobile app's page for it).
+    expect(csp).toContain("frame-ancestors 'self'");
+    expect(csp).not.toContain("frame-ancestors 'none'");
     expect(csp).toContain("img-src 'self'");
   });
 

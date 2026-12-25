@@ -9,15 +9,17 @@ import MockSaveSnackbar from '@/components/MockSaveSnackbar.vue'
 import PageGate from '@/components/PageGate.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import SiteMenu from '@/components/SiteMenu.vue'
+import { inAppFrame } from '@/lib/appFrame'
 import { useLiveStore } from '@/stores/live'
 import { usePrefsStore } from '@/stores/prefs'
 import { useUserStore } from '@/stores/user'
 
 // The old site remembers a closed announcement in a cookie for a year; the mockup keeps it on this device.
 const HIDE_KEY = 'cassandra.hideMobileBanner'
-const showBanner = ref(localStorage.getItem(HIDE_KEY) !== '1')
+// Inside the mobile app's frame the banner would point people at the app they're already in.
+const showBanner = ref(!inAppFrame() && localStorage.getItem(HIDE_KEY) !== '1')
 watch(showBanner, (shown) => {
-  if (!shown) localStorage.setItem(HIDE_KEY, '1')
+  if (!shown && !inAppFrame()) localStorage.setItem(HIDE_KEY, '1')
 })
 
 // The login's messages: blocked, the login ended, logging out failed.
