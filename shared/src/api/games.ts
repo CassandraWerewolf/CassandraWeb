@@ -16,6 +16,7 @@
 // clock times ("18:00", US Central), as the front page shows them; Fast
 // games' day and night lengths are minutes.
 import { z } from 'zod';
+import { CardTally } from './tally.ts';
 
 const id = z.number().int().positive();
 const count = z.number().int().nonnegative();
@@ -164,6 +165,8 @@ export const MyGame = z.object({
   autoVt: z.enum(['No', 'lhv', 'lhlv']),
   /** Your order state; null when you have no actions in it. */
   orders: MyGameOrders.nullable(),
+  /** The current day's tally (Games.day; at night, the day just ended); null before Day 1 or with no vote counter. */
+  tally: CardTally.nullable(),
 });
 export type MyGame = z.infer<typeof MyGame>;
 

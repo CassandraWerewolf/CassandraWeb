@@ -134,6 +134,13 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   password_changed: { status: 500, message: 'Something went wrong on the server. Please try again.' },
   user_not_found: { status: 500, message: 'Something went wrong on the server. Please try again.' },
   out_of_range: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+
+  // Inside the jobs service's vote scan and collector (sql/procedures/votes/,
+  // collector/): never a route's.
+  scan_conflict: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  bad_range: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  bad_write: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  bad_posts: { status: 500, message: 'Something went wrong on the server. Please try again.' },
 };
 
 /** How the API answers a procedure's refusal, with a route's own statuses applied. */

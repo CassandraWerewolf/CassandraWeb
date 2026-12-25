@@ -25,6 +25,7 @@ import { callProc } from '../db/callProc.ts';
 import { orderStatus } from '../orders/rules.ts';
 import { PermissionDenied } from '../permissions.ts';
 import { apiTime, GAME_TZ, gameDeadline, timeSeconds, type DeadlineTimes, type DuskDays } from './deadlines.ts';
+import { cardTally } from './tally.ts';
 
 const flag = z.coerce.number().transform((n) => n === 1);
 const json = <S extends z.ZodType>(shape: S) =>
@@ -312,7 +313,7 @@ const Times = {
 export async function myGames(auth: RequestAuth, now: Temporal.Instant = Temporal.Now.instant()): Promise<MyGame[]> {
   const [rows, orders] = await Promise.all([callProc(auth.account, 'games_for_player', [requireUser(auth)]), orderStatus(auth)]);
   const byGame = new Map(orders.map((o) => [o.gameId, o]));
-  return rows.map((row) => {
+  return Promise.all(rows.map(async (row): Promise<MyGame> => {
     const g = z
       .object({
         id: z.number(),
@@ -344,8 +345,9 @@ export async function myGames(auth: RequestAuth, now: Temporal.Instant = Tempora
       nextDeadline: apiTime(gameDeadline(own, g.dusk_days as DuskDays | null, parent, now)),
       autoVt: g.auto_vt,
       orders: o && o.actionCount > 0 ? { actionCount: o.actionCount, orderCount: o.orderCount, locked: o.locked, alive: o.alive } : null,
+      tally: await cardTally(auth.account, g.id, g.auto_vt, g.day),
     };
-  });
+  }));
 }
 
 // ---------------------------------------------------------------------------

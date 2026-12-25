@@ -94,7 +94,7 @@ const SummaryRow = z.object({
   seats_total: z.coerce.number(),
   seats_alive: z.coerce.number(),
   posts_total: z.coerce.number(),
-  scan_minutes: json(z.array(z.coerce.number()).nullable()),
+  next_collect: z.string().nullable(),
   last_collected: z.string().nullable(),
   last_article: z.number().nullable(),
   chat_rooms: z.coerce.number(),
@@ -110,17 +110,6 @@ const SummaryRow = z.object({
   need_to_confirm: flag,
 });
 
-/** The next time the collector reads the thread: the first slot minute after now (as the old page). */
-export function nextScan(minutes: readonly number[], now: Temporal.Instant): Temporal.Instant | null {
-  if (minutes.length === 0) return null;
-  const hour = now.round({ smallestUnit: 'hour', roundingMode: 'floor' });
-  const times = minutes.map((m) => {
-    const at = hour.add({ minutes: m });
-    return Temporal.Instant.compare(at, now) > 0 ? at : at.add({ hours: 1 });
-  });
-  return times.reduce((a, b) => (Temporal.Instant.compare(a, b) <= 0 ? a : b));
-}
-
 /** The day after the game ends, or its start plus its expected length (the old calendar link). */
 export function calendarEnd(start: string | null, end: string | null, length: number | null): string | null {
   if (end) return apiTime(Temporal.Instant.from(end).add({ hours: 24 }));
@@ -128,7 +117,7 @@ export function calendarEnd(start: string | null, end: string | null, length: nu
   return null;
 }
 
-export async function gameSummary(auth: RequestAuth, gameId: number, now: Temporal.Instant = Temporal.Now.instant()): Promise<GameSummary> {
+export async function gameSummary(auth: RequestAuth, gameId: number): Promise<GameSummary> {
   const rows = await callProc(auth.account, 'game_summary', [requireUser(auth), gameId]);
   if (rows.length === 0) throw new ProcRefusal('game_summary', 'game_not_found');
   const g = SummaryRow.parse(rows[0]);
@@ -163,7 +152,7 @@ export async function gameSummary(auth: RequestAuth, gameId: number, now: Tempor
     automodId: g.automod_id,
     seats: { total: g.seats_total, alive: g.seats_alive },
     posts: g.posts_total,
-    nextScan: g.status === 'In Progress' ? apiTime(nextScan(g.scan_minutes ?? [], now)) : null,
+    nextScan: g.next_collect,
     lastCollected: g.last_collected,
     lastArticle: g.last_article,
     chatRooms: g.chat_rooms,

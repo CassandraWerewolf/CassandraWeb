@@ -7,6 +7,7 @@
     "dev:api": "tsx watch --env-file-if-exists=.env src/api/server.ts",
     "start:api": "tsx src/api/server.ts",
     "db:procedures": "tsx src/db/deploy-procedures.ts",
+    "jobs": "tsx --env-file-if-exists=.env src/jobs/cli.ts",
     "stats:refresh": "tsx --env-file-if-exists=.env src/stats/refresh.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

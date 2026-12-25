@@ -20,9 +20,10 @@
 -- Users 1080-1085, games 580-593, rooms 690-693: Fun Statistics (test/db/api-stats.test.ts).
 -- Users 1090-1096, games 600-611, rooms 700-701: moderator tools, part one (test/db/api-moderation.test.ts).
 -- Users 1097-1106, games 612-619, room 710: moderator tools, part two (test/db/api-seats.test.ts).
--- RESERVED for the jobs branch (rebuild/jobs, phase 6): users, games and rooms 2000-2999
--- (seats game * 100 + n, messages and posts room * 100 + n); its fixtures go in a
+-- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
+-- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
+-- Users 2001-2007, games 2001-2004: the vote scan (test/db/votes.test.ts).
 
 SET @skip_triggers = 1;
 
@@ -80,7 +81,6 @@ INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text) VALUES (5001,
 INSERT INTO Votes (game_id, article_id, day, voter, votee, type, edited) VALUES (11,5001,1,3,6,'vote',0);
 INSERT INTO Tally (game_id, day, voter, votee, vote_article, vote_count) VALUES (11,1,3,6,5001,1);
 INSERT INTO Game_day_log (game_id, phase, day, article_id) VALUES (11,'day',1,5001);
-INSERT INTO Post_collect_slots (minute, game_id) VALUES (5,11);
 
 -- ---------------------------------------------------------------------------
 -- games_signups and game_stale_reason: one game per rule. Title prefixes:
@@ -739,7 +739,7 @@ INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id,
  (565,NULL,'Page canceled','Canceled','',1565,NULL,'Standard','No',NULL,NULL,NULL,10,0,'night',NULL,NULL,'Medium',NULL,'No','No','None',NULL);
 UPDATE Games SET day_length = '01:30:00', night_length = '00:45:00' WHERE id = 564;
 INSERT INTO Auto_dusk (game_id, mon, tue, wed, thu, fri, sat, sun) VALUES (560,1,0,1,0,1,0,0);
-INSERT INTO Post_collect_slots (minute, game_id, last_dumped) VALUES (10,560,NOW() - INTERVAL 30 MINUTE),(40,560,NOW() - INTERVAL 1 HOUR);
+UPDATE Games SET posts_collected_at = NOW() - INTERVAL 30 MINUTE WHERE id = 560;
 INSERT INTO Moderators (user_id, game_id) VALUES (1050,560),(1050,561),(1050,562),(1050,563),(1050,564);
 INSERT INTO Wolfy_games (award_id, game_id, award_post, year) VALUES (1,562,5620001,2026);
 INSERT INTO AM_roles (id, template_id, role_id, side, `attribute`) VALUES (560,1,1,'Good','');
@@ -841,3 +841,115 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
  (67101,671,1030,NULL,'sub news',NOW() - INTERVAL 1 HOUR),
  (67201,672,1031,54001,'all read',NOW() - INTERVAL 1 HOUR);
 INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (1031,672,67201);
+
+-- ---------------------------------------------------------------------------
+-- The jobs branch (rebuild/jobs, phase 6): ids 2000-2999.
+-- Users 2001-2007, games 2001-2004: the vote scan (test/db/votes.test.ts).
+--   2001: a day of votes, scanned as new games are (a replaced seat, a
+--         nickname, nightfall, an unknown name with a comma, a day kill with
+--         physics, a night kill that night orders were waiting for).
+--   2002: the same kind of posts scanned as the Perl did; no game number.
+--   2003: no vote counter.
+--   2004: collected data for collector_reset_game.
+-- Posts are game * 100 + n; locations and items 2001-2004.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (2001,'Jv Mod',3),(2002,'Jv Alpha',3),(2003,'Jv Bravo',3),(2004,'Jv Charlie',3),
+ (2005,'Jv Delta',3),(2006,'Jv Echo',3),(2007,'Jv Foxtrot',3);
+INSERT INTO Vote_nicknames (id, user_id, nickname) VALUES (2001,2003,'jvb');
+INSERT INTO Games (id, number, title, status, auto_vt, phase, day, vote_by_alias, allow_nightfall, allow_nolynch,
+  phys_reset_moves, votes_scanned_to) VALUES
+ (2001,2001,'Votes new','Unknown','lhlv','night',0,'No','Yes','Yes','dawn',NULL),
+ (2002,NULL,'Votes Perl','Unknown','lhv','night',0,'No','Yes','Yes','none',NULL),
+ (2003,2003,'Votes off','Unknown','No','night',0,'No','Yes','Yes','none',NULL),
+ (2004,2004,'Votes reset','Unknown','lhlv','day',2,'No','Yes','Yes','none',200402);
+INSERT INTO Moderators (user_id, game_id) VALUES (2001,2001),(2001,2002),(2001,2003),(2001,2004);
+INSERT INTO Locations (id, game_id, name) VALUES (2001,2001,'Jv hall'),(2002,2002,'Jv hall');
+INSERT INTO Seats (id, game_id, death_phase, death_day, loc_id, phys_moves) VALUES
+ (200101,2001,NULL,NULL,NULL,2),(200102,2001,NULL,NULL,NULL,0),(200103,2001,NULL,NULL,NULL,0),(200104,2001,NULL,NULL,NULL,0),
+ (200105,2001,NULL,NULL,2001,1),
+ (200201,2002,NULL,NULL,NULL,0),(200202,2002,NULL,NULL,NULL,0),(200203,2002,NULL,NULL,NULL,0),(200204,2002,NULL,NULL,2002,0),
+ (200301,2003,NULL,NULL,NULL,0),
+ (200401,2004,'Night',1,NULL,0),(200402,2004,NULL,NULL,NULL,0);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number, started_at) VALUES
+ (200101,2001,2002,1,NULL,NULL,NULL),(200102,2001,2003,1,NULL,NULL,NULL),(200103,2001,2004,1,NULL,NULL,NULL),
+ (200104,2001,2005,1,NULL,NULL,NULL),(200104,2001,2007,2,'Day',1,'2026-01-02 12:00:00'),(200105,2001,2006,1,NULL,NULL,NULL),
+ (200201,2002,2002,1,NULL,NULL,NULL),(200202,2002,2003,1,NULL,NULL,NULL),
+ (200203,2002,2005,1,NULL,NULL,NULL),(200203,2002,2007,2,'Day',1,'2026-01-02 12:00:00'),(200204,2002,2006,1,NULL,NULL,NULL),
+ (200301,2003,2002,1,NULL,NULL,NULL),
+ (200401,2004,2002,1,NULL,NULL,NULL),(200402,2004,2003,1,NULL,NULL,NULL);
+INSERT INTO Items (id, game_id, name, owner_type, owner_ref_id) VALUES (2001,2001,'Jv lamp','user',2006),(2002,2002,'Jv lamp','user',2006);
+INSERT INTO Game_orders (id, user_id, seat_id, game_id, `desc`, target_id, target_daykill, user_text, day) VALUES
+ (2001,2003,200102,2001,'watch',NULL,1,'',1);
+UPDATE Games SET posts_collected_at = NOW() WHERE id IN (2001, 2004);
+INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text, num_edits) VALUES
+ (200101,2001,2001,'2026-01-02 09:00:00','<b>[dawn]</b> Day 1 begins.',0),
+ (200102,2001,2002,'2026-01-02 09:10:00','<b>[vote Jv Bravo]</b>',0),
+ (200103,2001,2004,'2026-01-02 09:20:00','<b>[vote jvb]</b>',0),
+ (200104,2001,2005,'2026-01-02 10:00:00','<b>[vote Jv Charlie]</b>',0),
+ (200105,2001,2007,'2026-01-02 12:30:00','<b>[vote nightfall]</b>',0),
+ (200106,2001,2003,'2026-01-02 12:40:00','<b>[vote qqqq, zzzz]</b>',0),
+ (200107,2001,2001,'2026-01-02 13:00:00','<b>[killed Jv Echo]</b>',0),
+ (200108,2001,2001,'2026-01-02 14:00:00','<b>[dusk]</b>',0),
+ (200109,2001,2001,'2026-01-02 15:00:00','<b>[killed Jv Alpha]</b>',0),
+ (200110,2001,1,'2026-01-02 15:10:00','not in this game: <b>[vote Jv Bravo]</b>',0),
+ (200201,2002,2001,'2026-01-02 09:00:00','<b>[dawn]</b>',0),
+ (200202,2002,2002,'2026-01-02 09:10:00','<b>[vote Jv Bravo]</b>',0),
+ (200203,2002,2005,'2026-01-02 10:00:00','<b>[vote Jv Alpha]</b>',0),
+ (200204,2002,2003,'2026-01-02 12:40:00','<b>[vote qqqq, zzzz]</b>',0),
+ (200205,2002,2001,'2026-01-02 13:00:00','<b>[killed Jv Echo]</b>',0),
+ (200301,2003,2002,'2026-01-02 09:10:00','<b>[vote Jv Bravo]</b>',0),
+ (200401,2004,2001,'2026-01-02 09:00:00','<b>[dawn]</b>',0),
+ (200402,2004,2003,'2026-01-02 09:10:00','<b>[vote Jv Alpha]</b>',0);
+INSERT INTO Votes (game_id, article_id, day, voter, votee, type, misc, valid, edited) VALUES (2004,200402,2,2003,2002,'vote','',1,0);
+INSERT INTO Tally (game_id, day, votee, voter, vote_article, vote_count) VALUES (2004,2,2002,2003,200402,1);
+INSERT INTO Game_day_log (game_id, phase, day, change_time, article_id) VALUES (2004,'day',2,'2026-01-02 09:00:00',200401);
+-- Users 2008-2015, game 2005: the tally (test/db/tally.test.ts): votes by
+-- alias (one alias blank, one seat handed over, one seat dead before Day 1),
+-- Day 1 and Day 2 of Tally rows.
+INSERT INTO Users (id, name, level) VALUES (2008,'Jt Ann',3),(2009,'Jt Ben',3),(2010,'Jt Cal',3),(2011,'Jt Dee',3),
+ (2012,'Jt Eve',3),(2013,'Jt Mod',3),(2014,'Jt Fay',3),(2015,'Jt Gus',3);
+INSERT INTO Games (id, number, title, status, auto_vt, phase, day, vote_by_alias, lynch_time, na_deadline) VALUES
+ (2005,2005,'Tally','Unknown','lhv','day',2,'Yes','19:00:00',NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (2013,2005);
+INSERT INTO Seats (id, game_id, death_phase, death_day, player_alias) VALUES
+ (200501,2005,NULL,NULL,'Wolfish'),(200502,2005,NULL,NULL,'  '),(200503,2005,'',NULL,'Crow'),(200504,2005,'Alive',NULL,'Dove'),
+ (200505,2005,'Night',0,'Fox'),(200506,2005,NULL,NULL,'Gull');
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number, started_at) VALUES
+ (200501,2005,2008,1,NULL,NULL,NULL),(200502,2005,2009,1,NULL,NULL,NULL),(200503,2005,2010,1,NULL,NULL,NULL),
+ (200504,2005,2011,1,NULL,NULL,NULL),(200504,2005,2012,2,'Day',1,'2026-01-02 08:00:00'),
+ (200505,2005,2014,1,NULL,NULL,NULL),(200506,2005,2015,1,NULL,NULL,NULL);
+INSERT INTO Tally (game_id, day, votee, voter, vote_article, vote_count, unvote, unvote_article, nightfall, nightfall_article, misc) VALUES
+ (2005,1,2009,2008,200501,1,1,200504,0,NULL,''),
+ (2005,1,2010,2009,200502,2,0,NULL,0,NULL,''),
+ (2005,1,2010,2012,200503,3,0,NULL,0,NULL,''),
+ (2005,1,2010,2008,200504,4,0,NULL,1,200506,''),
+ (2005,1,NULL,2010,200505,5,0,NULL,0,NULL,'nightfall'),
+ (2005,2,2008,2009,200511,1,0,NULL,0,NULL,'');
+-- Users 2016-2018, games 2006-2017: the post collector (test/db/collector.test.ts).
+-- Day-kill times are set from the time the fixtures load (the due rule reads
+-- the time of day). Game 2006 runs and was never collected; 2007 was
+-- collected 3 minutes ago, its day kill far off; 2008 6 minutes ago; 2009 is
+-- Fast; 2010's day kill is in 20 minutes, 2011's in 40, 2012's was 3 minutes
+-- ago; 2013 is a sub-thread of 2006; 2014 a sub-thread of finished 2015,
+-- which was collected while it ran (one last collection due); 2016 finished
+-- long ago; 2017 runs but has no thread id.
+INSERT INTO Users (id, name, level) VALUES (2016,'Jc Mod',3),(2017,'Jc Ann',3),(2018,'Jc Bob',3);
+INSERT INTO Games (id, number, title, status, thread_id, parent_game_id, deadline_speed, lynch_time, auto_vt, posts_collected_at) VALUES
+ (2006,2006,'Collect new','In Progress',92006,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 21600, 86400)),'lhlv',NULL),
+ (2007,2007,'Collect recent','In Progress',92007,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 21600, 86400)),'No',NOW() - INTERVAL 3 MINUTE),
+ (2008,2008,'Collect stale','In Progress',92008,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 21600, 86400)),'No',NOW() - INTERVAL 6 MINUTE),
+ (2009,2009,'Collect fast','In Progress',92009,NULL,'Fast',NULL,'No',NOW() - INTERVAL 30 SECOND),
+ (2010,2010,'Collect near','In Progress',92010,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 1200, 86400)),'No',NOW() - INTERVAL 1 MINUTE),
+ (2011,2011,'Collect early','In Progress',92011,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 2400, 86400)),'No',NOW() - INTERVAL 1 MINUTE),
+ (2012,2012,'Collect just after','In Progress',92012,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 86400 - 180, 86400)),'No',NOW() - INTERVAL 1 MINUTE),
+ (2015,2015,'Collect ended','Finished',92015,NULL,'Standard',NULL,'No',NOW() - INTERVAL 10 MINUTE),
+ (2016,2016,'Collect old','Finished',92016,NULL,'Standard',NULL,'No',NULL),
+ (2017,2017,'Collect no thread','In Progress',NULL,NULL,'Standard',NULL,'No',NULL);
+INSERT INTO Games (id, number, title, status, thread_id, parent_game_id, deadline_speed, lynch_time, auto_vt, posts_collected_at) VALUES
+ (2013,NULL,'Collect side','Sub-Thread',92013,2006,'Standard',NULL,'No',NULL),
+ (2014,NULL,'Collect old side','Sub-Thread',92014,2015,'Standard',NULL,'No',NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (2016,2006);
+INSERT INTO Seats (id, game_id) VALUES (200601,2006),(200602,2006);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (200601,2006,2017,1),(200602,2006,2018,1);
+INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text, num_edits) VALUES
+ (200601,2006,2016,'2026-01-05 09:00:00','<b>[dawn]</b>',0);

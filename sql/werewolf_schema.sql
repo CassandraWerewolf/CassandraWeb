@@ -533,6 +533,8 @@ CREATE TABLE `Games` (
   `phys_by_alias` enum('No','Yes') NOT NULL DEFAULT 'No',
   `alias_display` enum('None','Private','Public') NOT NULL DEFAULT 'None',
   `updated_tally` tinyint(1) NOT NULL DEFAULT '0',
+  `votes_scanned_to` int(11) DEFAULT NULL COMMENT 'The last post (Posts.article_id) the vote scanner has read; NULL: none yet',
+  `posts_collected_at` datetime DEFAULT NULL COMMENT 'When the collector last fetched the thread. Running game: NULL = collect now. Stopped game: a time = collect one last time',
   `dawn_chat_reset` enum('No','Yes') NOT NULL DEFAULT 'No',
   `missing_hr` int(3) DEFAULT NULL COMMENT 'moderator will be notified if a player hasn''t posted in x amount of hours',
   `deadline_speed` enum('Standard','Fast') NOT NULL DEFAULT 'Standard' COMMENT 'If Standard then lynch_time and na_deadline should be set, if Fast then day_lenght and night_length should be set',
@@ -899,23 +901,6 @@ SET character_set_client = utf8;
   `result` tinyint NOT NULL
 ) ENGINE=MyISAM */;
 SET character_set_client = @saved_cs_client;
-
---
--- Table structure for table `Post_collect_slots`
---
-
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `Post_collect_slots` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `game_id` int(10) unsigned DEFAULT NULL,
-  `minute` tinyint(3) unsigned NOT NULL,
-  `last_dumped` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `fk_Post_collect_slots_game_id` (`game_id`),
-  CONSTRAINT `fk_Post_collect_slots_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
-/*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `Posts`
@@ -1392,6 +1377,24 @@ SET character_set_client = utf8;
 ) ENGINE=MyISAM */;
 SET character_set_client = @saved_cs_client;
 
+
+--
+-- Table structure for table `Vote_nicknames`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `Vote_nicknames` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(3) unsigned NOT NULL,
+  `nickname` varchar(50) NOT NULL COMMENT 'Lower case; a vote may name the player by it',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `nickname` (`nickname`),
+  KEY `fk_Vote_nicknames_user_id` (`user_id`),
+  CONSTRAINT `fk_Vote_nicknames_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Vote_nicknames_nickname` CHECK (CHAR_LENGTH(`nickname`) > 0 AND `nickname` NOT REGEXP '^[[:space:]]|[[:space:]]$')
+) COMMENT='Players'' nicknames for the vote scanner (was bin/short.txt); rebuild migration 26';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `Votes`

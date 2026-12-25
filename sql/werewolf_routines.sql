@@ -147,40 +147,6 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Games_ai` AFTER INSERT ON `Games` FOR EACH ROW
-BEGIN
-  -- Off while this session has SET @skip_triggers = 1 (migrations).
-  IF @skip_triggers IS NULL THEN
-begin
-declare slot_id tinyint;
-declare parent_status enum('Finished','In Progress','Sign-up','Scheduled','Sub-Thread','Unknown','Canceled');
-if new.status = 'In Progress' Then
-	set slot_id = (select id from Post_collect_slots where id = (select min(id) from Post_collect_slots where game_id is null));
-	update Post_collect_slots set game_id = new.id where id=slot_id;
-elseif new.status = 'Sub-Thread' then
-	set parent_status = (select status from Games where id = new.parent_game_id);
-	if parent_status = 'In Progress' then
-		set slot_id = (select id from Post_collect_slots where id = (select min(id) from Post_collect_slots where game_id is null));
-		update Post_collect_slots set game_id = new.id where id=slot_id;
-	end if;
-end if;
-end;
-  END IF;
-END */;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_uca1400_ai_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Games_bu` BEFORE UPDATE ON `Games` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
@@ -229,63 +195,12 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Games_au` AFTER UPDATE ON `Games` FOR EACH ROW
-BEGIN
-  -- Off while this session has SET @skip_triggers = 1 (migrations).
-  IF @skip_triggers IS NULL THEN
-begin
-declare done bool default false;
-declare slot_id tinyint;
-declare game int(4);
-declare cur cursor for select id from Games where parent_game_id = new.id and status = 'Sub-Thread';
-declare continue handler for sqlstate '02000' set done = true;
-if (new.status = 'In Progress' and old.status='Sign-up') Then
-	set slot_id = (select id from Post_collect_slots where id = (select min(id) from Post_collect_slots where game_id is null));
-	update Post_collect_slots set game_id = new.id where id=slot_id;
-	open cur;
-	subthread_loop_add: loop
-		fetch cur into game;
-		if done then leave subthread_loop_add; end if;
-		set slot_id = (select id from Post_collect_slots where id = (select min(id) from Post_collect_slots where game_id is null));
-		update Post_collect_slots set game_id = game where id=slot_id;
-	end loop subthread_loop_add;
-	close cur;
-elseif (new.status = 'Finished' and old.status = 'In Progress') then
-	set slot_id = (select id from Post_collect_slots where game_id = new.id);
-	update Post_collect_slots set game_id = NULL, last_dumped = NULL where id = slot_id;
-	open cur;
-	subthread_loop_remove: loop
-		fetch cur into game;
-		if done then leave subthread_loop_remove; end if;
-		set slot_id = (select id from Post_collect_slots where game_id = game);
-		update Post_collect_slots set game_id = NULL, last_dumped = NULL where id = slot_id;
-	end loop subthread_loop_remove;
-	close cur;
-end if;
-end;
-  END IF;
-END */;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_uca1400_ai_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
 /*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Games_bd` BEFORE DELETE ON `Games` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
 begin
        delete from Moderators where game_id = old.id;
-       update Post_collect_slots set game_id = NULL, last_dumped = NULL where game_id = old.id;
        delete from Votes where game_id = old.id;
        delete from Tally where game_id = old.id;
        delete from Posts where game_id = old.id;

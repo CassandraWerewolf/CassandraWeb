@@ -3,7 +3,7 @@
 // anything is read. The SQL rules are tested in test/db/api-game.test.ts.
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/api/app.ts';
-import { calendarEnd, nextScan } from '../../src/games/page.ts';
+import { calendarEnd } from '../../src/games/page.ts';
 import { isBggImage, postHtml } from '../../src/html/postHtml.ts';
 import { safeHtml } from '../../src/html/safeHtml.ts';
 import { fakeAuth } from '../support/fake-auth.ts';
@@ -50,18 +50,6 @@ describe('BGG posts', () => {
     expect(safeHtml('<div class="quote"><img src="https://media.giphy.com/x.gif">x</div>', ['img'])).toBe(
       '<img src="https://media.giphy.com/x.gif">x',
     );
-  });
-});
-
-describe("the collector's next scan", () => {
-  const at = (iso: string) => Temporal.Instant.from(iso);
-  it('is the first slot minute after now', () => {
-    expect(nextScan([5, 35], at('2026-12-24T10:20:00Z'))?.toString()).toBe('2026-12-24T10:35:00Z');
-    expect(nextScan([5, 35], at('2026-12-24T10:40:00Z'))?.toString()).toBe('2026-12-24T11:05:00Z');
-    expect(nextScan([20], at('2026-12-24T10:20:00Z'))?.toString()).toBe('2026-12-24T11:20:00Z');
-  });
-  it('is null without slots', () => {
-    expect(nextScan([], at('2026-12-24T10:20:00Z'))).toBeNull();
   });
 });
 
