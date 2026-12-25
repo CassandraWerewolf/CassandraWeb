@@ -11,8 +11,10 @@ const count = z.number().int().nonnegative();
 
 /** One vote on a tally line: who it came from (by votee) or went to (by voter), and its state. */
 export const TallyVote = z.object({
-  /** The other side: the voter on a by-votee line, the player voted for on a by-voter line; null: not a player. */
+  /** The other side: the voter on a by-votee line, the player voted for on a by-voter line; null: not a player, or hidden behind an alias. */
   id: id.nullable(),
+  /** The other side is a player (its id may still be null: hidden behind an alias). */
+  isPlayer: z.boolean(),
   /** The name to show: the player's name, or their alias when the game votes by alias. */
   name: z.string(),
   /** The vote's number that day: the order votes came in. */
@@ -27,8 +29,10 @@ export type TallyVote = z.infer<typeof TallyVote>;
 
 /** One line of a tally: a player (or a non-player choice such as nightfall) and the votes on it. */
 export const TallyLine = z.object({
-  /** The player; null for a vote that isn't for a player (nightfall, No Kill, …: the name is its text). */
+  /** The player; null for a vote that isn't for a player (nightfall, No Kill, …: the name is its text), or hidden behind an alias. */
   id: id.nullable(),
+  /** The line is a player, not a choice such as nightfall (its id may still be null: hidden behind an alias). */
+  isPlayer: z.boolean(),
   /** The name to show: the player's name or alias, or the choice's text. */
   name: z.string(),
   /** By votee: the votes still standing. By voter: every vote, taken back or not. */
@@ -58,8 +62,8 @@ export const GameTally = z.object({
     z.object({
       day: z.number().int(),
       lines: z.array(TallyLine),
-      /** Living players with no vote standing that day. */
-      notVoting: z.array(z.object({ id, name: z.string() })),
+      /** Living players with no vote standing that day (id null when aliases hide who they are). */
+      notVoting: z.array(z.object({ id: id.nullable(), name: z.string() })),
     }),
   ),
 });

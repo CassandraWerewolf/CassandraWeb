@@ -32,7 +32,7 @@ import { z } from 'zod';
 const id = z.number().int().positive();
 /** HTML text (cleaned on the way in and out), at most 65,535 characters. */
 const html = z.string().max(65_535);
-/** A count of moves or actions, 0-9999. */
+/** A count of moves or items, 0-9999. */
 const limit = z.number().int().min(0).max(9999);
 /** A color as #rrggbb. */
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a color is # and six hex digits');
@@ -59,9 +59,9 @@ const DAILY = new Set(['7daily', '5daily']);
 
 /** The body of PUT /api/games/:id/physics/settings: the move and item limits and when moves reset. */
 export const PhysicsSettings = z.strictObject({
-  /** Moves per phase for each seat (0-255); null: no limit. */
+  /** Moves each seat may make until its moves reset (0-255); null: no limit. */
   moveLimit: z.number().int().min(0).max(255).nullable(),
-  /** Item actions per phase for each seat (0-255); null: no limit. */
+  /** The most items each seat may hold at once (0-255); null: no limit. */
   itemLimit: z.number().int().min(0).max(255).nullable(),
   resetMoves: ResetMoves,
 });

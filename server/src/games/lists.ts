@@ -26,6 +26,7 @@ import { orderStatus } from '../orders/rules.ts';
 import { PermissionDenied } from '../permissions.ts';
 import { apiTime, GAME_TZ, gameDeadline, timeSeconds, type DeadlineTimes, type DuskDays } from './deadlines.ts';
 import { cardTally } from './tally.ts';
+import { cardTallyWithoutIds, voteIdsHidden } from './voteIds.ts';
 
 /** A database flag (0 or 1) as a boolean. */
 const flag = z.coerce.number().transform((n) => n === 1);
@@ -352,7 +353,7 @@ export async function myGames(auth: RequestAuth, now: Temporal.Instant = Tempora
       nextDeadline: apiTime(gameDeadline(own, g.dusk_days as DuskDays | null, parent, now)),
       autoVt: g.auto_vt,
       orders: o && o.actionCount > 0 ? { actionCount: o.actionCount, orderCount: o.orderCount, locked: o.locked, alive: o.alive } : null,
-      tally: await cardTally(auth.account, g.id, g.auto_vt, g.day, requireUser(auth)),
+      tally: await cardTallyFor(auth, g.id, g.auto_vt, g.day),
     };
   }));
 }
@@ -386,4 +387,10 @@ export async function searchGames(auth: RequestAuth, text: string): Promise<Game
       .parse(row);
     return { id: g.id, number: g.number, title: g.title, threadId: g.thread_id, status: g.status };
   });
+}
+
+/** Today's card tally for this viewer, user ids left out where aliases must hide them. */
+async function cardTallyFor(auth: RequestAuth, gameId: number, autoVt: string, day: number) {
+  const card = await cardTally(auth.account, gameId, autoVt, day, requireUser(auth));
+  return card && (await voteIdsHidden(auth, gameId)) ? cardTallyWithoutIds(card) : card;
 }

@@ -18,11 +18,12 @@ docker run -d --name "$db" --network none -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1
   -e MARIADB_USER=dbuser -e MARIADB_PASSWORD=throwaway -e TZ=America/Chicago mariadb:12.3.4-noble \
   --innodb-buffer-pool-size=512M --innodb-flush-log-at-trx-commit=0 --innodb-doublewrite=0 >/dev/null || exit 1
 for _ in $(seq 120); do docker exec "$db" mariadb -h127.0.0.1 -uroot -e 'SELECT 1' >/dev/null 2>&1 && break; sleep 1; done
+q() { docker exec -i "$db" mariadb -uroot -N -B werewolf; }
+# The accounts before the copy: since rebuild migration 45 its views run as cassy_owner.
+q < "$dir/sql/werewolf_accounts.sql" || { echo "accounts failed"; exit 1; }
 echo "copy start $(date +%T)"
 docker exec cassandraweb-db-1 sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction --routines --triggers werewolf' \
   | docker exec -i "$db" mariadb -uroot werewolf || { echo "copy failed"; exit 1; }
-q() { docker exec -i "$db" mariadb -uroot -N -B werewolf; }
-q < "$dir/sql/werewolf_accounts.sql" || { echo "accounts failed"; exit 1; }
 echo "== migration 29 (on the copy)"
 q < "$dir/sql/migrations/2026-12-rebuild-29-post-collector.sql" || { echo "migration failed"; exit 1; }
 echo "copy ready $(date +%T)"

@@ -75,21 +75,24 @@ describe.runIf(withFixtures)('the tally', () => {
     expect(t.tieBreak).toBe('lhv');
     expect(t.days.map((d) => d.day)).toEqual([2, 1]);
     const day1 = t.days[1]!;
+    // Game 2005 votes by alias and its aliases aren't public: a player gets no user ids
+    // (game_vote_ids_hidden), only the names and which lines are players.
     expect(day1.lines).toEqual([
       {
-        id: 2010,
+        id: null,
+        isPlayer: true,
         name: 'Crow',
         count: 3,
         votes: [
-          { id: 2009, name: 'Jt Ben', voteNumber: 2, unvoted: false, nightfall: false },
-          { id: 2012, name: 'Dove', voteNumber: 3, unvoted: false, nightfall: false },
-          { id: 2008, name: 'Wolfish', voteNumber: 4, unvoted: false, nightfall: true },
+          { id: null, isPlayer: true, name: 'Jt Ben', voteNumber: 2, unvoted: false, nightfall: false },
+          { id: null, isPlayer: true, name: 'Dove', voteNumber: 3, unvoted: false, nightfall: false },
+          { id: null, isPlayer: true, name: 'Wolfish', voteNumber: 4, unvoted: false, nightfall: true },
         ],
       },
-      { id: null, name: 'nightfall', count: 1, votes: [{ id: 2010, name: 'Crow', voteNumber: 5, unvoted: false, nightfall: false }] },
-      { id: 2009, name: 'Jt Ben', count: 0, votes: [{ id: 2008, name: 'Wolfish', voteNumber: 1, unvoted: true, nightfall: false }] },
+      { id: null, isPlayer: false, name: 'nightfall', count: 1, votes: [{ id: null, isPlayer: true, name: 'Crow', voteNumber: 5, unvoted: false, nightfall: false }] },
+      { id: null, isPlayer: true, name: 'Jt Ben', count: 0, votes: [{ id: null, isPlayer: true, name: 'Wolfish', voteNumber: 1, unvoted: true, nightfall: false }] },
     ]);
-    expect(day1.notVoting).toEqual([{ id: 2015, name: 'Gull' }]);
+    expect(day1.notVoting).toEqual([{ id: null, name: 'Gull' }]);
   });
 
   it('GET /api/games/:id/tally?by=voter: voters in name order, every vote counted', async () => {
@@ -105,7 +108,7 @@ describe.runIf(withFixtures)('the tally', () => {
   });
 
   it('the card tally: the current day by votee, your own line marked (by id, so under an alias too)', async () => {
-    const line = { id: 2008, name: 'Wolfish', count: 1, votes: [{ id: 2009, name: 'Jt Ben', voteNumber: 1, unvoted: false, nightfall: false }] };
+    const line = { id: 2008, isPlayer: true, name: 'Wolfish', count: 1, votes: [{ id: 2009, isPlayer: true, name: 'Jt Ben', voteNumber: 1, unvoted: false, nightfall: false }] };
     expect(await cardTally('player', 2005, 'lhv', 2, 2008)).toEqual({ day: 2, tieBreak: 'lhv', lines: [{ ...line, mine: true }] });
     expect(await cardTally('player', 2005, 'lhv', 2, 2009)).toEqual({ day: 2, tieBreak: 'lhv', lines: [{ ...line, mine: false }] });
     expect(await cardTally('player', 2005, 'No', 2, 2008)).toBeNull();

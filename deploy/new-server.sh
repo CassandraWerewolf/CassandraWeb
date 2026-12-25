@@ -14,7 +14,8 @@
 #   SWAP_SIZE        swap file size (default: 2G)
 #   AUDIT_EXPIRY     last day the audit key works, YYYYMMDD (default: 20270301)
 #
-# Files it needs next to it: cassy-deploy, cassy-audit, cassy-backup, cassy-migrate.
+# Files it needs next to it: cassy-deploy, cassy-audit, cassy-backup, cassy-migrate,
+# cassy-stack.
 # Optional: cassy_audit_ed25519.pub (the Mac's audit key, a public key) to set up the
 # read-only audit login.
 #
@@ -30,7 +31,8 @@
 #      Also cloudflared (Cloudflare's apt repository) for that SSH tunnel; its token is
 #      added in F9.
 #   7. automatic security updates
-#   8. cassy-deploy / cassy-audit / cassy-backup, and the users "deploy" and "audit"
+#   8. cassy-deploy / cassy-audit / cassy-backup / cassy-stack, and the users "deploy"
+#      and "audit"
 # Root has no cron jobs (the certificate is a Cloudflare Origin CA certificate valid to
 # 2041, so nothing renews it).
 #
@@ -59,7 +61,7 @@ say "0. Checks"
   || die "expected Debian 13, found ${PRETTY_NAME:-something else}"
 [ "$(dpkg --print-architecture)" = amd64 ] \
   || die "expected an x86_64 (amd64) server: the site's image is built for x86_64"
-for f in cassy-deploy cassy-audit cassy-backup cassy-migrate; do
+for f in cassy-deploy cassy-audit cassy-backup cassy-migrate cassy-stack; do
   [ -f "$HERE/$f" ] || die "$HERE/$f is missing: copy the whole deploy folder"
 done
 case "$SERVER_NAME" in *[!a-z0-9-]*|"") die "SERVER_NAME: use lowercase letters, digits and -" ;; esac
@@ -97,7 +99,8 @@ apt-get update -q
 apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
 # ncurses-term: terminal descriptions, so nano works from Ghostty.
 # logrotate: trims the plain log files in /var/log (apt, dpkg); some images leave it out.
-apt-get -y -q install ca-certificates curl gnupg cron sudo nano ufw unattended-upgrades ncurses-term logrotate
+# jq: cassy-audit reads the api's JSON log lines with it.
+apt-get -y -q install ca-certificates curl gnupg cron sudo nano ufw unattended-upgrades ncurses-term logrotate jq
 # No mail server: nothing here sends mail (OVH's image came with exim4).
 # shellcheck disable=SC2016  # ${Status} is dpkg-query's field, not a shell variable
 if [ "$(dpkg-query -W -f='${Status}' exim4-base 2>/dev/null || true)" = "install ok installed" ]; then
@@ -259,8 +262,10 @@ install -o root -g root -m 755 "$HERE/cassy-deploy" /usr/local/bin/cassy-deploy
 install -o root -g root -m 755 "$HERE/cassy-audit"  /usr/local/bin/cassy-audit
 install -o root -g root -m 755 "$HERE/cassy-backup" /usr/local/bin/cassy-backup
 install -o root -g root -m 700 "$HERE/cassy-migrate" /usr/local/sbin/cassy-migrate
+install -o root -g root -m 700 "$HERE/cassy-stack" /usr/local/sbin/cassy-stack
 install -d -m 700 /root/.secrets
-note "installed cassy-deploy, cassy-audit, cassy-backup (/usr/local/bin), cassy-migrate (/usr/local/sbin)"
+note "installed cassy-deploy, cassy-audit, cassy-backup (/usr/local/bin), cassy-migrate, cassy-stack (/usr/local/sbin)"
+note "the rebuilt site's secrets and database accounts: cassy-stack secrets, then accounts (deploy/README.md)"
 
 # deploy: GitHub Actions logs in as this user; its key can only run cassy-deploy.
 id deploy >/dev/null 2>&1 || adduser --disabled-password --comment "" deploy >/dev/null

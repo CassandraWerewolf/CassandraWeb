@@ -16,7 +16,7 @@ export { NOTE_MAX_CHARS }
 export function useGameNotes(gameId: () => number) {
   const user = useUserStore()
   const queryCache = useQueryCache()
-  const query = useQuery(() => ({ ...notesQuery(gameId()), enabled: user.loggedIn }))
+  const query = useQuery(() => ({ ...notesQuery(gameId()), enabled: user.loggedIn && gameId() > 0 }))
 
   const bySeat = computed(() => new Map((query.data.value ?? []).map((n) => [n.seatId, n.note])))
 

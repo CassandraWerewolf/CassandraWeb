@@ -161,6 +161,8 @@ export const GameSeat = z.object({
   automodRoleId: id.nullable(),
   /** The moderator's comment (cleaned HTML); null unless you may see the game's secrets. */
   modComment: z.string().nullable(),
+  /** Your own comment on this seat (cleaned HTML; "My Comments"), or null. Never anyone else's. */
+  myComment: z.string().nullable(),
   /** When the seat died (Day or Night) and on which day; Alive or null while alive. */
   deathPhase: z.enum(['Alive', 'Day', 'Night']).nullable(),
   deathDay: z.number().int().nullable(),
@@ -187,6 +189,11 @@ export type GameSeats = z.infer<typeof GameSeats>;
 
 /** A person by id and name. */
 const Named = z.object({ id, name: z.string() });
+/**
+ * A person in the vote log: id and the name their votes go by. The id is null when the game votes by
+ * alias and the viewer may not know who is behind an alias (procedure game_vote_ids_hidden).
+ */
+const VoteNamed = z.object({ id: id.nullable(), name: z.string() });
 
 /** One vote or unvote in the vote log. */
 export const VoteEntry = z.object({
@@ -197,9 +204,9 @@ export const VoteEntry = z.object({
   /** The post holding it was edited on BGG (an edited post's votes don't count). */
   edited: z.boolean(),
   /** Names follow the game's vote-by-alias rule, as Cassandra's tally post. */
-  voter: Named,
+  voter: VoteNamed,
   /** Null when the target isn't a player (nightfall, no kill, all, unknown: see misc). */
-  votee: Named.nullable(),
+  votee: VoteNamed.nullable(),
   /** The vote's text when it isn't for a player (nightfall, no kill, …), else null. */
   misc: z.string().nullable(),
   /** When the post was made (UTC). */
@@ -213,7 +220,7 @@ export type VoteEntry = z.infer<typeof VoteEntry>;
 /** The answer of GET /api/games/:id/votes: each day's votes and who didn't vote. */
 export const GameVotes = z.object({
   /** Oldest day first. */
-  days: z.array(z.object({ day: z.number().int(), votes: z.array(VoteEntry), notVoting: z.array(Named) })),
+  days: z.array(z.object({ day: z.number().int(), votes: z.array(VoteEntry), notVoting: z.array(VoteNamed) })),
 });
 /** A game's vote log. */
 export type GameVotes = z.infer<typeof GameVotes>;

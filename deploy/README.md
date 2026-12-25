@@ -1,48 +1,57 @@
 # Deploying CassandraWeb
 
 **Every push to `main` is deployed to production automatically.** Other branches are never
-built or deployed, so test changes in a dev VM (`docker compose up -d --build`) before merging.
+built or deployed, so test changes first: the development stack (`docker-compose.yml`,
+`docker compose up -d --build` on the Mac) runs the same images and wiring.
 
 ## How it works
 
-1. GitHub Actions (`.github/workflows/deploy.yml`) builds the image from `php/Dockerfile`,
-   syntax-checks every PHP file, and publishes `cassandraproject/web:<commit sha>` and
-   `cassandraproject/web:main` to Docker Hub.
+1. GitHub Actions (`.github/workflows/deploy.yml`) builds two images from `docker/Dockerfile`
+   (targets `api` and `jobs`; the web and mobile builds type-check first), checks that the
+   server's code loads in each, and publishes `cassandraproject/api` and
+   `cassandraproject/jobs`, each as `:<commit sha>` and `:main`, to Docker Hub.
 2. It then connects over SSH, through the Cloudflare Tunnel (see "Connecting to the server"),
    as the **`deploy`** user. That user's key can only run
    `/usr/local/bin/cassy-deploy` (this folder's `cassy-deploy`), which accepts nothing but a
    40-character commit SHA.
-3. `cassy-deploy` pulls that image and updates `cassandraweb_web` and `cassandraweb_scripts`
-   one at a time. Swarm rolls a service back by itself if its new container fails. The script
-   then checks the site answers `200`; if not, it rolls both services back.
+3. `cassy-deploy` pulls both images, then deploys the stored procedures from the new jobs
+   image: a one-off container, as root over the database's socket (the `db_socket` volume),
+   with no network. Then it updates `cassandraweb_api` (three copies, one at a time, each new
+   one healthy before an old one stops) and `cassandraweb_jobs` (stopped before its new copy
+   starts: there is never more than one). Swarm rolls a service back by itself if its new
+   containers fail. Last, inside an api container, `/api/health` and the front page must
+   answer `200`. If anything after the procedures fails, the services it updated roll back
+   and the previous jobs image deploys its procedures again.
 4. After a good deploy, `cassy-deploy` removes stopped containers more than an hour old, then
-   the site's own images (`cassandraproject/web` builds and untagged leftovers) that no
-   container uses and that were built more than 3 days ago. Images in use and other images
-   (database, tunnels, Portainer, the backup's aws-cli) are never touched.
+   the site's own images (`cassandraproject/api`, `/jobs` and the old `/web` builds, and
+   untagged leftovers) that no container uses and that were built more than 3 days ago.
+   Images in use and other images (database, Valkey, tunnels, Portainer, the backup's
+   aws-cli) are never touched.
 
 Deploy history is kept in `/home/deploy/deploys.log` on the server.
 
-The new `scripts` container starts with an empty `/tmp`, so its daily jobs (stale games, avatars)
-run once right after each deploy. That's harmless: they only act on what has changed.
+Database migrations are never run by a deploy: they run by hand, each after a backup.
 
 ## What a deploy doesn't change
 
-A deploy only swaps the image of `web` and `scripts`. Everything else in the stack changes only
+A deploy only swaps the images of `api` and `jobs` (and the stored procedures). Everything
+else in the stack changes only
 when the stack is updated in Portainer (**Stacks → cassandraweb → Editor**). The stack file saved
 there is what production runs; `docker-compose.prod.yml` is kept in step with it by hand.
 
 That covers:
 
-- the `db` (MariaDB) and `cloudflared` images, **including Dependabot's bumps**. Merging one of those
+- the `db` (MariaDB), `valkey` and `cloudflared` images, **including Dependabot's bumps**. Merging one of those
   PRs changes only this repo, so make the same edit in Portainer afterwards (back up the database
   first for a `db` change);
-- volumes, environment variables, ports and the `scripts` loop's jobs;
+- volumes, networks, secrets and environment variables (`deploy/stack.env.example` lists
+  them; secrets are made with `cassy-stack secrets`, below);
 - database migrations, which are run by hand (see the main README's "Database changes").
 
 When you click **Update the stack**:
 
-- **Re-pull image and redeploy: on.** After deploys, `web` and `scripts` run commit tags, while the
-  stack file says `cassandraproject/web:main`. The server's cached `:main` can be older than what's
+- **Re-pull image and redeploy: on.** After deploys, `api` and `jobs` run commit tags, while the
+  stack file says `cassandraproject/api:main` and `cassandraproject/jobs:main`. The server's cached `:main` can be older than what's
   running; without a re-pull the services would go back to it.
 - **Prune services: off,** unless you removed a service on purpose.
 - A change that adds a volume for a folder the image creates (such as `avatars`) goes in **after**
@@ -74,6 +83,33 @@ Deploys don't update it. From the Mac:
 ```bash
 cd ~/Projects/CassandraWeb && scp deploy/cassy-deploy cassy:/root/ && ssh cassy 'install -o root -g root -m 755 /root/cassy-deploy /usr/local/bin/cassy-deploy && rm /root/cassy-deploy'
 ```
+
+## The stack's secrets and database accounts (cassy-stack)
+
+The rebuilt site's passwords, keys and tokens are Swarm secrets, each seen only by the
+services that need it (the list is at the top of `docker-compose.prod.yml`). Their values
+live in `/root/.secrets/stack/` (root only, 0600), which `cassy-migrate files` copies with
+the rest of `/root/.secrets` when the site moves servers. `new-server.sh` installs the
+script as `/usr/local/sbin/cassy-stack`. As root:
+
+```bash
+cassy-stack secrets    # random passwords and keys; asks for BGG's API token and Cassandra's
+                       # BGG password; makes the Web Push key pair and prints its public
+                       # half for CASSY_VAPID_PUBLIC_KEY; then the Swarm secrets
+cassy-stack accounts   # with the stack's db running: the accounts, rebuild migration 44,
+                       # and every account's password from its file
+```
+
+Order on a new server: `cassy-stack secrets`, deploy the stack in Portainer (its
+environment variables from `deploy/stack.env.example`), `cassy-stack accounts`, restore the
+database dump, then `sudo -u deploy cassy-deploy <sha>`. Both commands keep what's already
+there, so running them again is safe.
+
+**Changing a secret:** Swarm secrets can't be edited. Make the new one under a new name
+(`printf '%s' "<value>" | docker secret create cassy_db_player_2 -`), point the stack file's
+secret at it (`cassy_db_player: {external: true, name: cassy_db_player_2}`), update the stack,
+then remove the old secret. A database password also needs `ALTER USER` (or put the new value
+in `/root/.secrets/stack/` and run `cassy-stack accounts` again).
 
 ## Connecting to the server (SSH through the Cloudflare Tunnel)
 
@@ -220,31 +256,39 @@ EOF
 
 1. Download the dump you want from the S3 console (bucket `cassandrawerewolf-db-backups`,
    folder `werewolf/`). The upload key can't read them; use your own AWS login.
-2. Copy it to the server, stop the `scripts` service so the post collector doesn't write
-   meanwhile, and load it into the db container:
+2. Copy it to the server, stop the `jobs` service so the post collector doesn't write
+   meanwhile, and load it into the db container (root signs in over the socket; on the old
+   stack, before rebuild migration 44, add `MYSQL_PWD="$MARIADB_ROOT_PASSWORD"` inside the
+   `sh -c` and use the old `scripts` service):
 
    ```bash
-   docker service scale cassandraweb_scripts=0
+   docker service scale cassandraweb_jobs=0
    db=$(docker ps -q -f name=cassandraweb_db)
-   gunzip -c werewolf-<time>.sql.gz | docker exec -i $db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot werewolf'
-   docker service scale cassandraweb_scripts=1
+   gunzip -c werewolf-<time>.sql.gz | docker exec -i $db mariadb -uroot werewolf
+   docker service scale cassandraweb_jobs=1
    ```
 
    The dump drops and recreates each table, so it replaces the current data. Loading took
    126 s on the dev VM; expect a few minutes on the server.
 
+   Into an **empty** database (a new server with no copy of the old one), run
+   `cassy-stack accounts` **before** loading the dump: a dump taken after rebuild migration 45
+   names `cassy_owner` as its views' definer, and MariaDB refuses a view on another view
+   whose definer doesn't exist yet.
+
 To test a dump without touching live data, load it into a scratch database instead (for
 example `werewolf_restore_test`) after `GRANT ALL PRIVILEGES ON werewolf_restore_test.* TO
-dbuser@'%'`. The views run as `dbuser`, which otherwise only has rights on `werewolf`, so
-without the grant the load stops at the first view. Revoke the grant and drop the database
-afterwards.
+cassy_owner@localhost` (`dbuser@'%'` for a dump taken before rebuild migration 45). The views
+run as that account, which otherwise only has rights on `werewolf`, so without the grant the
+load stops at the first view. Revoke the grant and drop the database afterwards.
 
 ## Audit reports (read-only access for Claude)
 
 `cassy-audit` (this folder) prints read-only performance reports: memory, disk, containers,
 host services, the firewall (ufw rules, SSH settings, published ports, blocked counts),
-Apache/PHP settings, MariaDB settings and counters, slow queries, traffic totals, error
-messages and the scripts loop. Run it with no arguments for the list. It is the forced
+Apache/PHP settings (the old site), MariaDB settings and counters, slow queries, traffic
+totals (the old Apache lines and the api's JSON lines, read with `jq`), error messages, and
+the scripts loop and the jobs service. Run it with no arguments for the list. It is the forced
 command of the **`audit`** user's single SSH key, which Claude (Claude Code on Todd's Mac)
 uses for performance work. That key can run these reports and nothing else: no shell, no
 file copying, no port forwarding, and it expires by itself.

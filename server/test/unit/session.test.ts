@@ -73,10 +73,11 @@ describe('the auth hook', () => {
 
   it('logs the user id in the access log, never in a header the browser sees', async () => {
     const { app, log } = appWith();
-    const res = await app.inject({ method: 'GET', url: '/api/health', headers: { cookie: 'who=player' } });
+    // From another address: the container's own health checks (127.0.0.1) get no log line.
+    const res = await app.inject({ method: 'GET', url: '/api/health', headers: { cookie: 'who=player' }, remoteAddress: '10.251.0.7' });
     expect(res.headers['x-cassy-uid']).toBeUndefined();
     expect(log()).toContain('"uid":3');
-    await app.inject({ method: 'GET', url: '/api/health' });
+    await app.inject({ method: 'GET', url: '/api/health', remoteAddress: '10.251.0.7' });
     expect(log()).toContain('"uid":null');
   });
 

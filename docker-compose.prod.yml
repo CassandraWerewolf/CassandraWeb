@@ -1,80 +1,116 @@
-# Production stack for Docker Swarm (deployed as stack "cassandraweb" through Portainer).
+# Production stack for Docker Swarm (stack "cassandraweb", through Portainer): the
+# rebuilt site (phase 9). Services:
 #
-# Releases are automatic: every push to main is built by GitHub Actions, published as
-# cassandraproject/web:<sha> and :main, and deployed by deploy/cassy-deploy (see deploy/README.md).
-# Set CASSY_IMAGE=cassandraproject/web:main in the stack's environment variables, so that
+#   api ×3        Fastify: the API, the desktop site, the mobile app at /m/, avatars
+#   jobs ×1       the jobs service: collector, vote scanner, physics, BGG outbox,
+#                 Web Push, daily jobs. Exactly one copy, ever.
+#   valkey ×1     the live layer's doorbell between api copies (no data kept)
+#   db            MariaDB
+#   cloudflared   the Cloudflare Tunnel: visitors' only way in
+#
+# Images: every push to main is built by GitHub Actions as cassandraproject/api:<sha>
+# and cassandraproject/jobs:<sha> (also :main), and deployed by deploy/cassy-deploy
+# (deploy/README.md). Set CASSY_API_IMAGE=cassandraproject/api:main and
+# CASSY_JOBS_IMAGE=cassandraproject/jobs:main in the stack's environment variables, so
 # "Update the stack" in Portainer uses the newest main build.
 #
-# Secrets come from the stack's environment variables in Portainer (never commit them):
-#   MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, BGG_USERNAME, BGG_PASSWORD, BGG_API_TOKEN,
-#   CASSY_COOKIE_KEY (32 random bytes, base64; encrypts the "Remember BGG password" cookie)
-#   CASSY_HEARTBEAT_URL (optional: the Better Stack heartbeat "cassy-scripts" ping URL;
-#     the scripts loop pings it after every round, and Better Stack alerts if the pings stop)
-#   CLOUDFLARE_TUNNEL_TOKEN (the Cloudflare Tunnel's token; see the cloudflared service)
+# Secrets are Swarm secrets, made once per server by deploy/new-server.sh (or by hand:
+# printf '%s' "<value>" | docker secret create <name> -), never environment
+# variables. Each service sees only its own, as files under /run/secrets/:
+#   cassy_db_root_password          db only (root@localhost; host tools use the socket)
+#   cassy_db_guest/_player/_staff/_admin/_live   the api's database accounts
+#   cassy_db_jobs                   the jobs service's database account
+#   cassy_valkey_api, cassy_valkey_jobs          Valkey's ACL users (valkey + each user)
+#   cassy_cookie_key                api: the "Remember BGG password" cookie key
+#   cassy_bgg_api_token             api and jobs: BGG's XML API token
+#   cassy_bgg_password              jobs: Cassandra's BGG password (writing to BGG)
+#   cassy_vapid_private_key         jobs only: Web Push's VAPID private key
+# Environment variables (Portainer; deploy/stack.env.example lists them all):
+#   CASSY_API_IMAGE, CASSY_JOBS_IMAGE, CLOUDFLARE_TUNNEL_TOKEN, BGG_USERNAME,
+#   CASSY_VAPID_PUBLIC_KEY, CASSY_HEARTBEAT_URL, CASSY_BGG_WRITE (default off),
+#   CASSY_AUTOMOD (default off), and the optional CASSY_BGG_* limits.
+#
+# Networks, each with a fixed range:
+#   tunnel 10.250.0.0/24  cloudflared ↔ api. The api trusts CF-Connecting-IP only
+#                         from here (CASSY_TRUST_PROXY).
+#   app    10.251.0.0/24  api, jobs ↔ db. The database accounts accept only this
+#                         range (rebuild migration 44); keep the two in step.
+#   cache  10.252.0.0/24  api, jobs ↔ valkey. Internal: no way out.
+# No service publishes a port.
 #
 # Swarm ignores `restart:` and `depends_on`; restarts are set with deploy.restart_policy.
 #
 # Logs: every service logs to the host's systemd journal (driver journald), so they
 # outlive containers replaced by deploys and restarts. The host keeps 90 days, at most
 # 5G (/etc/systemd/journald.conf.d/cassy-retention.conf). Read them with, for example,
-#   journalctl -t cassy-web --since today        (Apache access and error log)
-#   journalctl -t cassy-scripts -t cassy-db -f   (follow the scripts and MariaDB)
+#   journalctl -t cassy-api --since today        (one JSON line per request, and errors)
+#   journalctl -t cassy-jobs -t cassy-db -f      (follow the jobs service and MariaDB)
+# deploy/cassy-audit's traffic and errors reports read cassy-api.
 #
 # "version" is obsolete for Compose but kept for older `docker stack deploy` tooling.
 version: '3.9'
 
+# What api and jobs share: the database, BGG's token, Valkey, Web Push's public key
+# and the automod switch.
 x-app-env: &app-env
-  MYSQL_HOST: db
-  MYSQL_DATABASE: werewolf
-  MYSQL_USER: dbuser
-  MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-  BGG_USERNAME: ${BGG_USERNAME}
-  BGG_PASSWORD: ${BGG_PASSWORD}
-  TZ: 'America/Chicago'
+  CASSY_DB_HOST: db
+  CASSY_DB_NAME: werewolf
+  BGG_API_TOKEN_FILE: /run/secrets/cassy_bgg_api_token
+  CASSY_VALKEY_URL: redis://valkey:6379
+  CASSY_VAPID_PUBLIC_KEY: ${CASSY_VAPID_PUBLIC_KEY:-}
+  # Automod: off refuses new automod games (api) and skips its round (jobs).
+  # Switch both on together, and only with Todd's go-ahead.
+  CASSY_AUTOMOD: ${CASSY_AUTOMOD:-off}
+  CASSY_LOG_LEVEL: info
 
 services:
-  web:
-    image: ${CASSY_IMAGE:?set CASSY_IMAGE to the locally built image tag}
-    # No published ports: visitors reach Apache only through the Cloudflare Tunnel
-    # (the cloudflared service, over the "tunnel" network), so the server itself has
-    # nothing open on 80 or 443. The deploy health check (deploy/cassy-deploy) runs
-    # curl inside this container. Emergency direct access: add back host-mode ports,
-    #   ports: [{target: 443, published: 443, protocol: tcp, mode: host}]
-    # and update the stack.
+  api:
+    image: ${CASSY_API_IMAGE:?set CASSY_API_IMAGE, e.g. cassandraproject/api:main}
     environment:
       <<: *app-env
-      CASSY_COOKIE_KEY: ${CASSY_COOKIE_KEY}
-      # The profile's "Refresh from BGG" button reads BGG's XML API (php/avatar.php).
-      BGG_API_TOKEN: ${BGG_API_TOKEN}
-    # TLS certificate for the connection from cloudflared: a Cloudflare Origin CA
-    # certificate (to 2041), created on the server with `docker secret create`.
-    # Apache uses it when these files exist (php/sites/000-default.conf).
+      CASSY_DB_PASSWORD_GUEST_FILE: /run/secrets/cassy_db_guest
+      CASSY_DB_PASSWORD_PLAYER_FILE: /run/secrets/cassy_db_player
+      CASSY_DB_PASSWORD_STAFF_FILE: /run/secrets/cassy_db_staff
+      CASSY_DB_PASSWORD_ADMIN_FILE: /run/secrets/cassy_db_admin
+      CASSY_DB_PASSWORD_LIVE_FILE: /run/secrets/cassy_db_live
+      CASSY_VALKEY_USER: api
+      CASSY_VALKEY_PASSWORD_FILE: /run/secrets/cassy_valkey_api
+      CASSY_COOKIE_KEY_FILE: /run/secrets/cassy_cookie_key
+      # The visitor's address comes from CF-Connecting-IP only when the request
+      # arrives from cloudflared's network.
+      CASSY_TRUST_PROXY: 10.250.0.0/24
+      CASSY_ALLOWED_HOSTS: cassandrawerewolf.com
     secrets:
-      - source: cassy_origin_cert
-        mode: 0444
-      - source: cassy_origin_key
-        mode: 0400
+      - cassy_db_guest
+      - cassy_db_player
+      - cassy_db_staff
+      - cassy_db_admin
+      - cassy_db_live
+      - cassy_valkey_api
+      - cassy_cookie_key
+      - cassy_bgg_api_token
     volumes:
-      # Players' BGG avatars, shared with the scripts service's daily refresh.
+      # Players' BGG avatars: served here, refreshed here and by the jobs service.
       - avatars:/var/lib/cassy-avatars
-      # Automod rulesets are edited through the site; keep them across redeploys.
-      # On first use the volume is filled with the rulesets from the image.
-      - automod_rulesets:/var/www/html/automod/rulesets
-      # The page cache, shared by the replicas (see deploy.replicas below).
-      - page_cache:/var/cache/cassy-pages
-    # default: the database and the other services; tunnel: requests from cloudflared.
+      # Every api copy adds its build's files, so a page from the old build still
+      # finds its scripts during a deploy (server/src/web/assets.ts); the jobs
+      # service deletes files no copy has marked for 30 days.
+      - web_assets:/var/lib/cassy-web-assets
     networks:
-      - default
       - tunnel
+      - app
+      - cache
     logging:
       driver: journald
       options:
-        tag: cassy-web
+        tag: cassy-api
+    # The image's HEALTHCHECK asks GET /api/health, which asks the database.
+    stop_grace_period: 30s
     deploy:
-      # Three copies of Apache: cloudflared spreads requests over them, a crashed one
-      # isn't an outage, and a deploy replaces them one at a time, starting each new
-      # container before stopping an old one, so the site stays up throughout.
-      # Logins live in the database (php/auth.php), so any replica can answer anyone.
+      # Three copies: cloudflared spreads requests over them, a crashed one isn't an
+      # outage, and a deploy replaces them one at a time, starting each new container
+      # (and waiting for its health check) before stopping an old one.
+      # Logins live in the database, so any copy can answer anyone.
       # Set here, not with Portainer's scale button: a stack update resets that.
       replicas: 3
       update_config:
@@ -88,62 +124,107 @@ services:
       restart_policy:
         condition: any
         delay: 10s
+      resources:
+        limits:
+          memory: 384M
 
-  scripts:
-    image: ${CASSY_IMAGE:?set CASSY_IMAGE to the locally built image tag}
+  jobs:
+    image: ${CASSY_JOBS_IMAGE:?set CASSY_JOBS_IMAGE, e.g. cassandraproject/jobs:main}
     environment:
       <<: *app-env
-      BGG_API_TOKEN: ${BGG_API_TOKEN}
+      CASSY_DB_PASSWORD_JOBS_FILE: /run/secrets/cassy_db_jobs
+      CASSY_VALKEY_USER: jobs
+      CASSY_VALKEY_PASSWORD_FILE: /run/secrets/cassy_valkey_jobs
+      CASSY_VAPID_PRIVATE_KEY_FILE: /run/secrets/cassy_vapid_private_key
       CASSY_HEARTBEAT_URL: ${CASSY_HEARTBEAT_URL:-}
+      CASSY_DAILY_AT_UTC: ${CASSY_DAILY_AT_UTC:-10:00}
+      # Writing to BGG as Cassandra (tallies, GeekMail, the outbox): off until the
+      # cutover turns it on. The limits below are for tests; leave them empty.
+      CASSY_BGG_WRITE: ${CASSY_BGG_WRITE:-off}
+      BGG_USERNAME: ${BGG_USERNAME:-}
+      BGG_PASSWORD_FILE: /run/secrets/cassy_bgg_password
+      CASSY_BGG_WRITE_THREADS: ${CASSY_BGG_WRITE_THREADS:-}
+      CASSY_BGG_MAIL_TO: ${CASSY_BGG_MAIL_TO:-}
+      CASSY_BGG_CREATE_THREADS: ${CASSY_BGG_CREATE_THREADS:-off}
+      CASSY_BGG_FORUM_ID: ${CASSY_BGG_FORUM_ID:-}
+    secrets:
+      - cassy_db_jobs
+      - cassy_valkey_jobs
+      - cassy_vapid_private_key
+      - cassy_bgg_api_token
+      - cassy_bgg_password
     volumes:
       - avatars:/var/lib/cassy-avatars
-      # The daily jobs' last-run stamps: kept across deploys, so each job runs once a day.
-      - scripts-state:/var/lib/cassy-scripts
+      - web_assets:/var/lib/cassy-web-assets
+    networks:
+      - app
+      - cache
     logging:
       driver: journald
       options:
-        tag: cassy-scripts
-    # Same loop as the previous prod stack: physics and automod were commented out there.
-    # Stopping (on a deploy): the image inherits STOPSIGNAL SIGWINCH from the PHP Apache
-    # base image (Apache's graceful stop), which bash ignores, so every deploy used to wait
-    # and then kill the loop (exit 137), maybe mid-round. Here the loop is sent TERM
-    # instead (stop_signal below) and traps it: it finishes the round in progress, skips
-    # the pause and exits.
+        tag: cassy-jobs
+    # On TERM it finishes the round in progress (the longest seen was 43 s), then stops.
+    stop_grace_period: 90s
+    deploy:
+      # Exactly one: a second copy would post tallies and GeekMails twice. A deploy
+      # stops the old copy before it starts the new one (stop-first).
+      replicas: 1
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 30s
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: any
+        delay: 10s
+      resources:
+        limits:
+          memory: 512M
+
+  # The live layer's doorbell: api and jobs publish "something changed" on live:*
+  # channels; nothing is stored (no snapshots, no append-only file). Its ACL is
+  # made from the two password secrets at each start (stored hashed): the default
+  # user is off; api may subscribe and publish, jobs only publish, both only on
+  # live:* channels and with no keys (the same rules as server/scripts/test-db-local.sh).
+  valkey:
+    image: valkey/valkey:9.2.2-alpine
+    secrets:
+      - cassy_valkey_api
+      - cassy_valkey_jobs
     command:
-      - /bin/bash
+      - sh
       - -c
       - |
-        stopping=
-        trap 'stopping=1' TERM INT
-        while [ -z "$$stopping" ]
-        do
-          /opt/werewolf/run_collect_posts.sh
-        # Heartbeat: tell Better Stack this round finished (skipped if the URL is unset;
-        # a slow or failed ping never holds up the loop).
-          [ -n "$$CASSY_HEARTBEAT_URL" ] && curl -fsS -m 10 -o /dev/null "$$CASSY_HEARTBEAT_URL" || true
-        #  /usr/local/bin/php /var/www/html/process_physics.php > /dev/null 2>&1
-        #  /opt/werewolf/run_automod.sh
-          [ -n "$$stopping" ] && break
-        # Stale sign-ups (bin/stale_games.php), once a day: find prints the stamp file
-        # only if it is under 23 hours old, so PHP starts only when a run is due.
-          [ -z "$$(find /var/lib/cassy-scripts/stale_games.last -mmin -1380 2>/dev/null)" ] && php /opt/werewolf/stale_games.php --apply &
-        # BGG avatars (bin/avatars.php), once a day the same way.
-          [ -z "$$(find /var/lib/cassy-scripts/avatars.last -mmin -1380 2>/dev/null)" ] && php /opt/werewolf/avatars.php --apply &
-        # Pause in the background so TERM can end the wait at once.
-          sleep 60 &
-          wait $$!
-          kill $$! 2>/dev/null || true
-        done
-        echo "[scripts] Stopped cleanly at $$(date -Is)"
-    stop_signal: SIGTERM
-    # The longest collection round seen was 43 s; give it time to finish on a deploy.
-    stop_grace_period: 60s
+        set -eu
+        hash() { printf '%s' "$$(cat "$$1")" | sha256sum | cut -d' ' -f1; }
+        umask 077
+        {
+          echo 'user default off'
+          echo "user api on #$$(hash /run/secrets/cassy_valkey_api) resetchannels &live:* resetkeys -@all +subscribe +unsubscribe +publish +ping"
+          echo "user jobs on #$$(hash /run/secrets/cassy_valkey_jobs) resetchannels &live:* resetkeys -@all +publish +ping"
+        } > /data/users.acl
+        exec docker-entrypoint.sh valkey-server --port 6379 --aclfile /data/users.acl --save '' --appendonly no
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/cassy_valkey_api)\" valkey-cli --user api --no-auth-warning ping | grep -q PONG"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cache
+    logging:
+      driver: journald
+      options:
+        tag: cassy-valkey
     deploy:
-      # Exactly one: a second copy would run the collection and the daily jobs twice.
       replicas: 1
       restart_policy:
         condition: any
         delay: 10s
+      resources:
+        limits:
+          memory: 64M
 
   db:
     image: mariadb:12.3.4-noble
@@ -155,13 +236,21 @@ services:
       - --long-query-time=1
       - --log-output=TABLE
     environment:
-      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      # For a new data folder only: root exists only as root@localhost. An existing
+      # one gets the same from rebuild migration 44 at the cutover.
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/cassy_db_root_password
+      MARIADB_ROOT_HOST: localhost
       MARIADB_DATABASE: werewolf
-      MARIADB_USER: dbuser
-      MARIADB_PASSWORD: ${MYSQL_PASSWORD}
       TZ: 'America/Chicago'
+    secrets:
+      - cassy_db_root_password
     volumes:
       - mariadb_data:/var/lib/mysql
+      # The server's socket, shared only with cassy-deploy's one-off procedure
+      # deploy (root over the socket: rebuild migration 44's unix_socket).
+      - db_socket:/run/mysqld
+    networks:
+      - app
     logging:
       driver: journald
       options:
@@ -171,18 +260,20 @@ services:
       interval: 10s
       timeout: 5s
       retries: 30
-    # No ports: the database is only reachable from the other services in this stack.
     deploy:
       restart_policy:
         condition: any
         delay: 10s
+      resources:
+        limits:
+          memory: 1536M
 
   # Cloudflare Tunnel: connects OUT to Cloudflare, and visitors' requests come back
-  # through that connection, so the site needs no open web ports. The tunnel's routes
-  # live in Cloudflare (Zero Trust > Networks > Tunnels): cassandrawerewolf.com and
-  # www go to https://web:443 with origin server name cassandrawerewolf.com, so Apache
-  # serves the same HTTPS site, certificate and headers as before.
-  # It joins only the "tunnel" network: it can reach Apache, not the database.
+  # through that connection, so the server needs no open web ports. The tunnel's
+  # routes live in Cloudflare (Zero Trust > Networks > Tunnels): cassandrawerewolf.com
+  # goes to http://api:3100, and a catch-all rule answers 404. Plain HTTP inside the
+  # overlay network: TLS ends at Cloudflare's edge, and the tunnel itself is encrypted.
+  # It joins only the "tunnel" network: it can reach the api, not the database.
   # --no-autoupdate: new versions come through a PR that changes the pinned tag.
   cloudflared:
     image: cloudflare/cloudflared:2026.12.2
@@ -199,25 +290,58 @@ services:
       restart_policy:
         condition: any
         delay: 10s
+      resources:
+        limits:
+          memory: 128M
 
 networks:
-  # Between cloudflared and web only. The fixed range is the one php/remoteip.conf
-  # trusts for the visitor address (CF-Connecting-IP); keep the two in step.
   tunnel:
     driver: overlay
     ipam:
       config:
         - subnet: 10.250.0.0/24
+  app:
+    driver: overlay
+    ipam:
+      config:
+        - subnet: 10.251.0.0/24
+  cache:
+    driver: overlay
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.252.0.0/24
 
 secrets:
-  cassy_origin_cert:
+  cassy_db_root_password:
     external: true
-  cassy_origin_key:
+  cassy_db_guest:
+    external: true
+  cassy_db_player:
+    external: true
+  cassy_db_staff:
+    external: true
+  cassy_db_admin:
+    external: true
+  cassy_db_live:
+    external: true
+  cassy_db_jobs:
+    external: true
+  cassy_valkey_api:
+    external: true
+  cassy_valkey_jobs:
+    external: true
+  cassy_cookie_key:
+    external: true
+  cassy_bgg_api_token:
+    external: true
+  cassy_bgg_password:
+    external: true
+  cassy_vapid_private_key:
     external: true
 
 volumes:
   mariadb_data:
-  automod_rulesets:
-  page_cache:
+  db_socket:
   avatars:
-  scripts-state:
+  web_assets:

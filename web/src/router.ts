@@ -5,6 +5,7 @@ import GamePage from '@/views/GamePage.vue'
 import PlayerGamesModded from '@/views/PlayerGamesModded.vue'
 import PlayerGamesPlayed from '@/views/PlayerGamesPlayed.vue'
 import PlayerPage from '@/views/PlayerPage.vue'
+import PostsPage from '@/views/PostsPage.vue'
 import TallyPage from '@/views/TallyPage.vue'
 import VotesPage from '@/views/VotesPage.vue'
 import ActivePage from '@/views/ActivePage.vue'
@@ -26,13 +27,22 @@ import WotwPage from '@/views/WotwPage.vue'
 // { maxLevel: 2 }. Nothing else: the gate in App.vue (components/PageGate.vue) shows
 // "Login Required" or "Access Denied" in its place, at the same address, so after a
 // login you are on exactly the page you asked for.
+/** Every page of the site, with what each one needs (`meta`). */
 export const routes: RouteRecordRaw[] = [
   { path: '/', component: FrontPage },
-  { path: '/game/:thread(\\d+)', component: GamePage },
-  { path: '/game/:thread(\\d+)/tally', component: TallyPage },
+  { path: '/game/:thread(\\d+)', component: GamePage, meta: { login: true } },
+  // Development only: the phase 2 mockup game page, kept for the step 7.4 moderator tools' review.
+  ...(import.meta.env.DEV ? [{ path: '/mockup/game/:thread(\\d+)', component: () => import('@/views/mockup/GameMockPage.vue') }] : []),
+  { path: '/game/:thread(\\d+)/tally', component: TallyPage, meta: { login: true } },
   // The old inverted tally's address is now the tally, by voter.
   { path: '/game/:thread(\\d+)/tally_inverted', redirect: (to) => ({ path: `/game/${to.params.thread}/tally`, query: { ...to.query, by: 'voter' } }) },
-  { path: '/game/:thread(\\d+)/votes', component: VotesPage },
+  { path: '/game/:thread(\\d+)/votes', component: VotesPage, meta: { login: true } },
+  // VoteViewer (Todd's vote replay tool, once at /voteviewer/?g=): loaded only when opened.
+  { path: '/game/:thread(\\d+)/voteviewer', component: () => import('@/views/VoteViewerPage.vue'), meta: { login: true } },
+  // A game's posts: one player's (their name), all, or users (all but Cassandra's). The
+  // game's named pages (tally, votes, and chat and VoteViewer once built) are fixed
+  // paths, which Vue Router always prefers to this one.
+  { path: '/game/:thread(\\d+)/:who', component: PostsPage, meta: { login: true } },
   { path: '/player/:name', component: PlayerPage },
   { path: '/player/:name/games-played', component: PlayerGamesPlayed },
   { path: '/player/:name/games-modded', component: PlayerGamesModded },

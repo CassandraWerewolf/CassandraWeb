@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { DIST_URL, logIn, USERS } from './helpers';
 
-const PAGES = ['/', '/game/3526360', '/game/3526360/tally', '/game/3526360/votes', '/player/Beowulf', '/player/Beowulf/games-played', '/active', '/ranks', '/pledge', '/changes'];
+const PAGES = ['/', '/player/Beowulf', '/player/Beowulf/games-played', '/active', '/ranks', '/pledge', '/changes'];
 
 test.describe('the Content Security Policy', () => {
   for (const path of PAGES) {
@@ -39,6 +39,22 @@ test.describe('the Content Security Policy', () => {
     await logIn(page, USERS.a);
     await page.getByRole('button', { name: 'Customize' }).click();
     await page.waitForTimeout(300);
+    expect(violations).toEqual([]);
+  });
+
+  test('the game pages (login only) break no rule', async ({ page }) => {
+    const violations: string[] = [];
+    page.on('console', (m) => {
+      if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
+    });
+    await page.goto(DIST_URL + '/');
+    await logIn(page, USERS.a);
+    // Fixture game 740 (thread 1740), In Progress, PnA holds a seat (the notes column shows).
+    for (const path of ['/game/1740', '/game/1740/tally', '/game/1740/tally?by=voter', '/game/1740/votes', '/game/1740/voteviewer', '/game/1740/all']) {
+      await page.goto(DIST_URL + path);
+      await expect(page.getByText('Pn running').first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+    }
     expect(violations).toEqual([]);
   });
 

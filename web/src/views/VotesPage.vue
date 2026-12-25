@@ -1,24 +1,32 @@
-<!-- A game's vote log (/game/:thread/votes, the old show_game_votes.php): every vote,
-     unvote and nightfall by day, valid or not (invalid ones in red), each linked to its
-     post. "Show Player" (?player=) keeps one player's votes. -->
+<!-- A game's vote log (/game/:thread/votes, the old show_game_votes.php) on real data
+     (step 7.2): every vote and unvote by day, valid or not (invalid ones in red), each
+     linked to its post on BGG. "Show Player" (?player=) keeps one voter's votes. In a
+     game that votes by alias the names are the aliases (the server decides). -->
 <script setup lang="ts">
+import { useQuery } from '@pinia/colada'
+import type { VoteEntry } from 'cassy-shared/api'
+import { gameTallyQuery, gameVotesQuery } from 'cassy-shared/queries'
 import { computed, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ClassicTable from '@/components/ClassicTable.vue'
 import GameLinks from '@/components/GameLinks.vue'
+import LoadState from '@/components/LoadState.vue'
+import { useThreadGame } from '@/composables/useThreadGame'
 import type { Column } from '@/lib/columns'
-import { articleUrl, TIEBREAK_NOTE, type VoteRow } from '@/lib/game'
-import { useGameStore } from '@/stores/game'
+import { articleUrl, TIEBREAK_NOTE } from '@/lib/game'
+import { postedText } from '@/lib/gamePage'
 
 const route = useRoute()
 const router = useRouter()
-const thread = computed(() => String(route.params.thread))
-const store = useGameStore()
-const entry = computed(() => store.entry(thread.value))
-const data = computed(() => entry.value.data)
+const { thread, gameId, game, error, ready } = useThreadGame()
+const enabled = computed(() => gameId.value !== null)
+const votesQ = useQuery(() => ({ ...gameVotesQuery(gameId.value ?? 0), enabled: enabled.value }))
+// The tie-breaker note comes with the tally (the same cached query as the tally page).
+const tallyQ = useQuery(() => ({ ...gameTallyQuery({ gameId: gameId.value ?? 0, by: 'votee' }), enabled: enabled.value }))
+const log = computed(() => votesQ.data.value)
 
 watchEffect(() => {
-  if (data.value) document.title = `Votes from ${data.value.game.title}`
+  if (game.value) document.title = `Votes from ${game.value.title}`
 })
 
 const player = computed({
@@ -27,52 +35,58 @@ const player = computed({
     const query = { ...route.query }
     if (v) query.player = v
     else delete query.player
-    router.replace({ query })
+    void router.replace({ query })
   },
 })
 
-// Everyone who held a seat, replacements too (the old page's Players_all).
-const names = computed(() =>
-  [...new Set((data.value?.players ?? []).flatMap((p) => [p.name, ...p.replacements.map((r) => r.name)]))].sort((a, b) =>
-    a.localeCompare(b),
-  ),
-)
+/** Everyone who voted in the log, as the log names them. */
+const names = computed(() => [...new Set((log.value?.days ?? []).flatMap((d) => d.votes.map((v) => v.voter.name)))].sort((a, b) => a.localeCompare(b)))
 
-type Row = VoteRow & { id: string }
+/** A vote with the cells the table shows. */
+type Row = VoteEntry & { voterName: string; voteeName: string; validText: string; editedText: string }
 const columns: Column<Row>[] = [
-  { key: 'voter', title: 'Voter', shown: true, locked: true },
+  { key: 'voterName', title: 'Voter', shown: true, locked: true },
   { key: 'type', title: 'Type', shown: true },
-  { key: 'votee', title: 'Votee', shown: true },
+  { key: 'voteeName', title: 'Votee', shown: true },
   { key: 'misc', title: 'Misc', shown: true },
-  { key: 'time_stamp', title: 'Time Stamp', shown: true },
-  { key: 'valid', title: 'Valid', shown: true, align: 'center' },
-  { key: 'edited', title: 'Edited', shown: true, align: 'center' },
+  { key: 'postedAt', title: 'Time Stamp', shown: true },
+  { key: 'validText', title: 'Valid', shown: true, align: 'center' },
+  { key: 'editedText', title: 'Edited', shown: true, align: 'center' },
 ]
 
-const days = computed(() => {
-  const byDay = new Map<number, Row[]>()
-  for (const [i, v] of (data.value?.votes ?? []).entries()) {
-    const list = byDay.get(v.day) ?? []
-    if (!player.value || v.voter === player.value) list.push({ ...v, id: `${v.article_id}-${i}` })
-    byDay.set(v.day, list)
-  }
-  const notVoting = new Map((data.value?.tally ?? []).map((t) => [t.day, t.not_voting]))
-  return [...byDay.entries()].sort((a, b) => b[0] - a[0]).map(([day, rows]) => ({ day, rows, notVoting: notVoting.get(day) ?? null }))
-})
+/** The days, newest first, each with its rows (one voter's only, when picked). */
+const days = computed(() =>
+  [...(log.value?.days ?? [])]
+    .sort((a, b) => b.day - a.day)
+    .map((d) => ({
+      day: d.day,
+      notVoting: d.notVoting.map((n) => n.name).join(', ') || 'nobody',
+      rows: d.votes
+        .filter((v) => !player.value || v.voter.name === player.value)
+        .map(
+          (v): Row => ({
+            ...v,
+            voterName: v.voter.name,
+            voteeName: v.votee?.name ?? '',
+            validText: v.valid ? 'Yes' : 'No',
+            editedText: v.edited ? 'Yes' : 'No',
+          }),
+        ),
+    })),
+)
 </script>
 
 <template>
-  <v-alert v-if="entry.error" type="error" density="compact" class="mb-4">{{ entry.error }}</v-alert>
-  <v-progress-linear v-else-if="entry.loading" indeterminate color="primary" class="mb-4" />
+  <LoadState :ready="ready && !!log" :error="error ?? votesQ.error.value" />
 
-  <template v-if="data">
-    <GameLinks :thread="thread" :title="data.game.title" />
+  <template v-if="game && log">
+    <GameLinks :thread="thread" :title="game.title" />
     <h1 class="mb-2">
-      Votes from {{ data.game.title }}<template v-if="data.last_dumped"> as of {{ data.last_dumped }}</template>
+      Votes from {{ game.title }}<template v-if="game.lastCollected"> as of {{ postedText(game.lastCollected) }}</template>
     </h1>
-    <p class="mb-3">
-      {{ TIEBREAK_NOTE[data.tiebreak] }} - This is just for Cassandra system, and there may be a different tiebreaker
-      specified by your Moderator in the ruleset.
+    <p v-if="tallyQ.data.value" class="mb-3">
+      {{ TIEBREAK_NOTE[tallyQ.data.value.tieBreak] }} - This is just for Cassandra system, and there may be a different
+      tiebreaker specified by your Moderator in the ruleset.
     </p>
 
     <div class="d-flex align-center ga-2 mb-4">
@@ -86,6 +100,7 @@ const days = computed(() => {
         hide-details
         clearable
         auto-select-first
+        aria-label="Show Player"
         class="player-field"
       />
     </div>
@@ -97,17 +112,18 @@ const days = computed(() => {
       <ClassicTable
         v-else
         id="votes.log"
-        :game="thread"
+        :game="String(thread)"
         :title="`Day ${d.day}`"
         :columns="columns"
         :rows="d.rows"
-        :row-props="(r) => ({ class: r.valid === 'No' ? 'invalid' : '' })"
+        :row-props="(r) => ({ class: r.valid ? '' : 'invalid' })"
+        empty="No votes."
       >
-        <template #item.time_stamp="{ item }">
-          <a :href="articleUrl(item.article_id)">{{ item.time_stamp }}</a>
+        <template #item.postedAt="{ item }">
+          <a :href="articleUrl(item.articleId)" target="_blank" rel="noopener">{{ postedText(item.postedAt) }}</a>
         </template>
       </ClassicTable>
-      <div v-if="!player" class="mt-1">Not voting: {{ d.notVoting || 'nobody' }}</div>
+      <div v-if="!player" class="mt-1">Not voting: {{ d.notVoting }}</div>
     </div>
   </template>
 </template>

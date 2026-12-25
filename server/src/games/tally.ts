@@ -4,6 +4,7 @@
 import type { CardTally, GameTally } from 'cassy-shared/api';
 import type { RequestAuth } from '../api/session.ts';
 import type { DbAccount } from '../db/callProc.ts';
+import { tallyWithoutIds, voteIdsHidden } from './voteIds.ts';
 import { gameTally as buildGameTally, dayTally } from '../votes/tally.ts';
 import { loadNonVoters, loadTallyGame, loadTallyRows, tieBreakOf } from '../votes/tallyData.ts';
 import { requireGame } from './page.ts';
@@ -17,7 +18,7 @@ export async function gameTally(auth: RequestAuth, gameId: number, by: 'votee' |
     loadNonVoters(auth.account, gameId),
   ]);
   const tieBreak = tieBreakOf(game?.auto_vt ?? 'No');
-  return {
+  const tally: GameTally = {
     by,
     tieBreak,
     days: buildGameTally(rows, nonVoters, tieBreak).map((d) => ({
@@ -26,6 +27,7 @@ export async function gameTally(auth: RequestAuth, gameId: number, by: 'votee' |
       notVoting: d.notVoting,
     })),
   };
+  return (await voteIdsHidden(auth, gameId)) ? tallyWithoutIds(tally) : tally;
 }
 
 /**

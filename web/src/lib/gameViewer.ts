@@ -10,11 +10,12 @@ import { useRoute } from 'vue-router'
 import type { GameData, GameInfo, GamePlayer } from './game'
 
 /** Who the mockup pretends is looking: a player, the moderator or an admin. */
-export type Viewer = 'player' | 'mod' | 'admin'
+export type Viewer = 'player' | 'other' | 'mod' | 'admin'
 
 /** The viewers the mockup's switch offers. */
 export const VIEWERS: { value: Viewer; title: string }[] = [
   { value: 'player', title: 'A player' },
+  { value: 'other', title: 'Another player' },
   { value: 'mod', title: 'The moderator' },
   { value: 'admin', title: 'An admin (level 1)' },
 ]

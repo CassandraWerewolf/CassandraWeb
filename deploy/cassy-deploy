@@ -1,22 +1,37 @@
 #!/bin/sh
-# cassy-deploy: deploys one published build of CassandraWeb to the Swarm stack.
+# cassy-deploy: deploys one published build of the site to the Swarm stack "cassandraweb".
 #
 # Installed on the server as /usr/local/bin/cassy-deploy and used as the FORCED COMMAND
 # for the GitHub Actions deploy key (see deploy/README.md). Whatever the client asks to
 # run arrives in $SSH_ORIGINAL_COMMAND; it must be exactly one 40-character commit SHA.
 #
-# Steps: pull cassandraproject/web:<sha>, update the web and scripts services one at a time
-# (Swarm rolls a service back by itself if its new container fails), then check the site.
-# If the site check fails, both services are rolled back to the previous version.
+# Steps:
+#   1. pull cassandraproject/api:<sha> and cassandraproject/jobs:<sha>
+#   2. deploy the stored procedures from the new jobs image: a one-off container, as
+#      root over the database's socket (rebuild migration 44's unix_socket), with no
+#      network. It checks every file first and changes nothing if one is bad.
+#   3. update the api service (three copies, one at a time, each new one started and
+#      healthy before an old one stops), then the jobs service (stop-first: never two)
+#      Swarm rolls a service back by itself if its new containers fail.
+#   4. smoke test inside an api container: GET /api/health (which asks the database)
+#      and the front page as cassandrawerewolf.com, both 200
+#   5. if a step after 2 fails: the services this run updated roll back (a service
+#      whose own update failed was already rolled back by Swarm), and the previous
+#      jobs image deploys its own procedures again
 # After a good deploy it removes old stopped containers and unused images (see the end).
+# Database migrations are never run here: they run by hand, each with its backup.
 set -eu
 
-REPO="cassandraproject/web"
-SERVICES="cassandraweb_web cassandraweb_scripts"
-SITE="https://cassandrawerewolf.com/"
+API_REPO="cassandraproject/api"
+JOBS_REPO="cassandraproject/jobs"
+STACK="cassandraweb"
+API_SERVICE="${STACK}_api"
+JOBS_SERVICE="${STACK}_jobs"
+SOCKET_VOLUME="${STACK}_db_socket"
 LOG="${HOME}/deploys.log"
 
 log() { echo "[cassy-deploy $(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"; }
+record() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; }
 
 SHA="${SSH_ORIGINAL_COMMAND:-${1:-}}"
 case "$SHA" in
@@ -25,7 +40,8 @@ esac
 if [ "${#SHA}" -ne 40 ]; then
   log "refusing: expected a 40-character commit SHA"; exit 2
 fi
-IMAGE="$REPO:$SHA"
+API_IMAGE="$API_REPO:$SHA"
+JOBS_IMAGE="$JOBS_REPO:$SHA"
 
 # Only one deploy at a time.
 exec 9>/run/lock/cassy-deploy.lock
@@ -33,57 +49,113 @@ if ! flock -n 9; then
   log "another deploy is already running"; exit 3
 fi
 
-log "pulling $IMAGE"
-docker pull --quiet "$IMAGE" >/dev/null
+# The image a service runs now (with its digest), for the rollback.
+current_image() {
+  docker service inspect --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' "$1"
+}
 
-for service in $SERVICES; do
-  log "updating $service"
-  if ! docker service update --quiet --detach=false --image "$IMAGE" \
-         --update-failure-action rollback --update-monitor 30s "$service" >/dev/null; then
-    log "update of $service failed; Swarm rolled it back. Stopping."
-    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) FAILED (service update) $IMAGE" >> "$LOG"
-    exit 1
-  fi
-done
+# Deploys the stored procedures from a jobs image ($1) and prints the last $2 lines of
+# its report; fails when the deploy does. Root over the socket: uid 0 in the container
+# is what unix_socket maps to root@localhost; --network none, so the one-off container
+# can reach nothing but the socket.
+deploy_procedures() {
+  out=$(docker run --rm --network none --user 0:0 \
+          -v "$SOCKET_VOLUME:/run/mysqld" \
+          -e CASSY_DB_SOCKET=/run/mysqld/mysqld.sock -e CASSY_DB_USER=root -e CASSY_DB_NAME=werewolf \
+          "$1" node --import tsx src/db/deploy-procedures.ts 2>&1) && status=0 || status=$?
+  printf '%s\n' "$out" | tail -n "$2"
+  return "$status"
+}
 
-# The site must answer with 200 within about a minute. The web service publishes no
-# ports (visitors come through the Cloudflare Tunnel), so the check runs curl inside the
-# running web container, against its own Apache. -k: the certificate is a Cloudflare Origin
-# CA certificate, which only cloudflared trusts; cloudflared itself checks it fully.
-code="none"
-for attempt in 1 2 3 4 5 6; do
-  web=$(docker ps -q --filter label=com.docker.swarm.service.name=cassandraweb_web \
-          --filter status=running | head -n 1)
-  if [ -n "$web" ]; then
-    code=$(docker exec "$web" curl -sk -o /dev/null -w '%{http_code}' --max-time 10 \
-             --resolve cassandrawerewolf.com:443:127.0.0.1 "$SITE" || echo "none")
-  fi
-  [ "$code" = "200" ] && break
-  sleep 10
-done
-
-if [ "$code" != "200" ]; then
-  log "site check failed (last answer: $code); rolling back both services"
-  for service in $SERVICES; do
-    docker service rollback --quiet --detach=false "$service" >/dev/null || true
+# Rolls back the services this run updated ($UPDATED) and puts the previous build's
+# procedures back.
+UPDATED=""
+roll_back() {
+  for service in $UPDATED; do
+    log "rolling back $service"
+    docker service rollback --quiet --detach=false "$service" >/dev/null 2>&1 || log "rollback of $service failed"
   done
-  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) FAILED (site check $code), rolled back $IMAGE" >> "$LOG"
+  log "putting back the procedures of $PREVIOUS_JOBS"
+  deploy_procedures "$PREVIOUS_JOBS" 1 || log "the previous procedures didn't deploy: run it by hand"
+}
+
+log "pulling $API_IMAGE and $JOBS_IMAGE"
+docker pull --quiet "$API_IMAGE" >/dev/null
+docker pull --quiet "$JOBS_IMAGE" >/dev/null
+PREVIOUS_JOBS=$(current_image "$JOBS_SERVICE")
+
+log "deploying the stored procedures"
+if ! deploy_procedures "$JOBS_IMAGE" 3; then
+  # Exit 2: a bad file or setup, nothing changed. Exit 1: stopped part-way, so the
+  # previous build's procedures go back.
+  log "the procedure deploy failed; the services were not touched"
+  deploy_procedures "$PREVIOUS_JOBS" 1 || log "the previous procedures didn't deploy: run it by hand"
+  record "FAILED (procedures) $SHA"
   exit 1
 fi
 
-log "deployed $IMAGE"
-echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) OK $IMAGE" >> "$LOG"
+for pair in "$API_SERVICE $API_IMAGE" "$JOBS_SERVICE $JOBS_IMAGE"; do
+  service=${pair% *}
+  image=${pair#* }
+  log "updating $service"
+  if ! docker service update --quiet --detach=false --image "$image" \
+         --update-failure-action rollback --update-monitor 30s "$service" >/dev/null; then
+    log "update of $service failed; Swarm rolled it back."
+    roll_back
+    record "FAILED (service update $service) $SHA"
+    exit 1
+  fi
+  UPDATED="$UPDATED $service"
+done
 
-# Tidy up, so old builds don't fill the disk (each is about 1 GB). Tagged images other than
-# $REPO (the database, the tunnels, Portainer, the backup's aws-cli) are left alone, so the
+# Within about a minute, one running api container must answer 200 to its own health
+# check and to the front page asked for as cassandrawerewolf.com (the Host guard).
+smoke() {
+  docker exec "$1" node -e '
+    const http = require("node:http");
+    const get = (path, accept) => new Promise((done) => {
+      const r = http.get({ host: "127.0.0.1", port: 3100, path,
+        headers: { host: "cassandrawerewolf.com", accept } }, (res) => { res.resume(); done(res.statusCode); });
+      r.on("error", () => done(0));
+      r.setTimeout(10000, () => { r.destroy(); done(0); });
+    });
+    (async () => {
+      const health = await get("/api/health", "application/json");
+      const page = await get("/", "text/html");
+      console.log(health + " " + page);
+      process.exit(health === 200 && page === 200 ? 0 : 1);
+    })();'
+}
+answer="none"
+ok=
+for attempt in 1 2 3 4 5 6; do
+  api=$(docker ps -q --filter "label=com.docker.swarm.service.name=$API_SERVICE" \
+          --filter status=running | head -n 1)
+  if [ -n "$api" ] && answer=$(smoke "$api" 2>/dev/null); then ok=1; break; fi
+  sleep 10
+done
+
+if [ -z "$ok" ]; then
+  log "smoke test failed (last answers, health and page: $answer)"
+  roll_back
+  record "FAILED (smoke test: $answer), rolled back $SHA"
+  exit 1
+fi
+
+log "deployed $SHA"
+record "OK $SHA"
+
+# Tidy up, so old builds don't fill the disk. Tagged images of other repositories (the
+# database, Valkey, the tunnel, Portainer, the backup's aws-cli) are left alone, so the
 # nightly backup never has to download its image again.
 #   1. Stopped containers more than an hour old. Swarm keeps a few per service as history and
 #      each one holds on to its image. Nothing needs them: a rollback uses the service's
 #      previous settings, not old containers.
 #   2. Untagged images more than 3 days old that no container uses: older downloads whose
 #      tag moved to a newer image (for example a second build of the same commit).
-#   3. Builds of $REPO more than 3 days old that no container uses. The last few days' builds
-#      stay for a quick rollback; an older one downloads again from Docker Hub if needed.
+#   3. Builds of our repositories more than 3 days old that no container uses. The last
+#      few days' builds stay for a quick rollback; an older one downloads again from
+#      Docker Hub if needed. cassandraproject/web is the old site's, until it's gone.
 # The deploy has already succeeded, so a problem here is only logged. (set -e doesn't apply
 # inside the if below, hence the explicit || return 1.)
 cleanup() {
@@ -92,12 +164,14 @@ cleanup() {
   in_use=$(docker ps -aq | xargs -r docker inspect --format '{{.Image}}' | sort -u) || return 1
   cutoff=$(date -u -d '3 days ago' +%s) || return 1
   removed=0
-  for id in $(docker image ls -q --no-trunc "$REPO" | sort -u); do
-    if printf '%s\n' "$in_use" | grep -qxF "$id"; then continue; fi
-    built=$(date -u -d "$(docker image inspect --format '{{.Created}}' "$id")" +%s) || return 1
-    [ "$built" -lt "$cutoff" ] || continue
-    docker image rm -f "$id" >/dev/null || return 1
-    removed=$((removed + 1))
+  for repo in "$API_REPO" "$JOBS_REPO" cassandraproject/web; do
+    for id in $(docker image ls -q --no-trunc "$repo" | sort -u); do
+      if printf '%s\n' "$in_use" | grep -qxF "$id"; then continue; fi
+      built=$(date -u -d "$(docker image inspect --format '{{.Created}}' "$id")" +%s) || return 1
+      [ "$built" -lt "$cutoff" ] || continue
+      docker image rm -f "$id" >/dev/null || return 1
+      removed=$((removed + 1))
+    done
   done
   echo "removed $removed old build(s); $(df -h --output=avail /var/lib/docker | tail -n 1 | tr -d ' ') free on disk"
 }

@@ -9,6 +9,11 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+-- The triggers and functions run as cassy_owner (rebuild migration 45;
+-- before it, as the old site's dbuser). sql/werewolf_accounts.sql creates that
+-- account after this file, so loading them gives a note that the definer
+-- doesn't exist yet. The 4 functions belong to the old site; the rebuild
+-- doesn't call them.
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
@@ -18,7 +23,7 @@
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Chat_rooms_bu` BEFORE UPDATE ON `Chat_rooms` FOR EACH ROW
+/*!50003 CREATE*/ /*!50017 DEFINER=`cassy_owner`@`localhost`*/ /*!50003 TRIGGER `Chat_rooms_bu` BEFORE UPDATE ON `Chat_rooms` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
@@ -54,7 +59,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Chat_rooms_bd` BEFORE DELETE ON `Chat_rooms` FOR EACH ROW
+/*!50003 CREATE*/ /*!50017 DEFINER=`cassy_owner`@`localhost`*/ /*!50003 TRIGGER `Chat_rooms_bd` BEFORE DELETE ON `Chat_rooms` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
@@ -83,7 +88,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Chat_users_bi` BEFORE INSERT ON `Chat_users` FOR EACH ROW
+/*!50003 CREATE*/ /*!50017 DEFINER=`cassy_owner`@`localhost`*/ /*!50003 TRIGGER `Chat_users_bi` BEFORE INSERT ON `Chat_users` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
@@ -108,7 +113,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Chat_users_bu` BEFORE UPDATE ON `Chat_users` FOR EACH ROW
+/*!50003 CREATE*/ /*!50017 DEFINER=`cassy_owner`@`localhost`*/ /*!50003 TRIGGER `Chat_users_bu` BEFORE UPDATE ON `Chat_users` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
@@ -147,7 +152,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Games_bu` BEFORE UPDATE ON `Games` FOR EACH ROW
+/*!50003 CREATE*/ /*!50017 DEFINER=`cassy_owner`@`localhost`*/ /*!50003 TRIGGER `Games_bu` BEFORE UPDATE ON `Games` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
@@ -195,7 +200,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Games_bd` BEFORE DELETE ON `Games` FOR EACH ROW
+/*!50003 CREATE*/ /*!50017 DEFINER=`cassy_owner`@`localhost`*/ /*!50003 TRIGGER `Games_bd` BEFORE DELETE ON `Games` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
@@ -225,7 +230,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Moderators_ai` AFTER INSERT ON `Moderators` FOR EACH ROW
+/*!50003 CREATE*/ /*!50017 DEFINER=`cassy_owner`@`localhost`*/ /*!50003 TRIGGER `Moderators_ai` AFTER INSERT ON `Moderators` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
@@ -261,7 +266,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`dbuser`@`%`*/ /*!50003 TRIGGER `Votes_bi` BEFORE INSERT ON `Votes` FOR EACH ROW
+/*!50003 CREATE*/ /*!50017 DEFINER=`cassy_owner`@`localhost`*/ /*!50003 TRIGGER `Votes_bi` BEFORE INSERT ON `Votes` FOR EACH ROW
 BEGIN
   -- Off while this session has SET @skip_triggers = 1 (migrations).
   IF @skip_triggers IS NULL THEN
@@ -321,8 +326,18 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `Get_name`(gid int(11), uid int(6)) RETURNS char(50) CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
+-- Get_name: the name a person's votes go by in a game: the seat's alias when
+-- the game votes by alias, else the user name.
+--
+-- Access: none (the old site called it as dbuser; no cassy_ account has EXECUTE)
+-- Called by: get_non_voters, Get_tally (nothing else in the old site).
+--   The rebuild uses game_vote_name instead.
+-- Parameters: gid - the game's id; uid - the user's id
+-- Returns: the alias or the name, at most 50 characters; NULL for an unknown user
+-- Errors: none
+CREATE DEFINER=`cassy_owner`@`localhost` FUNCTION `Get_name`(gid int(11), uid int(6)) RETURNS char(50) CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
     DETERMINISTIC
+    COMMENT 'Old site: the name a person''s votes go by in a game (seat alias in vote-by-alias games, else user name).'
 BEGIN
  DECLARE ret char(50);
  IF ((select vote_by_alias from Games where id=gid) = 'Yes') THEN
@@ -347,8 +362,19 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `get_non_voters`(game int, game_day int) RETURNS text CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
+-- get_non_voters: the living players of a game day who have no standing
+-- vote, as one comma-separated list of the names their votes go by.
+--
+-- Access: none (the old site called it as dbuser; no cassy_ account has EXECUTE)
+-- Called by: the old site's tally and vote pages (werewolf/show_game_tally.php,
+--   show_game_votes.php and their variants) and bin/get_tally.pl. The
+--   rebuild uses game_non_voters instead.
+-- Parameters: game - the game's id; game_day - the day number
+-- Returns: the names, sorted; NULL when everyone has voted
+-- Errors: none
+CREATE DEFINER=`cassy_owner`@`localhost` FUNCTION `get_non_voters`(game int, game_day int) RETURNS text CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
     READS SQL DATA
+    COMMENT 'Old site: the comma-separated names of a game day''s living players with no standing vote.'
 begin
 declare nonvoters text;
 
@@ -369,8 +395,17 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `get_non_voters_count`(game int, game_day int) RETURNS int(11)
+-- get_non_voters_count: how many living players of a game day have no
+-- standing vote.
+--
+-- Access: none (the old site called it as dbuser; no cassy_ account has EXECUTE)
+-- Called by: the old site's bin/game_function_sub.pl; nothing in the rebuild
+-- Parameters: game - the game's id; game_day - the day number
+-- Returns: the count, 0 or more
+-- Errors: none
+CREATE DEFINER=`cassy_owner`@`localhost` FUNCTION `get_non_voters_count`(game int, game_day int) RETURNS int(11)
     READS SQL DATA
+    COMMENT 'Old site: how many of a game day''s living players have no standing vote.'
 begin
 declare nonvoters integer;
 select count(*) into nonvoters from Players_r p, Users u where p.game_id = game and (p.death_day is null or p.death_day >= game_day) and p.user_id = u.id and p.user_id not in (select voter from Tally t where t.game_id = p.game_id and t.unvote=0 and t.day = game_day);
@@ -390,8 +425,21 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-CREATE DEFINER=`dbuser`@`%` FUNCTION `Get_tally`(gid int(11), nday int(3), tallytype char(5), tallysource char(4)) RETURNS text CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
+-- Get_tally: a game day's vote tally as text, one line per name.
+--
+-- Access: none (the old site called it as dbuser; no cassy_ account has EXECUTE)
+-- Called by: the old site's bin/get_tally.pl, get_tally_inverted.pl and
+--   collect_posts_fast.sh. The rebuild
+--   builds the tally in TypeScript (server/src/votes/tally.ts) from tally_rows.
+-- Parameters: gid - the game's id; nday - the day number;
+--   tallytype - 'lhv' (most votes first, ties by earliest vote), 'lhlv'
+--   (ties by latest vote) or 'inv' (by voter); tallysource - 'bgg' for BGG
+--   markup ([-] strike), anything else for HTML (<strike>)
+-- Returns: the tally text; NULL when the day has no votes
+-- Errors: none
+CREATE DEFINER=`cassy_owner`@`localhost` FUNCTION `Get_tally`(gid int(11), nday int(3), tallytype char(5), tallysource char(4)) RETURNS text CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
     DETERMINISTIC
+    COMMENT 'Old site: a game day''s vote tally as text, in BGG markup or HTML.'
 BEGIN
  DECLARE ret text;
  DECLARE strikeBegin char(8);

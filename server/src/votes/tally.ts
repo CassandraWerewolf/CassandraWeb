@@ -52,6 +52,8 @@ export interface Named {
 export interface TallyVote {
   /** The other side: the voter on a by-votee line, the player voted for on a by-voter line (null: not a player). */
   id: number | null;
+  /** The other side is a player (the id may still be hidden behind an alias: server/src/games/voteIds.ts). */
+  isPlayer: boolean;
   name: string;
   /** The vote's number that day. */
   voteNumber: number;
@@ -63,6 +65,8 @@ export interface TallyVote {
 export interface TallyLine {
   /** The player (null: a vote that isn't for a player; its text is the name). */
   id: number | null;
+  /** The line is a player, not a choice such as nightfall (the id may still be hidden behind an alias). */
+  isPlayer: boolean;
   name: string;
   /** by votee: the votes still standing; by voter: every vote. */
   count: number;
@@ -116,9 +120,10 @@ export function dayTally(
     const standing = g.rows.filter((r) => !r.unvote).map((r) => r.voteCount);
     lines.push({
       id: first.voteeId,
+      isPlayer: first.voteeId !== null,
       name,
       count: standing.length,
-      votes: g.rows.flatMap((r) => (r.voter === null ? [] : [{ id: r.voterId, name: r.voter, voteNumber: r.voteCount, unvoted: r.unvote, nightfall: r.nightfall }])),
+      votes: g.rows.flatMap((r) => (r.voter === null ? [] : [{ id: r.voterId, isPlayer: true, name: r.voter, voteNumber: r.voteCount, unvoted: r.unvote, nightfall: r.nightfall }])),
       // NULL (no standing vote) sorts first in SQL's ascending order.
       order: standing.length === 0 ? -Infinity : tieBreak === 'lhv' ? Math.min(...standing) : Math.max(...standing),
       key: g.key,
@@ -131,16 +136,16 @@ export function dayTally(
   for (const r of sorted) {
     if (r.voter === null) continue;
     let v = byVoterMap.get(r.voterId);
-    if (!v) byVoterMap.set(r.voterId, (v = { rank: r.voterRank, line: { id: r.voterId, name: r.voter, count: 0, votes: [] } }));
+    if (!v) byVoterMap.set(r.voterId, (v = { rank: r.voterRank, line: { id: r.voterId, isPlayer: true, name: r.voter, count: 0, votes: [] } }));
     v.line.count++;
     const name = r.voteeId === null ? r.misc : r.votee;
-    if (name !== null) v.line.votes.push({ id: r.voteeId, name, voteNumber: r.voteCount, unvoted: r.unvote, nightfall: r.nightfall });
+    if (name !== null) v.line.votes.push({ id: r.voteeId, isPlayer: r.voteeId !== null, name, voteNumber: r.voteCount, unvoted: r.unvote, nightfall: r.nightfall });
   }
   const byVoter = [...byVoterMap.values()].sort((a, b) => a.rank - b.rank || a.line.id! - b.line.id!).map((v) => v.line);
 
   return {
     day,
-    byVotee: lines.map(({ id, name, count, votes }) => ({ id, name, count, votes })),
+    byVotee: lines.map(({ id, isPlayer, name, count, votes }) => ({ id, isPlayer, name, count, votes })),
     byVoter,
     notVoting: [...notVoting],
   };

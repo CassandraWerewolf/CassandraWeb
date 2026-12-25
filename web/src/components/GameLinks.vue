@@ -1,23 +1,14 @@
-<!-- The links between a game's pages (game page, tally, vote log), keeping the mockup
-     view (?as=, ?status=) as you go. -->
+<!-- The links between a game's pages: the game page, the tally both ways, the vote log, VoteViewer. -->
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
-
-const props = defineProps<{ thread: string; title: string }>()
-const route = useRoute()
-
-function to(path: string, extra: Record<string, string> = {}) {
-  const query: Record<string, string> = { ...extra }
-  for (const key of ['as', 'status']) if (typeof route.query[key] === 'string') query[key] = route.query[key] as string
-  return { path: `/game/${props.thread}${path}`, query }
-}
+const props = defineProps<{ thread: number | string; title: string }>()
 </script>
 
 <template>
   <div class="mb-3">
-    <router-link :to="to('')">{{ props.title }}</router-link> :
-    <router-link :to="to('/tally')">Vote Tally</router-link> :
-    <router-link :to="to('/tally', { by: 'voter' })">Inverted Tally</router-link> :
-    <router-link :to="to('/votes')">Vote Log</router-link>
+    <router-link :to="`/game/${props.thread}`">{{ props.title }}</router-link> :
+    <router-link :to="`/game/${props.thread}/tally`">Vote Tally</router-link> :
+    <router-link :to="{ path: `/game/${props.thread}/tally`, query: { by: 'voter' } }">Inverted Tally</router-link> :
+    <router-link :to="`/game/${props.thread}/votes`">Vote Log</router-link> :
+    <router-link :to="`/game/${props.thread}/voteviewer`">VoteViewer</router-link>
   </div>
 </template>

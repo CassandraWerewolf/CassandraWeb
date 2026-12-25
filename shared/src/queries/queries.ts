@@ -6,8 +6,8 @@
 import { defineQueryOptions } from '@pinia/colada';
 import { me } from '../client/auth.ts';
 import { discordOnline } from '../client/discord.ts';
-import { timezones } from '../client/game.ts';
 import { chatPhases, chatRoomDetail, chatRooms } from '../client/chat.ts';
+import { gameByThread, gameChatRooms, gameSeats, gameSummary, gameTally, gameTimezones, gameVotes, timezones } from '../client/game.ts';
 import { activePeople, frontMarkers, frontPage, gameList, moderatedGames, myGames, searchGames, searchPlayers, signups } from '../client/games.ts';
 import { orderForm, orderHistory } from '../client/orders.ts';
 import { gameNotes } from '../client/notes.ts';
@@ -226,4 +226,78 @@ export const orderHistoryQuery = defineQueryOptions((gameId: number) => ({
   key: keys.game(gameId, 'orders', 'history'),
   query: () => orderHistory(gameId),
   staleTime: 30_000,
+}));
+
+// ---------------------------------------------------------------------------
+// One game's page (step 7.2). Every part is keyed under ['game', id], so a live
+// `game` event refreshes whatever of it is on screen.
+
+/**
+ * The game a BGG thread number belongs to (the address /game/N). It never changes, so it is kept all visit.
+ * @param thread - The BGG thread number.
+ */
+export const threadGameQuery = defineQueryOptions((thread: number) => ({
+  key: keys.thread(thread),
+  query: () => gameByThread(thread),
+  staleTime: Infinity,
+}));
+
+/**
+ * A game page's summary: details, moderators, your flags.
+ * @param gameId - The game's id.
+ */
+export const gameSummaryQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'summary'),
+  query: () => gameSummary(gameId),
+  staleTime: 60_000,
+}));
+
+/**
+ * A game's player table and the other posters.
+ * @param gameId - The game's id.
+ */
+export const gameSeatsQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'seats'),
+  query: () => gameSeats(gameId),
+  staleTime: 60_000,
+}));
+
+/**
+ * A game's vote tally, every day.
+ * @param args - The game's id, and `by`: votee (who was voted for) or voter.
+ */
+export const gameTallyQuery = defineQueryOptions(({ gameId, by }: { gameId: number; by: 'votee' | 'voter' }) => ({
+  key: keys.game(gameId, 'tally', by),
+  query: () => gameTally(gameId, by),
+  staleTime: 60_000,
+}));
+
+/**
+ * A game's vote log, every day.
+ * @param gameId - The game's id.
+ */
+export const gameVotesQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'votes'),
+  query: () => gameVotes(gameId),
+  staleTime: 60_000,
+}));
+
+/**
+ * The time zone chart of a game's people (players, replacements, moderators).
+ * @param gameId - The game's id.
+ */
+export const gameTimezonesQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'timezones'),
+  query: () => gameTimezones(gameId),
+  staleTime: 10 * 60_000,
+}));
+
+/**
+ * The game's chat rooms you may read (the chat archive).
+ * @param gameId - The game's id.
+ */
+export const gameChatRoomsQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'chatRooms'),
+  query: () => gameChatRooms(gameId),
+  staleTime: 60_000,
 }));

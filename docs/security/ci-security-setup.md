@@ -59,9 +59,15 @@ Triggers: `pull_request`, `push` to `main`, `schedule` (weekly), and `workflow_d
 
 | Job | Tool (license) | What it does | Fails the build when |
 |---|---|---|---|
-| `deps` | `composer audit` (built into Composer, MIT) | Checks PHP dependencies against known advisories | Any advisory found |
-| `php-taint` | **Psalm** with `--taint-analysis` (MIT) | Traces user input into SQL, shell, HTML output, and file paths | A **new** issue not in the baseline |
-| `trivy` | **Trivy** (Apache-2.0) | Scans the repo files, and the built web image, for vulnerable OS and language packages and misconfigurations | HIGH or CRITICAL findings that have a fix available (`--ignore-unfixed`) |
+| `deps` | `npm audit` (built into npm, Artistic-2.0) | Checks the workspaces' and the mobile app's lock files against known advisories | HIGH or CRITICAL |
+| `codeql` | **CodeQL** (`javascript-typescript`, `security-extended`; free for public repos) | Traces user input into SQL, shell, HTML output, and file paths in the TypeScript and Vue code | An error-level finding, through code scanning merge protection |
+| `trivy` | **Trivy** (Apache-2.0) | Scans the repo files, and the built api and jobs images, for vulnerable OS and language packages and misconfigurations | HIGH or CRITICAL findings that have a fix available (`--ignore-unfixed`) |
+| `no-php` | `git ls-files` | No `.php` file left (on once the old site's files are removed: repository variable `CASSY_NO_PHP_CHECK=on`) | Any `.php` file |
+
+Since the rebuild (phase 9), `deps` and `codeql` replace `composer audit` and the Psalm
+taint check (`php-taint`). The server reaches the database only through stored procedures,
+and ESLint fails on SQL text in `server/` outside `server/src/db/` (`eslint.config.js`,
+part of `npm test` and the `rebuild` workflow).
 | `secrets` | **gitleaks** CLI (MIT) | Scans the PR's commits for leaked credentials | Any finding |
 
 Notes:
@@ -87,83 +93,47 @@ Notes:
 
 ## Running the checks locally
 
-The `security` workflow ([.github/workflows/security.yml](../../.github/workflows/security.yml)) runs four checks on every PR. You can run the same checks yourself before you push. All you need is Docker (in the dev VM, for example) and a checkout of your branch. Don't use `~/cassy-test`, because that checkout belongs to `pr-test`.
+The `security` workflow ([.github/workflows/security.yml](../../.github/workflows/security.yml)) runs its checks on every PR (`no-php` once switched on). You can run the same checks yourself before you push. All you need is Docker and Node (on the Mac, or in the dev VM) and a checkout of your branch. Don't use `~/cassy-test`, because that checkout belongs to `pr-test`.
 
 Run everything from the repo's top folder. First, load the exact tool versions that CI uses. This line reads the pinned images from the workflow file, so the commands below always match CI:
 
 ```sh
-eval "$(sed -nE 's/^[[:space:]]+((PHP|COMPOSER|TRIVY|GITLEAKS)_IMAGE): (.+)$/export \1=\3/p' .github/workflows/security.yml)"
+eval "$(sed -nE 's/^[[:space:]]+((TRIVY|GITLEAKS)_IMAGE): (.+)$/export \1=\3/p' .github/workflows/security.yml)"
 ```
 
-### `deps`: known vulnerabilities in Composer packages
+### `deps`: known vulnerabilities in npm packages
 
 ```sh
-docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp -v "$PWD":/app -w /app \
-  "$COMPOSER_IMAGE" composer audit --locked
+npm audit --package-lock-only --audit-level=high
+(cd mobile && npm audit --package-lock-only --audit-level=high)
 ```
 
-The check passes when the output says `No security vulnerability advisories found`. Today `composer.json` only lists dev tools (Psalm); the app itself has no Composer packages.
+Each passes when it exits without an error (moderate and low advisories are listed but don't fail it). `--package-lock-only` reads the lock file: nothing is installed.
 
-### `php-taint`: user input reaching SQL, HTML, files, and so on
+### `codeql`: user input reaching SQL, HTML, files, and so on
 
-This check installs Psalm into `vendor/`, which git ignores, then runs the taint analysis. It takes about 30 seconds.
-
-```sh
-docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp -v "$PWD":/app -w /app \
-  "$COMPOSER_IMAGE" composer install --no-scripts --no-interaction --no-progress
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app \
-  "$PHP_IMAGE" php vendor/bin/psalm --taint-analysis --no-progress --no-cache
-```
-
-The check passes when the output says `No errors found!`. Any error it prints is a **new** issue, one that isn't in `psalm-baseline.xml`. Psalm prints the path the input takes, from `$_GET`, `$_POST`, `$_COOKIE`, `$_REQUEST` or `$_SERVER` to where it's used.
-
-**Raw SQL is checked separately.** The baseline accepts every old SQL flow into `mysql_query()` (in `werewolf/php/mysql_compat.php`), and it can't tell an escaped flow from a raw one. On its own, the check above would let a new query that pastes `$_GET` straight into SQL pass. So the job runs Psalm a second time without the baseline, and `psalm/check_sql_taint.php` fails if any SQL path from user input skips `quote_smart()`. Together the two steps mean: a new raw query fails, a new `quote_smart()` query fails (first step), and only `db_query()` with `?` placeholders passes. To run it locally:
-
-```sh
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app "$PHP_IMAGE" \
-  sh -c 'php vendor/bin/psalm --taint-analysis --no-progress --no-cache --ignore-baseline --output-format=json > /tmp/psalm-report.json; php psalm/check_sql_taint.php /tmp/psalm-report.json'
-```
-
-It passes when the last line says `0 line(s) not escaped`. A failure lists the file and line where the input enters the SQL.
-
-**`$_SERVER` counts as user input.** Psalm on its own doesn't treat `$_SERVER` as user input, but several of its values come from the visitor: `PHP_SELF` and `PATH_INFO` (any extra path after the script name), `REQUEST_URI`, `QUERY_STRING`, and every `HTTP_*` request header. The small plugin `psalm/ServerTaints.php`, registered in `psalm.xml`, marks all of `$_SERVER` as user input. It was added after unescaped `PHP_SELF` caused XSS bugs that Psalm missed (#60–#62). It covers all keys, including safe ones like `SCRIPT_NAME`, because Psalm 6's plugin hook can't tell which key is read; in practice that flagged very little. For a page's own URL in a form or link, use `self_url()` from `werewolf/php/common.php`. The plugin is for Psalm only; it isn't copied into the Docker image.
-
-**What Psalm can't see.** Functions that the JavaScript calls by name (`agent.call('', 'function_name', …)`, dispatched in `werewolf/php/remote_call.php`) aren't traced to where their output is printed. Escape output in those functions anyway, and use the helpers in `common.php`.
-
-**Where to look:** Psalm reports SQL issues at the *sink*, the place the query finally runs. That's usually `werewolf/php/db.php` or `werewolf/php/mysql_compat.php`, not the file you changed. So on a PR, the red annotation may not appear next to your change. Open the failed `php-taint` job's log instead. The path listed under the error shows your file and line, where the `$_GET`/`$_POST` value was put into the SQL.
-
-- **SQL:** build queries with `db_query()` and `?` placeholders (see `werewolf/php/db.php`). String-built SQL fails this check, even when it uses `quote_smart()` or `mysql_real_escape_string()`. That's deliberate: escaping only protects quoted values.
-- **HTML:** wrap output in `htmlspecialchars($value, ENT_QUOTES, 'UTF-8')`. For a value inside `<script>`, use `js_value($value)` from `werewolf/php/common.php` (it wraps `json_encode()` with the `JSON_HEX_*` flags, and Psalm knows it's safe). Put a `;` after the closing `?>`, because PHP drops a newline that comes right after `?>`.
-
-**Updating the baseline.** After a PR that fixes old issues, shrink the baseline so the fixed issues can't come back unnoticed:
-
-```sh
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app \
-  "$PHP_IMAGE" php vendor/bin/psalm --taint-analysis --no-progress --no-cache --update-baseline
-```
-
-`--update-baseline` only removes entries; it never adds new ones. Don't use `--set-baseline` to make a failing PR pass. That rewrites the baseline from scratch and would silently accept the new issue. Only regenerate it on purpose, review the diff, and explain the change in the PR.
-
-When you're done, `rm -rf vendor` removes the installed tools.
+CodeQL runs on GitHub only; its findings appear in the Security tab and on the PR. For SQL, the rule that matters most runs locally with the unit tests: `npm run lint` fails on SQL text or a `mysql2` import anywhere in `server/src/` outside `server/src/db/`, so new database work has to be a stored procedure called through `callProc`.
 
 ### `trivy`: vulnerable packages and misconfigurations
 
-This check scans the repo files, then builds the web image locally (it's never pushed) and scans it too. The image build takes a few minutes.
+This check scans the repo files, then builds the api and jobs images locally (they're never pushed) and scans them too. The image builds take a few minutes.
 
 ```sh
 docker run --rm -v "$PWD":/src:ro -w /src "$TRIVY_IMAGE" fs \
   --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed \
   --ignorefile .trivyignore.yaml --exit-code 1 .
-docker build --pull -f php/Dockerfile -t cassandraweb:security-scan .
-docker run --rm -v "$PWD":/src:ro -w /src -v /var/run/docker.sock:/var/run/docker.sock:ro \
-  "$TRIVY_IMAGE" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
-  --ignorefile .trivyignore.yaml --exit-code 1 cassandraweb:security-scan
-docker rmi cassandraweb:security-scan
+for target in api jobs; do
+  docker build --pull -f docker/Dockerfile --target $target -t cassandraweb-$target:security-scan .
+  docker run --rm -v "$PWD":/src:ro -w /src -v /var/run/docker.sock:/var/run/docker.sock:ro \
+    "$TRIVY_IMAGE" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+    --ignorefile .trivyignore.yaml --exit-code 1 cassandraweb-$target:security-scan
+  docker rmi cassandraweb-$target:security-scan
+done
 ```
 
 Both scans pass when the summary table shows `0` in every column (or `-` for "not scanned").
 
-- **Image findings** are usually fixed in `php/Dockerfile`. A newer base image tag picks up fixes, and so does a rebuild, because the Dockerfile runs `apt-get upgrade`.
+- **Image findings** are usually fixed in `docker/Dockerfile`. A newer base image tag picks up fixes, and so does a rebuild, because the Dockerfile runs `apt-get upgrade`. The npm that comes with Node is removed from the run-time image, so its own dependencies' advisories don't count.
 - **Accepting a finding** instead of fixing it means adding it to `.trivyignore.yaml`. Each entry needs a `statement` saying why it's safe, and an `expired_at` date no more than 90 days away. After that date Trivy reports the finding again, so it gets looked at in the quarterly review.
 
 ### `secrets`: credentials committed to git
