@@ -1205,3 +1205,44 @@ INSERT INTO Chat_users (room_id, seat_id, user_id, alias, open, close) VALUES
  (203401,203403,NULL,'<!-- invis -->',NOW() - INTERVAL 2 DAY,NULL),
  (203401,203404,NULL,NULL,NOW() - INTERVAL 2 DAY,NOW() - INTERVAL 1 DAY),
  (203401,NULL,2050,NULL,NOW() - INTERVAL 2 DAY,NULL);
+
+-- Users 4001-4004, game 4000: the mobile app's server additions (phase 8;
+-- test/db/api-mobile.test.ts). Game 4000 In Progress, day 2, by votee
+-- (lhlv), moderated by 4003 (Mb Mod). Seats 400001 (Mb Ann, with an
+-- avatar), 400002 (Mb Bea), 400003 (Mb Cal).
+--   Room 400001 'Mb window': Ann and Bea; Bea's place closed a day ago.
+--     400101 (Ann, 2 days ago, inside Bea's window), 400102 (Ann, an hour ago).
+--   Room 400002 'Mb hidden': Ann, Bea and the moderator. 400201 (Bea, 3
+--     hours ago), 400202 (Ann, an hour ago, hidden by the moderator).
+--   Room 400003 'Mb alias': Ann as "Moonlit", Bea. 400301 (Ann, an hour
+--     ago), 400302 (Bea's reply in its thread, a minute ago).
+--   Room 400004 'Mb empty': Ann only, no messages.
+--   Day 2 tally: Ann and Cal vote Bea, Bea votes Ann.
+INSERT INTO Users (id, name, level) VALUES (4001,'Mb Ann',3),(4002,'Mb Bea',3),(4003,'Mb Mod',3),(4004,'Mb Cal',3);
+INSERT INTO Bio (user_id, avatar) VALUES (4001,'4001-7001.webp');
+INSERT INTO Games (id, number, title, status, thread_id, phase, day, auto_vt) VALUES
+ (4000,4000,'Mobile game','In Progress',94000,'day',2,'lhlv');
+INSERT INTO Moderators (user_id, game_id) VALUES (4003,4000);
+INSERT INTO Seats (id, game_id) VALUES (400001,4000),(400002,4000),(400003,4000);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (400001,4000,4001,1),(400002,4000,4002,1),(400003,4000,4004,1);
+INSERT INTO Chat_rooms (id, game_id, name, created) VALUES
+ (400001,4000,'Mb window','2026-12-01 18:00:00'),(400002,4000,'Mb hidden','2026-12-01 18:00:00'),
+ (400003,4000,'Mb alias','2026-12-01 18:00:00'),(400004,4000,'Mb empty','2026-12-01 18:00:00');
+INSERT INTO Chat_users (room_id, seat_id, user_id, alias, color, open, close) VALUES
+ (400001,400001,NULL,NULL,'#aa0000',NOW() - INTERVAL 3 DAY,NULL),
+ (400001,400002,NULL,NULL,'#00aa00',NOW() - INTERVAL 3 DAY,NOW() - INTERVAL 1 DAY),
+ (400002,400001,NULL,NULL,'#aa0000',NOW() - INTERVAL 3 DAY,NULL),
+ (400002,400002,NULL,NULL,'#00aa00',NOW() - INTERVAL 3 DAY,NULL),
+ (400002,NULL,4003,NULL,'#0000aa',NOW() - INTERVAL 3 DAY,NULL),
+ (400003,400001,NULL,'Moonlit','#aa0000',NOW() - INTERVAL 3 DAY,NULL),
+ (400003,400002,NULL,NULL,'#00aa00',NOW() - INTERVAL 3 DAY,NULL),
+ (400004,400001,NULL,NULL,'#aa0000',NOW() - INTERVAL 3 DAY,NULL);
+INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time, thread_root_id, hidden_by, hidden_at) VALUES
+ (400101,400001,4001,400001,'before it closed',NOW() - INTERVAL 2 DAY,NULL,NULL,NULL),
+ (400102,400001,4001,400001,'after it closed',NOW() - INTERVAL 1 HOUR,NULL,NULL,NULL),
+ (400201,400002,4002,400002,'plain words',NOW() - INTERVAL 3 HOUR,NULL,NULL,NULL),
+ (400202,400002,4001,400001,'secret words',NOW() - INTERVAL 1 HOUR,NULL,4003,NOW() - INTERVAL 30 MINUTE),
+ (400301,400003,4001,400001,'under the moon',NOW() - INTERVAL 1 HOUR,NULL,NULL,NULL),
+ (400302,400003,4002,400002,'a reply',NOW() - INTERVAL 1 MINUTE,400301,NULL,NULL);
+INSERT INTO Tally (game_id, day, voter, votee, vote_article, vote_count) VALUES
+ (4000,2,4001,4002,940001,1),(4000,2,4004,4002,940002,2),(4000,2,4002,4001,940003,3);

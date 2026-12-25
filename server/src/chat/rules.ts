@@ -125,6 +125,8 @@ export interface ChatRoomView {
   /** The newest main-flow message you may read. */
   lastMessageId: number | null;
   lastMessageAt: string | null;
+  /** That message as you see it (the list's preview), or null for an empty room. */
+  lastMessage: ChatMessageRow | null;
 }
 
 /** A room member as the room shows them to the viewer (chat_members). */
@@ -204,7 +206,7 @@ export interface ChatThread {
 }
 
 /** A chat_rooms_view row as a {@link ChatRoomView}. */
-function toRoom(row: unknown): ChatRoomView {
+function toRoom(row: unknown): Omit<ChatRoomView, 'lastMessage'> {
   const r = RoomRow.parse(row);
   return {
     roomId: r.room_id,
@@ -239,16 +241,44 @@ function requireUser(auth: RequestAuth): number {
   return auth.user.id;
 }
 
-/** The chat list: your rooms in running games, and every room of the games you moderate. */
-export async function chatRoomList(auth: RequestAuth): Promise<ChatRoomView[]> {
-  const rows = await callProc(auth.account, 'chat_rooms_view', [requireUser(auth), null]);
-  return rows.map(toRoom);
+/**
+ * Adds a room's newest main-flow message, read as the viewer through
+ * chat_messages, so the preview follows the same rules as the room itself:
+ * your read window, a hidden message's missing text and author, the name
+ * the room shows (an alias, never a picture under one).
+ *
+ * @param auth - the viewer
+ * @param room - the room, with the id of its newest message you may read
+ * @returns the room with its `lastMessage`
+ */
+async function withPreview(auth: RequestAuth, room: Omit<ChatRoomView, 'lastMessage'>): Promise<ChatRoomView> {
+  if (room.lastMessageId === null) return { ...room, lastMessage: null };
+  const [message] = await chatMessages(auth, room.roomId, { beforeId: room.lastMessageId + 1, limit: 1 });
+  return { ...room, lastMessage: message ?? null };
 }
 
-/** One room as you see it. Refuses (ProcRefusal not_allowed) a room you may not read. */
+/**
+ * The chat list: your rooms in running games, and every room of the games you moderate.
+ *
+ * @param auth - the viewer
+ * @returns the rooms, each with its newest message as you see it
+ */
+export async function chatRoomList(auth: RequestAuth): Promise<ChatRoomView[]> {
+  const rows = await callProc(auth.account, 'chat_rooms_view', [requireUser(auth), null]);
+  return Promise.all(rows.map((row) => withPreview(auth, toRoom(row))));
+}
+
+/**
+ * One room as you see it.
+ *
+ * @param auth - the viewer
+ * @param roomId - the room
+ * @returns the room, with its newest message as you see it
+ * @throws ProcRefusal not_allowed - a room you may not read
+ */
 export async function chatRoom(auth: RequestAuth, roomId: number): Promise<ChatRoomView> {
   const rows = await callProc(auth.account, 'chat_rooms_view', [requireUser(auth), roomId]);
-  return toRoom(rows[0]);
+  return withPreview(auth, toRoom(rows[0]));
 }
 
 /** The members you're shown in a room. */

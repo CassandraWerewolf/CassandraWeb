@@ -42,57 +42,6 @@ export const PostLimit = z.object({
 /** A room or personal posting limit and what is left of it. */
 export type PostLimit = z.infer<typeof PostLimit>;
 
-/** A chat room on your chat list (GET /api/chat/rooms), with your place in it and its unread counts. */
-export const ChatRoom = z.object({
-  roomId: id,
-  gameId: id,
-  gameTitle: z.string(),
-  roomName: z.string(),
-  /** You have a place in the room: your own, or the place of a seat you hold. */
-  member: z.boolean(),
-  /** Your read window; both null: the whole room. readsUntil null alone: still open. */
-  readsFrom: time.nullable(),
-  readsUntil: time.nullable(),
-  /** Your alias here; null under your own name or when hidden. */
-  myAlias: z.string().nullable(),
-  /** You are a hidden member of this room (others don't see you in it). */
-  hidden: z.boolean(),
-  /** Someone in the room posts under an alias. */
-  masked: z.boolean(),
-  /** Why you can't post here now; null when you can. */
-  cannotPostReason: CannotPostReason.nullable(),
-  /** The limit on your posts here; null for none. */
-  postLimit: PostLimit.nullable(),
-  /** The newest main-flow message you've read; null: none, or no place in the room. */
-  lastReadId: count.nullable(),
-  /** Main-flow messages newer than your read pointer; null: no place in the room. */
-  unreadCount: count.nullable(),
-  /** Unread replies in threads you are in; null: no place in the room. */
-  threadUnreadCount: count.nullable(),
-  /** The newest main-flow message's id; null for an empty room. */
-  lastMessageId: id.nullable(),
-  /** When the newest main-flow message was posted (UTC); null for an empty room. */
-  lastMessageAt: time.nullable(),
-});
-/** A room on your chat list. */
-export type ChatRoom = z.infer<typeof ChatRoom>;
-
-/** A room member as the room shows them: their name or alias, color, and whether it is you. */
-export const ChatMember = z.object({
-  name: z.string(),
-  color: z.string(),
-  mine: z.boolean(),
-  /** "Bob (replacing Alice)": Alice; only under no alias. */
-  replacing: z.string().nullable(),
-});
-/** A room member as the room shows them. */
-export type ChatMember = z.infer<typeof ChatMember>;
-
-/** The answer of GET /api/chat/rooms/:room: the room and its members. */
-export const ChatRoomDetail = z.object({ room: ChatRoom, members: z.array(ChatMember) });
-/** One room and its members. */
-export type ChatRoomDetail = z.infer<typeof ChatRoomDetail>;
-
 /** One emoji's reactions on a message: how many, who, and whether one is yours. */
 export const ChatReaction = z.object({
   emoji: z.string(),
@@ -145,6 +94,63 @@ export const ChatMessage = z.object({
 });
 /** A chat message as you see it. */
 export type ChatMessage = z.infer<typeof ChatMessage>;
+
+/** A chat room on your chat list (GET /api/chat/rooms), with your place in it and its unread counts. */
+export const ChatRoom = z.object({
+  roomId: id,
+  gameId: id,
+  gameTitle: z.string(),
+  roomName: z.string(),
+  /** You have a place in the room: your own, or the place of a seat you hold. */
+  member: z.boolean(),
+  /** Your read window; both null: the whole room. readsUntil null alone: still open. */
+  readsFrom: time.nullable(),
+  readsUntil: time.nullable(),
+  /** Your alias here; null under your own name or when hidden. */
+  myAlias: z.string().nullable(),
+  /** You are a hidden member of this room (others don't see you in it). */
+  hidden: z.boolean(),
+  /** Someone in the room posts under an alias. */
+  masked: z.boolean(),
+  /** Why you can't post here now; null when you can. */
+  cannotPostReason: CannotPostReason.nullable(),
+  /** The limit on your posts here; null for none. */
+  postLimit: PostLimit.nullable(),
+  /** The newest main-flow message you've read; null: none, or no place in the room. */
+  lastReadId: count.nullable(),
+  /** Main-flow messages newer than your read pointer; null: no place in the room. */
+  unreadCount: count.nullable(),
+  /** Unread replies in threads you are in; null: no place in the room. */
+  threadUnreadCount: count.nullable(),
+  /** The newest main-flow message's id; null for an empty room. */
+  lastMessageId: id.nullable(),
+  /** When the newest main-flow message was posted (UTC); null for an empty room. */
+  lastMessageAt: time.nullable(),
+  /**
+   * That message as you see it, for the list's preview: your read window, a
+   * hidden message's missing text and author, and the room's names (an alias,
+   * never a picture under one) all apply. Null for an empty room.
+   */
+  lastMessage: ChatMessage.nullable(),
+});
+/** A room on your chat list. */
+export type ChatRoom = z.infer<typeof ChatRoom>;
+
+/** A room member as the room shows them: their name or alias, color, and whether it is you. */
+export const ChatMember = z.object({
+  name: z.string(),
+  color: z.string(),
+  mine: z.boolean(),
+  /** "Bob (replacing Alice)": Alice; only under no alias. */
+  replacing: z.string().nullable(),
+});
+/** A room member as the room shows them. */
+export type ChatMember = z.infer<typeof ChatMember>;
+
+/** The answer of GET /api/chat/rooms/:room: the room and its members. */
+export const ChatRoomDetail = z.object({ room: ChatRoom, members: z.array(ChatMember) });
+/** One room and its members. */
+export type ChatRoomDetail = z.infer<typeof ChatRoomDetail>;
 
 /**
  * A Day or Night label for the chat: the phase, the day number and when that phase began (UTC). From GET /api/chat/rooms/:room/phases.
