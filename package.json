@@ -18,6 +18,10 @@
     "stats:refresh": "npm run stats:refresh --workspace server --",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspace server && npm run test --workspace web",
-    "test:db": "npm run test:db --workspace server --"
+    "test:db": "npm run test:db --workspace server --",
+    "e2e": "bash e2e/run.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
   }
 }

@@ -29,9 +29,19 @@ const classic: ThemeDefinition = {
   },
 }
 
+/**
+ * This page's nonce (server/src/web/page.ts fills it into index.html): Vuetify marks
+ * its theme <style> tag with it, so the Content Security Policy allows it without
+ * allowing inline styles. The development server leaves the placeholder (no CSP there).
+ */
+function cspNonce(): string | undefined {
+  const value = document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content') ?? ''
+  return value && value !== '__CSP_NONCE__' ? value : undefined
+}
+
 export default createVuetify({
   icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
-  theme: { defaultTheme: 'classic', themes: { classic } },
+  theme: { defaultTheme: 'classic', themes: { classic }, cspNonce: cspNonce() },
   defaults: {
     // Every table looks like the old forum tables: compact, all grid lines, every row
     // on one page (the front page lists are short).

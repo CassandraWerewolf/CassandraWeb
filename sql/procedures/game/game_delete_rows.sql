@@ -65,6 +65,9 @@ BEGIN
   -- then the seats (they point at locations, chat rooms and automod roles).
   DELETE m FROM Seat_vote_moves m JOIN Players p ON p.id = m.holder_id
    WHERE p.game_id IN (SELECT id FROM games_to_delete);
+  -- Players' private notes on the seats (rebuild migration 38).
+  DELETE n FROM Player_notes n JOIN Seats s ON s.id = n.seat_id
+   WHERE s.game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Players WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Seats WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Moderators WHERE game_id IN (SELECT id FROM games_to_delete);

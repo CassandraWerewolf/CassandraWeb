@@ -141,6 +141,10 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   nickname_taken: { status: 409, message: 'That nickname is already taken.' },
   nickname_not_found: { status: 404, message: "There's no such nickname." },
 
+  // Your saved choices and notes (sql/procedures/prefs/, notes/; step 7.0).
+  bad_prefs: { status: 400, message: "Those saved choices don't fit (at most 64 KB)." },
+  note_too_long: { status: 400, message: 'A note is at most 1,000 characters.' },
+
   // Players and their pages (sql/procedures/players/, step 5.4a).
   player_not_found: { status: 404, message: "There's no player by that name." },
   game_in_signup: { status: 409, message: "The game hasn't started yet: comments open once it has." },

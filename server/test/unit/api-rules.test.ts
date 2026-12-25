@@ -146,6 +146,10 @@ const ENDPOINTS: [string, string][] = [
   ['GET', '/api/games/5/physics/export'],
   ['POST', '/api/games/5/physics/import'],
   ['POST', '/api/games/5/physics/copy'],
+  ['GET', '/api/me/prefs'],
+  ['PUT', '/api/me/prefs'],
+  ['GET', '/api/games/5/notes'],
+  ['PUT', '/api/games/5/notes/7'],
 ];
 
 /** A good new game (POST /api/games). */
@@ -394,10 +398,33 @@ describe('requests and answers', () => {
     ['POST', '/api/games/5/chat/broadcast', { text: 'Dawn', rooms: 'all' }],
     ['POST', '/api/games/5/chat/broadcast', { text: 'Dawn', clientId: 'x'.repeat(49), rooms: 'all' }],
     ['POST', '/api/games/5/chat/broadcast', { text: 'Dawn', clientId: 'b1', rooms: [] }],
+    ['PUT', '/api/me/prefs', {}],
+    ['PUT', '/api/me/prefs', { version: 2 }],
+    ['PUT', '/api/me/prefs', { version: 1, footer: { hidden: 'all' } }],
+    ['PUT', '/api/me/prefs', { version: 1, tables: { sortBy: { 'front.x': [{ key: 'title', order: 'up' }] } } }],
+    ['PUT', '/api/games/5/notes/7', {}],
+    ['PUT', '/api/games/5/notes/7', { text: 5 }],
+    ['PUT', '/api/games/5/notes/7', { text: 'x'.repeat(2001) }],
+    ['PUT', '/api/games/5/notes/seat', { text: 'hi' }],
   ])('%s %s %j: 400 before anything is asked of the database', async (method, url, payload) => {
     const res = await call(app(), method, url, 'player', payload);
     expect(res.statusCode).toBe(400);
     expect(res.json().error).toBe('bad_request');
+  });
+
+  it('every answer is data only: no-store, nosniff, a policy that lets nothing run', async () => {
+    for (const res of [await call(app(), 'GET', '/api/nothing-here'), await call(app(), 'GET', '/api/me/prefs')]) {
+      expect(res.headers['content-type']).toMatch(/^application\/json/);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['content-security-policy']).toBe("default-src 'none'; frame-ancestors 'none'");
+    }
+  });
+
+  it('no endpoint wraps JSON in a script (JSONP): a callback parameter is just ignored or refused', async () => {
+    const res = await call(app(), 'GET', '/api/nothing-here?callback=alert');
+    expect(res.body.startsWith('{')).toBe(true);
+    expect(res.body).not.toContain('alert(');
   });
 
   it('an answer keeps only what its shape names', () => {

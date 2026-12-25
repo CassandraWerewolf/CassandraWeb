@@ -1,5 +1,7 @@
+import type { PlayerPagePrefs } from 'cassy-shared/api'
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref, toRaw, watch } from 'vue'
+import { usePrefsStore } from './prefs'
 import { useTablesStore } from './tables'
 
 /** The player page's panels: the six game lists and the rest of the old page. */
@@ -82,16 +84,29 @@ function mergeLayout(saved: PlayerPanelPlace[]): PlayerPanelPlace[] {
  * The player's choices for the player page (/player/:name): which panels show, in
  * which column and order, and whether lists with no games are hidden. One layout for
  * every player's page. (The lists' columns and sort are in the tables store, as
- * "playerStats.<list>".) Kept on this device (localStorage), logged in or not.
+ * "playerStats.<list>".) Kept in this browser while logged out, and with your account
+ * while logged in (stores/prefs.ts).
  */
 export const usePlayerPageStore = defineStore('playerPage', () => {
   const saved = savedPrefs()
   const layout = ref<PlayerPanelPlace[]>(mergeLayout(saved.layout ?? []))
   const hideEmpty = ref(saved.hideEmpty ?? false)
 
-  watch([layout, hideEmpty], () => localStorage.setItem(STORAGE_KEY, JSON.stringify({ layout: layout.value, hideEmpty: hideEmpty.value })), {
-    deep: true,
+  const changed = usePrefsStore().register<PlayerPagePrefs>('playerPage', {
+    toAccount: () => ({ layout: structuredClone(toRaw(layout.value)), hideEmpty: hideEmpty.value }),
+    fromAccount: (v) => {
+      if (v.layout) layout.value = mergeLayout(v.layout as PlayerPanelPlace[])
+      if (v.hideEmpty !== undefined) hideEmpty.value = v.hideEmpty
+    },
+    loadLocal: () => {
+      const local = savedPrefs()
+      layout.value = mergeLayout(local.layout ?? [])
+      hideEmpty.value = local.hideEmpty ?? false
+    },
+    saveLocal: () => localStorage.setItem(STORAGE_KEY, JSON.stringify({ layout: layout.value, hideEmpty: hideEmpty.value })),
   })
+  // flush 'sync': a change made while the account's choices are being shown isn't sent back.
+  watch([layout, hideEmpty], changed, { deep: true, flush: 'sync' })
 
   function move(id: PlayerPanelId, step: -1 | 1) {
     const i = layout.value.findIndex((p) => p.id === id)

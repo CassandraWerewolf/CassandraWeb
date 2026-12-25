@@ -35,6 +35,7 @@ import { seatRoutes } from './routes/seats.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { chatSetupRoutes } from './routes/chatSetup.ts';
 import { physicsRoutes } from './routes/physics.ts';
+import { prefsRoutes } from './routes/prefs.ts';
 import { gamePageRoutes } from './routes/game.ts';
 import { playerRoutes } from './routes/players.ts';
 import { statRoutes } from './routes/stats.ts';
@@ -142,8 +143,16 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
   const rawCookies = { decode: (value: string) => value } as unknown as cookie.CookieSerializeOptions;
   void app.register(cookie, { parseOptions: rawCookies });
 
+  // Every API answer is data, never a page or a script: nosniff stops a browser from
+  // guessing another type, and this policy lets nothing in an answer run, load or be
+  // framed even if one were opened directly. (Phase 9's page and file serving sends
+  // its own headers: server/src/web/page.ts.)
   app.addHook('onSend', async (_req, reply) => {
     if (!reply.hasHeader('cache-control')) void reply.header('Cache-Control', 'no-store');
+    void reply.header('X-Content-Type-Options', 'nosniff');
+    if (!reply.hasHeader('content-security-policy')) {
+      void reply.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    }
   });
 
   app.setNotFoundHandler((_req, reply) => {
@@ -209,6 +218,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       chatSetupRoutes(api);
       adminRoutes(api);
       physicsRoutes(api);
+      prefsRoutes(api);
       passwordRequestRoutes(api, deps.checkUser);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:

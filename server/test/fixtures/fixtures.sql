@@ -23,6 +23,7 @@
 -- Users 1107-1118, games 620-628, rooms 711-720: chat room setup (test/db/api-chat-setup.test.ts).
 -- Users 1120-1125: the admin pages (test/db/api-admin.test.ts).
 -- Users 1130-1138, games 730-736, rooms 7360-7369: physics setup (test/db/api-physics.test.ts).
+-- Users 1140-1145, games 740-743: saved choices and player notes (test/db/api-prefs.test.ts).
 -- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -959,6 +960,27 @@ INSERT INTO Item_templates (id, game_id, name, visibility, mobility) VALUES (735
 INSERT INTO Exits (id, game_id, name, template_id) VALUES (7353,735,'Source door',7352);
 INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (7350,7351,7353),(7351,7350,7353);
 INSERT INTO Items (id, template_id, game_id, name, loc_id) VALUES (7354,7352,735,'Source key 1',7351);
+
+-- Saved choices and player notes (step 7.0; test/db/api-prefs.test.ts).
+--   Users: 1140 PnA (writes notes), 1141 PnB, 1142 PnMod (moderates every
+--   game here), 1143 PnAdmin (level 1), 1144 PnBlocked (level 0), 1145 PnRep
+--   (steps into PnB's seat in 740).
+--   Games: 740 In Progress (PnA 74001, PnB 74002); 741 In Progress (PnA
+--   74101: a seat of another game); 742 Sign-up (PnB 74201: leaves); 743
+--   Sign-up (PnB 74301: the game is deleted).
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1140,'PnA',3),(1141,'PnB',3),(1142,'PnMod',3),(1143,'PnAdmin',1),(1144,'PnBlocked',0),
+ (1145,'PnRep',3);
+INSERT INTO Games (id, number, title, status, winner, thread_id, deadline_speed, start_date, end_date, max_players, phase, day, parent_game_id) VALUES
+ (740,9740,'Pn running','In Progress','',1740,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,NULL),
+ (741,9741,'Pn other','In Progress','',1741,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,NULL),
+ (742,NULL,'Pn signup','Sign-up','',1742,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0,NULL),
+ (743,NULL,'Pn doomed','Sign-up','',1743,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0,NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (1142,740),(1142,741),(1142,742),(1142,743);
+INSERT INTO Seats (id, game_id, role_id, alias_color) VALUES (74001,740,1,'#000000'),(74002,740,1,'#000000'),(74101,741,1,'#000000'),
+ (74201,742,1,'#000000'),(74301,743,1,'#000000');
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (74001,740,1140,1),(74002,740,1141,1),(74101,741,1140,1),
+ (74201,742,1141,1),(74301,743,1141,1);
 
 -- ---------------------------------------------------------------------------
 -- The jobs branch (rebuild/jobs, phase 6): ids 2000-2999.

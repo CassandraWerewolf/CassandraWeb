@@ -14,3 +14,5 @@ export * from './seats.ts';
 export * from './chatSetup.ts';
 export * from './admin.ts';
 export * from './physics.ts';
+export * from './prefs.ts';
+export * from './notes.ts';
