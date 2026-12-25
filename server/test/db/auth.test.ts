@@ -4,9 +4,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   attemptLogin,
+  changeOwnPassword,
   checkOwnPassword,
   logout,
-  passwordChanged,
   resolveSession,
   type LoginResult,
 } from '../../src/auth/login.ts';
@@ -265,28 +265,37 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
     });
   });
 
-  describe('after a password change', () => {
+  describe('changing your own password', () => {
+    const NEW = 'a brand new password';
     async function token(remember: boolean): Promise<Token> {
       const r = await login('LoginY', PW, remember);
       if (r.status !== 'ok') throw new Error(r.status);
       return r.token;
     }
     const cookie = (t: Token) => ({ [AUTH_COOKIE]: `${t.selector}.${t.validator}` });
+    async function change(current: Token): Promise<{ token: Token; maxAge: number | undefined }> {
+      const r = await changeOwnPassword('player', U.y, PW, NEW, current, IP1);
+      if (r.status !== 'ok') throw new Error(r.status);
+      const token = parseAuthCookie(r.cookies[0]!.value);
+      if (!token) throw new Error('no auth cookie');
+      return { token, maxAge: r.cookies[0]!.options.maxAge };
+    }
 
     it('logs every other browser out and keeps this one, still "Permanent Login"', async () => {
       const kept = await token(true);
       const other = await token(false);
-      const r = await passwordChanged('player', U.y, kept);
-      expect(r.cookies[0]!.options.maxAge).toBe(YEAR);
+      const r = await change(kept);
+      expect(r.maxAge).toBe(YEAR);
       expect(await tokensOf(U.y)).toMatchObject([{ persistent: 1, days: 365, selector: r.token.selector }]);
       expect((await resolveSession(cookie(kept), IP1)).user).toBeNull();
       expect((await resolveSession(cookie(other), IP1)).user).toBeNull();
       expect((await resolveSession(cookie(r.token), IP1)).user?.id).toBe(U.y);
+      expect((await verifyPassword(NEW, await storedHash(U.y))).ok).toBe(true);
     });
 
     it('keeps a browser-session login a browser-session login', async () => {
-      const r = await passwordChanged('player', U.y, await token(false));
-      expect(r.cookies[0]!.options.maxAge).toBeUndefined();
+      const r = await change(await token(false));
+      expect(r.maxAge).toBeUndefined();
       expect(await tokensOf(U.y)).toMatchObject([{ persistent: 0, days: 30 }]);
     });
   });
@@ -319,11 +328,17 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
       await expect(callProc('guest', 'auth_login', [id, checked, null, true, ...tokenArgs(), IP1])).rejects.toMatchObject({ code });
     });
 
-    it('auth_tokens_rotate refuses a blocked or unknown user', async () => {
-      await expect(callProc('player', 'auth_tokens_rotate', [U.blocked, null, null, ...tokenArgs()])).rejects.toMatchObject({ code: 'blocked' });
-      await expect(callProc('player', 'auth_tokens_rotate', [999_999, null, null, ...tokenArgs()])).rejects.toMatchObject({
-        code: 'user_not_found',
+    it.each([
+      ['the new hash is not a bcrypt hash of cost 12 or more', U.y, php.bcrypt_y.hash, php.cost10.hash, 'bad_hash'],
+      ['the hash changed since it was checked (compared byte for byte)', U.y, php.bcrypt_y.hash.toUpperCase(), php.bcrypt_y.hash, 'password_changed'],
+      ['the user is blocked', U.blocked, php.bcrypt_y.hash, php.bcrypt_y.hash, 'blocked'],
+      ['the user is unknown', 999_999, php.bcrypt_y.hash, php.bcrypt_y.hash, 'user_not_found'],
+    ])('auth_password_change refuses when %s, and changes nothing', async (_label, id, checked, newHash, code) => {
+      const before = id === 999_999 ? null : await storedHash(id);
+      await expect(callProc('player', 'auth_password_change', [id, checked, newHash, null, null, ...tokenArgs()])).rejects.toMatchObject({
+        code,
       });
+      if (before !== null) expect(await storedHash(id)).toBe(before);
     });
   });
 });
