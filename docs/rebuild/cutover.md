@@ -365,6 +365,11 @@ inventory's database section.
      /usr/local/bin/cassy-deploy`), then deploy the old image:
      `sudo -u deploy /usr/local/bin/cassy-deploy $(cut -d: -f2 /root/cutover-old-image.txt | cut -d@ -f1)`.
   `dbuser` still exists at this point (it goes in C2), so the old site can run again.
+- **To confirm (the rehearsal, R3):** the restore in step 2 leaves the rebuild's new tables,
+  the `Rebuild*` parking tables and the procedures behind (the dump replaces only its own
+  objects). The old site ignores them, but a second cutover attempt would fail on them. Restore
+  into an emptied database instead (`DROP DATABASE werewolf; CREATE DATABASE werewolf;`, then
+  the dump)?
 
 ### B8. Switch the tunnel
 - **Who:** Claude with `cf`, after Todd's OK.
