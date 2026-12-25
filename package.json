@@ -25,8 +25,8 @@
     "e2e": "bash e2e/run.sh"
   },
   "devDependencies": {
-    "@hpcc-js/wasm-graphviz": "1.32.1",
     "@playwright/test": "1.66.1",
+    "elkjs": "0.12.2",
     "eslint": "10.17.0",
     "eslint-plugin-jsdoc": "65.10.1",
     "typescript-eslint": "8.77.0"

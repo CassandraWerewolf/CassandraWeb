@@ -3,19 +3,27 @@
 Made from `sql/werewolf_schema.sql` by `npm run erd` (`server/src/erd/`); do not edit them by hand.
 A unit test fails when the schema file changes and these files are not made again.
 
-- [overview.svg](overview.svg): every table by name, grouped by area. An arrow means a foreign key
-  from one table to the other. The arrows to Users and Games are left out: nearly every table has them.
-  Click an area or a table to open its area.
+The lines in every diagram are straight with right-angle turns. Lines that point at the same place merge into
+one line before they reach it, and a dot marks where one joins. Two lines never run on top of each other; where
+two different lines cross, the line going across hops over the other with a small half circle.
+
+- [overview.svg](overview.svg): every table by name, in a box per area. Inside an area, an arrow means a foreign
+  key from one table to the other. Links between areas are not drawn (nearly every area points at Games and
+  Users, which made a tangle): the line under each area names the areas it points at, and the area diagrams
+  draw those links. Click an area or a table to open its area.
 - One diagram per area (below), with each table's columns:
   - **PK** marks the primary key's columns (names in bold), **FK** a foreign key's;
   - **!** after a type: NOT NULL;
-  - an arrow goes from a foreign key's first column to the column it points at; dashed: it may be NULL;
+  - a line goes from a foreign key's first column (right side) to the column it points at (left side, arrowhead);
   - gray boxes are other areas' tables that this area points at;
-  - hover over a table or a column for its COMMENT (and an enum's values).
+  - hover over a table or a column for its COMMENT (and an enum's values), or over a line for its foreign keys.
   Arrows from other areas into this one are drawn in those areas' diagrams.
 
 Every table must be in exactly one area (`server/src/erd/areas.ts`): `npm run erd` fails
 and names the table when one is new.
+
+Tooling: [ELK](https://eclipse.dev/elk/) (the elkjs package) lays the diagrams out and our own code draws the SVG,
+all in Node. elkjs is a dev-only package (license EPL-2.0 OR GPL-3.0-or-later); it is never shipped with the site.
 
 ## Areas
 
