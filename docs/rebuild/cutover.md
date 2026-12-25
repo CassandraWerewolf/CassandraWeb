@@ -144,6 +144,8 @@ what players posted since the cutover.
   - Run steps B3 to B9 against it.
   - Time each step and write the times here.
   - Do it twice, the second time with a newer dump, resetting the VM's copy in between.
+  - Once, at the rehearsal: migration 47 on the VM's working database, the procedure reload
+    right after, and the retirement of `server/scripts/votes-parity/` (rehearsal.md, R4).
 - **Check:** both runs end with every smoke test (B9) passing.
 - **Times:**
   - from the VM so far: migration 16 took about 8 minutes (Posts rebuild); a dump took about

@@ -26,7 +26,9 @@ cd ~/Projects/CassandraWeb && ssh -o ServerAliveInterval=30 -o ServerAliveCountM
 
 - **Leave the other copies alone.** `~/cassy-test` (Compose project `cassandraweb`: the rebuild's
   working database, which other sessions use) and `~/cassy-old` (frozen for comparisons) are
-  never changed. The rehearsal never touches their containers, volumes or files. Migration 44
+  never changed, with one planned exception: R4 runs migration 47 on `~/cassy-test`'s
+  database (Todd, 2026-12-25). Otherwise the rehearsal never touches their containers,
+  volumes or files. Migration 44
   (the accounts only from the app network, root only by socket) runs on the rehearsal's own
   database only, so the VM's other databases keep their accounts as they are; resetting the
   VM (R3) removes the rehearsal's database with its accounts.
@@ -347,6 +349,36 @@ Before removing `~/cassy-rehearsal`, copy the results to the Mac (`times-*.txt`,
 `migrations-*.log`, the `tables-*` lists; no dumps), then `rm -rf ~/cassy-rehearsal`. Delete
 the downloaded dumps on the Mac too. Check: `docker ps -a` and `docker volume ls` show only the
 other projects' containers and volumes.
+
+## R4. Migration 47 on the VM's working database (once, at the rehearsal)
+
+Todd's timing (2026-12-25): the cleanup migration runs on `~/cassy-test`'s database at the
+rehearsal, not before, with Todd's OK at the time. Other sessions use that database, so the
+three steps follow each other with no gap: from the moment 47 runs until the procedures are
+loaded again, adding someone to a chat room or a physics room fails.
+
+1. **The backup**, on the VM (it stays there until the cutover, then is deleted):
+
+   ```bash
+   docker exec cassandraweb-db-1 sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction --quick --routines --triggers --events --hex-blob werewolf' | gzip -6 > ~/cassy-test-before-47.sql.gz
+   ls -l ~/cassy-test-before-47.sql.gz && zcat ~/cassy-test-before-47.sql.gz | tail -n 1   # "-- Dump completed"
+   ```
+2. **Migration 47**, from the Mac, in the `rebuild/classic` checkout (after migration 46 is
+   on that database):
+
+   ```bash
+   cd ~/Projects/CassandraWeb-rebuild && ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 todd@172.16.69.50 'docker exec -i cassandraweb-db-1 sh -c '"'"'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot werewolf'"'"'' < sql/migrations/2026-12-rebuild-47-cleanup.sql
+   ```
+
+   Its last query lists `chat_setup_place_insert` and `physics_room_open` (the database
+   already has the procedures, in their old form).
+3. **Right after, the procedures**, from the same checkout: `npm run db:procedures -- --vm`.
+   It loads the two changed procedures. Check: running 47's last query again (or
+   `npm run db:procedures -- --vm --check`) lists nothing.
+4. **Retire the vote-scanner parity script** in the same step (Todd, 2026-12-25): delete
+   `server/scripts/votes-parity/` on `rebuild/classic` and commit (git history keeps it). It
+   compared the TypeScript scanner with the old Perl and reads `Rebuild21_replacements`,
+   which migration 47 drops.
 
 ## What to time and record
 
