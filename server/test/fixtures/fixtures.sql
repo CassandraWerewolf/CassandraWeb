@@ -16,6 +16,8 @@
 -- Users 1030-1037, games 540-551, rooms 670-672: the 5.2 lists (test/db/api-games.test.ts).
 -- Users 1040-1049: names (test/db/users-names.test.ts).
 -- Users 1050-1060, games 560-565, rooms 680-682: the game page (test/db/api-game.test.ts).
+-- Users 1070-1079, games 570-578: players and their pages (test/db/api-players.test.ts).
+-- Users 1080-1085, games 580-593, rooms 690-693: Fun Statistics (test/db/api-stats.test.ts).
 -- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -480,6 +482,128 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
  (66002,660,1012,53002,'before I left',NOW() - INTERVAL 2 HOUR),
  (66101,661,1011,53001,'a secret',NOW() - INTERVAL 1 HOUR),
  (66201,662,1011,53001,'sub hello',NOW() - INTERVAL 1 HOUR);
+
+-- ---------------------------------------------------------------------------
+-- Fun Statistics (step 5.4b; test/db/api-stats.test.ts). Before the 5.4a
+-- block, so the jobs branch's section at the end merges cleanly. Each stat is
+-- worked out over the whole test database; the tests look only at these.
+--   Users: 1080 StEvil (an Evil seat in 580-589, all won; and in running games
+--   590 and 591, whose winners are already set), 1081 StLast (took over
+--   StFirst's Good seat in 580-589 on day 1; it was day killed), 1082 StFirst
+--   (replaced in 580-589), 1083 StAlive (a Good seat in 580-589, no death
+--   recorded), 1084 StVoted (day-kill votes), 1085 StReader (in nothing).
+--   Games: 580-589 Finished, Evil won (580: private aliases); 590 In
+--   Progress, private aliases, winner already set; 591 a numbered sub-thread
+--   of 590 with a winner; 592 an unnumbered sub-thread of 580; 593 In
+--   Progress, no aliases.
+--   Rooms: 690 in 580, 691 in 590, 692 in 591, 693 in 592. StEvil's messages:
+--   2 in 690, 3 in 691, 1 in 692, 1 in 693 (counted: 690 and 693).
+--   Votes on StVoted: 4 on day 2 of 580 (counted: Finished), 3 on day 1 of 590
+--   (not: running, private aliases), 2 and one taken back on day 1 of 593
+--   (counted: running, no aliases).
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1080,'StEvil',3),(1081,'StLast',3),(1082,'StFirst',3),(1083,'StAlive',3),
+ (1084,'StVoted',3),(1085,'StReader',3);
+INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id, deadline_speed, swf, start_date, end_date, complex, alias_display) VALUES
+ (580,9580,'St game 1','Finished','Evil',1580,NULL,'Standard','No','2026-01-01 00:00:00','2026-02-01 00:00:00','Low','Private'),
+ (581,9581,'St game 2','Finished','Evil',1581,NULL,'Standard','No','2026-01-01 00:00:00','2026-02-01 00:00:00','Low','None'),
+ (582,9582,'St game 3','Finished','Evil',1582,NULL,'Standard','No','2026-02-01 00:00:00','2026-03-01 00:00:00','Low','None'),
+ (583,9583,'St game 4','Finished','Evil',1583,NULL,'Standard','No','2026-02-01 00:00:00','2026-03-01 00:00:00','Low','None'),
+ (584,9584,'St game 5','Finished','Evil',1584,NULL,'Standard','No','2026-03-01 00:00:00','2026-04-01 00:00:00','Low','None'),
+ (585,9585,'St game 6','Finished','Evil',1585,NULL,'Standard','No','2026-03-01 00:00:00','2026-04-01 00:00:00','Low','None'),
+ (586,9586,'St game 7','Finished','Evil',1586,NULL,'Standard','No','2026-04-01 00:00:00','2026-05-01 00:00:00','Low','None'),
+ (587,9587,'St game 8','Finished','Evil',1587,NULL,'Standard','No','2026-04-01 00:00:00','2026-05-01 00:00:00','Low','None'),
+ (588,9588,'St game 9','Finished','Evil',1588,NULL,'Standard','No','2026-05-01 00:00:00','2026-06-01 00:00:00','Low','None'),
+ (589,9589,'St game 10','Finished','Evil',1589,NULL,'Standard','No','2026-05-01 00:00:00','2026-06-01 00:00:00','Low','None'),
+ (590,9590,'St running','In Progress','Good',1590,NULL,'Standard','No',NOW() - INTERVAL 5 DAY,NULL,'High','Private'),
+ (591,9591,'St running talk','Sub-Thread','Good',1591,590,'Standard','No',NULL,NULL,'High','None'),
+ (592,NULL,'St finished talk','Sub-Thread','',1592,580,'Standard','No',NULL,NULL,'Low','None'),
+ (593,9593,'St running open','In Progress','',1593,NULL,'Standard','No',NOW() - INTERVAL 5 DAY,NULL,'Low','None');
+INSERT INTO Seats (id, game_id, role_id, role_name, side, death_phase) VALUES
+ (58001,580,2,'Wolf','Evil',NULL),(58002,580,1,'Villager','Good','Day'),(58003,580,1,'Villager','Good',NULL),
+ (58101,581,2,'Wolf','Evil',NULL),(58102,581,1,'Villager','Good','Day'),(58103,581,1,'Villager','Good',NULL),
+ (58201,582,2,'Wolf','Evil',NULL),(58202,582,1,'Villager','Good','Day'),(58203,582,1,'Villager','Good',NULL),
+ (58301,583,2,'Wolf','Evil',NULL),(58302,583,1,'Villager','Good','Day'),(58303,583,1,'Villager','Good',NULL),
+ (58401,584,2,'Wolf','Evil',NULL),(58402,584,1,'Villager','Good','Day'),(58403,584,1,'Villager','Good',NULL),
+ (58501,585,2,'Wolf','Evil',NULL),(58502,585,1,'Villager','Good','Day'),(58503,585,1,'Villager','Good',NULL),
+ (58601,586,2,'Wolf','Evil',NULL),(58602,586,1,'Villager','Good','Day'),(58603,586,1,'Villager','Good',NULL),
+ (58701,587,2,'Wolf','Evil',NULL),(58702,587,1,'Villager','Good','Day'),(58703,587,1,'Villager','Good',NULL),
+ (58801,588,2,'Wolf','Evil',NULL),(58802,588,1,'Villager','Good','Day'),(58803,588,1,'Villager','Good',NULL),
+ (58901,589,2,'Wolf','Evil',NULL),(58902,589,1,'Villager','Good','Day'),(58903,589,1,'Villager','Good',NULL),
+ (59001,590,2,'Wolf','Evil',NULL),(59101,591,2,'Wolf','Evil',NULL),(59301,593,1,'Villager','Good',NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
+ (58001,580,1080,1,NULL,NULL),(58002,580,1082,1,NULL,NULL),(58002,580,1081,2,'Day',1),(58003,580,1083,1,NULL,NULL),
+ (58101,581,1080,1,NULL,NULL),(58102,581,1082,1,NULL,NULL),(58102,581,1081,2,'Day',1),(58103,581,1083,1,NULL,NULL),
+ (58201,582,1080,1,NULL,NULL),(58202,582,1082,1,NULL,NULL),(58202,582,1081,2,'Day',1),(58203,582,1083,1,NULL,NULL),
+ (58301,583,1080,1,NULL,NULL),(58302,583,1082,1,NULL,NULL),(58302,583,1081,2,'Day',1),(58303,583,1083,1,NULL,NULL),
+ (58401,584,1080,1,NULL,NULL),(58402,584,1082,1,NULL,NULL),(58402,584,1081,2,'Day',1),(58403,584,1083,1,NULL,NULL),
+ (58501,585,1080,1,NULL,NULL),(58502,585,1082,1,NULL,NULL),(58502,585,1081,2,'Day',1),(58503,585,1083,1,NULL,NULL),
+ (58601,586,1080,1,NULL,NULL),(58602,586,1082,1,NULL,NULL),(58602,586,1081,2,'Day',1),(58603,586,1083,1,NULL,NULL),
+ (58701,587,1080,1,NULL,NULL),(58702,587,1082,1,NULL,NULL),(58702,587,1081,2,'Day',1),(58703,587,1083,1,NULL,NULL),
+ (58801,588,1080,1,NULL,NULL),(58802,588,1082,1,NULL,NULL),(58802,588,1081,2,'Day',1),(58803,588,1083,1,NULL,NULL),
+ (58901,589,1080,1,NULL,NULL),(58902,589,1082,1,NULL,NULL),(58902,589,1081,2,'Day',1),(58903,589,1083,1,NULL,NULL),
+ (59001,590,1080,1,NULL,NULL),(59101,591,1080,1,NULL,NULL),(59301,593,1084,1,NULL,NULL);
+INSERT INTO Chat_rooms (id, game_id, name) VALUES (690,580,'St finished'),(691,590,'St running'),(692,591,'St running talk'),
+ (693,592,'St finished talk');
+INSERT INTO Chat_messages (id, room_id, user_id, message) VALUES
+ (69001,690,1080,'a'),(69002,690,1080,'b'),(69101,691,1080,'c'),(69102,691,1080,'d'),(69103,691,1080,'e'),
+ (69201,692,1080,'f'),(69301,693,1080,'g');
+INSERT INTO Tally (game_id, day, voter, votee, vote_article, vote_count, unvote) VALUES
+ (580,2,1080,1084,580201,1,0),(580,2,1081,1084,580202,2,0),(580,2,1082,1084,580203,3,0),(580,2,1083,1084,580204,4,0),
+ (590,1,1080,1084,590101,1,0),(590,1,1081,1084,590102,2,0),(590,1,1082,1084,590103,3,0),
+ (593,1,1080,1084,593101,1,0),(593,1,1081,1084,593102,2,0),(593,1,1082,1084,593103,3,1);
+
+-- ---------------------------------------------------------------------------
+-- Players and their pages (step 5.4a; test/db/api-players.test.ts). Before
+-- the 5.3 block, so the jobs branch's section at the end merges cleanly.
+--   Users: 1070 PlMod (moderates 570-574, 577, 578), 1071 PlAnn (the
+--   player whose pages are read), 1072 PlBob (replaced Ann in 571), 1073
+--   PlOut (no games), 1074 PlStaff (level 2), 1075 PlAdmin (level 1), 1076
+--   PlBlocked (level 0), 1077 PlCara, 1078 PlPass (changes her password).
+--   Games: 570 Finished, Good won (Ann Good: Won); 571 Finished, Good won,
+--   Ann's Evil seat taken over by Bob on day 2 (Lost); 572 In Progress (Ann
+--   the Seer); 573 Sign-up; 574 a numbered sub-thread of 572 with a winner
+--   already (its roles and result must stay hidden); 576 Canceled (a role);
+--   577 Finished, Ann in two seats; 578 an unnumbered sub-thread of 570.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1070,'PlMod',3),(1071,'PlAnn',3),(1072,'PlBob',3),(1073,'PlOut',3),
+ (1074,'PlStaff',2),(1075,'PlAdmin',1),(1076,'PlBlocked',0),(1077,'PlCara',3),(1078,'PlPass',3);
+INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id, deadline_speed, swf, start_date, end_date, complex) VALUES
+ (570,9570,'Pl first','Finished','Good',1570,NULL,'Standard','No','2026-01-01 00:00:00','2026-03-01 00:00:00','Low'),
+ (571,9571,'Pl second','Finished','Good',1571,NULL,'Standard','No','2026-02-01 00:00:00','2026-04-01 00:00:00','Low'),
+ (572,9572,'Pl running','In Progress','',1572,NULL,'Standard','No',NOW() - INTERVAL 5 DAY,NULL,'High'),
+ (573,NULL,'Pl signup','Sign-up','',1573,NULL,'Standard','Yes',NULL,NULL,'Newbie'),
+ (574,9574,'Pl running talk','Sub-Thread','Good',1574,572,'Standard','No',NULL,NULL,'High'),
+ (576,9576,'Pl canceled','Canceled','',1576,NULL,'Standard','No',NULL,NULL,'Medium'),
+ (577,9577,'Pl twice','Finished','Evil',1577,NULL,'Standard','No','2026-03-01 00:00:00','2026-05-01 00:00:00','Medium'),
+ (578,NULL,'Pl first talk','Sub-Thread','',1578,570,'Standard','No',NULL,NULL,'Low');
+INSERT INTO Moderators (user_id, game_id, comment) VALUES
+ (1070,570,'great <script>x()</script>game'),(1070,571,NULL),(1070,572,NULL),(1070,573,NULL),(1070,574,NULL),(1070,577,NULL),(1070,578,NULL);
+INSERT INTO Seats (id, game_id, role_id, role_name, side, death_phase, death_day) VALUES
+ (57001,570,1,'Seer','Good','Day',3),(57002,570,2,'Wolf','Evil','Night',2),(57003,570,1,'Baker','Good',NULL,NULL),
+ (57101,571,2,'Alpha','Evil','Day',4),(57102,571,1,'Smith','Good',NULL,NULL),
+ (57201,572,1,'Seer','Good',NULL,NULL),(57202,572,2,'Wolf','Evil',NULL,NULL),
+ (57301,573,1,NULL,NULL,NULL,NULL),
+ (57401,574,2,'Alpha','Evil',NULL,NULL),
+ (57601,576,2,'Wolf','Evil',NULL,NULL),
+ (57701,577,1,'Seer','Good','Night',1),(57702,577,2,'Wolf','Evil',NULL,NULL),(57703,577,1,'Baker','Good',NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number, comment) VALUES
+ (57001,570,1071,1,NULL,NULL,'my <b>best</b> game'),(57002,570,1072,1,NULL,NULL,NULL),(57003,570,1077,1,NULL,NULL,NULL),
+ (57101,571,1071,1,NULL,NULL,NULL),(57101,571,1072,2,'Day',2,'took over'),(57102,571,1077,1,NULL,NULL,NULL),
+ (57201,572,1071,1,NULL,NULL,NULL),(57202,572,1077,1,NULL,NULL,NULL),
+ (57301,573,1071,1,NULL,NULL,NULL),
+ (57401,574,1071,1,NULL,NULL,NULL),
+ (57601,576,1071,1,NULL,NULL,NULL),
+ (57701,577,1071,1,NULL,NULL,NULL),(57702,577,1077,1,NULL,NULL,NULL),(57703,577,1072,1,NULL,NULL,NULL),
+ (57703,577,1071,2,'Day',2,NULL);
+INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text) VALUES
+ (570001,570,1071,'2026-01-02 00:00:00','one'),(570002,570,1071,'2026-01-03 00:00:00','two'),
+ (570003,570,1070,'2026-01-03 00:00:00','mod post');
+INSERT INTO Wolfy_players (award_id, user_id, award_post, year) VALUES (1,1071,57001,2025);
+INSERT INTO Wolfy_games (award_id, game_id, award_post, year) VALUES (1,570,57002,2026);
+INSERT INTO Wotw (user_id, num, start_date, thread_id) VALUES (1071,9001,'2025-01-06',590001),(1071,9002,'2025-06-02',590002);
+INSERT INTO Bio (user_id, rl_name, email_addr, location, b_date, gender, time_zone, family, comments, max_messages, chat_color) VALUES
+ (1071,'Ann Example','ann@example.com','Somewhere','1990-01-01','F','R','two cats','hi <script>x()</script><a href="https://example.com/">site</a>',50,'#123456');
 
 -- ---------------------------------------------------------------------------
 -- The game page (step 5.3; test/db/api-game.test.ts). Before the 5.2 block,

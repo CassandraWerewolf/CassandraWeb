@@ -20,7 +20,7 @@ import { callProc, ProcRefusal } from '../db/callProc.ts';
 import { type CookieChange, phpUrlDecode, type RequestCookies } from './cookies.ts';
 import { bggForgetPassword } from './bggCookie.ts';
 import { attemptsWait, clearAttempts, recordAttempt } from './limits.ts';
-import { hashPassword, spendCheckTime, verifyPassword } from './passwords.ts';
+import { hashPassword, passwordProblem, spendCheckTime, verifyPassword } from './passwords.ts';
 import {
   AUTH_COOKIE,
   authCookie,
@@ -321,4 +321,58 @@ export async function passwordChanged(
   ]);
   const persistent = PersistentRow.parse(rows[0]).persistent === 1;
   return { token, cookies: [authCookie(token, persistent)] };
+}
+
+export type ChangePasswordResult =
+  | { status: 'ok'; cookies: CookieChange[] }
+  | { status: 'wrong' }
+  | { status: 'throttled'; wait: number }
+  | { status: 'rejected'; problem: string };
+
+/**
+ * Change the logged-in user's own password (PUT /api/me/password; the old
+ * password.php): the new one must pass the password rules, the current one
+ * is checked like a login (a wrong one counts towards the login limit), then
+ * one transaction stores the new hash, logs out every other browser and
+ * device, and gives this one a new token, kept the way it was ("Permanent
+ * Login" or not). If the password changed between the check and the save,
+ * the answer is "wrong" and nothing changes.
+ */
+export async function changeOwnPassword(
+  account: UserAccount,
+  userId: number,
+  current: string,
+  next: string,
+  token: Token | null,
+  ip: string | null,
+): Promise<ChangePasswordResult> {
+  const row = await userById(account, userId);
+  if (!row) return { status: 'wrong' };
+  const problem = passwordProblem(next, row.name);
+  if (problem !== null) return { status: 'rejected', problem };
+  const wait = await loginWait(account, row.name, ip);
+  if (wait > 0) return { status: 'throttled', wait };
+  const check = await verifyPassword(current, row.password_hash);
+  if (!check.ok) {
+    await loginFailed(account, row.name, ip);
+    return { status: 'wrong' };
+  }
+  await clearAttempts(account, 'login_fail', row.name, ip);
+  const fresh = newToken();
+  try {
+    const rows = await callProc(account, 'auth_password_change', [
+      userId,
+      row.password_hash,
+      await hashPassword(next),
+      token ? selectorBytes(token) : null,
+      token ? validatorHash(token) : null,
+      selectorBytes(fresh),
+      validatorHash(fresh),
+    ]);
+    const persistent = PersistentRow.parse(rows[0]).persistent === 1;
+    return { status: 'ok', cookies: [authCookie(fresh, persistent)] };
+  } catch (err) {
+    if (err instanceof ProcRefusal && (err.code === 'password_changed' || err.code === 'user_not_found')) return { status: 'wrong' };
+    throw err;
+  }
 }

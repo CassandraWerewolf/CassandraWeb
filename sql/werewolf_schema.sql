@@ -794,7 +794,7 @@ CREATE TABLE `Players` (
   `period` enum('Day','Night') DEFAULT NULL COMMENT 'For a replacement: the day or night they took the seat',
   `number` int(11) DEFAULT NULL COMMENT 'For a replacement: the number of that day or night',
   `started_at` datetime(6) DEFAULT current_timestamp(6) COMMENT 'When they took the seat; stamped when the row is written. Old replacements: their first post or chat line in the game after taking it (rebuild migration 22); NULL for old first holders and replacements with neither',
-  `comment` mediumtext DEFAULT NULL COMMENT 'For a replacement: the moderator''s note',
+  `comment` mediumtext DEFAULT NULL COMMENT 'The holder''s own comment on the game (games played); written only by them',
   PRIMARY KEY (`id`),
   UNIQUE KEY `Players_seat_holder` (`seat_id`,`holder_number`),
   KEY `Players_game_user` (`game_id`,`user_id`),
@@ -971,7 +971,6 @@ CREATE TABLE `Seats` (
   `ga_group` varchar(50) DEFAULT NULL,
   `ga_lock` smallint(1) DEFAULT NULL,
   `mod_comment` mediumtext,
-  `user_comment` mediumtext,
   `update_time` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `death_phase` enum('','Alive','Day','Night') DEFAULT NULL,
   `death_day` smallint(2) DEFAULT NULL,
@@ -1038,6 +1037,38 @@ CREATE TABLE `Social_users` (
   CONSTRAINT `fk_Social_users_site_id` FOREIGN KEY (`site_id`) REFERENCES `Social_sites` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Social_users_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `Stat_results`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `Stat_results` (
+  `stat_id` smallint(5) unsigned NOT NULL COMMENT 'The stat''s number (the old Stats.id; procedure stat_<id>)',
+  `title` varchar(100) NOT NULL,
+  `columns_json` longtext NOT NULL COMMENT 'The columns in order: key, label, kind (player, game, int, decimal, percent, date, text)' CHECK (json_valid(`columns_json`)),
+  `row_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `refreshed_at` datetime(3) NOT NULL COMMENT 'When stats_refresh last worked it out',
+  `took_ms` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'How long that took',
+  PRIMARY KEY (`stat_id`)
+) COMMENT='Fun Statistics, worked out ahead of time by stats_refresh (rebuild migration 28); rows in Stat_rows';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `Stat_rows`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `Stat_rows` (
+  `stat_id` smallint(5) unsigned NOT NULL,
+  `pos` int(10) unsigned NOT NULL COMMENT '1 for the first row',
+  `data` longtext NOT NULL COMMENT 'One row: a JSON object keyed by the stat''s column keys' CHECK (json_valid(`data`)),
+  PRIMARY KEY (`stat_id`,`pos`),
+  CONSTRAINT `fk_Stat_rows_stat_id` FOREIGN KEY (`stat_id`) REFERENCES `Stat_results` (`stat_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='Each Fun Statistic''s rows in order (rebuild migration 28)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --

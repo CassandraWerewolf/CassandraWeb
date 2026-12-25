@@ -1,7 +1,8 @@
 // The front page, game lists, sign-ups, my games, active players and search
 // (step 5.2).
 //
-//   GET /api/front                 → Front           public: counts and the six panels
+//   GET /api/front                 → Front           public: the six panels (the game counts moved to
+//                                                    GET /api/stats, Todd 2026-12-24)
 //   GET /api/front/markers         → FrontMarker[]   login: your markers on its games
 //   GET /api/games?type=           GameListType → GameListItem[]   login
 //   GET /api/signups               → Signup[]        login: every game in Sign-up
@@ -29,6 +30,7 @@ export type Complexity = z.infer<typeof Complexity>;
 export const Person = z.object({ id, name: z.string() });
 export type Person = z.infer<typeof Person>;
 
+/** The game counts: each links to its game list (GET /api/games?type=). Shown on the Fun Stats page. */
 export const FrontCounts = z.object({ all: count, evil: count, good: count, other: count, inProgress: count });
 export type FrontCounts = z.infer<typeof FrontCounts>;
 
@@ -72,7 +74,6 @@ export const FrontSignup = z.object({
 export type FrontSignup = z.infer<typeof FrontSignup>;
 
 export const Front = z.object({
-  counts: FrontCounts,
   inProgressFast: z.array(FrontGame),
   inProgressStandard: z.array(FrontGame),
   /** The 10 most recently ended. */

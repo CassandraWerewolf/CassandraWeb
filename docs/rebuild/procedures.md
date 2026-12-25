@@ -13,8 +13,9 @@ write any table directly.
   (lists across games), `perm` (the permission rules: helper functions that
   every procedure applying a rule calls, and `perm_game`, `perm_chat_room`,
   `perm_record` for Node), `physics`, `players` (profiles, stats, ranks),
-  `signups`, `social`, `system` (the API's own needs, such as `health_ping`),
-  `votes` (votes and tally).
+  `signups`, `social`, `stats` (the Fun Statistics: `stat_<id>` per stat,
+  worked out by `stats_refresh`), `system` (the API's own needs, such as
+  `health_ping`), `votes` (votes and tally).
 - A helper function or procedure that several procedures share lives in the
   group that owns the rule (for example `games/game_stale_reason.sql`).
 
@@ -114,6 +115,10 @@ END
 ```
 
 - One transaction per call: either everything happens or nothing does.
+  The one exception is a batch job whose results don't depend on each other
+  (`stats/stats_refresh`): one transaction per result, so a page reading
+  during the run sees each result whole, old or new, and never waits for the
+  whole run. Its header says so.
 - The checks run inside the transaction, on rows locked with `FOR UPDATE`, so
   nothing can change between the check and the write.
 - Deletes say what they remove: every child row is deleted (or its reference

@@ -91,7 +91,6 @@ describe.runIf(withFixtures)('the 5.2 lists', () => {
 
   describe('the front page', () => {
     interface FrontAnswer {
-      counts: Record<'all' | 'evil' | 'good' | 'other' | 'inProgress', number>;
       inProgressFast: (Item & Record<string, unknown>)[];
       inProgressStandard: (Item & Record<string, unknown>)[];
       recentlyEnded: Item[];
@@ -117,14 +116,18 @@ describe.runIf(withFixtures)('the 5.2 lists', () => {
       expect(f.signupStandard.find((g) => g.id === 549)).toMatchObject({ players: 1, maxPlayers: 12, whenFull: false, automod: false });
     });
 
-    it('counts each winner once, on the right side', async () => {
-      const f = await json<FrontAnswer>('out', '/front');
+    it('counts each winner once, on the right side (now on the Fun Stats page)', async () => {
+      const { counts } = await json<{ counts: Record<'all' | 'evil' | 'good' | 'other' | 'inProgress', number> }>('player', '/stats');
       const n = async (type: string) => (await json<Item[]>('player', `/games?type=${type}`)).length;
-      expect(f.counts.evil).toBe(await n('evil'));
-      expect(f.counts.good).toBe(await n('good'));
-      expect(f.counts.other).toBe(await n('other'));
+      expect(counts.evil).toBe(await n('evil'));
+      expect(counts.good).toBe(await n('good'));
+      expect(counts.other).toBe(await n('other'));
       const running = await json<{ id: number; number: number | null }[]>('player', '/games?type=in_progress');
-      expect(f.counts.inProgress).toBe(running.filter((g) => g.number).length);
+      expect(counts.inProgress).toBe(running.filter((g) => g.number).length);
+    });
+
+    it('no longer sends the game counts (Todd, 2026-12-24: they moved to Fun Stats)', async () => {
+      expect(await json<Record<string, unknown>>('out', '/front')).not.toHaveProperty('counts');
     });
 
     it('is the same for everyone', async () => {
