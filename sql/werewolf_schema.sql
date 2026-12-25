@@ -765,17 +765,6 @@ CREATE TABLE `Moderators` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Temporary table structure for view `Moderators_active`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Moderators_active` (
-  `name` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
 -- Table structure for table `Move_orders`
 --
 
@@ -846,17 +835,6 @@ CREATE TABLE `Players` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Temporary table structure for view `Players_active`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Players_active` (
-  `name` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
 -- Temporary table structure for view `Players_all`
 --
 
@@ -885,20 +863,6 @@ SET character_set_client = utf8;
   `death_phase` tinyint NOT NULL,
   `death_day` tinyint NOT NULL,
   `player_alias` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
--- Temporary table structure for view `Players_result`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Players_result` (
-  `game_id` tinyint NOT NULL,
-  `user_id` tinyint NOT NULL,
-  `original_id` tinyint NOT NULL,
-  `result` tinyint NOT NULL
 ) ENGINE=MyISAM */;
 SET character_set_client = @saved_cs_client;
 
@@ -1152,74 +1116,6 @@ CREATE TABLE `Tally` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Temporary table structure for view `Tally_display_inverted`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Tally_display_inverted` (
-  `game_id` tinyint NOT NULL,
-  `day` tinyint NOT NULL,
-  `voter` tinyint NOT NULL,
-  `total` tinyint NOT NULL,
-  `votes_bgg` tinyint NOT NULL,
-  `votes_html` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
--- Temporary table structure for view `Tally_display_lhlv`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Tally_display_lhlv` (
-  `game_id` tinyint NOT NULL,
-  `day` tinyint NOT NULL,
-  `votee` tinyint NOT NULL,
-  `total` tinyint NOT NULL,
-  `votes_bgg` tinyint NOT NULL,
-  `votes_html` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
--- Temporary table structure for view `Tally_display_lhv`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Tally_display_lhv` (
-  `game_id` tinyint NOT NULL,
-  `day` tinyint NOT NULL,
-  `votee` tinyint NOT NULL,
-  `total` tinyint NOT NULL,
-  `votes_bgg` tinyint NOT NULL,
-  `votes_html` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
--- Temporary table structure for view `Tally_votes`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Tally_votes` (
-  `game_id` tinyint NOT NULL,
-  `day` tinyint NOT NULL,
-  `voter` tinyint NOT NULL,
-  `votee` tinyint NOT NULL,
-  `vote_count` tinyint NOT NULL,
-  `unvoted` tinyint NOT NULL,
-  `nightfall` tinyint NOT NULL,
-  `vote_article` tinyint NOT NULL,
-  `unvote_article` tinyint NOT NULL,
-  `nightfall_article` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
 -- Table structure for table `Timezones`
 --
 
@@ -1267,19 +1163,6 @@ CREATE TABLE `Users` (
   CONSTRAINT `chk_Users_name_trimmed` CHECK (CHAR_LENGTH(`name`) > 0 AND `name` NOT REGEXP '^[[:space:]]|[[:space:]]$')
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Temporary table structure for view `Users_game_all`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Users_game_all` (
-  `game_id` tinyint NOT NULL,
-  `user_id` tinyint NOT NULL,
-  `type` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
 
 --
 -- Temporary table structure for view `Users_game_ranks`
@@ -1335,33 +1218,6 @@ SET character_set_client = utf8;
 ) ENGINE=MyISAM */;
 SET character_set_client = @saved_cs_client;
 
-
---
--- Temporary table structure for view `Users_result_count`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Users_result_count` (
-  `user_id` tinyint NOT NULL,
-  `result` tinyint NOT NULL,
-  `count` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
-
---
--- Temporary table structure for view `Users_result_side_count`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Users_result_side_count` (
-  `user_id` tinyint NOT NULL,
-  `result` tinyint NOT NULL,
-  `side` tinyint NOT NULL,
-  `count` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
 
 --
 -- Temporary table structure for view `Users_series_result`
@@ -1425,26 +1281,6 @@ CREATE TABLE `Votes` (
   CONSTRAINT `fk_Votes_voter` FOREIGN KEY (`voter`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Temporary table structure for view `Votes_log`
---
-
-SET @saved_cs_client     = @@character_set_client;
-SET character_set_client = utf8;
-/*!50001 CREATE TABLE `Votes_log` (
-  `game_id` tinyint NOT NULL,
-  `article_id` tinyint NOT NULL,
-  `day` tinyint NOT NULL,
-  `voter` tinyint NOT NULL,
-  `type` tinyint NOT NULL,
-  `votee` tinyint NOT NULL,
-  `misc` tinyint NOT NULL,
-  `time_stamp` tinyint NOT NULL,
-  `valid` tinyint NOT NULL,
-  `edited` tinyint NOT NULL
-) ENGINE=MyISAM */;
-SET character_set_client = @saved_cs_client;
 
 --
 -- Table structure for table `Wolfy_awards`
@@ -1514,42 +1350,6 @@ CREATE TABLE `Wotw` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Final view structure for view `Moderators_active`
---
-
-/*!50001 DROP TABLE IF EXISTS `Moderators_active`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Moderators_active` AS select `Users`.`name` AS `name` from `Users` where exists(select NULL AS `NULL` from `Moderators` where `Moderators`.`user_id` = `Users`.`id` and exists(select NULL AS `NULL` from `Games` where `Moderators`.`game_id` = `Games`.`id` and `Games`.`status` = 'In Progress' limit 1) limit 1) order by `Users`.`name` */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
--- Final view structure for view `Players_active`
---
-
-/*!50001 DROP TABLE IF EXISTS `Players_active`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Players_active` AS select `Users`.`name` AS `name` from `Users` where exists(select NULL AS `NULL` from `Players_all` where `Players_all`.`user_id` = `Users`.`id` and exists(select NULL AS `NULL` from `Games` where `Players_all`.`game_id` = `Games`.`id` and `Games`.`status` = 'In Progress' limit 1) limit 1) order by `Users`.`name` */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
 -- Final view structure for view `Players_all`
 --
 
@@ -1582,114 +1382,6 @@ CREATE TABLE `Wotw` (
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
 /*!50001 VIEW `Players_r` AS SELECT DISTINCT p.game_id AS game_id, p.user_id AS user_id, s.death_phase AS death_phase, s.death_day AS death_day, s.player_alias AS player_alias FROM Players p JOIN Seats s ON s.id = p.seat_id WHERE NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number) ORDER BY game_id, user_id */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
--- Final view structure for view `Players_result`
---
-
-/*!50001 DROP TABLE IF EXISTS `Players_result`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Players_result` AS SELECT g.id AS game_id, pa.user_id AS user_id, pa.original_id AS original_id, CASE WHEN s.result_override IS NOT NULL THEN s.result_override WHEN g.winner = '' OR s.side = '' OR s.side IS NULL THEN 'Unknown' WHEN g.winner = 'Other' THEN 'Other' WHEN g.winner = s.side THEN 'Won' ELSE 'Lost' END AS result FROM Games g JOIN Players_all pa ON pa.game_id = g.id JOIN Players f ON f.game_id = pa.game_id AND f.user_id = pa.original_id AND f.holder_number = 1 JOIN Seats s ON s.id = f.seat_id JOIN Users u ON u.id = pa.user_id WHERE g.number IS NOT NULL AND g.number <> 0 ORDER BY g.id, pa.user_id */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
--- Final view structure for view `Tally_display_inverted`
---
-
-/*!50001 DROP TABLE IF EXISTS `Tally_display_inverted`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Tally_display_inverted` AS select `Tally_votes`.`game_id` AS `game_id`,`Tally_votes`.`day` AS `day`,`Tally_votes`.`voter` AS `voter`,count(0) AS `total`,group_concat(if(`Tally_votes`.`unvoted` = 'Yes',concat('[-]',concat(`Tally_votes`.`votee`,'(',`Tally_votes`.`vote_count`,')'),'[/-]'),concat(`Tally_votes`.`votee`,if(`Tally_votes`.`nightfall` = 'Yes','*',''),'(',`Tally_votes`.`vote_count`,')')) order by `Tally_votes`.`vote_count` ASC separator ', ') AS `votes_bgg`,group_concat(if(`Tally_votes`.`unvoted` = 'Yes',concat('<strike>',concat(`Tally_votes`.`votee`,'(',`Tally_votes`.`vote_count`,')'),'</strike>'),concat(`Tally_votes`.`votee`,if(`Tally_votes`.`nightfall` = 'Yes','*',''),'(',`Tally_votes`.`vote_count`,')')) order by `Tally_votes`.`vote_count` ASC separator ', ') AS `votes_html` from `Tally_votes` group by `Tally_votes`.`game_id`,`Tally_votes`.`day`,`Tally_votes`.`voter` order by `Tally_votes`.`game_id`,`Tally_votes`.`day`,`Tally_votes`.`voter` */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
--- Final view structure for view `Tally_display_lhlv`
---
-
-/*!50001 DROP TABLE IF EXISTS `Tally_display_lhlv`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Tally_display_lhlv` AS select `Tally_votes`.`game_id` AS `game_id`,`Tally_votes`.`day` AS `day`,`Tally_votes`.`votee` AS `votee`,sum(if(`Tally_votes`.`unvoted` = 'Yes',0,1)) AS `total`,group_concat(if(`Tally_votes`.`unvoted` = 'Yes',concat('[-]',concat(`Tally_votes`.`voter`,'(',`Tally_votes`.`vote_count`,')'),'[/-]'),concat(`Tally_votes`.`voter`,if(`Tally_votes`.`nightfall` = 'Yes','*',''),'(',`Tally_votes`.`vote_count`,')')) order by `Tally_votes`.`vote_count` ASC separator ', ') AS `votes_bgg`,group_concat(if(`Tally_votes`.`unvoted` = 'Yes',concat('<strike>',concat(`Tally_votes`.`voter`,'(',`Tally_votes`.`vote_count`,')'),'</strike>'),concat(`Tally_votes`.`voter`,if(`Tally_votes`.`nightfall` = 'Yes','*',''),'(',`Tally_votes`.`vote_count`,')')) order by `Tally_votes`.`vote_count` ASC separator ', ') AS `votes_html` from `Tally_votes` group by `Tally_votes`.`game_id`,`Tally_votes`.`day`,`Tally_votes`.`votee` order by `Tally_votes`.`game_id`,`Tally_votes`.`day`,if(`Tally_votes`.`votee` = 'nightfall',NULL,1) desc,sum(if(`Tally_votes`.`unvoted` = 'Yes',0,1)) desc,max(if(`Tally_votes`.`unvoted` = 'Yes',NULL,`Tally_votes`.`vote_count`)) */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
--- Final view structure for view `Tally_display_lhv`
---
-
-/*!50001 DROP TABLE IF EXISTS `Tally_display_lhv`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Tally_display_lhv` AS select `Tally_votes`.`game_id` AS `game_id`,`Tally_votes`.`day` AS `day`,`Tally_votes`.`votee` AS `votee`,sum(if(`Tally_votes`.`unvoted` = 'Yes',0,1)) AS `total`,group_concat(if(`Tally_votes`.`unvoted` = 'Yes',concat('[-]',concat(`Tally_votes`.`voter`,'(',`Tally_votes`.`vote_count`,')'),'[/-]'),concat(`Tally_votes`.`voter`,if(`Tally_votes`.`nightfall` = 'Yes','*',''),'(',`Tally_votes`.`vote_count`,')')) order by `Tally_votes`.`vote_count` ASC separator ', ') AS `votes_bgg`,group_concat(if(`Tally_votes`.`unvoted` = 'Yes',concat('<strike>',concat(`Tally_votes`.`voter`,'(',`Tally_votes`.`vote_count`,')'),'</strike>'),concat(`Tally_votes`.`voter`,if(`Tally_votes`.`nightfall` = 'Yes','*',''),'(',`Tally_votes`.`vote_count`,')')) order by `Tally_votes`.`vote_count` ASC separator ', ') AS `votes_html` from `Tally_votes` group by `Tally_votes`.`game_id`,`Tally_votes`.`day`,`Tally_votes`.`votee` order by `Tally_votes`.`game_id`,`Tally_votes`.`day`,if(`Tally_votes`.`votee` = 'nightfall',NULL,1) desc,sum(if(`Tally_votes`.`unvoted` = 'Yes',0,1)) desc,min(if(`Tally_votes`.`unvoted` = 'Yes',NULL,`Tally_votes`.`vote_count`)) */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
--- Final view structure for view `Tally_votes`
---
-
-/*!50001 DROP TABLE IF EXISTS `Tally_votes`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Tally_votes` AS (select `Tally`.`game_id` AS `game_id`,`Tally`.`day` AS `day`,`u1`.`name` AS `voter`,`u2`.`name` AS `votee`,`Tally`.`vote_count` AS `vote_count`,if(`Tally`.`unvote` = 0,'No','Yes') AS `unvoted`,if(`Tally`.`nightfall` = 0,'No','Yes') AS `nightfall`,`Tally`.`vote_article` AS `vote_article`,`Tally`.`unvote_article` AS `unvote_article`,`Tally`.`nightfall_article` AS `nightfall_article` from ((`Tally` join `Users` `u1`) join `Users` `u2`) where `Tally`.`voter` = `u1`.`id` and `Tally`.`votee` = `u2`.`id`) union (select `Tally`.`game_id` AS `game_id`,`Tally`.`day` AS `day`,`u1`.`name` AS `voter`,`Tally`.`misc` AS `votee`,`Tally`.`vote_count` AS `vote_count`,if(`Tally`.`unvote` = 0,'No','Yes') AS `unvoted`,if(`Tally`.`nightfall` = 0,'No','Yes') AS `nightfall`,`Tally`.`vote_article` AS `vote_article`,`Tally`.`unvote_article` AS `unvote_article`,`Tally`.`nightfall_article` AS `nightfall_article` from (`Tally` join `Users` `u1`) where `Tally`.`voter` = `u1`.`id` and `Tally`.`votee` is null) order by `game_id`,`day`,`vote_count` */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
--- Final view structure for view `Users_game_all`
---
-
-/*!50001 DROP TABLE IF EXISTS `Users_game_all`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_game_all` AS SELECT p.game_id AS game_id, p.user_id AS user_id, IF(p.holder_number = 1, 'player', 'replacement') AS type FROM Players p UNION SELECT m.game_id, m.user_id, 'moderator' FROM Moderators m ORDER BY game_id, user_id */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -1767,42 +1459,6 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = @saved_col_connection */;
 
 --
--- Final view structure for view `Users_result_count`
---
-
-/*!50001 DROP TABLE IF EXISTS `Users_result_count`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_result_count` AS (select `Players_result`.`user_id` AS `user_id`,`Players_result`.`result` AS `result`,count(0) AS `count` from `Players_result` group by `Players_result`.`user_id`,`Players_result`.`result`) union (select `Players_result`.`user_id` AS `user_id`,'Total' AS `result`,count(0) AS `count` from `Players_result` where `Players_result`.`result` = 'Won' or `Players_result`.`result` = 'Lost' group by `Players_result`.`user_id`) order by `user_id`,`result` = 'Unknown',`result` = 'Other',`result` = 'Lost',`result` = 'Won' */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
--- Final view structure for view `Users_result_side_count`
---
-
-/*!50001 DROP TABLE IF EXISTS `Users_result_side_count`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_result_side_count` AS (SELECT pr.user_id AS user_id, pr.result AS result, s.side AS side, COUNT(0) AS count FROM Players_result pr JOIN Players f ON f.game_id = pr.game_id AND f.user_id = pr.original_id AND f.holder_number = 1 JOIN Seats s ON s.id = f.seat_id WHERE pr.result <> 'Unknown' GROUP BY pr.result, s.side, pr.user_id) UNION (SELECT pr.user_id, 'Total', s.side, COUNT(0) FROM Players_result pr JOIN Players f ON f.game_id = pr.game_id AND f.user_id = pr.original_id AND f.holder_number = 1 JOIN Seats s ON s.id = f.seat_id WHERE pr.result <> 'Unknown' AND (pr.result = 'Won' OR pr.result = 'Lost') GROUP BY s.side, pr.user_id) ORDER BY user_id, side, result = 'Unknown', result = 'Other', result = 'Lost', result = 'Won' */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
---
 -- Final view structure for view `Users_series_result`
 --
 
@@ -1816,25 +1472,6 @@ CREATE TABLE `Wotw` (
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
 /*!50001 VIEW `Users_series_result` AS SELECT g.series_id AS series_id, pa.user_id AS user_id, s.side AS side, g.winner AS winner FROM Players_all pa JOIN Games g ON g.id = pa.game_id JOIN Players f ON f.game_id = pa.game_id AND f.user_id = pa.original_id AND f.holder_number = 1 JOIN Seats s ON s.id = f.seat_id WHERE g.series_id IS NOT NULL AND g.status = 'Finished' */;
-/*!50001 SET character_set_client      = @saved_cs_client */;
-/*!50001 SET character_set_results     = @saved_cs_results */;
-/*!50001 SET collation_connection      = @saved_col_connection */;
-
-
---
--- Final view structure for view `Votes_log`
---
-
-/*!50001 DROP TABLE IF EXISTS `Votes_log`*/;
-/*!50001 SET @saved_cs_client          = @@character_set_client */;
-/*!50001 SET @saved_cs_results         = @@character_set_results */;
-/*!50001 SET @saved_col_connection     = @@collation_connection */;
-/*!50001 SET character_set_client      = utf8mb4 */;
-/*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
-/*!50001 CREATE ALGORITHM=UNDEFINED */
-/*!50013 DEFINER=`dbuser`@`%` SQL SECURITY DEFINER */
-/*!50001 VIEW `Votes_log` AS select `Votes`.`game_id` AS `game_id`,`Votes`.`article_id` AS `article_id`,`Votes`.`day` AS `day`,`u1`.`name` AS `voter`,`Votes`.`type` AS `type`,`u2`.`name` AS `votee`,`Votes`.`misc` AS `misc`,`Posts`.`time_stamp` AS `time_stamp`,if(`Votes`.`valid` = 1,'Yes','No') AS `valid`,if(`Votes`.`edited` = 1,'Yes','No') AS `edited` from ((`Posts` join `Users` `u1`) join (`Votes` left join `Users` `u2` on(`Votes`.`votee` = `u2`.`id`))) where `Votes`.`voter` = `u1`.`id` and `Votes`.`article_id` = `Posts`.`article_id` order by `Votes`.`day`,`Votes`.`article_id`,`Votes`.`type` */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
