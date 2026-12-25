@@ -322,6 +322,7 @@ Each is fixed in the port (Decision C), since there are no parity tests.
 19. An empty sign-up game is deleted outright; its BGG thread is left open with no notice.
 20. **Editor:** saves and deletes work in any mode, not only Edit; mode changes skip the page's own rules; starting a game takes any template id (section 3).
 21. A Fast game's start time is ignored (only the date is kept).
+22. **A late phase change adds a day.** The next deadline is timed from when the change is made, so a dusk posted two minutes after its deadline leaves the night two minutes under its minimum, and the night runs a day longer. Found in step 6; the port times a late change from its deadline (early changes and the start from now).
 
 Already in the inventory: role ids as text after migration 03, the broken Reset button, and the editor's zero-padded catalogue.
 
