@@ -1,5 +1,5 @@
 /* The classic look on top of Vuetify. Vuetify's own styles sit in CSS layers, so these
-   plain rules win without !important. Sizes and colours come from the old site's CSS
+   plain rules win without !important. Sizes and colors come from the old site's CSS
    (werewolf/assets/css/bgg.css and layout/*.css). */
 
 /* Not on html: Vuetify sizes its parts in rem, so the root size stays the browser's 16 px. */
@@ -28,12 +28,12 @@ a:hover { color: red; text-decoration: underline; }
   white-space: nowrap;
 }
 /* A header follows its column: Vuetify's align classes set that. But every sortable
-   header keeps room for its arrow (16 px, hidden until sorted), which pushes a centred
+   header keeps room for its arrow (16 px, hidden until sorted), which pushes a centered
    title left; the same room on the left puts it back in the middle. */
 .classic-table > .v-table__wrapper > table > thead > tr > th.v-data-table-column--align-center {
   padding-left: 22px;
 }
-/* The one exception: "#" is centred over right-aligned numbers, as on the old site. */
+/* The one exception: "#" is centered over right-aligned numbers, as on the old site. */
 .classic-table > .v-table__wrapper > table > thead > tr > th.header-center {
   text-align: center;
   padding-left: 22px;
@@ -46,7 +46,7 @@ a:hover { color: red; text-decoration: underline; }
   vertical-align: middle;
 }
 
-/* A front-page panel: the table's title bar, in the header colour, title centred (the
+/* A front-page panel: the table's title bar, in the header color, title centered (the
    column picker sits at the right edge, out of its way). */
 .panel-title {
   background: rgb(var(--v-theme-table-head));

@@ -42,7 +42,7 @@ type StreamItem =
       name: string
       initial: string
       color: string
-      /** Their BGG avatar, or null: then the initial shows on their colour. */
+      /** Their BGG avatar, or null: then the initial shows on their color. */
       avatar: string | null
       /** Posted by someone else since your last visit: it glows until seen. */
       fresh: boolean
@@ -784,7 +784,7 @@ function onKeydown(e: KeyboardEvent) {
   margin-top: 8px;
 }
 /* Day/Night labels: a sun or moon between hairlines, in the heading serif. Quieter
-   than "New messages" (no colour, no capitals), louder than the date pills. */
+   than "New messages" (no color, no capitals), louder than the date pills. */
 .phase {
   display: flex;
   align-items: center;

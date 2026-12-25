@@ -226,7 +226,7 @@ describe('the hub: typing (no presence leaks)', () => {
     expect(reader.sent).toEqual([{ event: 'typing', id: undefined, data: { roomId: 651, name: 'Wolf 1', color: '#aa0000' } }]);
     expect(typistOwn.sent).toEqual([]);
     for (const x of [sameGameOtherRoom, otherGame, noRoomOpen, notAReader, guest]) expect(x.sent).toEqual([]);
-    // The typist's other tab shows it: the same person, by name, no user id travelled.
+    // The typist's other tab shows it: the same person, by name, no user id traveled.
     expect(typistOtherTab.sent).toHaveLength(1);
   });
 

@@ -18,7 +18,7 @@ const props = withDefaults(
     location?: 'bottom start' | 'bottom end' | 'end' | 'start' | 'top start'
     /** The card's title; "Change <what>" by default. */
     title?: string
-    /** The Save button's text and colour ("Remove game" in red, for a confirm). */
+    /** The Save button's text and color ("Remove game" in red, for a confirm). */
     okText?: string
     okColor?: string
     /** Save also works with nothing changed (a confirm, or a setting saved as it is). */

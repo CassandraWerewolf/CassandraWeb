@@ -210,7 +210,7 @@ describe.runIf(withFixtures)('live_order_for: who hears of a seat’s orders', (
 describe.runIf(withFixtures)('live_typing_name: only someone who may post now, never a hidden member', () => {
   const typing = (viewer: number, room: number) => callProc('player', 'live_typing_name', [viewer, room]);
 
-  it("the name the room shows for you, and your colour", async () => {
+  it("the name the room shows for you, and your color", async () => {
     expect(await typing(U.villager, TOWN)).toEqual([{ name: 'LiveVillager', color: '#0000aa' }]);
     expect(await typing(U.wolf, WOLVES)).toEqual([{ name: 'Wolf 1', color: '#aa0000' }]);
   });

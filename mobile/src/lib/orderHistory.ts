@@ -80,5 +80,5 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   current: 'In effect',
   counted: 'Counted',
   replaced: 'Replaced',
-  cancelled: 'Cancelled',
+  cancelled: 'Canceled',
 }

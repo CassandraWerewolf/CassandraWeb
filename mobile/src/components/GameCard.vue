@@ -35,7 +35,7 @@ const standingText = computed(() => {
   if (st.iLead && rivals.length && st.tiebreak) return `Tied ${st.myVotes}–${st.topVotes} with ${rivals.join(', ')}. ${TIEBREAK[st.tiebreak]} puts you ahead`
   if (st.iLead && rivals.length) return `Tied ${st.myVotes}–${st.topVotes} with ${rivals.join(', ')}. No tiebreaker set`
   if (st.iLead) return `You lead with ${st.myVotes} ${st.myVotes === 1 ? 'vote' : 'votes'}`
-  if (myName && st.tied.includes(myName)) return `Tied for the lead. ${(st.tiebreak && TIEBREAK[st.tiebreak]) ?? 'Tiebreak'} favours ${st.leaders.join(', ')}`
+  if (myName && st.tied.includes(myName)) return `Tied for the lead. ${(st.tiebreak && TIEBREAK[st.tiebreak]) ?? 'Tiebreak'} favors ${st.leaders.join(', ')}`
   if (st.myVotes === 0) return `${st.leaders.join(', ')} leads with ${st.topVotes}`
   return `${st.leaders.join(', ')} leads with ${st.topVotes}. You have ${st.myVotes}`
 })
@@ -120,7 +120,7 @@ const actionChip = computed(() => {
     </div>
 
     <div class="standing">
-      <!-- Each bar: votes that can still change in the usual colour; nightfall-locked
+      <!-- Each bar: votes that can still change in the usual color; nightfall-locked
            votes (the main bar, from the left) darker with an outline. -->
       <div v-if="isDay && s.topVotes > 0" class="bars" aria-hidden="true">
         <template v-for="r in voteRows" :key="r.name">
@@ -196,7 +196,7 @@ const actionChip = computed(() => {
   z-index: 2; /* above the card link */
   display: flex;
   width: fit-content;
-  margin: 12px auto 0; /* centred under the tally and status line */
+  margin: 12px auto 0; /* centered under the tally and status line */
   font-weight: 600;
 }
 .action-chip:active {
@@ -271,9 +271,9 @@ const actionChip = computed(() => {
   color: rgb(var(--v-theme-on-surface));
 }
 /* Nightfall-locked votes are Vuetify's main bar (from the left). Darker means
-   closer to death, so they're the bar's colour mixed toward black (darker in
-   both themes), outlined in that colour so each one stays countable. Votes
-   that can still change are the buffer bar in the usual colour. Vuetify has
+   closer to death, so they're the bar's color mixed toward black (darker in
+   both themes), outlined in that color so each one stays countable. Votes
+   that can still change are the buffer bar in the usual color. Vuetify has
    no prop for a mixed fill or an outline, hence this CSS. */
 .vote-bar {
   --bar: var(--v-theme-on-surface);

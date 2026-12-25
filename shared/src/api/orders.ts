@@ -95,7 +95,7 @@ export type OrderForm = z.infer<typeof OrderForm>;
 /**
  * An order from your history (GET /api/games/:id/orders/history): an {@link Order} with its day and whether it was canceled.
  */
-export const PastOrder = Order.extend({ day: z.number().int().nonnegative(), cancelled: z.boolean() });
+export const PastOrder = Order.extend({ day: z.number().int().nonnegative(), canceled: z.boolean() });
 /** An order from your seat's history. */
 export type PastOrder = z.infer<typeof PastOrder>;
 

@@ -86,7 +86,7 @@ const label = computed(() => (signups.changedCount ? 'Filters, some changed' : '
 
 <style scoped>
 /* Yelp-style pills. Off: a faint outline, no fill. On: a strong outline in the
-   primary colour and a soft moon-blue fill (theme colour pill-on). The border stays
+   primary color and a soft moon-blue fill (theme color pill-on). The border stays
    1px either way (the extra weight is an inset shadow), so nothing moves. */
 .pill {
   color: rgba(var(--v-theme-on-surface), 0.85);

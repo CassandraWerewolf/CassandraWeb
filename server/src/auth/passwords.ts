@@ -85,7 +85,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
     return { ok, rehash: ok && !current };
   }
 
-  // 'none', the post-breach placeholders, and anything unrecognised.
+  // 'none', the post-breach placeholders, and anything unrecognized.
   await spendCheckTime(password);
   return NO_MATCH;
 }

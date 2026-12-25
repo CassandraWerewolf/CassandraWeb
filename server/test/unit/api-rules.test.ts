@@ -370,7 +370,7 @@ describe('requests and answers', () => {
     ['PUT', '/api/games/5/chat/setup/rooms/9/places/11/lock', { lock: 'on' }],
     ['PUT', '/api/games/5/chat/setup/rooms/9/places/11/window', { mode: 'set', open: 'tomorrow', close: null }],
     ['PUT', '/api/games/5/chat/setup/rooms/9/places/11/window', { mode: 'flip' }],
-    ['POST', '/api/games/5/chat/setup/mod-chats', { playerColor: 'not a colour' }],
+    ['POST', '/api/games/5/chat/setup/mod-chats', { playerColor: 'not a color' }],
     ['POST', '/api/games/5/chat/setup/pair-chats', { roomMaxPosts: 1.5 }],
     ['POST', '/api/games/5/chat/setup/mod-chats', { kind: 'automod' }],
     ['PUT', '/api/games/5/physics/settings', { moveLimit: 256, itemLimit: null, resetMoves: 'none' }],

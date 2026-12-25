@@ -18,7 +18,7 @@ withDefaults(
       <div v-if="eyebrow" class="eyebrow">{{ eyebrow }}</div>
     </slot>
     <!-- title-action: a control at the right end of the title's line (Sign-ups' filters),
-         centred on the title. Pages without one keep the plain title. -->
+         centered on the title. Pages without one keep the plain title. -->
     <div v-if="$slots['title-action']" class="title-row" :class="{ compact }">
       <h1 class="display" :class="{ compact }">{{ title }}</h1>
       <slot name="title-action" />
@@ -37,7 +37,7 @@ withDefaults(
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  /* The h1's own bottom margin (0.67em) moves here, so the control centres on the
+  /* The h1's own bottom margin (0.67em) moves here, so the control centers on the
      title and the space below it stays as on the other pages. */
   margin-bottom: calc(2.1rem * 0.67);
 }

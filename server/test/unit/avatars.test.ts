@@ -81,8 +81,8 @@ describe('saveWebp', () => {
     expect(existsSync(`${path}.tmp`)).toBe(false);
   });
 
-  it('crops the centre square of a wide picture', async () => {
-    // Left third blue, middle red, right third blue: the centre square is all red.
+  it('crops the center square of a wide picture', async () => {
+    // Left third blue, middle red, right third blue: the center square is all red.
     const wide = await sharp({ create: { width: 300, height: 100, channels: 3, background: { r: 0, g: 0, b: 255 } } })
       .composite([{ input: { create: { width: 100, height: 100, channels: 3, background: { r: 255, g: 0, b: 0 } } }, left: 100, top: 0 }])
       .png()

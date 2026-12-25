@@ -156,7 +156,7 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   seat_required: { status: 400, message: 'You held two seats in this game: say which one the comment is for.' },
   not_moderator: { status: 403, message: 'You can only comment on games you moderated.' },
   bad_time_zone: { status: 400, message: "That isn't one of the time zones." },
-  bad_color: { status: 400, message: 'A chat colour is # and six hex digits, like #3366cc.' },
+  bad_color: { status: 400, message: 'A chat color is # and six hex digits, like #3366cc.' },
   bad_birthday: { status: 400, message: "That birthday can't be right." },
   bad_number: { status: 400, message: "That number can't be below 0." },
   bad_gender: { status: 400, message: 'Choose M, F or nothing.' },

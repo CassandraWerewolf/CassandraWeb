@@ -1,4 +1,4 @@
-<!-- Bottom sheet for submitting, cancelling and locking game actions (orders).
+<!-- Bottom sheet for submitting, canceling and locking game actions (orders).
      Mirrors the main site's order form; the server (php/game_orders.php) checks
      every choice. Each order under "In effect" has its own Cancel button: a cancel
      names the action, and the server cancels its order that counts today,
@@ -118,7 +118,7 @@ function submit() {
 function cancelOrder(action: string) {
   const gameId = props.gameId
   if (gameId === null) return
-  run(() => store.cancel(gameId, action, rooms.value), `${action} order cancelled`)
+  run(() => store.cancel(gameId, action, rooms.value), `${action} order canceled`)
 }
 
 function setLock(locked: boolean) {

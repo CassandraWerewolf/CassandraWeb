@@ -191,17 +191,17 @@ export async function orderCurrent(auth: RequestAuth, gameId: number): Promise<O
 /** An order from your seat's history, with its day and whether it was canceled. */
 export interface PastOrder extends Order {
   day: number;
-  cancelled: boolean;
+  canceled: boolean;
 }
 
-const PastOrderRow = OrderRow.extend({ day: z.number(), cancelled: flag });
+const PastOrderRow = OrderRow.extend({ day: z.number(), canceled: flag });
 
 /** Every order of your seat (and your group), newest first. */
 export async function orderHistory(auth: RequestAuth, gameId: number): Promise<PastOrder[]> {
   const rows = await callProc(auth.account, 'order_history', [requireUser(auth), gameId]);
   return rows.map((row) => {
     const o = PastOrderRow.parse(row);
-    return { ...toOrder(o), day: o.day, cancelled: o.cancelled };
+    return { ...toOrder(o), day: o.day, canceled: o.canceled };
   });
 }
 
@@ -295,7 +295,7 @@ export async function orderLog(auth: RequestAuth, gameId: number, day: number | 
     return {
       ...toOrder({ ...o, mine: false }),
       day: o.day,
-      cancelled: o.cancelled,
+      canceled: o.canceled,
       seatId: o.seat_id,
       roleType: o.role_type,
       groupName: o.group_name,
