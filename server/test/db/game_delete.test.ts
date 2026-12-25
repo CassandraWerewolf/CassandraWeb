@@ -80,9 +80,8 @@ describe.runIf(withFixtures)('game_delete', () => {
   });
 
   it('clears references to the deleted games from rows that stay', async () => {
-    // Game 20's gate led to sub-thread 11; the post-collector slot was 11's.
+    // Game 20's gate led to sub-thread 11.
     expect(await count('SELECT COUNT(*) FROM Locations WHERE id = 210 AND subgame_id IS NULL')).toBe(1);
-    expect(await count('SELECT COUNT(*) FROM Post_collect_slots WHERE minute = 5 AND game_id IS NULL')).toBe(1);
     expect(await count('SELECT COUNT(*) FROM Users WHERE id BETWEEN 1 AND 6')).toBe(6);
     expect(await count('SELECT COUNT(*) FROM Games WHERE id IN (20, 30)')).toBe(2);
   });

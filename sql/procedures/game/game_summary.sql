@@ -15,9 +15,12 @@
 --   winner            only once the game is Finished or for its editors; else NULL
 --   auto_vt, vote_by_alias, alias_display, automod_id,
 --   seats_total, seats_alive, posts_total
---   scan_minutes      JSON list of the minutes past the hour the collector
---                     reads this game (Post_collect_slots), or NULL
---   last_collected    when posts were last collected (the latest slot), or NULL
+--   next_collect      about when the collector next fetches the thread (a
+--                     running game: In Progress, or a sub-thread of one), by
+--                     collector_due_games' rule, or NULL; its rounds are 60 s
+--                     apart, so it may come up to a minute later
+--   last_collected    when posts were last collected, or NULL (a game that
+--                     has stopped running, after its last collection)
 --   last_article      the newest collected post's article id, or NULL
 --   chat_rooms        how many chat rooms the game has
 --   moderators        JSON [{id, name, posts}] by name
@@ -48,8 +51,15 @@ BEGIN
          (SELECT COUNT(*) FROM Seats s WHERE s.game_id = g.id) AS seats_total,
          (SELECT COUNT(*) FROM Seats s WHERE s.game_id = g.id AND COALESCE(s.death_phase, '') IN ('', 'Alive')) AS seats_alive,
          (SELECT COUNT(*) FROM Posts po WHERE po.game_id = g.id) AS posts_total,
-         (SELECT JSON_ARRAYAGG(c.minute ORDER BY c.minute) FROM Post_collect_slots c WHERE c.game_id = g.id) AS scan_minutes,
-         (SELECT MAX(c.last_dumped) FROM Post_collect_slots c WHERE c.game_id = g.id) AS last_collected,
+         CASE WHEN NOT (g.status = 'In Progress' OR (g.status = 'Sub-Thread' AND parent.status <=> 'In Progress'))
+                   OR COALESCE(g.thread_id, 0) = 0 THEN NULL
+              WHEN g.posts_collected_at IS NULL THEN NOW()
+              WHEN g.deadline_speed = 'Fast'
+                   OR MOD(TIME_TO_SEC(g.lynch_time) - TIME_TO_SEC(CURTIME()) + 86400 + 300, 86400) - 300 <= 1800
+                THEN GREATEST(g.posts_collected_at + INTERVAL 1 MINUTE, NOW())
+              ELSE GREATEST(g.posts_collected_at + INTERVAL 5 MINUTE, NOW())
+         END AS next_collect,
+         g.posts_collected_at AS last_collected,
          (SELECT MAX(po.article_id) FROM Posts po WHERE po.game_id = g.id) AS last_article,
          (SELECT COUNT(*) FROM Chat_rooms r WHERE r.game_id = g.id) AS chat_rooms,
          (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', u.id, 'name', u.name,

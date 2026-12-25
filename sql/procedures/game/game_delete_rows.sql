@@ -85,8 +85,6 @@ BEGIN
   DELETE FROM Votes WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Tally WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Posts WHERE game_id IN (SELECT id FROM games_to_delete);
-  UPDATE Post_collect_slots SET game_id = NULL, last_dumped = NULL
-   WHERE game_id IN (SELECT id FROM games_to_delete);
 
   -- The chat rooms.
   DELETE FROM Chat_rooms WHERE game_id IN (SELECT id FROM games_to_delete);

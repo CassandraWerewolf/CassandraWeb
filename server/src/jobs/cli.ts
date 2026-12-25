@@ -1,5 +1,12 @@
-// The jobs CLI: one-off jobs an admin runs by hand (phase 6).
+// The jobs CLI (phase 6): the jobs service itself, and one-off jobs an admin
+// runs by hand.
 //
+//   npm run jobs -- run
+//       the jobs service: a collector round, then a 60 s pause, until TERM or
+//       INT (src/jobs/service.ts); Fun Statistics once an hour
+//   npm run jobs -- collect <game>
+//       fetch the game's thread from BGG now, due or not, save its new posts
+//       and scan them for votes (one collector round for that game)
 //   npm run jobs -- scan-votes <game> [--perl] [--up-to <article>]
 //       scan the game's new posts for votes now (--perl: exactly as the old
 //       Perl did, for comparisons; --up-to: read no post after that one)
@@ -14,13 +21,20 @@
 //   CASSY_DB_HOST / CASSY_DB_PORT (127.0.0.1 / 3306) or CASSY_DB_SOCKET
 //   CASSY_DB_NAME                 (werewolf)
 //   CASSY_DB_PASSWORD_JOBS        cassy_jobs's password, or CASSY_DB_PASSWORD_JOBS_FILE
-// Passwords are never printed. Output: counts and ids only.
+//   BGG_API_TOKEN                 BGG's XML API token, or BGG_API_TOKEN_FILE (run, collect)
+//   CASSY_HEARTBEAT_URL           optional (run): Better Stack's heartbeat, pinged after each round
+// Passwords and the token are never printed. Output: counts and ids only.
 
 import { readFileSync } from 'node:fs';
+import { secret } from '../api/config.ts';
 import { callProc, closeDb, configureDb, type DbConfig } from '../db/callProc.ts';
+import { bggThreadFetcher, collectRound, type CollectDeps } from './collector.ts';
+import { runService } from './service.ts';
 import { NEW_VOTE_SCAN, PERL_VOTE_SCAN, runVoteScan } from './votes.ts';
 
-const USAGE = `usage: jobs <command> <game> [options]
+const USAGE = `usage: jobs <command> [<game>] [options]
+  run
+  collect <game>
   scan-votes <game> [--perl] [--up-to <article>]
   reset-votes <game>
   rescan <game>`;
@@ -51,10 +65,39 @@ function gameId(arg: string | undefined): number {
 
 class UsageError extends Error {}
 
+/** The collector's real helpers: BGG with the token, the new vote scan, logs to stdout. */
+export function collectDeps(env: NodeJS.ProcessEnv = process.env): CollectDeps {
+  const problems: string[] = [];
+  const token = secret(env, 'BGG_API_TOKEN', problems)?.trim();
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+  if (!token) throw new Error('BGG_API_TOKEN (or BGG_API_TOKEN_FILE) is missing or empty');
+  return {
+    fetchThread: bggThreadFetcher(token),
+    scanVotes: (gameId) => runVoteScan(gameId, { options: NEW_VOTE_SCAN }),
+    log: (line) => console.log(line),
+  };
+}
+
 export async function main(argv: string[]): Promise<number> {
   const [command, game, ...rest] = argv;
   try {
-    if (command === 'scan-votes') {
+    if (command === 'run') {
+      if (game !== undefined) throw new UsageError(`unknown option ${game}`);
+      const deps = collectDeps();
+      configureDb(jobsDbConfig());
+      const stop = new AbortController();
+      const onSignal = () => stop.abort();
+      process.once('SIGTERM', onSignal);
+      process.once('SIGINT', onSignal);
+      await runService({ deps, signal: stop.signal, heartbeatUrl: process.env.CASSY_HEARTBEAT_URL || null });
+    } else if (command === 'collect') {
+      const id = gameId(game);
+      if (rest.length > 0) throw new UsageError(`unknown option ${rest[0]}`);
+      const deps = collectDeps();
+      configureDb(jobsDbConfig());
+      const round = await collectRound(deps, id);
+      if (round.games.length === 0) console.log(JSON.stringify({ gameId: id, collected: false, why: 'no such game, or it has no thread id' }));
+    } else if (command === 'scan-votes') {
       const id = gameId(game);
       let perl = false;
       let upTo: number | undefined;

@@ -104,7 +104,8 @@ describe.runIf(withFixtures)('the 5.3 game page', () => {
         subthreads: [{ id: 561, threadId: 1561, title: 'Page wolves talk' }], wolfys: [],
       });
       expect(g.description).toBe('Rules <a href="https://example.com/r">here</a>');
-      expect(g.nextScan).toMatch(/^\d{4}-\d\d-\d\dT\d\d:(10|40):00Z$/);
+      // Last collected 30 minutes ago: due now.
+      expect(Math.abs(Date.parse(g.nextScan ?? '') - Date.now())).toBeLessThan(120_000);
       expect(g.lastCollected).toMatch(/Z$/);
       expect(g.calendarEnd).toMatch(/Z$/);
       expect(g.you).toEqual({ canEdit: false, canClose: false, isParticipant: false, isCurrentPlayer: false,

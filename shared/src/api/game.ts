@@ -71,7 +71,7 @@ export const GameSummary = z.object({
   automodId: id.nullable(),
   seats: z.object({ total: count, alive: count }),
   posts: count,
-  /** When the collector next reads the thread (In Progress games with collection slots). */
+  /** About when the collector next reads the thread (running games: In Progress, or a sub-thread of one). */
   nextScan: time.nullable(),
   lastCollected: time.nullable(),
   /** The newest collected post, for a link to it on BGG. */

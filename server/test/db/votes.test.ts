@@ -200,14 +200,9 @@ describe.runIf(withFixtures)('the vote scan', () => {
       { death_phase: null, death_day: null },
       { death_phase: null, death_day: null },
     ]);
-    expect(await rootQuery('SELECT last_dumped FROM Post_collect_slots WHERE id = 2004')).toEqual([{ last_dumped: null }]);
+    // Game 2004 isn't running: the collector fetches its thread once more.
+    expect(await rootQuery('SELECT posts_collected_at IS NOT NULL AS due FROM Games WHERE id = 2004')).toEqual([{ due: 1 }]);
     expect(await rootQuery('SELECT COUNT(*) AS n FROM Posts WHERE game_id = 2004')).toEqual([{ n: 0 }]);
     expect((await callProc('jobs', 'collector_reset_game', [9999]).catch((e: unknown) => e) as ProcRefusal).code).toBe('game_not_found');
-  });
-
-  it('collector_rescan makes the game due for collection', async () => {
-    expect(await callProc('jobs', 'collector_rescan', [2001])).toEqual([{ slots: 1 }]);
-    expect(await rootQuery('SELECT last_dumped FROM Post_collect_slots WHERE id = 2001')).toEqual([{ last_dumped: null }]);
-    expect(await callProc('jobs', 'collector_rescan', [2003])).toEqual([{ slots: 0 }]);
   });
 });

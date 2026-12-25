@@ -79,7 +79,6 @@ INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text) VALUES (5001,
 INSERT INTO Votes (game_id, article_id, day, voter, votee, type, edited) VALUES (11,5001,1,3,6,'vote',0);
 INSERT INTO Tally (game_id, day, voter, votee, vote_article, vote_count) VALUES (11,1,3,6,5001,1);
 INSERT INTO Game_day_log (game_id, phase, day, article_id) VALUES (11,'day',1,5001);
-INSERT INTO Post_collect_slots (minute, game_id) VALUES (5,11);
 
 -- ---------------------------------------------------------------------------
 -- games_signups and game_stale_reason: one game per rule. Title prefixes:
@@ -636,7 +635,7 @@ INSERT INTO Games (id, number, title, status, winner, thread_id, parent_game_id,
  (565,NULL,'Page canceled','Canceled','',1565,NULL,'Standard','No',NULL,NULL,NULL,10,0,'night',NULL,NULL,'Medium',NULL,'No','No','None',NULL);
 UPDATE Games SET day_length = '01:30:00', night_length = '00:45:00' WHERE id = 564;
 INSERT INTO Auto_dusk (game_id, mon, tue, wed, thu, fri, sat, sun) VALUES (560,1,0,1,0,1,0,0);
-INSERT INTO Post_collect_slots (minute, game_id, last_dumped) VALUES (10,560,NOW() - INTERVAL 30 MINUTE),(40,560,NOW() - INTERVAL 1 HOUR);
+UPDATE Games SET posts_collected_at = NOW() - INTERVAL 30 MINUTE WHERE id = 560;
 INSERT INTO Moderators (user_id, game_id) VALUES (1050,560),(1050,561),(1050,562),(1050,563),(1050,564);
 INSERT INTO Wolfy_games (award_id, game_id, award_post, year) VALUES (1,562,5620001,2026);
 INSERT INTO AM_roles (id, template_id, role_id, side, `attribute`) VALUES (560,1,1,'Good','');
@@ -777,7 +776,7 @@ INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number, s
 INSERT INTO Items (id, game_id, name, owner_type, owner_ref_id) VALUES (2001,2001,'Jv lamp','user',2006),(2002,2002,'Jv lamp','user',2006);
 INSERT INTO Game_orders (id, user_id, seat_id, game_id, `desc`, target_id, target_daykill, user_text, day) VALUES
  (2001,2003,200102,2001,'watch',NULL,1,'',1);
-INSERT INTO Post_collect_slots (id, minute, game_id, last_dumped) VALUES (2001,20,2001,NOW()),(2004,24,2004,NOW());
+UPDATE Games SET posts_collected_at = NOW() WHERE id IN (2001, 2004);
 INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text, num_edits) VALUES
  (200101,2001,2001,'2026-01-02 09:00:00','<b>[dawn]</b> Day 1 begins.',0),
  (200102,2001,2002,'2026-01-02 09:10:00','<b>[vote Jv Bravo]</b>',0),
@@ -822,3 +821,31 @@ INSERT INTO Tally (game_id, day, votee, voter, vote_article, vote_count, unvote,
  (2005,1,2010,2008,200504,4,0,NULL,1,200506,''),
  (2005,1,NULL,2010,200505,5,0,NULL,0,NULL,'nightfall'),
  (2005,2,2008,2009,200511,1,0,NULL,0,NULL,'');
+-- Users 2016-2018, games 2006-2017: the post collector (test/db/collector.test.ts).
+-- Day-kill times are set from the time the fixtures load (the due rule reads
+-- the time of day). Game 2006 runs and was never collected; 2007 was
+-- collected 3 minutes ago, its day kill far off; 2008 6 minutes ago; 2009 is
+-- Fast; 2010's day kill is in 20 minutes, 2011's in 40, 2012's was 3 minutes
+-- ago; 2013 is a sub-thread of 2006; 2014 a sub-thread of finished 2015,
+-- which was collected while it ran (one last collection due); 2016 finished
+-- long ago; 2017 runs but has no thread id.
+INSERT INTO Users (id, name, level) VALUES (2016,'Jc Mod',3),(2017,'Jc Ann',3),(2018,'Jc Bob',3);
+INSERT INTO Games (id, number, title, status, thread_id, parent_game_id, deadline_speed, lynch_time, auto_vt, posts_collected_at) VALUES
+ (2006,2006,'Collect new','In Progress',92006,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 21600, 86400)),'lhlv',NULL),
+ (2007,2007,'Collect recent','In Progress',92007,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 21600, 86400)),'No',NOW() - INTERVAL 3 MINUTE),
+ (2008,2008,'Collect stale','In Progress',92008,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 21600, 86400)),'No',NOW() - INTERVAL 6 MINUTE),
+ (2009,2009,'Collect fast','In Progress',92009,NULL,'Fast',NULL,'No',NOW() - INTERVAL 30 SECOND),
+ (2010,2010,'Collect near','In Progress',92010,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 1200, 86400)),'No',NOW() - INTERVAL 1 MINUTE),
+ (2011,2011,'Collect early','In Progress',92011,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 2400, 86400)),'No',NOW() - INTERVAL 1 MINUTE),
+ (2012,2012,'Collect just after','In Progress',92012,NULL,'Standard',SEC_TO_TIME(MOD(TIME_TO_SEC(CURTIME()) + 86400 - 180, 86400)),'No',NOW() - INTERVAL 1 MINUTE),
+ (2015,2015,'Collect ended','Finished',92015,NULL,'Standard',NULL,'No',NOW() - INTERVAL 10 MINUTE),
+ (2016,2016,'Collect old','Finished',92016,NULL,'Standard',NULL,'No',NULL),
+ (2017,2017,'Collect no thread','In Progress',NULL,NULL,'Standard',NULL,'No',NULL);
+INSERT INTO Games (id, number, title, status, thread_id, parent_game_id, deadline_speed, lynch_time, auto_vt, posts_collected_at) VALUES
+ (2013,NULL,'Collect side','Sub-Thread',92013,2006,'Standard',NULL,'No',NULL),
+ (2014,NULL,'Collect old side','Sub-Thread',92014,2015,'Standard',NULL,'No',NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (2016,2006);
+INSERT INTO Seats (id, game_id) VALUES (200601,2006),(200602,2006);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (200601,2006,2017,1),(200602,2006,2018,1);
+INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text, num_edits) VALUES
+ (200601,2006,2016,'2026-01-05 09:00:00','<b>[dawn]</b>',0);
