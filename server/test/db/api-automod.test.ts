@@ -2,10 +2,12 @@
 // real procedures, on the test data (fixtures.sql: users 3000-3003,
 // templates 3000-3003, games 3000-3001). The tests run in order: later ones
 // see the earlier ones' changes.
+import type { RowDataPacket } from 'mysql2/promise';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AmRole, AmTemplate, AmTemplateDocument, AmTemplateList } from 'cassy-shared/api';
 import { newRole, templateProblems } from 'cassy-shared/automod';
 import { buildApp } from '../../src/api/app.ts';
+import { STARTER_RULESET } from '../../src/automod/texts.ts';
 import { AUTH_COOKIE } from '../../src/auth/tokens.ts';
 import { php } from '../support/php-reference.ts';
 import { rootQuery, useCallProc, withFixtures } from './helpers.ts';
@@ -207,7 +209,7 @@ describe.runIf(withFixtures)('automod templates (step 4)', () => {
     it('makes a template, yours, in Edit mode', async () => {
       const { id } = await ok(U.other, 'POST', '/automod/templates', { name: '  Am New  ', players: 7 });
       const t = await get(id, U.other);
-      expect(t).toMatchObject({ name: 'Am New', ownerId: U.other, mode: 'Edit', players: 7, playerSets: [0], roleReveal: true, randomN0: true, priest: 'none', ruleset: '', roles: [] });
+      expect(t).toMatchObject({ name: 'Am New', ownerId: U.other, mode: 'Edit', players: 7, playerSets: [0], roleReveal: true, randomN0: true, priest: 'none', ruleset: STARTER_RULESET, roles: [] });
       await refused(U.other, 'POST', '/automod/templates', { players: 7 }, 400, 'bad_request');
       await ok(U.other, 'PUT', `/automod/templates/${id}/info`, { playerSets: [6, 1], priest: 'daykill', randomTinker: true });
       expect(await get(id, U.other)).toMatchObject({ playerSets: [6, 1], priest: 'daykill', randomTinker: true, randomWhiteHat: false });
@@ -313,6 +315,28 @@ describe.runIf(withFixtures)('automod templates (step 4)', () => {
       await refused(U.other, 'POST', '/automod/templates/import', { ...doc, format: 'cassandra-physics' }, 400, 'bad_request');
       await refused(U.other, 'POST', '/automod/templates/import', { ...doc, roles: [{ ...doc.roles[0], role: 'mayor' }] }, 400, 'bad_request');
       expect(await procRefusal('CALL am_template_import(3000, ?)', [JSON.stringify({ ...doc, version: 2 })])).toBe('bad_automod_value');
+    });
+  });
+
+  describe('the rule set load (step 5)', () => {
+    const load = async (id: number, text: string, replace = 0) =>
+      (await rootQuery<RowDataPacket[]>('CALL am_ruleset_load(?, ?, ?)', [id, text, replace]))[0]![0]!.result as string;
+
+    it('fills an empty rule set, keeps one already there unless told to replace it', async () => {
+      const before = await rootQuery<RowDataPacket[]>('CALL am_rulesets_state()');
+      expect(before[0]!.filter((r) => FIXTURE_TEMPLATES.includes(Number(r.id))).map((r) => [Number(r.id), Number(r.has_ruleset)])).toEqual([
+        [3000, 1],
+        [3001, 1],
+        [3002, 1],
+        [3003, 0],
+      ]);
+      expect(await load(3003, 'Draft rules, café')).toBe('loaded');
+      expect(await load(3003, 'Other rules')).toBe('kept');
+      expect((await get(3003)).ruleset).toBe('Draft rules, café');
+      expect(await load(3003, 'Other rules', 1)).toBe('loaded');
+      expect((await get(3003)).ruleset).toBe('Other rules');
+      expect(await load(999999, 'Rules')).toBe('no_template');
+      expect(await procRefusal('CALL am_ruleset_load(3003, ?, 1)', [' \n '])).toBe('bad_automod_value');
     });
   });
 

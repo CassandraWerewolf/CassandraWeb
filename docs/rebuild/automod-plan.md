@@ -266,6 +266,7 @@ Recommended:
 - `notice.txt` (the "Beta Testing … Melsana or Jmilum" notice) gets new words (Decision H).
 - Owners' own words are left as written, including the word "lynch" in 70 files. Cassandra's own words say "day kill". The placeholder `<lynch>` becomes `<daykill>`; `<lynch>` is still understood, so old texts work.
 - The old "you can't use double quotes" rule goes (it was a shell problem).
+- Built in step 5: `server/src/automod/texts.ts` (`STARTER_RULESET`, `GAME_NOTICE`, `fillRuleset`), `server/src/automod/rulesets.ts` and `rulesets-cli.ts` (`npm run automod:rulesets`), procedures `am_rulesets_state` and `am_ruleset_load` (as the admin connection, `Access: none`). A trial on a throwaway database with the seed files loaded 86 templates, skipped the 4 orphans, and left out 3 empty files (40, 187, 204); a second run kept all 86. New templates start with the starter rule set.
 
 ---
 

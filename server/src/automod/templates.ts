@@ -13,6 +13,7 @@ import type { RequestAuth } from '../api/session.ts';
 import { callProc } from '../db/callProc.ts';
 import { cleanedText } from '../players/pages.ts';
 import { PermissionDenied } from '../permissions.ts';
+import { STARTER_RULESET } from './texts.ts';
 
 type Ok = { ok: true };
 const OK: Ok = { ok: true };
@@ -157,8 +158,10 @@ function cleanInfo<T extends AmTemplateInfoInput>(info: T): T {
   return 'description' in info ? { ...info, description: cleanedText(info.description) ?? '' } : info;
 }
 
+/** A new template of yours, in Edit mode, starting from the example rule set. */
 export async function createTemplate(auth: RequestAuth, info: AmTemplateCreate): Promise<{ id: number }> {
-  const rows = await callProc(auth.account, 'am_template_create', [requireUser(auth), JSON.stringify(cleanInfo(info))]);
+  const data = { ...cleanInfo(info), ruleset: STARTER_RULESET };
+  const rows = await callProc(auth.account, 'am_template_create', [requireUser(auth), JSON.stringify(data)]);
   return NewIdRow.parse(rows[0]);
 }
 

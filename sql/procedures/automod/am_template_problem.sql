@@ -41,7 +41,7 @@ BEGIN
               WHERE j.s > (SELECT COUNT(*) FROM AM_roles r WHERE r.template_id = p_template_id AND r.require_role = j.n)) THEN
     RETURN 'set_short';
   END IF;
-  IF TRIM(REPLACE(REPLACE(REPLACE(v_ruleset, CHAR(10), ''), CHAR(13), ''), CHAR(9), '')) = '' THEN RETURN 'no_ruleset'; END IF;
+  IF v_ruleset NOT REGEXP '[^[:space:]]' THEN RETURN 'no_ruleset'; END IF;
   IF NOT EXISTS (SELECT 1 FROM AM_roles r WHERE r.template_id = p_template_id AND r.parity = 1) THEN RETURN 'no_parity'; END IF;
   IF EXISTS (SELECT 1 FROM AM_roles r WHERE r.template_id = p_template_id AND r.require_role > v_count) THEN RETURN 'set_missing'; END IF;
   IF EXISTS (SELECT 1 FROM AM_roles r WHERE r.template_id = p_template_id AND r.action_desc = 'Kill' AND r.group_name IS NULL) THEN

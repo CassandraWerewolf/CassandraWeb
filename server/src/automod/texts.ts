@@ -1,0 +1,92 @@
+// Automod's fixed texts (docs/rebuild/automod-plan.md, section 4): the rule
+// set a new template starts from, the notice under every new game's rules,
+// and filling a rule set's placeholders. BBCode, as BGG shows it.
+//
+// The starter is the old werewolf/automod/rulesets/template.txt (which no
+// code used), in Cassandra's words: "day kill" for "lynch", <daykill> for
+// <lynch>, spelling fixed. Owners' own rule sets are left as they wrote them.
+
+/** The rule set a new template begins with: an example to change. */
+export const STARTER_RULESET = `Basic 9-Player Ruleset
+
+[b]Good Roles:[/b]
+
+[u]Seer[/u] - Each night receives a vision of a target player as 'wolf' or 'not wolf.' The seer receives a vision on Night 0 of one randomly chosen player that is 'not wolf.' Thereafter, the seer chooses which player to view.
+
+[u]Priest[/u] - Each night receives a vision of a target dead player. The vision tells the priest that dead player's exact role. The priest does not receive any vision on Night 0. Thereafter, the priest chooses one dead player to view.
+
+[u]Hunter[/u] - If only two players remain in the game and the hunter is one of those players, then the good team wins even if the other player is a werewolf.
+
+[u]3 Villagers[/u] - Ordinary villagers with no special powers.
+
+
+[b]Evil Roles:[/b]
+
+[u]2 Werewolves[/u] - The werewolves know each other's identity, and may private message/chat without restriction. Each night the wolves choose one target player to kill. There is no kill on Night 0.
+
+[u]Sorcerer[/u] - Each night receives a vision of a target player as 'seer' or 'not seer.' The sorcerer receives a vision on Night 0 of one randomly chosen player that is 'not seer.' Thereafter, the sorcerer chooses which player to view. The sorcerer wins if the wolves win, but does not count as a werewolf for parity purposes (see below).
+
+
+[b]Victory Conditions:[/b]
+
+[u]Good[/u] - All good players win if all werewolves are eliminated, or if the last two players remaining are the hunter and one werewolf. The sorcerer does not have to be eliminated for Good to win.
+
+[u]Evil[/u] - All evil players win if the wolves achieve parity: if at any time the number of wolves remaining equals the number of non-wolves remaining (including the sorcerer), evil wins. However, if one wolf is left with the hunter, then good wins. The sorcerer counts as a 'non-wolf' for these purposes.
+
+
+[b]Day Kill Rules:[/b]
+
+Each day players vote for one player to be killed. The player receiving the most votes is killed. If there is a tie between two or more players, the tied player with the <tiebreaker> is killed.
+
+The day kill is at <daykill> BGG time. Votes cast with this time-stamp are counted. Votes cast after this time are invalid. Votes made during the night phase are invalid.
+
+All votes must follow the Cassandra Vote Tally System rules (posted once the game starts). If all living players vote nightfall, dusk comes sooner.
+
+Neither the player's role nor team is revealed when they are day killed.
+
+
+[b]Night Orders:[/b]
+
+Wolves, Seer, Sorcerer, and Priest must all submit their night orders by <night> BGG time. They do this with the Cassandra Game Order system in the Cassandra Chat System.
+
+The wolves' night kill choice is revealed with the DAWN post. The players' role and team are not revealed.
+
+If all living players (including those without night actions) click the 'Lock Game Actions' button, dawn comes sooner.
+
+
+[b]Do not post the content of your Mod Chat room to the game thread. You may summarize, but direct copying is not allowed. Consider that like showing your card to the group in a face-to-face game.[/b]
+`;
+
+/**
+ * The notice under every new automod game's rules (Decision H, 2026-12-25;
+ * it replaces werewolf/automod/notice.txt, which said "Beta Testing" and
+ * named former contacts). r{…}r and b{…}b are BGG's red and blue text.
+ */
+export const GAME_NOTICE = `
+r{Please limit posts after you have been killed: no moderator is on duty to police them.}r
+
+b{[b]Notice:[/b]
+Cassandra is moderating this game by herself. Questions go to the Cassandra thread on BGG: https://boardgamegeek.com/thread/168792}b
+`;
+
+/** What a rule set's placeholders become in a game's first post. */
+export interface RulesetValues {
+  /** The day kill deadline ("17:01", or "24 hours after Dawn" in a Fast game). */
+  daykill: string;
+  /** The night deadline. */
+  night: string;
+  /** "longest held vote" or "longest held last vote". */
+  tiebreaker: string;
+}
+
+/**
+ * The rule set with its placeholders filled: <daykill> (or the old
+ * <lynch>, which older rule sets use), <night> and <tiebreaker>, each
+ * wherever it appears, in any case.
+ */
+export function fillRuleset(text: string, v: RulesetValues): string {
+  return text
+    .replace(/<(?:daykill|lynch)>/gi, () => v.daykill)
+    .replace(/<night>/gi, () => v.night)
+    .replace(/<tiebreaker>/gi, () => v.tiebreaker);
+}
