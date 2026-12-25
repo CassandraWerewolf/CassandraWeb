@@ -69,7 +69,8 @@ It answers one question: **what needs me right now?**
   On an iPhone the home-screen app has its own login, separate from Safari's.
   - **vite-plugin-pwa** (`vite.config.ts`) writes the manifest and a service worker. The worker keeps the app
     itself (code, styles, fonts, Cassy's pictures), so it opens instantly and still opens offline. It never keeps
-    API data: games and chat always come live.
+    API data: games and chat always come live. The page itself comes from the network first (the server gives it
+    a fresh nonce each time); the worker keeps the last copy for when the phone is offline.
   - **Offline:** a snackbar says so. When the connection comes back, games, sign-ups and the chat room list reload.
   - **After a deploy:** a "new version" snackbar offers Reload. It never reloads by itself, so a half-typed chat
     message isn't lost. Phones look for a new version when the app comes back to the front, and hourly.

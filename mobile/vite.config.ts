@@ -49,12 +49,31 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,webp,ico}'],
+        // Not index.html: the server sends the page itself, each time with a fresh
+        // nonce for its Content Security Policy, and refuses /m/index.html as a file
+        // (server/src/web/site.ts). Precaching it failed the worker's install.
+        globPatterns: ['**/*.{js,css,woff2,webp,ico}'],
         // Greek, Cyrillic and Vietnamese letters are rare here: the browser still
         // fetches those font files if a page needs them, just not up front.
         globIgnores: ['**/*-{greek,greek-ext,cyrillic,cyrillic-ext,vietnamese}-*.woff2'],
-        navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // No precached page to fall back on (vite-plugin-pwa would add index.html).
+        navigateFallback: null,
+        // The page from the network first (a fresh nonce); the last one fetched only
+        // when offline or the network is slow. Every address under /m/ is the same
+        // page, so one copy (kept as /m/) serves them all.
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && url.pathname.startsWith('/m/'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'cassandra-page',
+              networkTimeoutSeconds: 5,
+              cacheableResponse: { statuses: [200] },
+              plugins: [{ cacheKeyWillBeUsed: async () => '/m/' }],
+            },
+          },
+        ],
       },
     }),
   ],

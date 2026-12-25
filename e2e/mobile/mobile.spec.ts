@@ -84,3 +84,18 @@ test('log out from Settings: the login screen, and the app is closed to the logg
   await page.goto(`${DIST_URL}/m/chat/400001`);
   await expect(page).toHaveURL(`${DIST_URL}/m/login?next=/chat/400001`);
 });
+
+test('the app installs its service worker, and opens with no connection', async ({ page, context }) => {
+  await page.goto(`${DIST_URL}/m/login`);
+  // Installed and running: every file it keeps was there to keep (a missing one fails the install).
+  await expect
+    .poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state))
+    .toBe('activated');
+  await page.reload(); // the worker now handles the page, and keeps a copy of it
+  await expect(page.getByRole('button', { name: /log in/i })).toBeVisible();
+
+  await context.setOffline(true);
+  await page.goto(`${DIST_URL}/m/chat/400001`);
+  await expect(page.getByText("You're offline")).toBeVisible();
+  await context.setOffline(false);
+});
