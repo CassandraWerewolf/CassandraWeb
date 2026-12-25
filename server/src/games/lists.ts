@@ -352,7 +352,7 @@ export async function myGames(auth: RequestAuth, now: Temporal.Instant = Tempora
       nextDeadline: apiTime(gameDeadline(own, g.dusk_days as DuskDays | null, parent, now)),
       autoVt: g.auto_vt,
       orders: o && o.actionCount > 0 ? { actionCount: o.actionCount, orderCount: o.orderCount, locked: o.locked, alive: o.alive } : null,
-      tally: await cardTally(auth.account, g.id, g.auto_vt, g.day),
+      tally: await cardTally(auth.account, g.id, g.auto_vt, g.day, requireUser(auth)),
     };
   }));
 }
