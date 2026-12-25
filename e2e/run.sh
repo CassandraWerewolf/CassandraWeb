@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # The browser tests (npm run e2e): a throwaway MariaDB with the test data, the
-# API against it, the web app's development server and the built site (served
-# with production's headers), then Playwright. Everything listens on 127.0.0.1
+# API against it (also serving the built site, as production does: src/web/site.ts),
+# the web app's development server, then Playwright. Everything listens on 127.0.0.1
 # only, and everything is stopped and removed afterwards, whatever happens.
+#
+# Several runs can go at once (other sessions, other worktrees): each run asks the
+# system for free ports, builds the site into its own folder, and at the end stops
+# only what it started itself: its own process groups (by pid) and its own
+# database container (by name). It never stops whatever listens on a port.
 #
 # Passwords (the database accounts' and the test users') are made fresh for the
 # run and never printed. Needs Docker (OrbStack) and `npx playwright install
@@ -17,30 +22,31 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 bin="$repo/node_modules/.bin"
 run="$(date +%Y%m%d%H%M%S)-$RANDOM"
 db="cassy-db-e2e-$run"
-api_port=3199
-web_port=5199
-dist_port=5198
 logs="$(mktemp -d)"
 pids=()
 
+# A port nobody is using now: the system picks it (listen on port 0), and it is let go at once.
+free_port() {
+  node -e "const s = require('node:net').createServer(); s.listen(0, '127.0.0.1', () => { process.stdout.write(String(s.address().port)); s.close(); });"
+}
+api_port="$(free_port)"
+web_port="$(free_port)"
+while [ "$web_port" = "$api_port" ]; do web_port="$(free_port)"; done
+
+# Each server runs in its own process group (job control on), so stopping the group stops
+# tsx's and vite's child processes too, and nothing else.
+set -m
+
 cleanup() {
   status=$?
-  for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2>/dev/null || true; done
-  # tsx and vite run their servers in child processes: stop whatever this run left on its ports
-  # (they were free when it started).
-  for port in $api_port $web_port $dist_port; do
-    lsof -nP -iTCP:$port -sTCP:LISTEN -t 2>/dev/null | xargs kill 2>/dev/null || true
-  done
-  wait 2>/dev/null || true
+  trap - EXIT INT TERM
+  for pid in ${pids[@]+"${pids[@]}"}; do kill -TERM -- "-$pid" 2>/dev/null || true; done
+  for pid in ${pids[@]+"${pids[@]}"}; do wait "$pid" 2>/dev/null || true; done
   docker rm -f -v "$db" >/dev/null 2>&1 || true
   if [ "$status" -ne 0 ]; then echo "logs kept in $logs" >&2; else rm -rf "$logs"; fi
   exit "$status"
 }
 trap cleanup EXIT INT TERM
-
-for port in $api_port $web_port $dist_port; do
-  if lsof -nP -iTCP:$port -sTCP:LISTEN >/dev/null 2>&1; then echo "port $port is in use" >&2; exit 2; fi
-done
 
 secret() { head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -70,23 +76,23 @@ hash="$(cd "$repo/server" && node -e "import('@node-rs/bcrypt').then((b) => proc
   echo "UPDATE Users SET password = '$hash' WHERE id BETWEEN 1140 AND 1145;"
 } | docker exec -i "$db" mariadb -uroot werewolf
 
-echo "starting the API, the web app and the built site"
+echo "building the site, then starting the API (serving the build, port $api_port) and the web app (port $web_port)"
+# This run's own build folder, so a run beside it (or web/dist) is never overwritten.
+(cd "$repo/web" && "$bin/vite" build --outDir "$logs/dist" --emptyOutDir >"$logs/build.log" 2>&1)
+mkdir "$logs/avatars"
 (cd "$repo/server" && CASSY_DB_HOST=127.0.0.1 CASSY_DB_PORT="$db_port" CASSY_API_PORT=$api_port CASSY_DISCORD_WIDGET=off TZ=UTC \
-  "$bin/tsx" src/api/server.ts >"$logs/api.log" 2>&1) &
+  CASSY_ALLOWED_HOSTS='*' CASSY_WEB_DIST="$logs/dist" CASSY_AVATAR_DIR="$logs/avatars" \
+  exec "$bin/tsx" src/api/server.ts >"$logs/api.log" 2>&1) &
 pids+=($!)
-(cd "$repo/web" && "$bin/vite" build >"$logs/build.log" 2>&1)
 # A second copy beside a running development server: its own port and cache, past Vite's one-copy lock.
 (cd "$repo/web" && CASSY_WEB_PORT=$web_port CASSY_API_URL="http://127.0.0.1:$api_port" CASSY_VITE_CACHE="$logs/vite-cache" \
-  "$bin/vite" --host 127.0.0.1 --bypass-lock >"$logs/vite.log" 2>&1) &
-pids+=($!)
-("$bin/tsx" "$repo/e2e/serve-dist.ts" $dist_port "http://127.0.0.1:$api_port" >"$logs/dist.log" 2>&1) &
+  exec "$bin/vite" --host 127.0.0.1 --bypass-lock >"$logs/vite.log" 2>&1) &
 pids+=($!)
 
 ready() { for _ in $(seq 60); do curl -fsS -o /dev/null "$1" 2>/dev/null && return 0; sleep 1; done; echo "$1 didn't start" >&2; return 1; }
 ready "http://127.0.0.1:$api_port/api/health"
 ready "http://localhost:$web_port/"
-ready "http://127.0.0.1:$dist_port/"
 
 echo "running the browser tests"
 cd "$repo"
-E2E_WEB_URL="http://localhost:$web_port" E2E_DIST_URL="http://localhost:$dist_port" "$bin/playwright" test "$@"
+E2E_WEB_URL="http://localhost:$web_port" E2E_DIST_URL="http://localhost:$api_port" "$bin/playwright" test "$@"
