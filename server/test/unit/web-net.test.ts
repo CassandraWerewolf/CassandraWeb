@@ -195,14 +195,22 @@ describe('the access log', () => {
 
   it('an odd country header is left out', async () => {
     const { app, log } = appWith();
-    await app.inject({ method: 'GET', url: '/api/health', headers: { 'cf-ipcountry': '<script>' } });
+    await app.inject({ method: 'GET', url: '/api/health', headers: { 'cf-ipcountry': '<script>' }, remoteAddress: '10.251.0.7' });
     expect(log()[0]).toMatchObject({ country: null, uid: null });
+  });
+
+  it("leaves out the container's own health checks, but not anyone else's", async () => {
+    const { app, log } = appWith();
+    await app.inject({ method: 'GET', url: '/api/health', remoteAddress: '127.0.0.1' });
+    await app.inject({ method: 'GET', url: '/api/health', remoteAddress: '10.251.0.7' });
+    await app.inject({ method: 'GET', url: '/api/me', remoteAddress: '127.0.0.1' });
+    expect(log().map((l) => [l.path, l.ip])).toEqual([['/api/health', '10.251.0.7'], ['/api/me', '127.0.0.1']]);
   });
 
   it('no browser name gives null; a long one is cut to 300 characters', async () => {
     const { app, log } = appWith();
-    await app.inject({ method: 'GET', url: '/api/health', headers: { 'user-agent': '' } });
-    await app.inject({ method: 'GET', url: '/api/health', headers: { 'user-agent': 'x'.repeat(1000) } });
+    await app.inject({ method: 'GET', url: '/api/health', headers: { 'user-agent': '' }, remoteAddress: '10.251.0.7' });
+    await app.inject({ method: 'GET', url: '/api/health', headers: { 'user-agent': 'x'.repeat(1000) }, remoteAddress: '10.251.0.7' });
     expect(log()[0]).toMatchObject({ ua: null });
     expect(log()[1]!.ua).toBe('x'.repeat(UA_MAX));
   });

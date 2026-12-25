@@ -6,9 +6,9 @@
 // through the auth hook (session.ts) first. The app-wide hooks
 // (src/web/hooks.ts) come before everything: the visitor's address, the Host
 // guard, the security headers and one access-log line per request (stdout,
-// JSON: time, duration, host, user id, method, path, status, address); never
-// a query string, a cookie, a token or a password. In production the app also
-// serves the site's files and pages (src/web/site.ts).
+// JSON: time, duration, host, user id, method, path, status, address,
+// browser name); never a query string, a cookie, a token or a password. In
+// production the app also serves the site's files and pages (src/web/site.ts).
 //
 // Every route declares who may call it (config login, maxLevel or public):
 // the app refuses to start otherwise. A procedure's refusal answers as

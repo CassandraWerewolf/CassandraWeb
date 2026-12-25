@@ -7,7 +7,8 @@
 //   onSend     the one headers hook: nosniff, Referrer-Policy and
 //              Permissions-Policy on everything; a locked-down CSP and
 //              no-store unless the route set its own (pages, files)
-//   onResponse one log line per request: time, duration, host, user id,
+//   onResponse one log line per request (but the container's own health
+//              checks): time, duration, host, user id,
 //              method, path, status, address, country, browser name (the
 //              User-Agent, capped). Never the query string, a cookie or any
 //              other header (tokens travel there).
@@ -65,6 +66,18 @@ function isHealthCheck(req: FastifyRequest): boolean {
 }
 
 /**
+ * Is this the container's own health check (Docker's HEALTHCHECK, every 30 s), which the
+ * access log leaves out? The deploy's and anyone else's still get a line.
+ *
+ * @param req - the request
+ * @returns true for GET or HEAD /api/health from the container itself (127.0.0.1 or ::1)
+ */
+function isOwnHealthCheck(req: FastifyRequest): boolean {
+  const from = req.socket.remoteAddress;
+  return isHealthCheck(req) && (from === '127.0.0.1' || from === '::1' || from === '::ffff:127.0.0.1');
+}
+
+/**
  * Add the app-wide hooks. Call before any route or plugin is registered, so they run first.
  *
  * @param app - the root app
@@ -87,6 +100,7 @@ export function addSiteHooks(app: FastifyInstance, options: HookOptions): void {
   });
 
   app.addHook('onResponse', async (req, reply) => {
+    if (isOwnHealthCheck(req)) return;
     req.log.info(accessLine(req, reply), 'request');
   });
 }

@@ -56,6 +56,8 @@ describe('the request log', () => {
       method: 'GET',
       url: '/api/health',
       headers: { cookie: '__Host-cassy_auth=0123456789abcdef.secret-validator' },
+      // Not the container's own health check (127.0.0.1), which gets no log line.
+      remoteAddress: '10.251.0.7',
     });
     const log = lines.join('');
     expect(log).toContain('/api/health');
