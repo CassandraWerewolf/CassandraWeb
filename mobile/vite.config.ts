@@ -31,11 +31,11 @@ export default defineConfig(({ mode }) => ({
     // Home-screen app: writes the manifest (and links it in index.html) and a service
     // worker that keeps the app itself (code, styles, fonts, Cassy's pictures) so it
     // opens instantly and still opens offline. API data is never kept: the worker has
-    // no rule for /api, and the API says no-store. A new deploy is offered with a
-    // "Reload" snackbar (src/components/AppStatus.vue). npm run dev has no worker.
+    // no rule for /api, and the API says no-store. A new deploy takes over by itself:
+    // the app reloads at a quiet moment (src/lib/appUpdate.ts). npm run dev has no worker.
     VitePWA({
-      registerType: 'prompt',
-      injectRegister: false, // AppStatus.vue registers it through useRegisterSW
+      registerType: 'autoUpdate',
+      injectRegister: false, // AppStatus.vue registers it, and reloads for a new version when nothing is being typed
       includeManifestIcons: false, // icons are only fetched when added to a home screen
       manifest: {
         id: '/m/',
@@ -64,6 +64,12 @@ export default defineConfig(({ mode }) => ({
         // fetches those font files if a page needs them, just not up front.
         globIgnores: ['**/*-{greek,greek-ext,cyrillic,cyrillic-ext,vietnamese}-*.woff2'],
         cleanupOutdatedCaches: true,
+        // A new version takes over at once (lib/appUpdate.ts reloads the app at a quiet
+        // moment); the first one on a phone with a pre-rebuild copy reloads that copy
+        // itself (public/sw-takeover.js), as its old code can't.
+        skipWaiting: true,
+        clientsClaim: true,
+        importScripts: ['sw-takeover.js'],
         // No precached page to fall back on (vite-plugin-pwa would add index.html).
         navigateFallback: null,
         // The page from the network first (a fresh nonce); the last one fetched only

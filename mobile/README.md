@@ -75,9 +75,14 @@ It answers one question: **what needs me right now?**
     API data: games and chat always come live. The page itself comes from the network first (the server gives it
     a fresh nonce each time); the worker keeps the last copy for when the phone is offline.
   - **Offline:** a snackbar says so. When the connection comes back, games, sign-ups and the chat room list reload.
-  - **After a deploy:** a "new version" snackbar offers Reload. It never reloads by itself, so a half-typed chat
-    message isn't lost. Phones look for a new version when the app comes back to the front, and hourly.
+  - **After a deploy:** the app updates itself. The new worker takes over at once, and the app reloads when
+    nothing is being typed and no sheet, dialog or drawer is open; otherwise it waits until you next come back
+    to the app (`src/lib/appUpdate.ts`). It never reloads on the first install. Chat drafts are kept per room,
+    so a reload loses nothing. Phones look for a new version when the app comes back to the front, and hourly.
     The server never caches `sw.js`.
+  - **Copies installed before the rebuild** asked before updating, and their code doesn't know the rule above.
+    The first new worker on such a phone sees the old copy's kept page (`/m/index.html`) while installing, then
+    reloads its open windows once (`public/sw-takeover.js`, loaded by the worker through `importScripts`).
   - **Not in `npm run dev`:** there's no service worker there.
   - **Icons** (`public/icon-*.png`, `public/apple-touch-icon.png`) are head-and-shoulders crops of
     `art/rome/a-young-woman-from-ancient-rome-upscaled.png`: `cwebp -crop 175 85 380 380` (maskable:
