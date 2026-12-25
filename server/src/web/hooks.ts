@@ -7,9 +7,11 @@
 //   onSend     the one headers hook: nosniff, Referrer-Policy and
 //              Permissions-Policy on everything; a locked-down CSP and
 //              no-store unless the route set its own (pages, files)
-//   onResponse one log line per request: time, duration, host, user id,
-//              method, path, status, address, country. Never the query
-//              string, a cookie or any other header (tokens travel there).
+//   onResponse one log line per request (but the container's own health
+//              checks): time, duration, host, user id,
+//              method, path, status, address, country, browser name (the
+//              User-Agent, capped). Never the query string, a cookie or any
+//              other header (tokens travel there).
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { apiError } from '../api/errors.ts';
@@ -30,6 +32,9 @@ export const REFERRER_POLICY = 'strict-origin-when-cross-origin';
 
 /** The policy for anything that isn't a page: nothing in it may run, load or be framed. */
 export const LOCKED_CSP = "default-src 'none'; frame-ancestors 'none'";
+
+/** The most characters of a User-Agent the access log keeps. */
+export const UA_MAX = 300;
 
 /** What the hooks need from the app's settings. */
 export interface HookOptions {
@@ -61,6 +66,18 @@ function isHealthCheck(req: FastifyRequest): boolean {
 }
 
 /**
+ * Is this the container's own health check (Docker's HEALTHCHECK, every 30 s), which the
+ * access log leaves out? The deploy's and anyone else's still get a line.
+ *
+ * @param req - the request
+ * @returns true for GET or HEAD /api/health from the container itself (127.0.0.1 or ::1)
+ */
+function isOwnHealthCheck(req: FastifyRequest): boolean {
+  const from = req.socket.remoteAddress;
+  return isHealthCheck(req) && (from === '127.0.0.1' || from === '::1' || from === '::ffff:127.0.0.1');
+}
+
+/**
  * Add the app-wide hooks. Call before any route or plugin is registered, so they run first.
  *
  * @param app - the root app
@@ -83,6 +100,7 @@ export function addSiteHooks(app: FastifyInstance, options: HookOptions): void {
   });
 
   app.addHook('onResponse', async (req, reply) => {
+    if (isOwnHealthCheck(req)) return;
     req.log.info(accessLine(req, reply), 'request');
   });
 }
@@ -120,6 +138,8 @@ export interface AccessLine {
   ip: string;
   /** Cloudflare's two-letter country for the visitor, or null. */
   country: string | null;
+  /** The browser name (User-Agent header), cut to {@link UA_MAX} characters, or null when none was sent. */
+  ua: string | null;
 }
 
 /**
@@ -131,6 +151,7 @@ export interface AccessLine {
  */
 export function accessLine(req: FastifyRequest, reply: FastifyReply): AccessLine {
   const country = req.headers['cf-ipcountry'];
+  const ua = req.headers['user-agent'];
   const auth = (req as { auth?: { user?: { id: number } | null } | null }).auth;
   return {
     ms: Math.round(reply.elapsedTime * 10) / 10,
@@ -141,5 +162,6 @@ export function accessLine(req: FastifyRequest, reply: FastifyReply): AccessLine
     status: reply.statusCode,
     ip: req.clientIp,
     country: typeof country === 'string' && /^[A-Z0-9]{2}$/.test(country) ? country : null,
+    ua: typeof ua === 'string' && ua !== '' ? ua.slice(0, UA_MAX) : null,
   };
 }

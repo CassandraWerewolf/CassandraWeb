@@ -1,15 +1,17 @@
 # Main site rebuild checks:
 #   inventory  docs/rebuild/inventory.md has a row for every file, DB object, remote
 #              call and old URL, and no rows for things that are gone.
-#   server     server/: typecheck, unit tests, and the database tests on a throwaway
-#              MariaDB with the test data (the same steps as npm run test:db on the VM).
-# Later phases add lint and the web/mobile builds here.
+#   server     typecheck (tsc for shared and server, vue-tsc for web), ESLint (TSDoc on
+#              every export; no SQL in server/ outside server/src/db/) and the unit tests
+#              (npm test), then the database tests on a throwaway MariaDB with the test
+#              data (the same steps as npm run test:db on the VM).
+# The web and mobile builds run in the image builds (security.yml's trivy, deploy.yml).
 name: rebuild
 
 on:
   pull_request:
   push:
-    branches: [rebuild/classic]
+    branches: [main, rebuild/classic]
   workflow_dispatch:
 
 permissions:

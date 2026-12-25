@@ -6,11 +6,9 @@
 # Every Dependabot PR still goes through the normal review + VM test before merge.
 #
 # Some upgrades are projects, not weekly bumps, so Dependabot skips them (see `ignore`):
-#  - PHP and MariaDB minor/major versions (e.g. PHP 8.5 -> 8.6): new releases with
-#    behavior changes; patch releases (8.5.x, 12.3.x) still arrive, because those
-#    carry the security fixes.
-#  - Psalm major versions (6 -> 7): Psalm 7 reports ~10k extra issues on this code
-#    and doesn't match our baseline (seen in PR #43).
+#  - MariaDB minor/major versions (e.g. 12.3 -> 12.4): new releases with behavior
+#    changes; patch releases (12.3.x) still arrive, because those carry the security
+#    fixes. (Also PHP's, while php/Dockerfile is still in the repo.)
 #  - TypeScript major versions in the mobile app (6 -> 7): TypeScript 7 is the Go
 #    rewrite and drops lib/tsc, which vue-tsc loads, so `npm run build` fails (seen
 #    in PR #90). Remove the rule once a vue-tsc release supports TypeScript 7.
@@ -19,20 +17,20 @@
 version: 2
 
 updates:
-  # Dev tools only (Psalm); the app itself has no Composer dependencies.
-  - package-ecosystem: composer
+  # The rebuilt site's workspaces (package.json, package-lock.json): server, web and
+  # shared, and the root's tools (ESLint, Playwright). Minor and patch bumps come as one
+  # PR; a major bump on its own. Run npm test, the typechecks and the database tests
+  # before merging. (Composer is gone: Psalm left CI with the rebuild.)
+  - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
     groups:
-      composer-minor-patch:
+      npm-root-minor-patch:
         patterns: ["*"]
         update-types: [minor, patch]
-    ignore:
-      - dependency-name: vimeo/psalm
-        update-types: ["version-update:semver-major"]
 
   # The mobile app (mobile/package.json): Vue, Vuetify, Pinia, Vite and their tools.
   # Minor and patch bumps come as one PR; a major bump (e.g. Vuetify 4 -> 5) comes on
@@ -51,9 +49,11 @@ updates:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
 
-  # Base images in Dockerfiles (php/Dockerfile also has the node image for the app build).
+  # Base images in Dockerfiles: docker/Dockerfile (node, for api and jobs); php/ and
+  # scripts/ until the old site's files are removed.
   - package-ecosystem: docker
     directories:
+      - /docker
       - /php
       - /scripts
     schedule:
@@ -68,7 +68,7 @@ updates:
       - dependency-name: php
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
-  # Images in docker-compose.yml and docker-compose.prod.yml (mariadb, cloudflared).
+  # Images in docker-compose.yml and docker-compose.prod.yml (mariadb, valkey, cloudflared).
   - package-ecosystem: docker-compose
     directory: /
     schedule:

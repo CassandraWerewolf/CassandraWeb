@@ -1,0 +1,154 @@
+#!/bin/bash
+# cassy-stack: the rebuilt site's one-time setup on a server (phase 9): the stack's Swarm
+# secrets and the database accounts. Installed by new-server.sh as
+# /usr/local/sbin/cassy-stack (root only). Safe to run again: each step keeps what is
+# already there.
+#
+#   cassy-stack secrets     make the values that are missing in /root/.secrets/stack/
+#                           (random passwords and keys; asks for BGG's API token and
+#                           Cassandra's BGG password; makes a Web Push VAPID key pair
+#                           with the jobs image), then the Swarm secrets
+#                           docker-compose.prod.yml names, for each one not made yet.
+#                           Prints the VAPID public key for the stack's
+#                           CASSY_VAPID_PUBLIC_KEY (public, not a secret).
+#   cassy-stack accounts    with the stack's db running: the rebuilt site's accounts
+#                           (sql/werewolf_accounts.sql) when missing, rebuild migration
+#                           44 (accounts only from the app network, root by socket),
+#                           then each account's password from its file, unlocked, and
+#                           root@localhost's from db_root_password.
+#
+# Order on a new server: secrets, deploy the stack (Portainer), accounts, restore the
+# database dump, then cassy-deploy <sha> (the procedures and the services). The SQL
+# comes from the jobs image the stack runs (/app/sql/setup/), so no checkout is needed.
+#
+# Values never reach the screen, the command line or a log: files are 0600 root, SQL
+# goes to the database on stdin. A secret's value can't be changed in place (Swarm
+# secrets are read-only); to replace one, see deploy/README.md.
+set -euo pipefail
+export LC_ALL=C
+
+STACK=cassandraweb
+DIR=/root/.secrets/stack
+APP_HOSTS='10.251.0.0/255.255.255.0'   # rebuild migration 44; the app network's range
+ACCOUNTS="guest player staff admin live jobs"
+
+die() { printf 'cassy-stack: %s\n' "$*" >&2; exit 1; }
+note() { printf '   %s\n' "$*"; }
+[ "$(id -u)" -eq 0 ] || die "run it as root"
+
+usage() {
+  echo "usage: cassy-stack secrets | accounts"
+  exit 2
+}
+
+# A random value: 48 hex characters (no quoting trouble in SQL, URLs or ACL files).
+random_hex() { head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+
+# Writes $2 to $DIR/$1 (0600) unless that file already has something in it.
+keep_or_put() {
+  local file="$DIR/$1"
+  if [ -s "$file" ]; then note "$1: kept"; return 0; fi
+  (umask 077; printf '%s' "$2" > "$file")
+  note "$1: made"
+}
+
+# Asks for $1's value without echoing it, unless its file has one.
+ask() {
+  local file="$DIR/$1" value
+  if [ -s "$file" ]; then note "$1: kept"; return 0; fi
+  read -rsp "   $2: " value; echo
+  [ -n "$value" ] || die "$1 can't be empty"
+  (umask 077; printf '%s' "$value" > "$file")
+  note "$1: saved"
+}
+
+# The image the stack's jobs service runs, or the newest local cassandraproject/jobs.
+jobs_image() {
+  docker service inspect --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' "${STACK}_jobs" 2>/dev/null \
+    || docker image ls --format '{{.Repository}}:{{.Tag}}' cassandraproject/jobs | head -n 1
+}
+
+cmd_secrets() {
+  install -d -m 700 "$DIR"
+  echo "Values in $DIR"
+  keep_or_put db_root_password "$(random_hex)"
+  for a in $ACCOUNTS; do keep_or_put "db_$a" "$(random_hex)"; done
+  keep_or_put valkey_api "$(random_hex)"
+  keep_or_put valkey_jobs "$(random_hex)"
+  keep_or_put cookie_key "$(head -c 32 /dev/urandom | base64)"
+  ask bgg_api_token "BGG's XML API token"
+  ask bgg_password "Cassandra's BGG password"
+  if [ -s "$DIR/vapid_private_key" ]; then
+    note "vapid_private_key: kept"
+  else
+    local image keys
+    image=$(jobs_image)
+    [ -n "$image" ] || die "no jobs image here yet to make the VAPID keys with: docker pull cassandraproject/jobs:main"
+    keys=$(docker run --rm --network none "$image" node --input-type=module \
+             -e "import { generateVAPIDKeys } from 'web-push'; const k = generateVAPIDKeys(); console.log(k.publicKey + ' ' + k.privateKey)")
+    (umask 077; printf '%s' "${keys#* }" > "$DIR/vapid_private_key"; printf '%s' "${keys% *}" > "$DIR/vapid_public_key")
+    note "vapid_private_key: made (a new pair ends every Web Push subscription: keep these files)"
+  fi
+
+  echo "Swarm secrets"
+  local name
+  for name in db_root_password db_guest db_player db_staff db_admin db_live db_jobs \
+              valkey_api valkey_jobs cookie_key bgg_api_token bgg_password vapid_private_key; do
+    if docker secret inspect "cassy_$name" >/dev/null 2>&1; then
+      note "cassy_$name: already in Swarm"
+    else
+      docker secret create "cassy_$name" "$DIR/$name" >/dev/null
+      note "cassy_$name: made"
+    fi
+  done
+  echo
+  note "CASSY_VAPID_PUBLIC_KEY for the stack's environment: $(cat "$DIR/vapid_public_key" 2>/dev/null || echo '(the file vapid_public_key is missing)')"
+}
+
+# Runs SQL from stdin as root inside the db container $1 (more mariadb options after
+# it): over the socket as the container's root user (unix_socket, after migration 44),
+# else with the root password from the container's own secret file.
+root_sql() {
+  local db=$1
+  shift
+  if docker exec "$db" mariadb -uroot -e 'SELECT 1' >/dev/null 2>&1; then
+    docker exec -i "$db" mariadb -uroot "$@" werewolf
+  else
+    # shellcheck disable=SC2016  # expanded inside the container
+    docker exec -i "$db" sh -c 'MYSQL_PWD="$(cat /run/secrets/cassy_db_root_password)" exec mariadb -uroot "$@" werewolf' sh "$@"
+  fi
+}
+
+cmd_accounts() {
+  local db image
+  db=$(docker ps -q -f "name=${STACK}_db\." | head -n 1)
+  [ -n "$db" ] || die "no running ${STACK}_db container"
+  image=$(jobs_image)
+  [ -n "$image" ] || die "no jobs image: deploy the stack first"
+  for a in $ACCOUNTS; do [ -s "$DIR/db_$a" ] || die "$DIR/db_$a is missing: run cassy-stack secrets first"; done
+
+  if [ "$(printf 'SELECT COUNT(*) FROM mysql.global_priv WHERE User = "cassy_owner";\n' | root_sql "$db" -N 2>/dev/null || true)" = "1" ]; then
+    note "accounts: already there"
+  else
+    docker run --rm --network none "$image" cat /app/sql/setup/werewolf_accounts.sql | root_sql "$db" >/dev/null
+    note "accounts: made (sql/werewolf_accounts.sql)"
+  fi
+  docker run --rm --network none "$image" cat /app/sql/setup/2026-12-rebuild-44-stack-account-hosts.sql \
+    | root_sql "$db" >/dev/null
+  note "rebuild migration 44: applied (login accounts only from $APP_HOSTS, root by socket)"
+
+  {
+    for a in $ACCOUNTS; do
+      printf "ALTER USER 'cassy_%s'@'%s' IDENTIFIED BY '%s' ACCOUNT UNLOCK;\n" "$a" "$APP_HOSTS" "$(cat "$DIR/db_$a")"
+    done
+    printf "ALTER USER root@localhost IDENTIFIED VIA mysql_native_password USING PASSWORD('%s') OR unix_socket;\n" \
+      "$(cat "$DIR/db_root_password")"
+  } | root_sql "$db"
+  note "passwords: set from $DIR for cassy_$(echo "$ACCOUNTS" | sed 's/ /, cassy_/g') and root@localhost"
+}
+
+case "${1:-}" in
+  secrets) cmd_secrets ;;
+  accounts) cmd_accounts ;;
+  *) usage ;;
+esac

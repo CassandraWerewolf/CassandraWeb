@@ -69,7 +69,12 @@ file="$WORK/$name"
 start=$(date +%s)
 
 log "dumping to $file"
-docker exec "$db" sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot \
+# Root signs in with the password in the container's environment (the old stack), or
+# with none: over the socket as the container's root user (the new stack, whose
+# password is a secret file; rebuild migration 44's unix_socket).
+# shellcheck disable=SC2016  # expanded inside the container
+docker exec "$db" sh -c 'if [ -n "${MARIADB_ROOT_PASSWORD:-}" ]; then export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; fi
+    exec mariadb-dump -uroot \
     --single-transaction --quick --routines --triggers --events --hex-blob werewolf' \
   | gzip -6 > "$file"
 
