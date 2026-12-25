@@ -88,20 +88,10 @@ const SignupRow = z.object({
 
 /** The front page, the same for everyone (run as guest: nothing in it depends on who asks). */
 export async function frontPage(): Promise<Front> {
-  const [countRows, gameRows, signupRows] = await Promise.all([
-    callProc('guest', 'front_counts'),
+  const [gameRows, signupRows] = await Promise.all([
     callProc('guest', 'front_games'),
     callProc('guest', 'games_signups'),
   ]);
-  const c = z
-    .object({
-      all_games: z.coerce.number(),
-      evil_wins: z.coerce.number(),
-      good_wins: z.coerce.number(),
-      other_wins: z.coerce.number(),
-      in_progress: z.coerce.number(),
-    })
-    .parse(countRows[0]);
   const games = gameRows.map((row) => FrontGameRow.parse(row));
   const game = (g: z.infer<typeof FrontGameRow>): FrontGame => ({
     id: g.id,
@@ -135,7 +125,6 @@ export async function frontPage(): Promise<Front> {
     moderators: s.moderators,
   });
   return {
-    counts: { all: c.all_games, evil: c.evil_wins, good: c.good_wins, other: c.other_wins, inProgress: c.in_progress },
     inProgressFast: games.filter((g) => g.panel === 'fast').map(game),
     inProgressStandard: games.filter((g) => g.panel === 'standard').map(game),
     recentlyEnded: games.filter((g) => g.panel === 'ended').map(game),
@@ -159,7 +148,7 @@ export async function frontMarkers(auth: RequestAuth): Promise<FrontMarker[]> {
 // ---------------------------------------------------------------------------
 // The lists by type, and "My Stuff".
 
-/** One of the lists the front page's counts link to. */
+/** One of the lists the game counts (on the Fun Stats page) link to. */
 export async function gameList(auth: RequestAuth, type: GameListType): Promise<GameListItem[]> {
   requireUser(auth);
   const rows = await callProc(auth.account, 'games_list', [type]);

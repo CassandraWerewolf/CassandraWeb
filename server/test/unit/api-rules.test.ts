@@ -74,6 +74,8 @@ const ENDPOINTS: [string, string][] = [
   ['GET', '/api/wolfys'],
   ['GET', '/api/wotw'],
   ['POST', '/api/wotw'],
+  ['GET', '/api/stats'],
+  ['GET', '/api/stats/1'],
 ];
 
 const call = (a: ReturnType<typeof app>, method: string, url: string, who?: string, payload?: unknown) =>

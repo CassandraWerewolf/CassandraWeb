@@ -151,7 +151,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
 }
 
 /** An optional secret: NAME, or NAME_FILE (a file holding it); null when neither is set. */
-function secret(env: NodeJS.ProcessEnv, name: string, problems: string[]): string | null {
+export function secret(env: NodeJS.ProcessEnv, name: string, problems: string[]): string | null {
   const file = env[`${name}_FILE`];
   if (file) {
     try {

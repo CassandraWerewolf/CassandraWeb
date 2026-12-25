@@ -1,7 +1,8 @@
--- front_counts: the game counts at the top of the front page.
+-- front_counts: the game counts under the Fun Statistics title (on the old
+-- site: the top of the front page; moved by Todd, 2026-12-24).
 --
--- Access: guest, player, staff, admin
--- Called by: GET /api/front (server/src/api/routes/games.ts)
+-- Access: player, staff, admin
+-- Called by: GET /api/stats (server/src/api/routes/stats.ts)
 --   (inventory: werewolf/src/Games/Games.php get_stats)
 -- Parameters: none
 -- Returns: one row: all_games, evil_wins, good_wins, other_wins, in_progress

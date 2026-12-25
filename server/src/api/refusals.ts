@@ -87,6 +87,9 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_gender: { status: 400, message: 'Choose M, F or nothing.' },
   bad_week: { status: 400, message: 'The week number and the thread id must be 1 or more.' },
 
+  // Fun Statistics.
+  stat_not_found: { status: 404, message: "There's no such statistic." },
+
   // Avatars: a name that isn't ours or isn't yours (the API never sends one).
   bad_file: { status: 400, message: "That isn't one of your avatar files." },
 
