@@ -1,95 +1,247 @@
-# Local development: PHP 8.5 web app + MariaDB 12.3.
-#   docker compose up -d --build      -> http://localhost:8080
-# First start loads the schema, the data dump (sql/werewolf_data.sql) and then the
-# stored routines and triggers into an empty database. To reload, wipe the volume:
-#   docker compose down -v && docker compose up -d
-# These passwords are for local development only.
+# The production stack's shape on this Mac (OrbStack or Docker Desktop), built from
+# this checkout: api, jobs, valkey and db, wired as in docker-compose.prod.yml, plus a
+# one-off "procedures" service. No cloudflared: the site answers on localhost.
+#
+#   bash docker/dev/make-secrets.sh        # once: random development secrets
+#   docker compose up -d --build           # -> http://localhost:8080 (CASSY_DEV_PORT)
+#   docker compose logs -f api jobs
+#   docker compose down -v                 # start again from nothing (then delete
+#                                          #   docker/dev/secrets/ and remake it)
+#
+# Day-to-day work doesn't need this: `npm run dev:api` and the web app's `npm run dev`
+# restart on every change (server/README.md). Use this to try the images, the
+# compose wiring, the database accounts and a deploy-like start.
+#
+# The database's first start loads the schema, your data dump (sql/werewolf_data.sql,
+# git-ignored) or else the test fixtures, the routines and the accounts, then gives
+# each account its password and applies rebuild migration 44 (docker/dev/db-init.sh).
+# The "procedures" service then deploys the stored procedures as root over the
+# database's socket, as cassy-deploy does in production, and api and jobs start.
+#
+# Nothing here talks to BGG: the jobs service is only on the internal networks, so it
+# has no way out (its collector and avatar refresh fail quietly; its BGG token is a
+# placeholder), the api has no BGG token (its "Refresh from BGG" says so), and the
+# api's Discord badge is off. Settings you may want in a .env file next to this one
+# (git-ignored): CASSY_AUTOMOD=on, CASSY_VAPID_PUBLIC_KEY.
+
+x-app-env: &app-env
+  CASSY_DB_HOST: db
+  CASSY_DB_NAME: werewolf
+  CASSY_VALKEY_URL: redis://valkey:6379
+  CASSY_VAPID_PUBLIC_KEY: ${CASSY_VAPID_PUBLIC_KEY:-}
+  # Automod: off (the default) refuses new automod games (api) and skips its round
+  # (jobs). Switch both on together.
+  CASSY_AUTOMOD: ${CASSY_AUTOMOD:-off}
+  CASSY_LOG_LEVEL: ${CASSY_LOG_LEVEL:-info}
+
 services:
-  web:
+  api:
     build:
       context: .
-      dockerfile: ./php/Dockerfile
-    image: cassandraweb:dev
+      dockerfile: docker/Dockerfile
+      target: api
+    image: cassy-api:dev
     ports:
-      - "8080:80"
-      - "8443:443"
+      - "127.0.0.1:${CASSY_DEV_PORT:-8080}:3100"
     environment:
-      MYSQL_HOST: db
-      MYSQL_DATABASE: werewolf
-      MYSQL_USER: dbuser
-      MYSQL_PASSWORD: userpassword
-      BGG_USERNAME: 'Cassandra Project'
-      BGG_PASSWORD: nopassword
-      # Encrypts the "Remember BGG password" cookie. Set it in .env (never committed);
-      # without it, that option is simply off. See php/bgg_cookie.php.
-      CASSY_COOKIE_KEY: ${CASSY_COOKIE_KEY:-}
-      # For the profile's "Refresh from BGG" button (php/avatar.php). Set it in .env;
-      # without it the button says BGG couldn't be reached.
-      BGG_API_TOKEN: ${BGG_API_TOKEN:-}
+      <<: *app-env
+      CASSY_DB_PASSWORD_GUEST_FILE: /run/secrets/cassy_db_guest
+      CASSY_DB_PASSWORD_PLAYER_FILE: /run/secrets/cassy_db_player
+      CASSY_DB_PASSWORD_STAFF_FILE: /run/secrets/cassy_db_staff
+      CASSY_DB_PASSWORD_ADMIN_FILE: /run/secrets/cassy_db_admin
+      CASSY_DB_PASSWORD_LIVE_FILE: /run/secrets/cassy_db_live
+      CASSY_VALKEY_USER: api
+      CASSY_VALKEY_PASSWORD_FILE: /run/secrets/cassy_valkey_api
+      CASSY_COOKIE_KEY_FILE: /run/secrets/cassy_cookie_key
+      # Any site name (localhost); no tunnel in front.
+      CASSY_ALLOWED_HOSTS: '*'
+      CASSY_DISCORD_WIDGET: 'off'
+    secrets:
+      - cassy_db_guest
+      - cassy_db_player
+      - cassy_db_staff
+      - cassy_db_admin
+      - cassy_db_live
+      - cassy_valkey_api
+      - cassy_cookie_key
     volumes:
-      - ./werewolf:/var/www/html
-      - ./bin:/opt/werewolf
-      - ./php/dev-sites:/etc/apache2/sites-enabled:ro
       - avatars:/var/lib/cassy-avatars
+      - web_assets:/var/lib/cassy-web-assets
+    # web: only to publish the port; app and cache are internal, as in production.
+    networks:
+      - web
+      - app
+      - cache
     depends_on:
-      db:
+      procedures:
+        condition: service_completed_successfully
+      valkey:
         condition: service_healthy
     restart: unless-stopped
 
-  # The BGG post collector. Not started by default, because it contacts BoardGameGeek.
-  # Start it with: docker compose --profile scripts up -d
-  scripts:
-    image: cassandraweb:dev
-    profiles: ["scripts"]
+  jobs:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: jobs
+    image: cassy-jobs:dev
     environment:
-      MYSQL_HOST: db
-      MYSQL_DATABASE: werewolf
-      MYSQL_USER: dbuser
-      MYSQL_PASSWORD: userpassword
-      BGG_USERNAME: 'Cassandra Project'
-      BGG_PASSWORD: nopassword
-      BGG_API_TOKEN: ${BGG_API_TOKEN:-}
+      <<: *app-env
+      CASSY_DB_PASSWORD_JOBS_FILE: /run/secrets/cassy_db_jobs
+      CASSY_VALKEY_USER: jobs
+      CASSY_VALKEY_PASSWORD_FILE: /run/secrets/cassy_valkey_jobs
+      CASSY_VAPID_PRIVATE_KEY_FILE: /run/secrets/cassy_vapid_private_key
+      BGG_API_TOKEN_FILE: /run/secrets/cassy_bgg_api_token
+      CASSY_BGG_WRITE: 'off'
+    secrets:
+      - cassy_db_jobs
+      - cassy_valkey_jobs
+      - cassy_vapid_private_key
+      - cassy_bgg_api_token
     volumes:
-      - ./werewolf:/var/www/html
-      - ./bin:/opt/werewolf
       - avatars:/var/lib/cassy-avatars
-    command:
-      - /bin/bash
-      - -c
-      - |
-        while :; do
-          /opt/werewolf/run_collect_posts.sh
-          sleep 60
-        done
+      - web_assets:/var/lib/cassy-web-assets
+    networks:
+      - app
+      - cache
+    depends_on:
+      procedures:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+    stop_grace_period: 90s
+    restart: unless-stopped
+
+  # The stored procedures, once per `up`: the jobs image as root (uid 0, which the
+  # database's unix_socket maps to root@localhost) over the database's socket, with
+  # no network at all. Production does the same from deploy/cassy-deploy.
+  procedures:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: jobs
+    image: cassy-jobs:dev
+    user: '0:0'
+    network_mode: none
+    environment:
+      CASSY_DB_SOCKET: /run/mysqld/mysqld.sock
+      CASSY_DB_USER: root
+      CASSY_DB_NAME: werewolf
+    volumes:
+      - db_socket:/run/mysqld
+    command: ["node", "--import", "tsx", "src/db/deploy-procedures.ts"]
     depends_on:
       db:
         condition: service_healthy
+    restart: 'no'
+
+  valkey:
+    image: valkey/valkey:9.2.2-alpine
+    secrets:
+      - cassy_valkey_api
+      - cassy_valkey_jobs
+    # The same start as docker-compose.prod.yml: the ACL from the two secrets.
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        hash() { printf '%s' "$$(cat "$$1")" | sha256sum | cut -d' ' -f1; }
+        umask 077
+        {
+          echo 'user default off'
+          echo "user api on #$$(hash /run/secrets/cassy_valkey_api) resetchannels &live:* resetkeys -@all +subscribe +unsubscribe +publish +ping"
+          echo "user jobs on #$$(hash /run/secrets/cassy_valkey_jobs) resetchannels &live:* resetkeys -@all +publish +ping"
+        } > /data/users.acl
+        exec docker-entrypoint.sh valkey-server --port 6379 --aclfile /data/users.acl --save '' --appendonly no
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/cassy_valkey_api)\" valkey-cli --user api --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cache
     restart: unless-stopped
 
   db:
     image: mariadb:12.3.4-noble
     # MariaDB's own defaults: strict SQL mode, and GROUP_CONCAT up to 1 MB.
     environment:
-      MARIADB_ROOT_PASSWORD: rootpassword
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/cassy_db_root_password
+      MARIADB_ROOT_HOST: localhost
       MARIADB_DATABASE: werewolf
+      # The old site's account: the schema's views still name it as their definer.
       MARIADB_USER: dbuser
-      MARIADB_PASSWORD: userpassword
+      MARIADB_PASSWORD_FILE: /run/secrets/cassy_db_dbuser
       TZ: 'America/Chicago'
+    secrets:
+      - cassy_db_root_password
+      - cassy_db_dbuser
+      - cassy_db_guest
+      - cassy_db_player
+      - cassy_db_staff
+      - cassy_db_admin
+      - cassy_db_jobs
+      - cassy_db_live
     volumes:
-      - ./sql/werewolf_schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
-      # Data loads before the routines so the triggers don't fire on imported rows.
-      - ./sql/werewolf_data.sql:/docker-entrypoint-initdb.d/2-data.sql:ro
-      - ./sql/werewolf_routines.sql:/docker-entrypoint-initdb.d/3-routines.sql:ro
-      # The rebuilt site's database accounts (rebuild migration 19).
-      - ./sql/werewolf_accounts.sql:/docker-entrypoint-initdb.d/4-accounts.sql:ro
-      - db-data:/var/lib/mysql
+      - ./docker/dev/db-init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./sql:/sql:ro
+      - ./server/test/fixtures:/fixtures:ro
+      - db_data:/var/lib/mysql
+      - db_socket:/run/mysqld
+    networks:
+      - app
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
-      retries: 30
+      retries: 60
     restart: unless-stopped
 
+networks:
+  web:
+  app:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.251.0.0/24
+  cache:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.252.0.0/24
+
+# Made by docker/dev/make-secrets.sh; production's are Swarm secrets.
+secrets:
+  cassy_db_root_password:
+    file: docker/dev/secrets/db_root_password
+  cassy_db_dbuser:
+    file: docker/dev/secrets/db_dbuser
+  cassy_db_guest:
+    file: docker/dev/secrets/db_guest
+  cassy_db_player:
+    file: docker/dev/secrets/db_player
+  cassy_db_staff:
+    file: docker/dev/secrets/db_staff
+  cassy_db_admin:
+    file: docker/dev/secrets/db_admin
+  cassy_db_jobs:
+    file: docker/dev/secrets/db_jobs
+  cassy_db_live:
+    file: docker/dev/secrets/db_live
+  cassy_valkey_api:
+    file: docker/dev/secrets/valkey_api
+  cassy_valkey_jobs:
+    file: docker/dev/secrets/valkey_jobs
+  cassy_cookie_key:
+    file: docker/dev/secrets/cookie_key
+  cassy_bgg_api_token:
+    file: docker/dev/secrets/bgg_api_token
+  cassy_vapid_private_key:
+    file: docker/dev/secrets/vapid_private_key
+
 volumes:
-  db-data:
+  db_data:
+  db_socket:
   avatars:
+  web_assets:
