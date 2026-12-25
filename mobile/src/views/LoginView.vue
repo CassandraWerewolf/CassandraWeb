@@ -1,6 +1,8 @@
 <!-- Log in with your Cassandra user name and password: the same account and the
-     same checks as the site (POST /api/login). "Need a password?" asks for one by
-     BGG GeekMail (POST /api/password-request), as the site's sign-up page does. -->
+     same checks as the site (POST /api/login). "New here? Create an account" and
+     "Forgot your password?" open one sheet in two wordings, with one call: a
+     password by BGG GeekMail (POST /api/password-request), as the site's
+     /password/request?new and /password/request pages do. -->
 <script setup lang="ts">
 import { mdiAccountOutline, mdiAlertCircleOutline, mdiCheckCircleOutline, mdiClose, mdiEyeOffOutline, mdiEyeOutline, mdiLockOutline, mdiTimerSandEmpty, mdiWeb } from '@mdi/js'
 import { ApiError, requestPassword } from 'cassy-shared/client'
@@ -62,14 +64,34 @@ async function submit() {
   }
 }
 
-// "Need a password?": a new one by BGG GeekMail.
+// "New here? Create an account" and "Forgot your password?": a password by BGG GeekMail.
+/** Which link opened the sheet: a new account, or a forgotten password (only the words differ). */
+type AskMode = 'new' | 'forgot'
+
+/** The sheet's words for each link. */
+const ASK_TEXT: Record<AskMode, { title: string; intro: string; button: string }> = {
+  new: {
+    title: 'Create an account',
+    intro: 'Cassandra uses your BoardGameGeek name. Type it and Cassandra sends your password to your BGG GeekMail.',
+    button: 'Send me a password',
+  },
+  forgot: {
+    title: 'Forgot your password?',
+    intro: "Type your BoardGameGeek name and Cassandra sends a new password to your BGG GeekMail. Your old password stops working once it's sent.",
+    button: 'Send a new password',
+  },
+}
+
 const askOpen = ref(false)
+const askMode = ref<AskMode>('forgot')
+const askText = computed(() => ASK_TEXT[askMode.value])
 const askName = ref('')
 const asking = ref(false)
 const askError = ref('')
 const askedFor = ref<string | null>(null)
 
-function openAsk() {
+function openAsk(mode: AskMode) {
+  askMode.value = mode
   askName.value = name.value.trim()
   askError.value = ''
   askedFor.value = null
@@ -150,25 +172,27 @@ async function ask() {
     </form>
 
     <div class="links">
-      <a href="#" @click.prevent="openAsk">Need a password? Request one</a>
+      <a href="#" @click.prevent="openAsk('new')">New here? Create an account</a>
+      <a href="#" @click.prevent="openAsk('forgot')">Forgot your password?</a>
       <!-- The app's Full site tab (open to the logged out too): the player stays in the app. -->
       <router-link class="muted" to="/site"><v-icon :icon="mdiWeb" size="15" /> Open the full site</router-link>
     </div>
 
     <AppSheet v-model="askOpen">
       <div class="sheet-head">
-        <span class="sheet-title display">Request a password</span>
+        <span class="sheet-title display">{{ askText.title }}</span>
         <v-btn :icon="mdiClose" variant="text" aria-label="Close" @click="askOpen = false" />
       </div>
       <div v-if="askedFor" class="asked">
         <v-icon :icon="mdiCheckCircleOutline" color="success" size="36" />
-        <p>A password is on its way to <b>{{ askedFor }}</b> by BGG GeekMail. It can take a few minutes.</p>
+        <p v-if="askMode === 'new'">
+          Your account is ready. Your password is on its way to <b>{{ askedFor }}</b> by BGG GeekMail. It can take a few minutes.
+        </p>
+        <p v-else>A new password is on its way to <b>{{ askedFor }}</b> by BGG GeekMail. It can take a few minutes.</p>
         <v-btn rounded="pill" variant="tonal" @click="askOpen = false">Back to log in</v-btn>
       </div>
       <form v-else class="ask" novalidate @submit.prevent="ask">
-        <p class="muted">
-          New to Cassandra, or forgot your password? Cassandra sends one to your BoardGameGeek GeekMail.
-        </p>
+        <p class="muted">{{ askText.intro }}</p>
         <v-text-field
           v-model="askName"
           label="Your BGG user name"
@@ -186,7 +210,7 @@ async function ask() {
           <span>{{ askError }}</span>
         </div>
         <v-btn type="submit" block size="large" color="primary" rounded="pill" :loading="asking" :disabled="!askName.trim()">
-          Send me a password
+          {{ askText.button }}
         </v-btn>
       </form>
     </AppSheet>
