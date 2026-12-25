@@ -2,6 +2,9 @@
 //   POST /api/login   LoginRequest → Me (and the login cookie)
 //   POST /api/logout  → 204 (works when already logged out)
 //   GET  /api/me      → Me, or 401 logged_out / blocked
+//   POST /api/password-request  PasswordRequest → PasswordRequested (a new
+//        password goes to the name's BGG GeekMail; 400 no_bgg_user,
+//        429 throttled, 502 bgg_error)
 // Errors: 400 bad_request; 401 bad_credentials (unknown name or wrong
 // password: the same answer), logged_out, blocked (blocked after logging in);
 // 403 blocked (at login), forbidden; 429 throttled, with Retry-After (seconds).
@@ -25,3 +28,15 @@ export const Me = z.object({
   avatar: z.string().nullable(),
 });
 export type Me = z.infer<typeof Me>;
+
+/** Ask for a password by BGG GeekMail (new or forgotten): your BGG user name. */
+export const PasswordRequest = z.object({
+  name: z.string().max(200),
+});
+export type PasswordRequest = z.infer<typeof PasswordRequest>;
+
+/** The GeekMail is on its way, to this name (as the account has it, or as BGG spells it). */
+export const PasswordRequested = z.object({
+  name: z.string(),
+});
+export type PasswordRequested = z.infer<typeof PasswordRequested>;

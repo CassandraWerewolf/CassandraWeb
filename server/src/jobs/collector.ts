@@ -16,13 +16,15 @@
 //     stopped at the first failure).
 //   - A post by a BGG name no account has is still skipped, but logged with
 //     its article id and counted.
-//   - Nothing is posted to BGG yet: a changed tally keeps updated_tally set
-//     for the BGG writer (phase 6, step 6), and the round counts them.
+//   - A changed tally is posted by postTally (src/jobs/tallyPost.ts, step 6)
+//     when writing to BGG is on; while it's off, updated_tally stays set and
+//     the round counts the tallies waiting.
 // As before, a game whose thread BGG didn't send is marked collected anyway,
 // so it is tried again on its usual schedule, not every round.
 
 import { bggGet } from '../bgg/client.ts';
 import { callProc } from '../db/callProc.ts';
+import type { TallyPostResult, TallyToPost } from './tallyPost.ts';
 import { parseThread, type ThreadArticle } from './thread.ts';
 
 /** A long thread fetched from its first post can be large. */
@@ -43,6 +45,8 @@ export interface CollectDeps {
   fetchThread: (threadId: number, minArticleId: number) => Promise<string | null>;
   /** Scans the game's new posts for votes; returns its updated_tally after the scan. */
   scanVotes: (gameId: number) => Promise<{ updatedTally: number | null }>;
+  /** Posts a changed tally (src/jobs/tallyPost.ts); none: tallies are left waiting. */
+  postTally?: (t: TallyToPost) => Promise<TallyPostResult>;
   log: (line: string) => void;
 }
 
@@ -61,6 +65,8 @@ export interface GameCollected {
   unreadable: number;
   /** The vote scan left a changed tally to post. */
   tallyWaiting: boolean;
+  /** What became of it (no postTally, or no change: undefined). */
+  tallyPost?: TallyPostResult;
   /** What went wrong, if anything did. */
   error?: string;
 }
@@ -172,6 +178,16 @@ export async function collectGame(game: DueGame, deps: CollectDeps): Promise<Gam
       deps.log(`${tag}: vote scan failed: ${message(err)}`);
     }
   }
+  if (result.tallyWaiting && deps.postTally) {
+    // The reply answers the newest post seen (the old collector: the newest stored before the fetch).
+    const newest = posts.reduce((n, p) => Math.max(n, p.articleId), game.last_article ?? 0);
+    try {
+      result.tallyPost = await deps.postTally({ gameId: game.game_id, threadId: game.thread_id, replyTo: newest > 0 ? newest : null });
+    } catch (err) {
+      result.tallyPost = 'failed';
+      deps.log(`${tag}: tally post failed: ${message(err)}`);
+    }
+  }
   return result;
 }
 
@@ -197,7 +213,9 @@ export async function collectRound(deps: CollectDeps, gameId: number | null = nu
     `[collect] round: ${games.length} games (${sum((g) => (g.final ? 1 : 0))} last collections), ` +
       `${sum((g) => g.inserted)} new posts, ${sum((g) => g.unknown.length)} skipped (BGG name has no account), ` +
       `${sum((g) => (g.fetched ? 0 : 1))} not fetched, ${sum((g) => (g.error ? 1 : 0))} failed, ` +
-      `${sum((g) => (g.tallyWaiting ? 1 : 0))} tallies changed (left for the BGG writer), ${(ms / 1000).toFixed(1)} s`,
+      `${sum((g) => (g.tallyWaiting ? 1 : 0))} tallies changed (${sum((g) => (g.tallyPost === 'sent' ? 1 : 0))} posted, ` +
+      `${sum((g) => (g.tallyWaiting && (g.tallyPost === undefined || g.tallyPost === 'off' || g.tallyPost === 'failed') ? 1 : 0))} waiting), ` +
+      `${(ms / 1000).toFixed(1)} s`,
   );
   return { games, ms };
 }

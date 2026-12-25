@@ -5,6 +5,9 @@
 // heartbeat, then, once an hour, the Fun Statistics (procedure
 // stats_refresh). Then a 60 s pause, as the old loop had; rounds never
 // overlap.
+// Beside it, its own loop sends the BGG outbox every 15 s (src/jobs/outbox.ts),
+// so a password GeekMail or a player-list edit doesn't wait for a collector
+// round; the two share one BGG writer, which sends one write at a time.
 // On TERM or INT it finishes the round in progress, skips the pause and
 // returns (the old loop's trap). The heartbeat is sent only after a round
 // that reached the database: a silent heartbeat tells Better Stack the jobs
@@ -26,10 +29,15 @@ export interface ServiceOptions {
   /** For tests. */
   fetch?: typeof fetch;
   refreshStats?: () => Promise<number>;
+  /** One BGG outbox round (src/jobs/outbox.ts outboxSender); none: no outbox loop. */
+  outbox?: () => Promise<unknown>;
+  /** The pause after each outbox round. */
+  outboxMs?: number;
 }
 
 export const ROUND_MS = 60_000;
 export const STATS_EVERY_MS = 3_600_000;
+export const OUTBOX_EVERY_MS = 15_000;
 
 async function refreshStats(): Promise<number> {
   return (await callProc('jobs', 'stats_refresh')).length;
@@ -50,9 +58,25 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-/** Runs rounds until `signal` aborts; returns how many rounds ran. */
+/** The outbox loop: a round, a pause, until `signal` aborts. A failed round is logged; the next one tries again. */
+async function runOutbox(outbox: () => Promise<unknown>, everyMs: number, signal: AbortSignal, log: (line: string) => void): Promise<void> {
+  while (!signal.aborted) {
+    try {
+      await outbox();
+    } catch (err) {
+      log(`[bgg] outbox round failed: ${message(err)}`);
+    }
+    if (signal.aborted) break;
+    await pause(everyMs, signal);
+  }
+}
+
+/** Runs rounds until `signal` aborts; returns how many collector rounds ran. */
 export async function runService(options: ServiceOptions): Promise<number> {
   const { deps, signal } = options;
+  const outboxLoop = options.outbox
+    ? runOutbox(options.outbox, options.outboxMs ?? OUTBOX_EVERY_MS, signal, deps.log)
+    : Promise.resolve();
   const roundMs = options.roundMs ?? ROUND_MS;
   const statsEveryMs = options.statsEveryMs ?? STATS_EVERY_MS;
   const doFetch = options.fetch ?? fetch;
@@ -88,6 +112,7 @@ export async function runService(options: ServiceOptions): Promise<number> {
     if (signal.aborted) break;
     await pause(roundMs, signal);
   }
+  await outboxLoop;
   deps.log(`[jobs] stopped cleanly after ${rounds} rounds`);
   return rounds;
 }

@@ -24,6 +24,9 @@
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
 -- Users 2001-2007, games 2001-2004: the vote scan (test/db/votes.test.ts).
+-- Users 2016-2018, games 2006-2017: the post collector (test/db/collector.test.ts).
+-- Users 2019-2025, games 2018-2021: the BGG outbox (test/db/bgg-outbox.test.ts).
+-- Users 2026-2031, games 2022-2023: the vote scan across seat hand-overs (test/db/votes-handover.test.ts).
 
 SET @skip_triggers = 1;
 
@@ -953,3 +956,37 @@ INSERT INTO Seats (id, game_id) VALUES (200601,2006),(200602,2006);
 INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (200601,2006,2017,1),(200602,2006,2018,1);
 INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text, num_edits) VALUES
  (200601,2006,2016,'2026-01-05 09:00:00','<b>[dawn]</b>',0);
+-- Users 2019-2025, games 2018-2021: the BGG outbox (test/db/bgg-outbox.test.ts).
+-- Game 2018 is in Sign-up with no player-list post yet, moderated by 2019 and
+-- Cassandra (306, never written to), seats held by 2021 and 2020; 2019 runs,
+-- its seat 201901 handed from 2022 to 2023, posts 201901 and 201905; 2020 was
+-- canceled with a player-list post; 2021 is in Sign-up with a player-list
+-- post and no moderator. 2024 has an account, 2025 is for password requests.
+INSERT INTO Users (id, name, level) VALUES (2019,'Jb Mod',3),(2020,'Jb Zed',3),(2021,'Jb Amy',3),(2022,'Jb Old',3),(2023,'Jb New',3),
+ (2024,'Jb Known',3),(2025,'Jb Spare',3);
+INSERT INTO Games (id, number, title, status, thread_id, player_list_id, auto_vt, allow_nightfall, allow_nolynch) VALUES
+ (2018,NULL,'Outbox signup','Sign-up',92018,NULL,'No','Yes','Yes'),
+ (2019,2019,'Outbox running','In Progress',92019,NULL,'lhv','No','Yes'),
+ (2020,NULL,'Outbox canceled','Canceled',92020,92020001,'No','Yes','Yes'),
+ (2021,NULL,'Outbox listed','Sign-up',92021,92021001,'No','Yes','Yes');
+INSERT INTO Moderators (user_id, game_id) VALUES (2019,2018),(306,2018),(2019,2019);
+INSERT INTO Seats (id, game_id) VALUES (201801,2018),(201802,2018),(201901,2019),(202101,2021);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number) VALUES
+ (201801,2018,2020,1,NULL,NULL),(201802,2018,2021,1,NULL,NULL),
+ (201901,2019,2022,1,NULL,NULL),(201901,2019,2023,2,'Day',1),(202101,2021,2024,1,NULL,NULL);
+INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text, num_edits) VALUES
+ (201901,2019,2019,'2026-01-05 09:00:00','<b>[dawn]</b>',0),(201905,2019,2023,'2026-01-05 10:00:00','hello',0);
+-- Users 2026-2031, games 2022-2023: the vote scan across seat hand-overs
+-- (test/db/votes-handover.test.ts). Two running vote-counter games at night
+-- 0, moderated by 2026: in 2022, seats 202201-202203 held by 2027-2029 (2030
+-- and 2031 step in later); in 2023, seats 202301-202304 held by 2027-2030
+-- (2030 later steps into a second seat). The posts are added by the test.
+INSERT INTO Users (id, name, level) VALUES (2026,'Jh Mod',3),(2027,'Jh Ann',3),(2028,'Jh Ben',3),(2029,'Jh Cal',3),(2030,'Jh Dan',3),(2031,'Jh Fay',3);
+INSERT INTO Games (id, number, title, status, thread_id, auto_vt, phase, day) VALUES
+ (2022,2022,'Handover votes','In Progress',92022,'lhv','night',0),
+ (2023,2023,'Handover two seats','In Progress',92023,'lhv','night',0);
+INSERT INTO Moderators (user_id, game_id) VALUES (2026,2022),(2026,2023);
+INSERT INTO Seats (id, game_id) VALUES (202201,2022),(202202,2022),(202203,2022),(202301,2023),(202302,2023),(202303,2023),(202304,2023);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number, started_at) VALUES
+ (202201,2022,2027,1,NULL),(202202,2022,2028,1,NULL),(202203,2022,2029,1,NULL),
+ (202301,2023,2027,1,NULL),(202302,2023,2028,1,NULL),(202303,2023,2029,1,NULL),(202304,2023,2030,1,NULL);

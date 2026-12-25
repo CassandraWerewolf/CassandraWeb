@@ -3,10 +3,14 @@
 //
 //   npm run jobs -- run
 //       the jobs service: a collector round, then a 60 s pause, until TERM or
-//       INT (src/jobs/service.ts); Fun Statistics once an hour
+//       INT (src/jobs/service.ts); Fun Statistics once an hour; the BGG
+//       outbox every 15 s
 //   npm run jobs -- collect <game>
-//       fetch the game's thread from BGG now, due or not, save its new posts
-//       and scan them for votes (one collector round for that game)
+//       fetch the game's thread from BGG now, due or not, save its new posts,
+//       scan them for votes and post a changed tally (one collector round for
+//       that game)
+//   npm run jobs -- outbox
+//       send what waits in the BGG outbox now (one outbox round)
 //   npm run jobs -- scan-votes <game> [--perl] [--up-to <article>]
 //       scan the game's new posts for votes now (--perl: exactly as the old
 //       Perl did, for comparisons; --up-to: read no post after that one)
@@ -23,18 +27,27 @@
 //   CASSY_DB_PASSWORD_JOBS        cassy_jobs's password, or CASSY_DB_PASSWORD_JOBS_FILE
 //   BGG_API_TOKEN                 BGG's XML API token, or BGG_API_TOKEN_FILE (run, collect)
 //   CASSY_HEARTBEAT_URL           optional (run): Better Stack's heartbeat, pinged after each round
+//   CASSY_BGG_WRITE               on: post, edit and GeekMail on BGG as Cassandra (run, collect,
+//                                 outbox); anything else: nothing is written to BGG
+//   BGG_USERNAME, BGG_PASSWORD    Cassandra's BGG login (or BGG_PASSWORD_FILE), when writing is on
+//   CASSY_BGG_WRITE_THREADS       optional: write only in these threads (comma-separated ids)
+//   CASSY_BGG_MAIL_TO             optional: GeekMail only these BGG names (comma-separated)
 // Passwords and the token are never printed. Output: counts and ids only.
 
 import { readFileSync } from 'node:fs';
 import { secret } from '../api/config.ts';
 import { callProc, closeDb, configureDb, type DbConfig } from '../db/callProc.ts';
+import { bggWriterFromEnv } from '../bgg/write.ts';
 import { bggThreadFetcher, collectRound, type CollectDeps } from './collector.ts';
+import { bggFirstArticleFinder, outboxSender, type OutboxDeps } from './outbox.ts';
 import { runService } from './service.ts';
+import { tallyPoster } from './tallyPost.ts';
 import { NEW_VOTE_SCAN, PERL_VOTE_SCAN, runVoteScan } from './votes.ts';
 
 const USAGE = `usage: jobs <command> [<game>] [options]
   run
   collect <game>
+  outbox
   scan-votes <game> [--perl] [--up-to <article>]
   reset-votes <game>
   rescan <game>`;
@@ -65,8 +78,19 @@ function gameId(arg: string | undefined): number {
 
 class UsageError extends Error {}
 
-/** The collector's real helpers: BGG with the token, the new vote scan, logs to stdout. */
-export function collectDeps(env: NodeJS.ProcessEnv = process.env): CollectDeps {
+const log = (line: string) => console.log(line);
+
+/** The BGG writer (null while writing is off) and the XML API token (null if unset). */
+export function bggSetup(env: NodeJS.ProcessEnv = process.env): { writer: OutboxDeps['writer']; why: string; token: string | null } {
+  const problems: string[] = [];
+  const token = secret(env, 'BGG_API_TOKEN', problems)?.trim() || null;
+  const { writer, why } = bggWriterFromEnv(env, (name) => secret(env, name, problems));
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+  return { writer, why, token };
+}
+
+/** The collector's real helpers: BGG with the token, the new vote scan, the tally poster, logs to stdout. */
+export function collectDeps(env: NodeJS.ProcessEnv = process.env, writer: OutboxDeps['writer'] = null): CollectDeps {
   const problems: string[] = [];
   const token = secret(env, 'BGG_API_TOKEN', problems)?.trim();
   if (problems.length > 0) throw new Error(problems.join('\n'));
@@ -74,7 +98,8 @@ export function collectDeps(env: NodeJS.ProcessEnv = process.env): CollectDeps {
   return {
     fetchThread: bggThreadFetcher(token),
     scanVotes: (gameId) => runVoteScan(gameId, { options: NEW_VOTE_SCAN }),
-    log: (line) => console.log(line),
+    postTally: tallyPoster(writer, log),
+    log,
   };
 }
 
@@ -83,18 +108,30 @@ export async function main(argv: string[]): Promise<number> {
   try {
     if (command === 'run') {
       if (game !== undefined) throw new UsageError(`unknown option ${game}`);
-      const deps = collectDeps();
+      const bgg = bggSetup();
+      const deps = collectDeps(process.env, bgg.writer);
       configureDb(jobsDbConfig());
       const stop = new AbortController();
       const onSignal = () => stop.abort();
       process.once('SIGTERM', onSignal);
       process.once('SIGINT', onSignal);
-      await runService({ deps, signal: stop.signal, heartbeatUrl: process.env.CASSY_HEARTBEAT_URL || null });
+      log(`[bgg] ${bgg.why}`);
+      const outbox = outboxSender({ writer: bgg.writer, why: bgg.why, firstArticle: bggFirstArticleFinder(bgg.token), log });
+      await runService({ deps, signal: stop.signal, heartbeatUrl: process.env.CASSY_HEARTBEAT_URL || null, outbox });
+    } else if (command === 'outbox') {
+      if (game !== undefined) throw new UsageError(`unknown option ${game}`);
+      const bgg = bggSetup();
+      configureDb(jobsDbConfig());
+      log(`[bgg] ${bgg.why}`);
+      const round = await outboxSender({ writer: bgg.writer, why: bgg.why, firstArticle: bggFirstArticleFinder(bgg.token), log })();
+      console.log(JSON.stringify(round));
     } else if (command === 'collect') {
       const id = gameId(game);
       if (rest.length > 0) throw new UsageError(`unknown option ${rest[0]}`);
-      const deps = collectDeps();
+      const bgg = bggSetup();
+      const deps = collectDeps(process.env, bgg.writer);
       configureDb(jobsDbConfig());
+      log(`[bgg] ${bgg.why}`);
       const round = await collectRound(deps, id);
       if (round.games.length === 0) console.log(JSON.stringify({ gameId: id, collected: false, why: 'no such game, or it has no thread id' }));
     } else if (command === 'scan-votes') {

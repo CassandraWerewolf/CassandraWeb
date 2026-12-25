@@ -4,7 +4,7 @@
 -- Access: none
 -- Called by: game_create, game_open_signup, game_set_details, game_cancel,
 --   game_cancel_stale, game_set_vote_counter (inside their transactions);
---   the sign-up and replacement procedures from step 5.5b
+--   the sign-up and replacement procedures from step 5.5b; password_request
 -- Parameters: p_kind (Bgg_actions.kind); p_game_id, p_seat_id, p_user_id: the
 --   ids it is about (NULL when not); p_requested_by: who caused it (NULL: the
 --   jobs service)
