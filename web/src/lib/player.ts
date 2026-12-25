@@ -18,6 +18,7 @@ export interface PlayerGame {
   mods: string[]
 }
 
+/** A game in one of the player page's short lists. */
 export interface ListedGame {
   game: PlayerGame
   /** The player's posts in it (lists of played and moderated games). */
@@ -26,9 +27,12 @@ export interface ListedGame {
   start?: string
 }
 
+/** A result heading on the player page. */
 export type Result = 'Total' | 'Won' | 'Lost' | 'Other' | 'Unknown'
+/** A team: Good, Evil or Other. */
 export type Side = 'Good' | 'Evil' | 'Other'
 
+/** A game the player played, as the snapshot gives it. */
 export interface PlayedGame {
   game: PlayerGame
   posts: number
@@ -45,6 +49,7 @@ export interface PlayedGame {
   comment: string | null
 }
 
+/** A player page snapshot: everything the mockup's player pages show. */
 export interface PlayerData {
   name: string
   played: { games: number; rank: number | null }
@@ -70,6 +75,10 @@ export interface PlayerData {
 /** The players exported for the mockup (web/mock/export-player.php). */
 export const MOCK_PLAYERS = ['xandryyte', 'Beowulf']
 
+/**
+ * Loads a player page snapshot (public/mock/player-<name>.json) for the mockup.
+ * @throws Error when that player isn't in the mockup.
+ */
 export async function loadPlayer(name: string): Promise<PlayerData> {
   const res = await fetch(`/mock/player-${encodeURIComponent(name)}.json`)
   // The dev server answers a missing file with the app's own page, not a 404.

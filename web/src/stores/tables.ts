@@ -22,6 +22,7 @@ interface Saved {
 
 const STORAGE_KEY = 'cassandra.tables'
 
+/** This browser's saved table choices; on the first run, the front page's older ones taken over. */
 function savedPrefs(): Saved {
   const empty: Saved = { hidden: {}, shown: {}, sortBy: {}, widths: {}, own: [] }
   try {

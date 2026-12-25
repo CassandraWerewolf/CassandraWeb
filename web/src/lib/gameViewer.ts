@@ -9,14 +9,20 @@ import { computed, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import type { GameData, GameInfo, GamePlayer } from './game'
 
+/** Who the mockup pretends is looking: a player, the moderator or an admin. */
 export type Viewer = 'player' | 'mod' | 'admin'
 
+/** The viewers the mockup's switch offers. */
 export const VIEWERS: { value: Viewer; title: string }[] = [
   { value: 'player', title: 'A player' },
   { value: 'mod', title: 'The moderator' },
   { value: 'admin', title: 'An admin (level 1)' },
 ]
 
+/**
+ * Mockup only: who is looking at the game page (from ?as= and ?status=) and what they may see and do.
+ * @param data - The loaded game page data.
+ */
 export function useGameViewer(data: Ref<GameData | null>) {
   const route = useRoute()
 
@@ -61,4 +67,5 @@ export function useGameViewer(data: Ref<GameData | null>) {
   }
 }
 
+/** What {@link useGameViewer} gives. */
 export type GameViewer = ReturnType<typeof useGameViewer>

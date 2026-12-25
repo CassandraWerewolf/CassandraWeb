@@ -4,6 +4,7 @@ import type { Column as BaseColumn } from './columns'
 import type { FrontPageData, GameRow } from './frontPage'
 import { complexityRank } from './frontPage'
 
+/** A front page panel's id. */
 export type PanelId =
   | 'myGames'
   | 'inProgressAll'
@@ -15,8 +16,10 @@ export type PanelId =
   | 'signupStandardDate'
   | 'signupStandardSwf'
 
+/** The front page column a panel sits in. */
 export type Side = 'left' | 'right'
 
+/** A front page panel's column. */
 export type Column = BaseColumn<PanelRow>
 
 /** A game row plus the fields a panel adds (e.g. "My games" adds the list it came from). */
@@ -28,6 +31,7 @@ export type PanelRow = GameRow & {
   whenFull?: boolean
 }
 
+/** A front page panel: its list, columns, default place and empty text. */
 export interface PanelDef {
   id: PanelId
   title: string
@@ -40,11 +44,14 @@ export interface PanelDef {
   rows: (d: FrontPageData) => PanelRow[]
 }
 
+/** A text number for sorting; empty or null sorts first (-1). */
 const num = (v: string | null) => (v === null || v === '' ? -1 : Number(v))
 
+/** The game number column. */
 const number: Column = { key: 'number', title: '#', shown: true, sortValue: (r) => num(r.number), align: 'end', headerCenter: true }
 // Always shown (a panel always says which games it lists); wraps long titles.
 const game: Column = { key: 'title', title: 'Game', shown: true, locked: true, wrap: true }
+/** The complexity column, sorted simplest first. */
 const complexity: Column = { key: 'complex', title: 'Complexity', shown: true, sortValue: (r) => complexityRank(r.complex), align: 'center' }
 const players: Column = {
   key: 'players',
@@ -53,17 +60,21 @@ const players: Column = {
   sortValue: (r) => num(r.num_players) / Math.max(1, num(r.max_players)),
   align: 'center',
 }
+/** The moderators column. */
 const moderator: Column = { key: 'mods', title: 'Moderator', shown: true, sortValue: (r) => r.mods.join(', ').toLowerCase() }
+/** The BGG thread column (hidden by default). */
 const thread: Column = { key: 'thread_id', title: 'BGG thread', shown: false, sortValue: (r) => num(r.thread_id) }
 const dusk: Column = { key: 'lynch_time', title: 'Dusk', shown: true }
 const dawn: Column = { key: 'na_deadline', title: 'Dawn', shown: true }
 const speed: Column = { key: 'speed', title: 'Speed', shown: true }
+/** How many players a sign-up still needs. */
 const needs: Column = { key: 'players_needed', title: 'Needs', shown: true, sortValue: (r) => num(r.players_needed), align: 'center' }
-// "When full" sorts after every date.
+/** The start date column; "When full" sorts after every date. */
 const start: Column = { key: 'start', title: 'Start Date', shown: true, sortValue: (r) => (isWhenFull(r) ? Number.MAX_SAFE_INTEGER : startTime(r.start)) }
 const dayLength: Column = { key: 'day_length', title: 'Day', shown: true }
 const nightLength: Column = { key: 'night_length', title: 'Night', shown: true }
 
+/** Every front page panel, in today's default order. */
 export const PANELS: PanelDef[] = [
   {
     id: 'myGames',
@@ -168,14 +179,17 @@ export const PANELS: PanelDef[] = [
   },
 ]
 
+/** The rows, each tagged with the list it came from (for My Games). */
 function tag(rows: GameRow[], list: string): PanelRow[] {
   return rows.map((r) => ({ ...r, list }))
 }
 
+/** The rows, each tagged with its speed. */
 function withSpeed(rows: GameRow[], speed: 'Fast' | 'Standard'): PanelRow[] {
   return rows.map((r) => ({ ...r, speed }))
 }
 
+/** True when a sign-up starts when full. */
 export function isWhenFull(r: PanelRow): boolean {
   return !!r.whenFull || r.swf === 'Yes'
 }
@@ -200,6 +214,10 @@ function startTime(start: string | null): number {
   return Date.UTC(2000 + Number(yy), MONTHS.indexOf(mon!), Number(day), hour, Number(min ?? 0))
 }
 
+/**
+ * A panel's definition.
+ * @throws Error for an unknown id.
+ */
 export function panelDef(id: PanelId): PanelDef {
   const def = PANELS.find((p) => p.id === id)
   if (!def) throw new Error(`Unknown panel ${id}`)

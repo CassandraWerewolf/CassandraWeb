@@ -19,6 +19,7 @@ export function statusChoices(current: Status): Status[] {
   return i < 0 ? [current] : LIFE.slice(i)
 }
 
+/** The phases a game's status form offers. */
 export const PHASES = [
   { value: 'day', title: 'Day' },
   { value: 'night', title: 'Night' },
@@ -30,11 +31,13 @@ export function toDate(day: string | null): Date | null {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(y!, m! - 1, d!)
 }
+/** A date as "YYYY-MM-DD" in the browser's zone, or null. */
 export function dayOf(date: Date | null): string | null {
   if (!date) return null
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
+/** A "YYYY-MM-DD" day moved by `n` days. */
 function addDays(day: string, n: number): string {
   const d = toDate(day)!
   d.setDate(d.getDate() + n)
@@ -51,6 +54,7 @@ export function showTime(time: string | null): string | null {
   return `${h! % 12 || 12}:${String(m).padStart(2, '0')} ${h! < 12 ? 'AM' : 'PM'}`
 }
 
+/** The dates editor's fields. */
 export interface DatesForm {
   start: Date | null
   end: Date | null
@@ -60,12 +64,14 @@ export interface DatesForm {
   time: string | null
 }
 
+/** The status editor's fields. */
 export interface StatusForm {
   status: Status
   phase: string | null
   day: number | null
 }
 
+/** The deadlines editor's fields: dusk and dawn (Standard), or day and night lengths (Fast). */
 export interface DeadlinesForm {
   dusk: string | null
   dawn: string | null
@@ -89,6 +95,7 @@ export interface SeatForm {
   modComment: string
 }
 
+/** The seat editor's fields for a player row. */
 export function seatForm(p: GamePlayer): SeatForm {
   const dead = p.death_phase === 'Day' || p.death_phase === 'Night'
   return {
@@ -120,6 +127,7 @@ function seatBody(f: SeatForm) {
   }
 }
 
+/** Copies the seat editor's fields onto the loaded player row. */
 function applySeat(p: GamePlayer, f: SeatForm) {
   const posts = new Map(p.replacements.map((r) => [r.name, r.posts]))
   p.replacements = f.replacements.map((r): Replacement => ({ ...r, posts: posts.get(r.name) ?? 0 }))
@@ -151,18 +159,25 @@ export function shuffleRoles(seats: string[], roles: RoleForm['roles']): NonNull
   return seats.map((seat, i) => ({ seat, role: deck[i]!.name, hidden: deck[i]!.hidden }))
 }
 
+/** The vote counter editor's fields. */
 export interface TallyForm {
   tiebreak: Tiebreak
   nightfall: boolean
   noKill: boolean
 }
 
+/** The alias settings editor's fields. */
 export interface AliasForm {
   display: GameInfo['alias_display']
   votes: boolean
   physics: boolean
 }
 
+/**
+ * Mockup only: the game page's editors' saves. Each changes the loaded game and reports the request the real site would send.
+ * @param thread - The game's BGG thread number.
+ * @param data - The loaded game page data.
+ */
 export function useGameEdits(thread: Ref<string>, data: Ref<GameData | null>) {
   const mock = useMockSaveStore()
   const path = (rest = '') => `/api/games/${thread.value}${rest}`
@@ -311,4 +326,5 @@ export function useGameEdits(thread: Ref<string>, data: Ref<GameData | null>) {
   }
 }
 
+/** The saves {@link useGameEdits} offers. */
 export type GameEdits = ReturnType<typeof useGameEdits>

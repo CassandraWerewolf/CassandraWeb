@@ -6,6 +6,7 @@ export const NOTE_MAX = 1000
 
 const STORAGE_KEY = 'cassandra.notes'
 
+/** This browser's saved notes (mockup), by game then seat, or none. */
 function savedNotes(): Record<string, Record<string, string>> {
   try {
     return (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Record<string, Record<string, string>> | null) ?? {}

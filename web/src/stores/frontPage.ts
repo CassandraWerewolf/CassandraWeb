@@ -6,6 +6,7 @@ import { PANELS, type PanelId, type Side } from '@/lib/panels'
 import { usePrefsStore } from '@/stores/prefs'
 import { useTablesStore } from '@/stores/tables'
 
+/** Where a front page panel sits and whether it shows. */
 export interface PanelPlace {
   id: PanelId
   shown: boolean
@@ -22,6 +23,7 @@ export interface Filter {
   text: string
 }
 
+/** A named front page filter. */
 export interface SavedFilter {
   name: string
   filter: Filter
@@ -36,9 +38,12 @@ interface Saved {
 
 const STORAGE_KEY = 'cassandra.frontPage'
 
+/** A filter that shows everything. */
 const emptyFilter = (): Filter => ({ complexities: [], mineOnly: false, text: '' })
+/** The panels' default places. */
 const defaultLayout = (): PanelPlace[] => PANELS.map((p) => ({ id: p.id, shown: p.shown, side: p.side }))
 
+/** This browser's saved front page choices, or none. */
 function savedPrefs(): Partial<Saved> {
   try {
     return (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Saved> | null) ?? {}
@@ -67,6 +72,7 @@ function mergeLayout(saved: PanelPlace[]): PanelPlace[] {
 
 /** A plain copy of a filter (the store's own is reactive). */
 const copy = (f: Filter): Filter => JSON.parse(JSON.stringify(f)) as Filter
+/** A plain deep copy of a value. */
 const copyOf = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 
 /**

@@ -6,6 +6,7 @@ import { usePrefsStore } from './prefs'
 
 const STORAGE_KEY = 'cassandra.footer'
 
+/** The footer sections this browser hid, or none. */
 function savedHidden(): FooterSectionId[] {
   try {
     const v = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { hidden?: FooterSectionId[] } | null

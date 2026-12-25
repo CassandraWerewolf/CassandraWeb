@@ -5,7 +5,7 @@ import { createVuetify, type ThemeDefinition } from 'vuetify'
 // icons it imports, not the whole icon font.
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg'
 
-// "Classic": the old site's colours, from werewolf/assets/css (bgg.css, base.css,
+// "Classic": the old site's colors, from werewolf/assets/css (bgg.css, base.css,
 // menu.css). Lavender page and menu, white content, #D1D1E1 table headers with an
 // #8888FF border, #F5F5FF cells, and plain blue links.
 const classic: ThemeDefinition = {

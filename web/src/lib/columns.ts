@@ -1,6 +1,7 @@
 // A column of a ClassicTable: what it shows, how it sorts and lines up, and whether
 // players may hide it. R is the table's row type.
 
+/** A column of a ClassicTable. `R` is the table's row type. */
 export interface Column<R> {
   key: string
   title: string
@@ -10,7 +11,7 @@ export interface Column<R> {
   sortValue?: (row: R) => string | number
   /** Cells and header line up this way (the header follows its column). */
   align?: 'start' | 'center' | 'end'
-  /** The one exception: "#" is centred over right-aligned numbers. */
+  /** The one exception: "#" is centered over right-aligned numbers. */
   headerCenter?: boolean
   /** Always shown: the column that says what each row is (the game, the player). */
   locked?: boolean
