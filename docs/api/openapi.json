@@ -1886,6 +1886,7 @@
           }
         },
         "x-procedures": [
+          "chat_messages",
           "chat_rooms_view"
         ]
       }
@@ -2013,6 +2014,7 @@
         },
         "x-procedures": [
           "chat_members",
+          "chat_messages",
           "chat_rooms_view"
         ]
       }
@@ -24955,6 +24957,17 @@
               "null"
             ],
             "description": "When the newest main-flow message was posted (UTC); null for an empty room."
+          },
+          "lastMessage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatMessage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "That message as you see it, for the list's preview: your read window, a hidden message's missing text and author, and the room's names (an alias, never a picture under one) all apply. Null for an empty room."
           }
         },
         "required": [
@@ -24974,7 +24987,8 @@
           "unreadCount",
           "threadUnreadCount",
           "lastMessageId",
-          "lastMessageAt"
+          "lastMessageAt",
+          "lastMessage"
         ],
         "additionalProperties": false,
         "description": "A chat room on your chat list (GET /api/chat/rooms), with your place in it and its unread counts."
