@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { DIST_URL, logIn, USERS } from './helpers';
 
-const PAGES = ['/', '/game/3526360', '/game/3526360/tally', '/game/3526360/votes', '/player/Beowulf', '/player/Beowulf/games-played'];
+const PAGES = ['/', '/game/3526360', '/game/3526360/tally', '/game/3526360/votes', '/player/Beowulf', '/player/Beowulf/games-played', '/active', '/ranks', '/pledge', '/changes'];
 
 test.describe('the Content Security Policy', () => {
   for (const path of PAGES) {

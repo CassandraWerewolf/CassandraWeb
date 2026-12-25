@@ -41,10 +41,22 @@ export interface FakeApi {
   discord: number | null
   /** Answers to the menu's searches, by kind. */
   search: { players: { id: number; name: string }[]; games: { id: number; number: number | null; title: string; threadId: number | null; status: string }[] }
+  /**
+   * Other endpoints' answers, by "METHOD path" (query string included, e.g. "GET games?type=good"):
+   * a body to answer 200 with, or a function giving the Response (to answer an error).
+   */
+  answers: Record<string, unknown>
 }
 
 /** A JSON response. */
-const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+/**
+ * A JSON answer, as the API sends one.
+ * @param status - the HTTP status
+ * @param body - the body, sent as JSON
+ * @param headers - extra headers
+ * @returns the Response
+ */
+export const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
 
 /**
@@ -65,6 +77,7 @@ export function fakeApi(start: Partial<Pick<FakeApi, 'me' | 'users'>> = {}): Fak
     dataLoads: () => api.calls.filter((c) => c.path === 'data').length,
     prefs: {},
     search: { players: [], games: [] },
+    answers: {},
   }
   let saves = 0
   vi.stubGlobal('fetch', async (input: string | URL | Request, init: RequestInit = {}) => {
@@ -104,10 +117,14 @@ export function fakeApi(start: Partial<Pick<FakeApi, 'me' | 'users'>> = {}): Fak
       case 'discord':
         if (!api.me) return json(401, { error: 'logged_out', message: 'Please log in.' })
         return json(200, { online: api.discord })
-      default:
+      default: {
+        const answer = api.answers[`${init.method ?? 'GET'} ${path}`]
+        if (typeof answer === 'function') return (answer as () => Response)()
+        if (answer !== undefined) return json(200, answer)
         if (path.startsWith('search/players?')) return json(200, api.search.players)
         if (path.startsWith('search/games?')) return json(200, api.search.games)
         return json(404, { error: 'not_found', message: 'Not found.' })
+      }
     }
   })
   return api

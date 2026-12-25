@@ -12,9 +12,27 @@ export const USERS = { a: 'PnA', b: 'PnB' } as const;
 /** Logs in through the menu's Log In link and the login dialog, on the page that's open. */
 export async function logIn(page: Page, name: string): Promise<void> {
   await page.getByText('Log In', { exact: true }).click();
-  await page.locator('input[name="username"]').fill(name);
-  await page.locator('input[name="password"]').fill(PASSWORD);
-  await page.locator('input[name="password"]').press('Enter');
+  await fillLogin(page, name);
+}
+
+/**
+ * Fills the open login dialog and sends it, then waits for the welcome line.
+ * The dialog clears its password as it opens, which can land just after a fast
+ * fill, so both fields are filled again until they hold what was typed.
+ *
+ * @param page - the browser page with the login dialog open
+ * @param name - the user name to log in as
+ */
+export async function fillLogin(page: Page, name: string): Promise<void> {
+  const user = page.locator('input[name="username"]');
+  const password = page.locator('input[name="password"]');
+  await expect(async () => {
+    await user.fill(name);
+    await password.fill(PASSWORD);
+    await expect(user).toHaveValue(name, { timeout: 200 });
+    await expect(password).toHaveValue(PASSWORD, { timeout: 200 });
+  }).toPass();
+  await password.press('Enter');
   await expect(page.getByText(`Welcome, ${name}`)).toBeVisible();
 }
 
