@@ -13,3 +13,4 @@ export * from './moderation.ts';
 export * from './seats.ts';
 export * from './chatSetup.ts';
 export * from './admin.ts';
+export * from './physics.ts';

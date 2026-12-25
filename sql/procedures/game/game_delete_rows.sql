@@ -55,6 +55,9 @@ BEGIN
    WHERE room_id IN (SELECT r.id FROM Chat_rooms r WHERE r.game_id IN (SELECT id FROM games_to_delete))
    ORDER BY id DESC;
 
+  -- Items, before the seats and locations that hold them (rebuild migration 36).
+  DELETE FROM Items WHERE game_id IN (SELECT id FROM games_to_delete);
+
   -- What BGG was to be told about these games (rebuild migration 30), sent
   -- or not: it points at their seats.
   DELETE FROM Bgg_actions WHERE game_id IN (SELECT id FROM games_to_delete);
@@ -66,8 +69,8 @@ BEGIN
   DELETE FROM Seats WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Moderators WHERE game_id IN (SELECT id FROM games_to_delete);
 
-  -- The physics world: items, exit links, exits, locations, item templates.
-  DELETE FROM Items WHERE game_id IN (SELECT id FROM games_to_delete);
+  -- The physics world (its items went before the seats): exit links, exits,
+  -- locations, item templates.
   DELETE le FROM Loc_exits le JOIN Locations l ON l.id = le.loc_from_id
    WHERE l.game_id IN (SELECT id FROM games_to_delete);
   DELETE le FROM Loc_exits le JOIN Locations l ON l.id = le.loc_to_id

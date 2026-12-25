@@ -15,7 +15,7 @@
 //   PUT    /api/games/:id/chat/setup/rooms/:room/places/:place/window  WindowSet
 //   POST   /api/games/:id/chat/setup/rooms/:room/places/:place/reset   the member's posts back to their limit
 //   POST   /api/games/:id/chat/setup/rooms/delete      RoomsDelete → {deleted}  rooms, messages and all
-//   POST   /api/games/:id/chat/setup/mod-chats         BulkChats   → {created}  a room per seat with the moderators
+//   POST   /api/games/:id/chat/setup/mod-chats         ModChats    → {created}  a room per seat with the moderators
 //   POST   /api/games/:id/chat/setup/pair-chats        BulkChats   → {created}  a room per two seats
 //   POST   /api/games/:id/chat/broadcast               Broadcast   → {rooms}    one message in many rooms
 // Every change answers {ok: true} unless it says otherwise.
@@ -107,6 +107,10 @@ export const BulkChats = z
     profileColor: z.boolean().default(false),
   });
 export type BulkChats = z.input<typeof BulkChats>;
+
+/** Mod chats: the bulk settings, plus the rooms' kind ("Physics Chat - <name>" for a physics game). */
+export const ModChats = BulkChats.extend({ kind: z.enum(['mod', 'physics']).default('mod') });
+export type ModChats = z.input<typeof ModChats>;
 
 export const Broadcast = z.strictObject({
   /** As typed; formatted and cleaned like any chat message. */

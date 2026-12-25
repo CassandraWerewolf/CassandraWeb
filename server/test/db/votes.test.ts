@@ -112,9 +112,9 @@ describe.runIf(withFixtures)('the vote scan', () => {
       { id: 200105, death_phase: 'Night', death_day: 0, loc_id: null, phys_moves: 0 },
     ]);
     // The day-killed seat was in the hall: its items stay there, with a corpse.
-    expect(await rootQuery('SELECT name, owner_type, owner_ref_id, mobility FROM Items WHERE game_id = 2001 ORDER BY id')).toEqual([
-      { name: 'Jv lamp', owner_type: 'loc', owner_ref_id: 2001, mobility: 'nonphys' },
-      { name: "Jv Echo's corpse", owner_type: 'loc', owner_ref_id: 2001, mobility: 'heavy' },
+    expect(await rootQuery('SELECT name, seat_id, user_id, loc_id, mobility FROM Items WHERE game_id = 2001 ORDER BY id')).toEqual([
+      { name: 'Jv lamp', seat_id: null, user_id: null, loc_id: 2001, mobility: 'nonphys' },
+      { name: "Jv Echo's corpse", seat_id: null, user_id: null, loc_id: 2001, mobility: 'heavy' },
     ]);
     // The order aimed at "today's day kill victim" now aims at the night kill.
     expect(await rootQuery('SELECT target_id, target_daykill FROM Game_orders WHERE id = 2001')).toEqual([

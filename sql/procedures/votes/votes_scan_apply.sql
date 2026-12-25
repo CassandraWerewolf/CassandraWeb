@@ -57,7 +57,6 @@ BEGIN
   DECLARE w_edited tinyint;
   DECLARE v_seat int unsigned;
   DECLARE v_loc int unsigned;
-  DECLARE v_signer int unsigned;
   DECLARE v_name varchar(50);
   DECLARE cur CURSOR FOR
     SELECT j.kind, j.phase, j.day, j.updated_tally, j.article_id, j.votee, j.voter, j.death_phase, j.death_day,
@@ -126,7 +125,7 @@ BEGIN
       END IF;
 
     ELSEIF w_kind = 'death' THEN
-      SET v_seat = NULL, v_loc = NULL, v_signer = NULL, v_name = NULL;
+      SET v_seat = NULL, v_loc = NULL, v_name = NULL;
       SELECT p.seat_id, s.loc_id INTO v_seat, v_loc
         FROM Players p JOIN Seats s ON s.id = p.seat_id
        WHERE p.game_id = p_game_id AND p.user_id = w_votee
@@ -136,12 +135,13 @@ BEGIN
       IF v_seat IS NOT NULL THEN
         UPDATE Seats SET death_phase = w_death_phase, death_day = w_death_day, loc_id = NULL WHERE id = v_seat;
         IF v_loc IS NOT NULL THEN
-          SELECT f.user_id INTO v_signer FROM Players f WHERE f.seat_id = v_seat AND f.holder_number = 1;
           SELECT u.name INTO v_name FROM Users u WHERE u.id = w_votee;
-          UPDATE Items SET owner_type = 'loc', owner_ref_id = v_loc
-           WHERE game_id = p_game_id AND owner_type = 'user' AND owner_ref_id = v_signer;
-          INSERT INTO Items (game_id, template_id, name, owner_ref_id, owner_type, description, mobility, created)
-          VALUES (p_game_id, (SELECT t.id FROM Item_templates t WHERE t.id = 1), CONCAT(v_name, '''s corpse'), v_loc, 'loc',
+          -- The dead seat's items drop where it stood (rebuild migration 36:
+          -- items belong to the seat).
+          UPDATE Items SET seat_id = NULL, loc_id = v_loc
+           WHERE game_id = p_game_id AND seat_id = v_seat;
+          INSERT INTO Items (game_id, template_id, name, loc_id, description, mobility, created)
+          VALUES (p_game_id, (SELECT t.id FROM Item_templates t WHERE t.id = 1), CONCAT(v_name, '''s corpse'), v_loc,
                   CONCAT('You are holding ', v_name, '''s corpse. You cannot take it with you.'), 'heavy', NOW());
         END IF;
       END IF;

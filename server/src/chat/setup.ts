@@ -238,8 +238,12 @@ function bulkParams(b: BulkInput): [number | null, number | null, string | null,
   return [b.roomMaxPosts, b.playerMaxPosts, b.playerColor ?? null, b.profileColor ? 1 : 0];
 }
 
-export async function makeModChats(auth: RequestAuth, gameId: number, b: BulkInput): Promise<{ created: number }> {
-  const rows = await callProc(auth.account, 'chat_mod_chats', [requireUser(auth), gameId, ...bulkParams(b)]);
+export async function makeModChats(
+  auth: RequestAuth,
+  gameId: number,
+  b: BulkInput & { kind: 'mod' | 'physics' },
+): Promise<{ created: number }> {
+  const rows = await callProc(auth.account, 'chat_mod_chats', [requireUser(auth), gameId, ...bulkParams(b), b.kind]);
   return { created: z.object({ created: count }).parse(rows[0]).created };
 }
 

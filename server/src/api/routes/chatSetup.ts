@@ -9,6 +9,7 @@ import {
   Broadcast,
   BroadcastResult,
   BulkChats,
+  ModChats,
   ChatSetup,
   Created,
   Deleted,
@@ -107,7 +108,7 @@ export function chatSetupRoutes(api: FastifyInstance): void {
   );
 
   api.post(`${base}/mod-chats`, tools, async (req) =>
-    answer(Created, await makeModChats(req.auth, game(req), body(req, BulkChats, BULK))),
+    answer(Created, await makeModChats(req.auth, game(req), body(req, ModChats, `${BULK} Optional kind: "mod" or "physics".`))),
   );
 
   api.post(`${base}/pair-chats`, tools, async (req) =>

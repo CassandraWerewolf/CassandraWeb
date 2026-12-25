@@ -4,6 +4,7 @@ import {
   type Broadcast,
   BroadcastResult,
   type BulkChats,
+  type ModChats,
   ChatSetup,
   type ChatLock,
   Created,
@@ -53,7 +54,7 @@ export const resetPlace = (game: number, room: number, place: number) => apiCall
 export const deleteRooms = (game: number, rooms: number[]) => apiCall('POST', `${setup(game)}/rooms/delete`, { rooms }, Deleted);
 
 /** A room per seat with the moderators; seats that have one are skipped. */
-export const makeModChats = (game: number, settings: BulkChats) => apiCall('POST', `${setup(game)}/mod-chats`, settings, Created);
+export const makeModChats = (game: number, settings: ModChats) => apiCall('POST', `${setup(game)}/mod-chats`, settings, Created);
 
 /** A room per two seats; pairs that have one are skipped. */
 export const makePairChats = (game: number, settings: BulkChats) => apiCall('POST', `${setup(game)}/pair-chats`, settings, Created);

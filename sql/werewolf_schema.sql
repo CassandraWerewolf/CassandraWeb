@@ -617,7 +617,8 @@ CREATE TABLE `Item_templates` (
   KEY `game_id` (`game_id`),
   KEY `fk_Item_templates_room_id` (`room_id`),
   CONSTRAINT `fk_Item_templates_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Item_templates_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_Item_templates_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Item_templates_room_color` CHECK (`room_color` IS NULL OR CAST(`room_color` AS BINARY) REGEXP '^#[0-9A-Fa-f]{6}$')
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -632,8 +633,9 @@ CREATE TABLE `Items` (
   `template_id` int(5) unsigned DEFAULT NULL,
   `game_id` int(4) unsigned NOT NULL,
   `name` varchar(100) NOT NULL,
-  `owner_ref_id` int(5) unsigned DEFAULT NULL,
-  `owner_type` enum('user','loc') NOT NULL DEFAULT 'user',
+  `seat_id` int(10) unsigned DEFAULT NULL COMMENT 'Held by this seat (its holder now)',
+  `user_id` int(10) unsigned DEFAULT NULL COMMENT 'Held by this person, who has no seat in the game',
+  `loc_id` int(5) unsigned DEFAULT NULL COMMENT 'Lying in this location',
   `description` mediumtext,
   `visibility` enum('obvious','hide','conceal','invis') NOT NULL DEFAULT 'conceal',
   `mobility` enum('fixed','heavy','mobile','nonphys') NOT NULL DEFAULT 'nonphys',
@@ -645,9 +647,17 @@ CREATE TABLE `Items` (
   KEY `fk_Items_game_id` (`game_id`),
   KEY `fk_Items_room_id` (`room_id`),
   KEY `fk_Items_template_id` (`template_id`),
+  KEY `fk_Items_seat_id` (`seat_id`),
+  KEY `fk_Items_user_id` (`user_id`),
+  KEY `fk_Items_loc_id` (`loc_id`),
   CONSTRAINT `fk_Items_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Items_room_id` FOREIGN KEY (`room_id`) REFERENCES `Chat_rooms` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_Items_template_id` FOREIGN KEY (`template_id`) REFERENCES `Item_templates` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_Items_template_id` FOREIGN KEY (`template_id`) REFERENCES `Item_templates` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Items_seat_id` FOREIGN KEY (`seat_id`) REFERENCES `Seats` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Items_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Items_loc_id` FOREIGN KEY (`loc_id`) REFERENCES `Locations` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_Items_one_owner` CHECK ((`seat_id` IS NOT NULL) + (`user_id` IS NOT NULL) + (`loc_id` IS NOT NULL) <= 1),
+  CONSTRAINT `chk_Items_room_color` CHECK (`room_color` IS NULL OR CAST(`room_color` AS BINARY) REGEXP '^#[0-9A-Fa-f]{6}$')
 );
 /*!40101 SET character_set_client = @saved_cs_client */;
 

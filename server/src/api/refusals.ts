@@ -118,6 +118,20 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_chat_value: { status: 400, message: "One of those chat room values doesn't fit." },
   bad_window: { status: 400, message: 'A read window needs an open time, and its close must come after it.' },
 
+  // Physics setup (sql/procedures/physics/, step 5.7).
+  physics_setup_closed: { status: 409, message: 'Physics can only be set up while the game is in Sign-up or In Progress.' },
+  location_not_found: { status: 404, message: "That isn't one of this game's locations." },
+  exit_not_found: { status: 404, message: "That isn't one of this game's exits." },
+  template_not_found: { status: 404, message: "That isn't one of this game's item templates." },
+  item_not_found: { status: 404, message: "That isn't one of this game's items." },
+  location_occupied: { status: 409, message: 'Players are standing in that location: move them out first.' },
+  exit_has_orders: { status: 409, message: "Players have given move orders through that exit, so it can't be deleted." },
+  item_has_orders: { status: 409, message: "Players have given orders for that item, so it can't be deleted." },
+  bad_owner: { status: 400, message: "An item belongs to one of this game's seats, one of its moderators, one of its locations, or nobody." },
+  bad_subgame: { status: 400, message: "A location can only lead into one of this game's sub-threads." },
+  bad_physics_value: { status: 400, message: "One of those physics values doesn't fit." },
+  bad_import: { status: 400, message: "That isn't a physics setup file Cassandra can read, or a part of it doesn't fit." },
+
   // Admin pages (sql/procedures/admin/, step 5.6).
   own_level: { status: 403, message: "You can't change your own level." },
   bad_level: { status: 400, message: 'A level is 0 (Blocked), 1 (Admin), 2 (Staff) or 3 (Player).' },

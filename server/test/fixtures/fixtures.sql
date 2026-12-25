@@ -22,6 +22,7 @@
 -- Users 1097-1106, games 612-619, room 710: moderator tools, part two (test/db/api-seats.test.ts).
 -- Users 1107-1118, games 620-628, rooms 711-720: chat room setup (test/db/api-chat-setup.test.ts).
 -- Users 1120-1125: the admin pages (test/db/api-admin.test.ts).
+-- Users 1130-1138, games 730-736, rooms 7360-7369: physics setup (test/db/api-physics.test.ts).
 -- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -928,6 +929,37 @@ INSERT INTO Chat_reads (user_id, room_id, last_read_id) VALUES (1031,672,67201);
 INSERT INTO Users (id, name, level) VALUES (1120,'AdAdmin',1),(1121,'AdAdminTwo',1),(1122,'AdStaff',2),(1123,'AdPlayer',3),
  (1124,'AdTarget',3),(1125,'AdBlocked',0);
 
+-- Physics setup (step 5.7; test/db/api-physics.test.ts). The tests build
+-- the world through the API; this is only who and where.
+--   Users: 1130 PhMod (moderates every game here but 735), 1131 PhCoMod
+--   (co-moderates 730, moderates 735), 1132 PhA, 1133 PhB, 1134 PhRep (steps
+--   into PhA's seat), 1135 PhOut (in nothing), 1136 PhStaff (level 2), 1137
+--   PhAdmin (level 1), 1138 PhBlocked (level 0).
+--   Games: 730 In Progress, day 1: PhA 73001 (mod chat 7360), PhB 73002 (mod
+--   chat 7361); 731 Sign-up with PhA's seat 73101; 732 Finished; 733
+--   Scheduled; 734 a sub-thread of 730; 735 In Progress (PhCoMod's, a world
+--   to copy); 736 Canceled.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1130,'PhMod',3),(1131,'PhCoMod',3),(1132,'PhA',3),(1133,'PhB',3),(1134,'PhRep',3),
+ (1135,'PhOut',3),(1136,'PhStaff',2),(1137,'PhAdmin',1),(1138,'PhBlocked',0);
+INSERT INTO Games (id, number, title, status, winner, thread_id, deadline_speed, start_date, end_date, max_players, phase, day, parent_game_id) VALUES
+ (730,9730,'Ph running','In Progress','',1730,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,NULL),
+ (731,NULL,'Ph signup','Sign-up','',1731,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0,NULL),
+ (732,9732,'Ph finished','Finished','Good',1732,'Standard','2026-01-01 18:00:00','2026-02-01 18:00:00',NULL,'day',4,NULL),
+ (733,NULL,'Ph scheduled','Scheduled','',NULL,'Standard','2027-04-01 18:00:00',NULL,NULL,'night',0,NULL),
+ (734,NULL,'Ph sub','Sub-Thread','',1734,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,730),
+ (735,9735,'Ph source','In Progress','',1735,'Standard','2026-12-01 18:00:00',NULL,NULL,'day',1,NULL),
+ (736,NULL,'Ph canceled','Canceled','',1736,'Standard','2027-03-01 18:00:00',NULL,NULL,'night',0,NULL);
+INSERT INTO Moderators (user_id, game_id) VALUES (1130,730),(1131,730),(1130,731),(1130,732),(1130,733),(1130,734),(1131,734),(1131,735),(1130,736);
+INSERT INTO Chat_rooms (id, game_id, name, created) VALUES (7360,730,'Mod chat - PhA','2026-12-01 18:00:00'),(7361,730,'Mod chat - PhB','2026-12-01 18:00:00');
+INSERT INTO Seats (id, game_id, role_id, alias_color, modchat_id) VALUES (73001,730,1,'#000000',7360),(73002,730,1,'#000000',7361),(73101,731,1,'#000000',NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (73001,730,1132,1),(73002,730,1133,1),(73101,731,1132,1);
+INSERT INTO Locations (id, game_id, name, description) VALUES (7350,735,'Source hall','<b>big</b>'),(7351,735,'Source yard',NULL);
+INSERT INTO Item_templates (id, game_id, name, visibility, mobility) VALUES (7352,735,'Source key','obvious','mobile');
+INSERT INTO Exits (id, game_id, name, template_id) VALUES (7353,735,'Source door',7352);
+INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (7350,7351,7353),(7351,7350,7353);
+INSERT INTO Items (id, template_id, game_id, name, loc_id) VALUES (7354,7352,735,'Source key 1',7351);
+
 -- ---------------------------------------------------------------------------
 -- The jobs branch (rebuild/jobs, phase 6): ids 2000-2999.
 -- Users 2001-2007, games 2001-2004: the vote scan (test/db/votes.test.ts).
@@ -963,7 +995,7 @@ INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number, s
  (200203,2002,2005,1,NULL,NULL,NULL),(200203,2002,2007,2,'Day',1,'2026-01-02 12:00:00'),(200204,2002,2006,1,NULL,NULL,NULL),
  (200301,2003,2002,1,NULL,NULL,NULL),
  (200401,2004,2002,1,NULL,NULL,NULL),(200402,2004,2003,1,NULL,NULL,NULL);
-INSERT INTO Items (id, game_id, name, owner_type, owner_ref_id) VALUES (2001,2001,'Jv lamp','user',2006),(2002,2002,'Jv lamp','user',2006);
+INSERT INTO Items (id, game_id, name, seat_id) VALUES (2001,2001,'Jv lamp',200105),(2002,2002,'Jv lamp',200204);
 INSERT INTO Game_orders (id, user_id, seat_id, game_id, `desc`, target_id, target_daykill, user_text, day) VALUES
  (2001,2003,200102,2001,'watch',NULL,1,'',1);
 UPDATE Games SET posts_collected_at = NOW() WHERE id IN (2001, 2004);

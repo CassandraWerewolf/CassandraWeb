@@ -2,7 +2,8 @@
 -- holders and its chat places.
 --
 -- Access: none
--- Called by: signup_leave, game_seat_remove, inside their transactions
+-- Called by: signup_leave, game_seat_remove, physics_seat_place (leaving a
+--   sub-game location), inside their transactions
 --   (inventory: werewolf/sign_me_up.php remove, werewolf/edit_game.php
 --   d_player: "delete from Players where user_id=? and game_id=?")
 -- Parameters: p_seat_id
@@ -12,8 +13,8 @@
 --
 -- Chat places can exist before a game starts (a moderator set rooms up
 -- during sign-up); they go with the seat. An outbox row about the seat keeps
--- its player (user_id) and loses the seat. Posts and votes belong to people,
--- not seats, and stay.
+-- its player (user_id) and loses the seat. Physics items it held lose
+-- their holder. Posts and votes belong to people, not seats, and stay.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `seat_delete_rows`(IN p_seat_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
@@ -25,6 +26,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'seat_has_history';
   END IF;
   DELETE FROM Chat_users WHERE seat_id = p_seat_id;
+  UPDATE Items SET seat_id = NULL WHERE seat_id = p_seat_id;
   UPDATE Bgg_actions SET seat_id = NULL WHERE seat_id = p_seat_id;
   DELETE m FROM Seat_vote_moves m JOIN Players p ON p.id = m.holder_id WHERE p.seat_id = p_seat_id;
   DELETE FROM Players WHERE seat_id = p_seat_id;
