@@ -331,6 +331,29 @@ describe.runIf(withFixtures)('the 5.5b moderator tools', () => {
       await expectStatus(await call('mod', 'DELETE', '/games/618/seats/61801/holders/latest'), 409, 'no_replacement');
     });
 
+    it("stepping into a second seat closes the dead seat's open vote of the day; undoing it opens it again", async () => {
+      // SsDead's own seat still has an open day 2 vote (cast before they died that day).
+      await rootQuery('INSERT INTO Tally (id, game_id, day, voter, votee, vote_article, vote_count) VALUES (61898,618,2,1104,1100,61801,1)');
+      const open = async () =>
+        rootQuery<{ id: number; unvote: number; unvote_article: number | null }>(
+          'SELECT id, unvote, unvote_article FROM Tally WHERE game_id = 618 AND day = 2 AND voter = ? AND unvote = 0 AND nightfall = 0 ORDER BY id',
+          [U.dead],
+        );
+      expect((await open()).map((t) => t.id)).toEqual([61898]);
+      await expectStatus(await call('a', 'POST', '/games/618/seats/61801/replacement'), 200);
+      await expectStatus(await call('dead', 'POST', '/games/618/seats/61801/replace'), 200);
+      // Only the votes that came with SsA's seat are open; their own is closed, by no post.
+      expect((await open()).map((t) => t.id)).not.toContain(61898);
+      expect((await rootQuery('SELECT unvote, unvote_article FROM Tally WHERE id = 61898'))[0]).toEqual({ unvote: 1, unvote_article: null });
+      expect(await rootQuery("SELECT 1 FROM Seat_vote_moves WHERE table_name = 'Tally' AND row_id = 61898 AND side = 'closed'")).toHaveLength(1);
+
+      await expectStatus(await call('mod', 'DELETE', '/games/618/seats/61801/holders/latest'), 200);
+      expect((await open()).map((t) => t.id)).toEqual([61898]);
+      expect(await rootQuery('SELECT 1 FROM Seat_vote_moves WHERE row_id = 61898')).toHaveLength(0);
+      await rootQuery('DELETE FROM Tally WHERE id = 61898');
+      await rootQuery('UPDATE Seats SET need_replace = NULL WHERE id = 61801');
+    });
+
     it('a moderator puts someone in on a day or night they name, without BGG posts; the refusals', async () => {
       const before = (await actions(618)).length;
       const res = await call('mod', 'POST', '/games/618/seats/61804/holders', { userId: U.rep, period: 'Night', number: 1 });

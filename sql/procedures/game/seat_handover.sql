@@ -28,6 +28,9 @@
 -- The request is cleared. Chat needs nothing: places belong to the seat;
 -- the new holder starts with everything unread. A player whose own seat is dead may come into a second
 -- seat (Todd, 2026-12-24); in chat their living seat's place wins.
+-- If that dead seat still has an open vote that day, the handover closes it,
+-- as an unvote would (Todd, 2026-12-24; rebuild migration 34): one person
+-- never has two open votes, which would stop the game's vote scan.
 -- Stepping in yourself also records, as the old page, a thread reply asking
 -- players to revote and a GeekMail to the moderators (BGG outbox). A
 -- moderator's handover records neither (the old page didn't).
@@ -44,6 +47,7 @@ BEGIN
   DECLARE v_prev int unsigned;
   DECLARE v_prev_holder_id int unsigned;
   DECLARE v_holder_number int unsigned;
+  DECLARE v_holder_id int unsigned;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_status = NULL;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN
@@ -117,7 +121,24 @@ BEGIN
 
   INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number)
   VALUES (p_seat_id, p_game_id, v_new, v_holder_number + 1, v_period, v_number);
-  CALL seat_votes_move(p_game_id, p_seat_id, v_prev_holder_id, v_new, LAST_INSERT_ID());
+  SET v_holder_id = LAST_INSERT_ID();
+  CALL seat_votes_move(p_game_id, p_seat_id, v_prev_holder_id, v_new, v_holder_id);
+  -- Two seats (Todd, 2026-12-24; rebuild migration 34): a newcomer who still
+  -- holds another (dead) seat here closes that seat's open vote of the day, as
+  -- an unvote would, so they never have two open votes (the Votes_bi trigger
+  -- would stop the vote scan). Recorded, so an undo opens it again.
+  IF v_period = 'Day' AND EXISTS (
+       SELECT 1 FROM Players p
+        WHERE p.game_id = p_game_id AND p.user_id = v_new AND p.seat_id <> p_seat_id
+          AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number)) THEN
+    INSERT INTO Seat_vote_moves (holder_id, table_name, row_id, side)
+      SELECT v_holder_id, 'Tally', t.id, 'closed' FROM Tally t
+       WHERE t.game_id = p_game_id AND t.day = v_number AND t.voter = v_new AND t.unvote = 0 AND t.nightfall = 0
+         AND NOT EXISTS (SELECT 1 FROM Seat_vote_moves m
+                          WHERE m.holder_id = v_holder_id AND m.table_name = 'Tally' AND m.row_id = t.id AND m.side = 'voter');
+    UPDATE Tally t JOIN Seat_vote_moves m ON m.holder_id = v_holder_id AND m.table_name = 'Tally' AND m.row_id = t.id AND m.side = 'closed'
+       SET t.unvote = 1;
+  END IF;
   UPDATE Seats SET need_replace = NULL WHERE id = p_seat_id;
   IF p_self THEN
     CALL bgg_action_add('thread_player_replaced', p_game_id, p_seat_id, v_new, p_user_id);

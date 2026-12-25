@@ -948,7 +948,7 @@ CREATE TABLE `Seat_vote_moves` (
   `holder_id` int(10) unsigned NOT NULL COMMENT 'The Players row (the new holder) whose handover moved it',
   `table_name` enum('Votes','Tally') NOT NULL,
   `row_id` int(11) NOT NULL COMMENT 'Votes.id or Tally.id',
-  `side` enum('voter','votee') NOT NULL COMMENT 'Which column moved',
+  `side` enum('voter','votee','closed') NOT NULL COMMENT 'Which column moved; closed: the new holder''s own open vote (their dead seat''s), which the handover closed',
   PRIMARY KEY (`holder_id`, `table_name`, `row_id`, `side`),
   CONSTRAINT `fk_Seat_vote_moves_holder_id` FOREIGN KEY (`holder_id`) REFERENCES `Players` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) COMMENT='The vote and tally rows each seat handover moved, so undoing it moves exactly those back (rebuild migration 31)';

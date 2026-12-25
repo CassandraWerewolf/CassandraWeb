@@ -14,6 +14,8 @@
 -- to the holder before them: exactly what the handover moved, and what they
 -- cast or drew on this seat since (seat_votes_move). Chat lines they typed
 -- keep them as the typist. The seat's replacement request isn't restored.
+-- A vote of their other (dead) seat that the handover closed opens again,
+-- unless they have another open vote that day by then (rebuild migration 34).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `seat_handover_undo`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_seat_id int unsigned)
   MODIFIES SQL DATA
@@ -41,7 +43,18 @@ BEGIN
   SET v_last_id = (SELECT id FROM Players WHERE seat_id = p_seat_id AND holder_number = v_last_number);
   SET v_prev_user = (SELECT user_id FROM Players WHERE seat_id = p_seat_id AND holder_number < v_last_number
                       ORDER BY holder_number DESC LIMIT 1);
+  -- The votes the handover closed (rebuild migration 34): open again, unless
+  -- the player has since got another open vote that day.
+  DROP TEMPORARY TABLE IF EXISTS handover_closed;
+  CREATE TEMPORARY TABLE handover_closed (id int NOT NULL PRIMARY KEY);
+  INSERT INTO handover_closed (id)
+    SELECT row_id FROM Seat_vote_moves WHERE holder_id = v_last_id AND table_name = 'Tally' AND side = 'closed';
   CALL seat_votes_move(p_game_id, p_seat_id, v_last_id, v_prev_user, NULL);
+  DELETE FROM handover_closed
+   WHERE id IN (SELECT t.id FROM Tally t JOIN Tally o ON o.game_id = t.game_id AND o.day = t.day AND o.voter = t.voter
+                 WHERE o.unvote = 0 AND o.nightfall = 0 AND o.id <> t.id);
+  UPDATE Tally t JOIN handover_closed c ON c.id = t.id SET t.unvote = 0 WHERE t.unvote = 1 AND t.unvote_article IS NULL;
+  DROP TEMPORARY TABLE handover_closed;
   DELETE FROM Players WHERE id = v_last_id;
   CALL live_event_add('game', p_game_id, NULL, NULL, NULL, NULL, NULL, NULL);
   COMMIT;

@@ -52,7 +52,7 @@ BEGIN
     PRIMARY KEY (table_name, row_id, side)
   );
   INSERT INTO vote_moves (table_name, row_id, side)
-    SELECT m.table_name, m.row_id, m.side FROM Seat_vote_moves m WHERE m.holder_id = p_from_holder_id
+    SELECT m.table_name, m.row_id, m.side FROM Seat_vote_moves m WHERE m.holder_id = p_from_holder_id AND m.side IN ('voter', 'votee')
     UNION
     SELECT 'Votes', v.id, 'voter' FROM Votes v LEFT JOIN Posts p ON p.article_id = v.article_id
      WHERE v.game_id = p_game_id AND v.voter = v_from
