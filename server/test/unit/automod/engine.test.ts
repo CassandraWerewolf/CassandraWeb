@@ -12,6 +12,13 @@ const at = (s: string) => Temporal.PlainDateTime.from(s).toZonedDateTime(TZ);
 // Wednesday noon, Central.
 const NOW = at('2027-01-06T12:00').toInstant();
 
+/**
+ * A living seat for the engine tests, changed by `over`.
+ *
+ * @param id - the seat id (user 1000 + id, player P<id>)
+ * @param over - fields to change
+ * @returns the seat
+ */
 function seat(id: number, over: Partial<SnapSeat> = {}): SnapSeat {
   return {
     id,
@@ -33,6 +40,12 @@ function seat(id: number, over: Partial<SnapSeat> = {}): SnapSeat {
   };
 }
 
+/**
+ * A game snapshot for the engine tests: the starter template, changed by `over`.
+ *
+ * @param over - fields to change
+ * @returns the snapshot
+ */
 function snap(over: Partial<GameSnapshot> = {}): GameSnapshot {
   return {
     id: 1,
@@ -64,7 +77,12 @@ function snap(over: Partial<GameSnapshot> = {}): GameSnapshot {
   };
 }
 
-/** Seats 1-9 dealt roles 1-9 of the starter template (seat 1 and 2 wolves, 3 seer, …, 9 Tough villager). */
+/**
+ * Seats 1-9 dealt roles 1-9 of the starter template (seat 1 and 2 wolves, 3 seer, …, 9 Tough villager).
+ *
+ * @param over - fields to change, per seat
+ * @returns the seats
+ */
 const playing = (over: Partial<SnapSeat>[] = []) =>
   Array.from({ length: 9 }, (_, i) => seat(i + 1, { roleId: i + 1, attributes: i === 8 ? ['Tough'] : [], toughLives: i === 8 ? 1 : 0, ...over[i] }));
 const kinds = (changes: Change[]) => changes.map((c) => c.kind);

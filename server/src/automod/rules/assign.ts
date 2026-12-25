@@ -15,24 +15,34 @@ import type { Attribute } from 'cassy-shared/automod';
 import { actionsFor, pick, roleName, seatRole, shuffle, withArticle, type Random, type RuleSeat, type RuleTemplate, type SeatActions } from './model.ts';
 import { viewText } from './views.ts';
 
+/** A seat at the start, as the deal reads it. */
 export interface StartSeat {
+  /** Seats.id. */
   id: number;
+  /** Its holder. */
   userId: number;
+  /** The holder's name. */
   name: string;
 }
 
+/** What the deal gave one seat. */
 export interface DealtSeat {
   seatId: number;
   /** The template role dealt (AM_roles.id). */
   roleId: number;
+  /** Its role's attribute, plus a random Tinker or White Hat. */
   attributes: Attribute[];
+  /** The kills a Tough seat survives. */
   toughLives: number;
+  /** Its game actions and whom they may target. */
   actions: SeatActions;
   /** For the moderator's view of the seat: its attributes ("Tough, Tinker"). */
   modComment: string | null;
 }
 
+/** Everything the start decides. */
 export interface StartOutcome {
+  /** Each seat's deal. */
   dealt: DealtSeat[];
   /** One chat room per group of the dealt roles, with its seats. */
   groupRooms: { group: string; seatIds: number[] }[];
@@ -51,6 +61,11 @@ export const NO_N0_VIEW = 'There was no one your Night 0 view could fall on, so 
 /**
  * Deal the template's roles to the seats: from each player set, as many
  * roles as the set draws, chosen at random; then shuffled onto the seats.
+ *
+ * @param template - the game's template
+ * @param seatIds - the seats to deal to
+ * @param random - random numbers in [0, 1)
+ * @returns each seat's template role
  */
 export function dealRoles(template: RuleTemplate, seatIds: readonly number[], random: Random): { seatId: number; roleId: number }[] {
   const roles: number[] = [];
@@ -64,7 +79,16 @@ export function dealRoles(template: RuleTemplate, seatIds: readonly number[], ra
   return seats.map((seatId, i) => ({ seatId, roleId: roles[i]! }));
 }
 
-/** Everything the start decides. */
+/**
+ * Everything the start decides: the deal, random Tinker and White Hat,
+ * group rooms, Night 0 knowledge and views, and whether the game opens at
+ * Night 0 or Day 1.
+ *
+ * @param template - the game's template
+ * @param seats - the game's seats
+ * @param random - random numbers in [0, 1)
+ * @returns what the start does
+ */
 export function startGame(template: RuleTemplate, seats: readonly StartSeat[], random: Random): StartOutcome {
   const deal = dealRoles(template, seats.map((s) => s.id), random);
   const roleOf = new Map(deal.map((d) => [d.seatId, template.roles.find((r) => r.id === d.roleId)!]));

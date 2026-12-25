@@ -5,26 +5,27 @@
 -- Access: none
 -- Called by: am_role_save, am_template_import, inside their transactions
 --   (the template's row already locked)
--- Parameters: p_template_id; p_role_id (NULL: add one; else a role of this
---   template); p_data: a JSON object with roleId (a catalogue role), side
---   (Good, Evil, Other), gameAction (none, alive, dead, all), actionDesc
---   (Kill, View, Guard, Protect, Block or null), groupName (1-50 characters
---   or null; not "Dead Chat"), n0ViewKind (none, user_choice, random),
---   viewHitsAll (boolean), viewShow (role, side, named, text or null: no
---   view), viewShowRoleId (a catalogue role, for named; else null),
+-- Parameters: p_template_id (AM_template.id); p_role_id (NULL: add one; else a
+--   role of this template); p_data: a JSON object with roleId (a catalog
+--   role), side (Good, Evil, Other), gameAction (none, alive, dead, all),
+--   actionDesc (Kill, View, Guard, Protect, Block or null), groupName (1-50
+--   characters or null; not "Dead Chat"), n0ViewKind (none, user_choice,
+--   random), viewHitsAll (boolean), viewShow (role, side, named, text or null:
+--   no view), viewShowRoleId (a catalog role, for named; else null),
 --   viewShowText (1-100 characters, for text; else null), revealKind (none,
---   role, side, both, text), revealText (1-50 characters, for text; else
---   null), attribute (Brutal, Tough, Tinker, White Hat or null), aHidden,
---   parity (booleans), promotionParity (yes, no), requireRole (1-10), and the
---   lists n0Knows, n0ViewExclude (random N0 views only), viewHits (a view
---   that doesn't hit all: at least one), promotion: arrays of catalogue role
---   ids; OUT p_id: the role's id
+--   role, side, both, text), revealText (1-50 characters, for text; else null),
+--   attribute (Brutal, Tough, Tinker, White Hat or null), aHidden, parity
+--   (booleans), promotionParity (yes, no), requireRole (1-10), and the lists
+--   n0Knows, n0ViewExclude (random N0 views only), viewHits (a view that doesn't
+--   hit all: at least one), promotion: arrays of catalog role ids; OUT p_id:
+--   the role's id
 -- Returns: nothing
 -- Errors: am_role_not_found; bad_automod_value
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_role_write`(
     IN p_template_id int unsigned, IN p_role_id int unsigned, IN p_data longtext, OUT p_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Write a template role from checked JSON (helper; no permission check)'
 BEGIN
   DECLARE v_role_id, v_show_role, v_set bigint;
   DECLARE v_side, v_action, v_desc, v_n0, v_show, v_reveal, v_attribute, v_promo varchar(20);
@@ -57,7 +58,7 @@ BEGIN
   SET v_promo = am_json_text(p_data, '$.promotionParity', 20, 0);
   SET v_set = IF(JSON_TYPE(JSON_EXTRACT(p_data, '$.requireRole')) = 'INTEGER', JSON_EXTRACT(p_data, '$.requireRole'), NULL);
 
-  IF NOT am_catalogue_role(v_role_id)
+  IF NOT am_catalog_role(v_role_id)
      OR v_side NOT IN ('Good', 'Evil', 'Other')
      OR v_action NOT IN ('none', 'alive', 'dead', 'all')
      OR (v_desc IS NOT NULL AND v_desc NOT IN ('Kill', 'View', 'Guard', 'Protect', 'Block'))
@@ -66,7 +67,7 @@ BEGIN
      OR v_hits_all IS NULL
      OR (v_show IS NOT NULL AND v_show NOT IN ('role', 'side', 'named', 'text'))
      OR COALESCE(v_show = 'named', 0) <> (v_show_role IS NOT NULL)
-     OR (v_show_role IS NOT NULL AND NOT am_catalogue_role(v_show_role))
+     OR (v_show_role IS NOT NULL AND NOT am_catalog_role(v_show_role))
      OR COALESCE(v_show = 'text', 0) <> (v_show_text IS NOT NULL)
      OR (v_show IS NULL AND v_hits_all = 1)
      OR v_reveal NOT IN ('none', 'role', 'side', 'both', 'text')

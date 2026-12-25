@@ -17,7 +17,7 @@
 // skipped those games then; its deadlines never fall on a weekend, and the
 // waits go on.
 
-import { catalogueRole, DEAD_CHAT_NAME } from 'cassy-shared/automod';
+import { catalogRole, DEAD_CHAT_NAME } from 'cassy-shared/automod';
 import { GAME_TZ } from '../games/deadlines.ts';
 import { SITE } from '../jobs/bggTexts.ts';
 import type { DayTally } from '../votes/tally.ts';
@@ -37,21 +37,32 @@ import { noticeHtml, startMail } from './texts.ts';
 /** A change for am_step_apply (its kinds are listed in the procedure). */
 export type Change = { kind: string } & Record<string, string | number | null>;
 
+/** One step a game takes: its name and the changes am_step_apply saves, in order. */
 export interface Step {
   /** What the step was (start, dawn, dusk, daykill, …), for the log. */
   name: string;
+  /** The changes, saved in this order in one transaction. */
   changes: Change[];
 }
 
+/** What {@link step} decides from: the game, the time, the random numbers and the day's tally. */
 export interface StepInput {
+  /** The game as am_game_snapshot read it. */
   snap: GameSnapshot;
+  /** The time of this jobs round. */
   now: Temporal.Instant;
+  /** Random numbers in [0, 1) (role deals, random targets). */
   random: Random;
   /** The tally of the game's day (for early dusk and the day kill); null: none. */
   tally: DayTally | null;
 }
 
-/** A stored datetime: Central clock time, to the second. */
+/**
+ * A stored datetime: Central clock time, to the second.
+ *
+ * @param t - the time, in any time zone
+ * @returns 'YYYY-MM-DD HH:MM:SS' in US Central time
+ */
 export const sqlTime = (t: Temporal.ZonedDateTime): string =>
   t.withTimeZone(GAME_TZ).toPlainDateTime().round({ smallestUnit: 'second', roundingMode: 'floor' }).toString().replace('T', ' ');
 
@@ -60,6 +71,12 @@ const namedRoom = (name: string): string => `name:${name}`;
 const notice = (room: string, text: string): Change => ({ kind: 'notice', room, text: noticeHtml(text) });
 const log = (step: string, text: string): Change => ({ kind: 'log', step, text });
 
+/**
+ * The schedule rules' view of the game.
+ *
+ * @param snap - the game
+ * @returns its speed, deadline times, phase lengths and weekend setting
+ */
 function schedule(snap: GameSnapshot): ScheduleGame {
   return {
     speed: snap.speed,
@@ -71,14 +88,27 @@ function schedule(snap: GameSnapshot): ScheduleGame {
   };
 }
 
-/** Whether the post the game waits for is out and the vote scanner has read it. */
+/**
+ * Whether the post the game waits for is out and the vote scanner has read it.
+ *
+ * @param snap - the game
+ * @returns true when there is no wait, or the post is sent and scanned
+ */
 export function waitDone(snap: GameSnapshot): boolean {
   const w = snap.wait;
   if (!w) return true;
   return w.sentAt !== null && w.postId !== null && snap.votesScannedTo !== null && snap.votesScannedTo >= w.postId;
 }
 
-/** The step for the game now; null: nothing to do this round. */
+/**
+ * The step for the game now. Pure: everything it needs is passed in.
+ *
+ * @param input - the game, the time, the random numbers and the day's tally
+ * @returns the step to save, or null: nothing to do this round
+ * @example
+ * const next = step({ snap, now: Temporal.Now.instant(), random: Math.random, tally });
+ * if (next) await callProc('jobs', 'am_step_apply', [snap.id, snap.state, snap.day, snap.wait?.id ?? null, JSON.stringify(next.changes)]);
+ */
 export function step({ snap, now, random, tally }: StepInput): Step | null {
   const zoned = now.toZonedDateTimeISO(GAME_TZ);
   const quietWeekend = !snap.weekends && isWeekend(zoned);
@@ -105,13 +135,27 @@ export function step({ snap, now, random, tally }: StepInput): Step | null {
   }
 }
 
-/** The post is out but not read yet: have the collector read the thread in its next round (once). */
+/**
+ * The post is out but not read yet: have the collector read the thread in its next round (once).
+ *
+ * @param snap - a game waiting for a post
+ * @returns a collect step, or null when the collector has read the thread since the post went out
+ */
 function collectSoon(snap: GameSnapshot): Step | null {
   const sent = snap.wait?.sentAt ?? null;
   if (sent === null || snap.collectedAt === null || Temporal.Instant.compare(snap.collectedAt, sent) >= 0) return null;
   return { name: 'collect', changes: [{ kind: 'collect_now' }] };
 }
 
+/**
+ * A game in sign-up: take off the unconfirmed, ask the week-old to confirm,
+ * cancel an empty old game; with none of those, start it when full and due.
+ *
+ * @param snap - the game in sign-up
+ * @param now - the time of this round
+ * @param random - random numbers for the start's deal
+ * @returns the sign-up or start step, or null: nothing to do
+ */
 function signup(snap: GameSnapshot, now: Temporal.Instant, random: Random): Step | null {
   const seats = snap.seats.map((s) => ({ id: s.id, checkedAt: s.checkedAt ?? s.heldSince ?? now, asked: s.needToConfirm }));
   const out = signupStep(
@@ -132,6 +176,16 @@ function signup(snap: GameSnapshot, now: Temporal.Instant, random: Random): Step
   return out.start ? start(snap, now.toZonedDateTimeISO(GAME_TZ), random) : null;
 }
 
+/**
+ * The start: deal the roles, make the moderator chats, group rooms and Dead
+ * Chat, send the Night 0 notices and the start GeekMail, and post the Night 0
+ * or Day 1 opening (the game then waits for that post).
+ *
+ * @param snap - the full game in sign-up
+ * @param now - the time of this round, Central
+ * @param random - random numbers for the deal and random Night 0 views
+ * @returns the start step
+ */
 function start(snap: GameSnapshot, now: Temporal.ZonedDateTime, random: Random): Step {
   const t = snap.template;
   const seats = [...snap.seats].sort((a, b) => a.id - b.id);
@@ -143,7 +197,7 @@ function start(snap: GameSnapshot, now: Temporal.ZonedDateTime, random: Random):
       kind: 'seat_setup',
       seat: d.seatId,
       amRole: d.roleId,
-      role: catalogueRole(role.role).roleId,
+      role: catalogRole(role.role).roleId,
       side: role.side,
       targets: d.actions.targets,
       actions: d.actions.actions.join(', '),
@@ -182,7 +236,13 @@ function start(snap: GameSnapshot, now: Temporal.ZonedDateTime, random: Random):
   return { name: 'start', changes };
 }
 
-/** The changes a step's deaths make: lives, notices, promotions, orders, locks, rooms. */
+/**
+ * The changes a step's deaths make: lives, notices, promotions, orders, locks, rooms.
+ *
+ * @param snap - the game before the deaths
+ * @param out - what the night kill or day kill rules decided
+ * @returns the changes, in the order they are saved
+ */
 function deathChanges(snap: GameSnapshot, out: DeathsOutcome): Change[] {
   const changes: Change[] = [];
   for (const [seat, lives] of out.toughLives) changes.push({ kind: 'tough', seat, lives });
@@ -214,6 +274,16 @@ function deathChanges(snap: GameSnapshot, out: DeathsOutcome): Change[] {
 const names = (snap: GameSnapshot, ids: number[]): string =>
   ids.length === 0 ? 'no one' : ids.map((id) => snap.seats.find((s) => s.id === id)?.name ?? `seat ${id}`).join(', ');
 
+/**
+ * Dawn: ask for replacements for silent players (from Day 1), send the
+ * night's views, apply the night kill, post the Dawn post with the next dusk
+ * deadline, and wait for it.
+ *
+ * @param snap - the game at night
+ * @param now - the time of this round, Central
+ * @param random - random numbers for the night's random choices
+ * @returns the dawn step
+ */
 function dawn(snap: GameSnapshot, now: Temporal.ZonedDateTime, random: Random): Step {
   const changes: Change[] = [];
   if (snap.day >= 1) {
@@ -242,6 +312,13 @@ function dawn(snap: GameSnapshot, now: Temporal.ZonedDateTime, random: Random): 
   return { name: 'dawn', changes };
 }
 
+/**
+ * Dusk: post the Dusk post with the next dawn deadline, and wait for it.
+ *
+ * @param snap - the game in the day
+ * @param now - the time of this round, Central
+ * @returns the dusk step
+ */
 function dusk(snap: GameSnapshot, now: Temporal.ZonedDateTime): Step {
   const dawnAt = phaseEnd(schedule(snap), 'night', phaseStart(now, snap.deadline));
   return {
@@ -259,6 +336,15 @@ function dusk(snap: GameSnapshot, now: Temporal.ZonedDateTime): Step {
 
 const EMPTY_TALLY = (day: number): DayTally => ({ day, byVotee: [], byVoter: [], notVoting: [] });
 
+/**
+ * The day kill, once the Dusk post is read: the tally's leader dies (or no
+ * one), and the result post goes out; the game waits for it.
+ *
+ * @param snap - the game after dusk
+ * @param random - random numbers for the day kill's random choices
+ * @param tally - the day's final tally, or null (an empty one is used)
+ * @returns the day kill step
+ */
 function dayKillStep(snap: GameSnapshot, random: Random, tally: DayTally | null): Step {
   const out = dayKill(snap.template, snap.seats, snap.orders, snap.day, tally ?? EMPTY_TALLY(snap.day), random);
   return {
@@ -273,7 +359,13 @@ function dayKillStep(snap: GameSnapshot, random: Random, tally: DayTally | null)
   };
 }
 
-/** After a Dawn or day-kill post is read: the game ends, or goes on. */
+/**
+ * After a Dawn or day-kill post is read: the game ends, or goes on.
+ *
+ * @param snap - the game, its deaths recorded by the scanner
+ * @param next - the state it goes on in
+ * @returns the finish step, or the step to the next state
+ */
 function afterResults(snap: GameSnapshot, next: 'day' | 'night'): Step {
   const end = gameEnd(snap.template, snap.seats);
   if (end) {

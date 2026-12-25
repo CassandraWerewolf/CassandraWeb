@@ -6,7 +6,7 @@
 -- Called by: am_template_set_mode, am_template_get
 --   (inventory: werewolf/automod/change_mode.php: the sets add up, enough
 --   roles, a rule set; the rest are new in the rebuild, the engine's needs)
--- Parameters: p_template_id
+-- Parameters: p_template_id (AM_template.id)
 -- Returns: no_players, sets_total, set_short, no_ruleset, no_parity,
 --   set_missing, kill_group, group_dead_chat, view_missing, action_targets,
 --   n0_random, n0_choice, n0_view, brutal_hidden; or NULL
@@ -16,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `am_template_prob
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Why a template can''t leave Edit mode, or NULL'
 BEGIN
   DECLARE v_players int;
   DECLARE v_sets varchar(100);

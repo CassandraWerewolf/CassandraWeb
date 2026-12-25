@@ -16,7 +16,12 @@ import { activityFixture, fixed, role, seatsFor } from './rules-helpers.ts';
 
 const wolf = { role: 'werewolf', side: 'Evil', targets: 'alive', action: 'Kill', group: 'Wolves', parity: true } as const;
 
-/** Thirteen roles, seat n plays role n. */
+/**
+ * Thirteen roles, seat n plays role n.
+ *
+ * @param over - template settings to change
+ * @returns the template
+ */
 function playTemplate(over: Partial<RuleTemplate> = {}): RuleTemplate {
   return {
     players: 13,

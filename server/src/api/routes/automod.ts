@@ -40,9 +40,15 @@ const importing = { ...tools, bodyLimit: AM_IMPORT_MAX_BYTES } as const;
 const Ok = z.object({ ok: z.literal(true) });
 
 const INFO = 'Send any of name (1-80 characters), description, players (0-50), playerSets (1-10 numbers), roleReveal, randomN0, randomTinker, randomWhiteHat (true or false) and priest (none, choose, daykill, all, passive).';
-const ROLE = 'Send a whole role: role (a catalogue key such as "seer"), side, targets, action, group, n0Knows, n0View, view, revealAs, attribute, attributeHidden, parity, promoteOnDeathOf, keepParityOnPromotion and set.';
+const ROLE = 'Send a whole role: role (a catalog key such as "seer"), side, targets, action, group, n0Knows, n0View, view, revealAs, attribute, attributeHidden, parity, promoteOnDeathOf, keepParityOnPromotion and set.';
 const DOCUMENT = 'Send an automod template file: format "cassandra-automod-template", version 1, its settings, ruleset and roles (at most 1 MB).';
 
+/**
+ * The automod template endpoints under /api/automod/templates: list, read,
+ * create, change, copy, delete, modes, roles, export and import.
+ *
+ * @param api - the /api scope to add the routes to
+ */
 export function automodRoutes(api: FastifyInstance): void {
   const base = '/automod/templates';
   const tpl = (req: Parameters<typeof idParam>[0]) => idParam(req, 'id');

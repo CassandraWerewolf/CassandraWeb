@@ -4,7 +4,7 @@
 -- Access: player, staff, admin
 -- Called by: PUT /api/games/:id/signup/confirm (inventory:
 --   werewolf/sign_me_up.php action=confirm)
--- Parameters: p_user_id (the logged-in user), p_game_id
+-- Parameters: p_user_id (the logged-in user), p_game_id (Games.id)
 -- Returns: nothing
 -- Errors: not_allowed; game_not_found; not_in_signup; not_signed_up
 --
@@ -14,6 +14,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `signup_confirm`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Confirm you are still coming to a game in Sign-up'
 BEGIN
   DECLARE v_seat int unsigned DEFAULT NULL;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

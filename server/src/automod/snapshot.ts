@@ -14,7 +14,9 @@ const bool = z.union([z.boolean(), z.number(), z.string()]).transform((v) => v =
 const num = z.coerce.number();
 const text = z.string().nullable();
 
+/** The automod states of a game (Games.automod_state), in the order a game moves through them. */
 export const AM_STATES = ['signup', 'night0', 'night', 'dawn_wait', 'day', 'dusk_wait', 'daykill_wait', 'finished'] as const;
+/** One automod state: see {@link AM_STATES}. */
 export type AmState = (typeof AM_STATES)[number];
 
 const SeatRow = z.object({
@@ -37,6 +39,7 @@ const SeatRow = z.object({
 
 const OrderRow = z.object({ seatId: num, action: z.string(), targetSeat: num.nullable(), day: num, at: z.string(), id: num });
 
+/** am_game_snapshot's row as the database sends it (JSON columns as text or parsed; dates in Central time). */
 export const SnapshotRow = z.object({
   id: num,
   title: z.string(),
@@ -76,37 +79,61 @@ export const SnapshotRow = z.object({
   orders: json(z.array(OrderRow)),
   rooms: json(z.array(z.object({ id: num, name: z.string() }))),
 });
+/** am_game_snapshot's row, checked: see {@link SnapshotRow}. */
+export type SnapshotRow = z.infer<typeof SnapshotRow>;
 
 /** A seat, with what the sign-up and activity checks read. */
 export interface SnapSeat extends RuleSeat {
+  /** When its current holder took the seat (Players.started_at), or null. */
   heldSince: Temporal.Instant | null;
+  /** Asked to confirm and hasn't (Seats.need_to_confirm). */
   needToConfirm: boolean;
+  /** When it last joined, confirmed or was asked (Seats.signup_checked_at). */
   checkedAt: Temporal.Instant | null;
+  /** A replacement has been asked for already. */
   needReplace: boolean;
+  /** Its moderator chat room (Seats.modchat_id), or null. */
   modchat: number | null;
+  /** When its holder last posted in the thread, or null. */
   lastPost: Temporal.Instant | null;
 }
 
+/** An automod game as the engine reads it: {@link SnapshotRow} with typed times and the template in the rules' shape. */
 export interface GameSnapshot {
+  /** Games.id. */
   id: number;
   title: string;
+  /** The BGG thread, or null. */
   threadId: number | null;
+  /** Games.status (Sign-up, In Progress, Finished, Canceled). */
   status: string;
   phase: 'day' | 'night';
   day: number;
   state: AmState;
+  /** The players the game is for (Games.max_players). */
   maxPlayers: number;
   speed: 'Standard' | 'Fast';
+  /** The day kill (dusk) time of day, in seconds after midnight Central (Games.lynch_time). */
   dayKillAt: number;
+  /** The nightfall (dawn) time of day, in seconds after midnight Central (Games.na_deadline). */
   nightAt: number;
+  /** A Fast game's day length, in seconds. */
   dayLength: number;
+  /** A Fast game's night length, in seconds. */
   nightLength: number;
+  /** Deadlines may fall on Saturday and Sunday (Games.automod_weekend). */
   weekends: boolean;
+  /** When the last dawn was made (Games.automod_timestamp). */
   madeAt: Temporal.Instant | null;
+  /** The next phase change (Games.automod_nextdeadline), Central time. */
   deadline: Temporal.ZonedDateTime | null;
+  /** When a game in sign-up may start (Games.start_date). */
   startAt: Temporal.ZonedDateTime | null;
+  /** The day kill's tie break (Games.auto_vt). */
   tieBreak: 'lhv' | 'lhlv';
+  /** The last post the vote scanner has read. */
   votesScannedTo: number | null;
+  /** When the collector last read the thread. */
   collectedAt: Temporal.Instant | null;
   /** The post the game waits for. */
   wait: { id: number; sentAt: Temporal.Instant | null; postId: number | null; failed: boolean } | null;
@@ -118,6 +145,12 @@ export interface GameSnapshot {
 
 const instant = (value: string | null): Temporal.Instant | null => storedDateTime(value)?.toInstant() ?? null;
 
+/**
+ * A seat's attributes from their stored list.
+ *
+ * @param value - Seats.automod_attributes ("Tough,Brutal")
+ * @returns the known attributes, others dropped
+ */
 function attributes(value: string): Attribute[] {
   return value
     .split(',')
@@ -125,6 +158,13 @@ function attributes(value: string): Attribute[] {
     .filter((a): a is Attribute => (ATTRIBUTES as readonly string[]).includes(a));
 }
 
+/**
+ * Checks am_game_snapshot's row and turns it into the engine's shape.
+ *
+ * @param row - the row as callProc returned it
+ * @returns the game's snapshot
+ * @throws ZodError when the row isn't the expected shape
+ */
 export function parseSnapshot(row: unknown): GameSnapshot {
   const r = SnapshotRow.parse(row);
   return {

@@ -1,7 +1,7 @@
 // Moderator tools, part two (step 5.5b) through the real HTTP app, real
 // logins and the real procedures, on the test data only (fixtures.sql: users
 // 1097-1106, games 612-619, room 710). BGG is a fake: "nobody" isn't a user,
-// "bggdown" can't be asked, and any other name is found, spelt as BGG has it
+// "bggdown" can't be asked, and any other name is found, spelled as BGG has it
 // (the first letter upper case).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/api/app.ts';
@@ -34,6 +34,15 @@ const app = buildApp({ logLevel: 'silent', trustProxy: false }, {
 const cookies = new Map<Who, string>();
 afterAll(() => app.close());
 
+/**
+ * An API call as a test user.
+ *
+ * @param who - the user
+ * @param method - the HTTP method
+ * @param url - the path after /api
+ * @param payload - the JSON body, if any
+ * @returns the answer
+ */
 async function call(who: Who, method: 'GET' | 'PUT' | 'POST' | 'DELETE', url: string, payload?: object) {
   return app.inject({
     method,
@@ -43,6 +52,13 @@ async function call(who: Who, method: 'GET' | 'PUT' | 'POST' | 'DELETE', url: st
   });
 }
 
+/**
+ * Checks an answer's status and, if given, its refusal code.
+ *
+ * @param res - the answer
+ * @param status - the status expected
+ * @param error - the refusal code expected, if any
+ */
 async function expectStatus(res: Awaited<ReturnType<typeof call>>, status: number, error?: string) {
   expect(res.statusCode, res.body).toBe(status);
   if (error) expect(res.json().error).toBe(error);

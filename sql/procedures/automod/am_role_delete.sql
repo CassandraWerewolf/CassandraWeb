@@ -5,7 +5,8 @@
 -- Access: player, staff, admin
 -- Called by: DELETE /api/automod/templates/:id/roles/:role
 --   (inventory: werewolf/automod/edit_functions.php update_roles)
--- Parameters: p_user_id (the logged-in user), p_template_id, p_role_id
+-- Parameters: p_user_id (the logged-in user), p_template_id (AM_template.id),
+--   p_role_id (AM_roles.id, a role of the template)
 -- Returns: nothing
 -- Errors: not_allowed; am_template_not_found; am_not_owner; am_not_in_edit;
 --   am_role_not_found; role_in_use
@@ -13,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_role_delete`
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_role_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Remove a template role and its lists (owner or admin, Edit mode, unused by games)'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

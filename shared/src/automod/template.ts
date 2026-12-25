@@ -4,8 +4,8 @@
 // Edit mode.
 import type { AmRole, AmTemplateDocument, AmTemplateInfo } from '../api/automod.ts';
 import {
-  catalogueRole,
-  catalogueRoleById,
+  catalogRole,
+  catalogRoleById,
   DEAD_CHAT_NAME,
   type Action,
   type Attribute,
@@ -16,14 +16,17 @@ import {
   type Side,
   type Targets,
   type ViewShowKind,
-} from './catalogue.ts';
+} from './catalog.ts';
 
 // ---- Checks ----
 
+/** One thing wrong with a template, for the editor and the mode check. */
 export interface TemplateProblem {
   /** block: the template can't leave Edit mode; warn: shown in the editor only. */
   level: 'block' | 'warn';
+  /** A short code (sets_total, kill_group, …), the same as am_template_problem's. */
   code: string;
+  /** The words shown to the owner. */
   message: string;
   /** The role it is about (its index in roles), if any. */
   role?: number;
@@ -46,6 +49,9 @@ const PRIEST_ROLE: RoleKey = 'priest';
  * Edit mode: the old editor's three rules (the sets add up, enough roles,
  * a rule set) and the ones the engine can't run. The "warn" problems are the
  * old editor's help notes.
+ *
+ * @param t - the template's settings, rule set and roles
+ * @returns the problems, blocks and warnings, in the order found
  */
 export function templateProblems(t: TemplateForCheck): TemplateProblem[] {
   const out: TemplateProblem[] = [];
@@ -72,7 +78,7 @@ export function templateProblems(t: TemplateForCheck): TemplateProblem[] {
 
   // Each role.
   t.roles.forEach((r, i) => {
-    const name = catalogueRole(r.role).name;
+    const name = catalogRole(r.role).name;
     if (r.set > t.playerSets.length) {
       block('set_missing', `${name} is in set ${r.set}, but the template has ${t.playerSets.length} ${t.playerSets.length === 1 ? 'set' : 'sets'}.`, i);
     }
@@ -126,17 +132,33 @@ export function templateProblems(t: TemplateForCheck): TemplateProblem[] {
   return out;
 }
 
-/** True when nothing stops the template leaving Edit mode. */
+/**
+ * Whether nothing stops the template leaving Edit mode.
+ *
+ * @param t - the template's settings, rule set and roles
+ * @returns true when it has no "block" problem
+ */
 export const templateReady = (t: TemplateForCheck): boolean => !templateProblems(t).some((p) => p.level === 'block');
 
 // ---- The database's form ----
 
-/** AM_template.num_player_sets ("7,1,1") as numbers; [] when it isn't a list. */
+/**
+ * The player sets as numbers.
+ *
+ * @param text - AM_template.num_player_sets ("7,1,1")
+ * @returns the numbers, or [] when it isn't a list
+ */
 export function parsePlayerSets(text: string | null): number[] {
   if (text === null || !/^\s*\d+(\s*,\s*\d+)*\s*$/.test(text)) return [];
   return text.split(',').map((s) => Number(s.trim()));
 }
 
+/**
+ * The player sets as stored.
+ *
+ * @param sets - the size of each set
+ * @returns AM_template.num_player_sets ("7,1,1")
+ */
 export const formatPlayerSets = (sets: number[]): string => sets.join(',');
 
 /** An AM_roles row and its AM_role_lists, as the procedures send and take them. */
@@ -166,16 +188,29 @@ export interface AmRoleRow {
   promotion: number[];
 }
 
+/**
+ * The catalog key of a Roles.id.
+ *
+ * @param roleId - a Roles.id
+ * @returns its key
+ * @throws Error for a role automod doesn't run
+ */
 function keyOf(roleId: number): RoleKey {
-  const r = catalogueRoleById(roleId);
+  const r = catalogRoleById(roleId);
   if (!r) throw new Error(`Role ${roleId} isn't one automod runs.`);
   return r.key;
 }
 
 const keysOf = (ids: number[]): RoleKey[] => [...new Set(ids.map(keyOf))];
-const idsOf = (keys: RoleKey[]): number[] => keys.map((k) => catalogueRole(k).roleId);
+const idsOf = (keys: RoleKey[]): number[] => keys.map((k) => catalogRole(k).roleId);
 
-/** A database role as the API's. Throws for a role id outside the catalogue (none in the data). */
+/**
+ * A database role as the API's.
+ *
+ * @param row - the role as the procedures send it (role ids)
+ * @returns the role in the API's form (catalog keys)
+ * @throws Error for a role id outside the catalog (none in the data)
+ */
 export function roleFromRow(row: AmRoleRow): AmRole {
   let view: AmRole['view'] = null;
   if (row.viewShow !== null) {
@@ -206,11 +241,16 @@ export function roleFromRow(row: AmRoleRow): AmRole {
   };
 }
 
-/** An API role as the database's. */
+/**
+ * An API role as the database's.
+ *
+ * @param role - the role in the API's form (catalog keys)
+ * @returns the role as the procedures take it (role ids)
+ */
 export function roleToRow(role: AmRole): AmRoleRow {
   const show = role.view?.show ?? null;
   return {
-    roleId: catalogueRole(role.role).roleId,
+    roleId: catalogRole(role.role).roleId,
     side: role.side,
     gameAction: role.targets,
     actionDesc: role.action,
@@ -218,7 +258,7 @@ export function roleToRow(role: AmRole): AmRoleRow {
     n0ViewKind: role.n0View.kind,
     viewHitsAll: role.view?.hits === 'all',
     viewShow: show?.kind ?? null,
-    viewShowRoleId: show?.kind === 'named' ? catalogueRole(show.role).roleId : null,
+    viewShowRoleId: show?.kind === 'named' ? catalogRole(show.role).roleId : null,
     viewShowText: show?.kind === 'text' ? show.text : null,
     revealKind: role.revealAs.kind,
     revealText: role.revealAs.kind === 'text' ? role.revealAs.text : null,
@@ -234,12 +274,18 @@ export function roleToRow(role: AmRole): AmRoleRow {
   };
 }
 
-/** A new role's starting values, for the editor's Add button. */
+/**
+ * A new role's starting values, for the editor's Add button.
+ *
+ * @param key - the role's catalog key
+ * @param set - the player set it is drawn from
+ * @returns the role on its catalog side; a werewolf in the Wolves group with parity, a mason in Masons
+ */
 export function newRole(key: RoleKey, set = 1): AmRole {
   const wolf = key === 'werewolf';
   return {
     role: key,
-    side: catalogueRole(key).side,
+    side: catalogRole(key).side,
     targets: 'none',
     action: null,
     group: wolf ? 'Wolves' : key === 'mason' ? 'Masons' : null,
@@ -256,7 +302,12 @@ export function newRole(key: RoleKey, set = 1): AmRole {
   };
 }
 
-/** The template's info and roles as the JSON file. */
+/**
+ * The template's info and roles as the JSON file.
+ *
+ * @param t - the template's settings, rule set and roles
+ * @returns the file's content
+ */
 export function toDocument(t: AmTemplateInfo & { ruleset: string; roles: AmRole[] }): AmTemplateDocument {
   return {
     format: 'cassandra-automod-template',
@@ -275,7 +326,12 @@ export function toDocument(t: AmTemplateInfo & { ruleset: string; roles: AmRole[
   };
 }
 
-/** Just the AmRole fields (an answer's role also has id and usedByGames). */
+/**
+ * Just the AmRole fields (an answer's role also has id and usedByGames).
+ *
+ * @param r - a role, perhaps with more fields
+ * @returns the role's own fields only
+ */
 function stripRole(r: AmRole): AmRole {
   return {
     role: r.role,

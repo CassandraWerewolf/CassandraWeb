@@ -1,9 +1,9 @@
 // Automod step 4: the editor's rules worked out in Node (what you may do),
-// and the SQL's copy of the role catalogue.
+// and the SQL's copy of the role catalog.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CATALOGUE } from 'cassy-shared/automod';
+import { CATALOG } from 'cassy-shared/automod';
 import { templateCan } from '../../../src/automod/templates.ts';
 
 const facts = { mode: 'Edit' as const, is_owner: false, is_admin: false, unfinished_games: 0, problem: null, games: 0 };
@@ -31,10 +31,10 @@ describe('templateCan', () => {
   });
 });
 
-describe('the SQL catalogue (am_catalogue_role)', () => {
-  it('lists the same 18 role ids as the shared catalogue', () => {
-    const sql = readFileSync(resolve(import.meta.dirname, '../../../../sql/procedures/automod/am_catalogue_role.sql'), 'utf8');
+describe('the SQL catalog (am_catalog_role)', () => {
+  it('lists the same 18 role ids as the shared catalog', () => {
+    const sql = readFileSync(resolve(import.meta.dirname, '../../../../sql/procedures/automod/am_catalog_role.sql'), 'utf8');
     const ids = /IN \(([\d, ]+)\)/.exec(sql)![1]!.split(',').map((s) => Number(s.trim()));
-    expect(ids).toEqual(CATALOGUE.map((r) => r.roleId));
+    expect(ids).toEqual(CATALOG.map((r) => r.roleId));
   });
 });

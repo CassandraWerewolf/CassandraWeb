@@ -4,17 +4,18 @@
 -- Access: none
 -- Called by: am_template_create, am_template_set_info, am_template_import,
 --   inside their transactions (the template's row already locked)
--- Parameters: p_template_id; p_data: a JSON object with any of name (1-80
---   characters), description (text, at most 65,535), players (0-50),
---   playerSets (1-10 whole numbers, 0-50 each), roleReveal, randomN0,
---   randomTinker, randomWhiteHat (booleans), priest (none, choose, daykill,
---   all, passive)
+-- Parameters: p_template_id (AM_template.id); p_data: a JSON object with any
+--   of name (1-80 characters), description (text, at most 65,535), players
+--   (0-50), playerSets (1-10 whole numbers, 0-50 each), roleReveal, randomN0,
+--   randomTinker, randomWhiteHat (booleans), priest (none, choose, daykill, all,
+--   passive)
 -- Returns: nothing
 -- Errors: bad_automod_value
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_info_write`(
     IN p_template_id int unsigned, IN p_data longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Apply checked template settings from JSON (helper; no permission check)'
 BEGIN
   DECLARE v longtext;
   DECLARE v_bad int DEFAULT 0;

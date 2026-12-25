@@ -11,6 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_rulesets_state`()
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Every template and whether it has a rule set (rollout load)'
 BEGIN
   SELECT t.id, t.ruleset <> '' AS has_ruleset FROM AM_template t ORDER BY t.id;
 END

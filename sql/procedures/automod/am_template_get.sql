@@ -5,7 +5,7 @@
 -- Access: player, staff, admin
 -- Called by: GET /api/automod/templates/:id, GET …/:id/export
 --   (inventory: werewolf/automod/template.php, edit_functions.php)
--- Parameters: p_user_id (the logged-in user), p_template_id
+-- Parameters: p_user_id (the logged-in user), p_template_id (AM_template.id)
 -- Returns: one row: id, owner_id, owner_name, name, description, players,
 --   player_sets (the text, "7,1,1"), role_reveal, random_n0, priest,
 --   random_tinker, random_whitehat (1 or 0 for the flags), ruleset, mode,
@@ -18,6 +18,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_get
     IN p_user_id int unsigned, IN p_template_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'One automod template whole, with roles, games and what the asker may do'
 BEGIN
   DECLARE v_level tinyint unsigned DEFAULT perm_active_level(p_user_id);
   IF v_level IS NULL THEN

@@ -3,7 +3,7 @@
 --
 -- Access: jobs
 -- Called by: the jobs service's automod task (server/src/jobs/automod.ts)
--- Parameters: p_game_id; p_state, p_day, p_wait_id: the game's
+-- Parameters: p_game_id (Games.id); p_state, p_day, p_wait_id: the game's
 --   automod_state, day and automod_wait_action_id as the step read them;
 --   p_changes: a JSON array of changes, applied in order, each an object
 --   with a "kind" (the fields each kind reads are listed below)
@@ -45,6 +45,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_step_apply`(
     IN p_game_id int unsigned, IN p_state varchar(20), IN p_day int, IN p_wait_id int unsigned, IN p_changes longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Save one automod step: a JSON list of changes, in one transaction'
 BEGIN
   DECLARE v_state varchar(20);
   DECLARE v_day int;

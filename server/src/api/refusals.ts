@@ -17,10 +17,14 @@
 import { CANNOT_POST_REASONS, type CannotPostReason } from 'cassy-shared/chat';
 import { ORDER_REFUSAL_TEXT } from '../orders/rules.ts';
 
+/** The HTTP statuses a refusal may answer with. */
 export type RefusalStatus = 400 | 403 | 404 | 409 | 500;
 
+/** How the API answers one refusal code. */
 export interface RefusalAnswer {
+  /** The HTTP status. */
   status: RefusalStatus;
+  /** The words shown to the player. */
   message: string;
 }
 
@@ -36,6 +40,10 @@ export const CANNOT_POST_TEXT: Record<CannotPostReason, string> = {
 
 const NOT_FOUND = "There's nothing here, or you can't see it.";
 
+/**
+ * Every code a procedure may SIGNAL (SQLSTATE 45000), with its status and
+ * words. A unit test checks that each code in sql/procedures is here.
+ */
 export const REFUSALS: Record<string, RefusalAnswer> = {
   // Chat (sql/procedures/chat/).
   not_allowed: { status: 404, message: NOT_FOUND },
@@ -169,7 +177,7 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   seat_required: { status: 400, message: 'You held two seats in this game: say which one the comment is for.' },
   not_moderator: { status: 403, message: 'You can only comment on games you moderated.' },
   bad_time_zone: { status: 400, message: "That isn't one of the time zones." },
-  bad_color: { status: 400, message: 'A chat colour is # and six hex digits, like #3366cc.' },
+  bad_color: { status: 400, message: 'A chat color is # and six hex digits, like #3366cc.' },
   bad_birthday: { status: 400, message: "That birthday can't be right." },
   bad_number: { status: 400, message: "That number can't be below 0." },
   bad_gender: { status: 400, message: 'Choose M, F or nothing.' },
@@ -199,7 +207,13 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_automod_change: { status: 500, message: 'Something went wrong on the server. Please try again.' },
 };
 
-/** How the API answers a procedure's refusal, with a route's own statuses applied. */
+/**
+ * How the API answers a procedure's refusal, with a route's own statuses applied.
+ *
+ * @param code - the refusal code the procedure raised
+ * @param overrides - statuses a route uses in place of the usual ones, by code
+ * @returns the status and words, or null for a code that isn't known
+ */
 export function refusalAnswer(code: string, overrides: Partial<Record<string, RefusalStatus>> = {}): RefusalAnswer | null {
   const known = REFUSALS[code];
   if (!known) return null;

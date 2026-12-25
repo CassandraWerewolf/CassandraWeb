@@ -5,7 +5,12 @@
 /** Files that belong to no template (Decision G, 2026-12-25: not loaded). */
 export const ORPHAN_RULESETS: readonly number[] = [33, 89, 151, 247];
 
-/** The template a file is for ("07_ruleset.txt" → 7), or null for any other file. */
+/**
+ * The template a file is for ("07_ruleset.txt" → 7).
+ *
+ * @param name - the file's name, without its folder
+ * @returns the template id, or null for any other file
+ */
 export function rulesetFileTemplate(name: string): number | null {
   const m = /^(\d{1,9})_ruleset\.txt$/.exec(name);
   return m ? Number(m[1]) : null;
@@ -15,6 +20,9 @@ export function rulesetFileTemplate(name: string): number | null {
  * A file's text: UTF-8 when it is (93 of the 95 seed files), else
  * Windows-1252 (files 50 and 110). Line ends become \n; a byte order mark
  * goes.
+ *
+ * @param bytes - the file's bytes
+ * @returns its text
  */
 export function rulesetText(bytes: Uint8Array): string {
   let text: string;
@@ -26,6 +34,7 @@ export function rulesetText(bytes: Uint8Array): string {
   return text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 }
 
+/** What the rule set load will do with each file and template. */
 export interface LoadPlan {
   /** Template id → file name, to load. */
   load: Map<number, string>;
@@ -39,7 +48,13 @@ export interface LoadPlan {
   other: string[];
 }
 
-/** What to load: each file name in the folder against each template and whether it has a rule set. */
+/**
+ * What to load: each file name in the folder against each template and whether it has a rule set.
+ *
+ * @param files - the file names in the folder
+ * @param templates - every template, and whether it has a rule set already
+ * @returns the plan: files to load, skipped, and problems to report
+ */
 export function planLoad(files: readonly string[], templates: readonly { id: number; hasRuleset: boolean }[]): LoadPlan {
   const ids = new Set(templates.map((t) => t.id));
   const plan: LoadPlan = { load: new Map(), noTemplate: [], skipped: [], noFile: [], other: [] };

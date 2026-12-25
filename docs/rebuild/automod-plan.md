@@ -112,7 +112,7 @@ Source: `bin/automod.pl`, `bin/automod_sub.pl`, `bin/game_function_sub.pl`. It r
 ### Modules
 | File | What it holds |
 |---|---|
-| `shared/src/automod/catalogue.ts` | **The role catalogue, written once.** The 18 roles automod knows (Roles ids 2-8, 10, 13-15, 21-27), each with its name, help text, what the engine does with it, and the action it needs. Plus the option lists (priest types, reveal kinds, view kinds) with their words. The editor and the engine both read it. |
+| `shared/src/automod/catalog.ts` | **The role catalog, written once.** The 18 roles automod knows (Roles ids 2-8, 10, 13-15, 21-27), each with its name, help text, what the engine does with it, and the action it needs. Plus the option lists (priest types, reveal kinds, view kinds) with their words. The editor and the engine both read it. |
 | `shared/src/automod/template.ts` | A template's shape and `templateProblems()`: the checks before a template leaves Edit mode. |
 | `shared/src/api/automod.ts` | The endpoint list and request/answer shapes, and the JSON file shape. |
 | `server/src/automod/rules/*.ts` | Pure functions, one file per rule group: `assign`, `schedule` (deadlines, weekends, early dawn and dusk), `signup`, `views`, `night` (blocks, kills, protection, Tough, Brutal), `daykill`, `promotion`, `reveal`, `win`. No database, no clock, no random numbers of their own (all passed in). |
@@ -186,7 +186,7 @@ All follow `docs/rebuild/api.md`: ids are numbers, fields camelCase, every chang
 
 One edit per role (not the old whole-table form), so each role's editor opens next to its row.
 
-Built in step 4: the procedures above plus helpers (`am_template_lock`, `am_template_info_write`, `am_role_write`, `am_role_list_write`, `am_template_problem`, `am_catalogue_role`, `am_json_bool`, `am_json_text`); routes in `server/src/api/routes/automod.ts`, the logic in `server/src/automod/templates.ts`. Refusals: `am_template_not_found`, `am_role_not_found` (404); `am_not_owner`, `am_copy_owner_only`, `am_test_needs_admin` (403); `am_not_in_edit`, `role_in_use`, `am_template_in_use`, `am_bad_mode_move`, `am_template_not_ready`, `am_games_running` (409); `bad_automod_value` (400). Descriptions are cleaned like physics text (only links kept). A role is in use when a seat holds it or was promoted to it.
+Built in step 4: the procedures above plus helpers (`am_template_lock`, `am_template_info_write`, `am_role_write`, `am_role_list_write`, `am_template_problem`, `am_catalog_role`, `am_json_bool`, `am_json_text`); routes in `server/src/api/routes/automod.ts`, the logic in `server/src/automod/templates.ts`. Refusals: `am_template_not_found`, `am_role_not_found` (404); `am_not_owner`, `am_copy_owner_only`, `am_test_needs_admin` (403); `am_not_in_edit`, `role_in_use`, `am_template_in_use`, `am_bad_mode_move`, `am_template_not_ready`, `am_games_running` (409); `bad_automod_value` (400). Descriptions are cleaned like physics text (only links kept). A role is in use when a seat holds it or was promoted to it.
 
 ### Who may do what (the old rules, exactly)
 - **See** the list and any template: anyone logged in.
@@ -251,9 +251,9 @@ The export file follows the physics file's pattern:
 }
 ```
 
-- Roles are named by catalogue key (`"werewolf"`), not number (Decision F).
+- Roles are named by catalog key (`"werewolf"`), not number (Decision F).
 - `view.hits` is a list of keys or `"all"`; `view.show.kind` is `role`, `side`, `named` (with `role`, a key) or `text` (with `text`, the owner's words). `view` is null for no view. `revealAs.kind` is `none`, `role`, `side`, `both` or `text` (with `text`).
-- Built in step 3: `shared/src/api/automod.ts` (the shapes), `shared/src/automod/` (the catalogue, `templateProblems`, and the change between the database's and the API's form). `templateProblems` gives two levels: **block** (the template can't leave Edit: the sets add up, each set has enough roles, a rule set, a parity role, a Kill role has a group, no group called Dead Chat, a View action or N0 view has a view, an action has targets, N0 views match the template's random N0 setting, Brutal isn't hidden) and **warn** (the old editor's help notes: bodyguard Guard, martyr Protect, witch Block, vigilante Brutal, wolves and masons grouped, random role seer view, latent seer promotion, priest type). The 7 Test and Active templates pass every block check (VM counts, 2026-12-25).
+- Built in step 3: `shared/src/api/automod.ts` (the shapes), `shared/src/automod/` (the catalog, `templateProblems`, and the change between the database's and the API's form). `templateProblems` gives two levels: **block** (the template can't leave Edit: the sets add up, each set has enough roles, a rule set, a parity role, a Kill role has a group, no group called Dead Chat, a View action or N0 view has a view, an action has targets, N0 views match the template's random N0 setting, Brutal isn't hidden) and **warn** (the old editor's help notes: bodyguard Guard, martyr Protect, witch Block, vigilante Brutal, wolves and masons grouped, random role seer view, latent seer promotion, priest type). The 7 Test and Active templates pass every block check (VM counts, 2026-12-25).
 - The API's template answer uses the same role shape plus ids and `usedByGames`.
 
 ---
@@ -330,7 +330,7 @@ Each is fixed in the port (Decision C), since there are no parity tests.
 21. A Fast game's start time is ignored (only the date is kept).
 22. **A late phase change adds a day.** The next deadline is timed from when the change is made, so a dusk posted two minutes after its deadline leaves the night two minutes under its minimum, and the night runs a day longer. Found in step 6; the port times a late change from its deadline (early changes and the start from now).
 
-Already in the inventory: role ids as text after migration 03, the broken Reset button, and the editor's zero-padded catalogue.
+Already in the inventory: role ids as text after migration 03, the broken Reset button, and the editor's zero-padded catalog.
 
 ---
 
@@ -416,7 +416,7 @@ Roughly **9-11 working sessions**. About 30 procedures, 4-5k lines of TypeScript
 |---|---|---|
 | 1 | Spike: create a thread through BGG's API, on a test forum (no commit if it fails; Decision B fallback) | 0.5 |
 | 2 | Migration (lists to rows, typed options, rule set column, state enum, wait column, attributes, sign-up time, log table, drops if OK), rollback, schema file, inventory rows | 1 |
-| 3 | Shared: role catalogue, template checks, JSON file shape; unit tests | 0.5 |
+| 3 | Shared: role catalog, template checks, JSON file shape; unit tests | 0.5 |
 | 4 | Editor: procedures, routes, import/export; API tests with the permission matrix | 1.5 |
 | 5 | Rule set loader script, starter text, notice | 0.25 |
 | 6 | Rules, part 1: assignment, N0, schedule, sign-up; unit tests | 1 |

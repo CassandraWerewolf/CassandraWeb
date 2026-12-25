@@ -10,8 +10,10 @@ import { latestOrder, type Random, type RuleOrder, type RuleSeat, type RuleTempl
 import { promotionFor, type Promotion } from './promotion.ts';
 import { revealText } from './reveal.ts';
 
+/** A line from Cassandra in a seat's moderator chat. */
 export interface Notice {
   seatId: number;
+  /** Plain text. */
   text: string;
 }
 
@@ -23,6 +25,7 @@ export interface NewOrder {
   day: number;
 }
 
+/** What one step's deaths bring. */
 export interface DeathsOutcome {
   /** The thread post's lines after the phase line ("[b][Killed P3][/b]\n", reveals). */
   post: string;
@@ -30,23 +33,44 @@ export interface DeathsOutcome {
   killed: number[];
   /** Tough seats that lost a life: seat → lives left. */
   toughLives: Map<number, number>;
+  /** Lines for the seats' moderator chats. */
   notices: Notice[];
+  /** Seats taking over a dead seat's role. */
   promotions: Promotion[];
   /** Seats whose game actions are locked. */
   locks: number[];
+  /** Orders Cassandra gives for seats (views at the next dawn). */
   orders: NewOrder[];
 }
 
-/** A step's working state. */
+/**
+ * A step's working state: the seats as this step's deaths change them, and
+ * what the step brings so far.
+ */
 export class Deaths {
+  /** The game's template. */
   readonly template: RuleTemplate;
+  /** The game's orders. */
   readonly orders: readonly RuleOrder[];
+  /** The game day (or night) of this step. */
   readonly day: number;
+  /** The seats as they were before this step. */
   readonly before: readonly RuleSeat[];
+  /** The seats now, by id (copies; this step's deaths marked). */
   readonly seats: Map<number, RuleSeat>;
+  /** Seats a witch blocked tonight. */
   readonly blocked: Set<number>;
+  /** What the step brings so far. */
   readonly out: DeathsOutcome = { post: '', killed: [], toughLives: new Map(), notices: [], promotions: [], locks: [], orders: [] };
 
+  /**
+   * Starts a step's deaths.
+   *
+   * @param template - the game's template
+   * @param seats - the game's seats before the step
+   * @param orders - the game's orders
+   * @param day - the game day (or night) of this step
+   */
   constructor(template: RuleTemplate, seats: readonly RuleSeat[], orders: readonly RuleOrder[], day: number) {
     this.template = template;
     this.orders = orders;
@@ -56,16 +80,32 @@ export class Deaths {
     this.blocked = blockedSeats(template, seats, orders, day);
   }
 
+  /**
+   * A seat as it is now in this step.
+   *
+   * @param id - the seat
+   * @returns the seat, or undefined when it isn't in the game
+   */
   seat(id: number): RuleSeat | undefined {
     return this.seats.get(id);
   }
 
-  /** Whether the seat can still die in this step. */
+  /**
+   * Whether the seat can still die in this step.
+   *
+   * @param id - the seat
+   * @returns true while it is alive
+   */
   canDie(id: number): boolean {
     return this.seats.get(id)?.alive === true;
   }
 
-  /** A kill lands on a seat: a Tough life spares it (false), else it dies with its reveal and Brutal Kill. */
+  /**
+   * A kill lands on a seat: a Tough life spares it, else it dies with its reveal and Brutal Kill.
+   *
+   * @param id - the seat
+   * @returns true when it died; false when spared or already dead
+   */
   strike(id: number): boolean {
     const s = this.seats.get(id);
     if (!s || !s.alive) return false;
@@ -89,7 +129,11 @@ export class Deaths {
     if (target !== null && this.canDie(target)) this.strike(target);
   }
 
-  /** After the deaths: each dead seat's role passes on, in order of death. */
+  /**
+   * After the deaths: each dead seat's role passes on, in order of death.
+   *
+   * @param random - random numbers in [0, 1)
+   */
   promote(random: Random): void {
     for (const id of this.out.killed) {
       const p = promotionFor(this.template, this.seats.get(id)!, [...this.seats.values()], random);
@@ -100,7 +144,11 @@ export class Deaths {
     }
   }
 
-  /** Living seats now (after this step's deaths). */
+  /**
+   * Living seats now.
+   *
+   * @returns the seats still alive after this step's deaths
+   */
   living(): RuleSeat[] {
     return [...this.seats.values()].filter((s) => s.alive);
   }

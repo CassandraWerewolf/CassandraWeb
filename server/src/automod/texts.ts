@@ -83,6 +83,10 @@ export interface RulesetValues {
  * The rule set with its placeholders filled: <daykill> (or the old
  * <lynch>, which older rule sets use), <night> and <tiebreaker>, each
  * wherever it appears, in any case.
+ *
+ * @param text - the template's rule set (BBCode)
+ * @param v - the game's words for each placeholder
+ * @returns the rule set as the thread shows it
  */
 export function fillRuleset(text: string, v: RulesetValues): string {
   return text
@@ -91,7 +95,14 @@ export function fillRuleset(text: string, v: RulesetValues): string {
     .replace(/<tiebreaker>/gi, () => v.tiebreaker);
 }
 
-/** The GeekMail to every player when a game starts (old automod.pl's "Auto-Mod Game Starting"). */
+/**
+ * The GeekMail to every player when a game starts (old automod.pl's "Auto-Mod Game Starting").
+ *
+ * @param title - the game's title
+ * @param threadId - the game's BGG thread, or null (the mail links the site's front page)
+ * @param site - the site's address, with no trailing slash
+ * @returns the GeekMail's subject and body
+ */
 export function startMail(title: string, threadId: number | null, site: string): { subject: string; body: string } {
   const page = threadId === null ? site : `${site}/game/${threadId}`;
   return {
@@ -103,7 +114,12 @@ export function startMail(title: string, threadId: number | null, site: string):
   };
 }
 
-/** A line of Cassandra's for a chat room: escaped, line breaks kept. */
+/**
+ * A line of Cassandra's for a chat room: escaped, line breaks kept.
+ *
+ * @param text - plain text, with \n for a new line
+ * @returns safe HTML (& < > " ' escaped, \n as <br>)
+ */
 export function noticeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')

@@ -6,8 +6,8 @@
 -- Called by: PUT /api/automod/templates/:id/ruleset
 --   (inventory: werewolf/automod/edit_functions.php update_rules, which
 --   wrote rulesets/NN_ruleset.txt)
--- Parameters: p_user_id (the logged-in user), p_template_id; p_ruleset (at
---   most 100,000 characters; empty clears it)
+-- Parameters: p_user_id (the logged-in user), p_template_id (AM_template.id);
+--   p_ruleset (at most 100,000 characters; empty clears it)
 -- Returns: nothing
 -- Errors: not_allowed; am_template_not_found; am_not_owner; am_not_in_edit;
 --   bad_automod_value
@@ -15,6 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_set
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_ruleset mediumtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Replace a template''s rule set (owner or admin, Edit mode)'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

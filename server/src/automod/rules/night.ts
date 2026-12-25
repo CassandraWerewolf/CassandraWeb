@@ -19,9 +19,18 @@
 import { Deaths, type DeathsOutcome } from './deaths.ts';
 import { latestOrder, seatRole, type Random, type RuleOrder, type RuleSeat, type RuleTemplate } from './model.ts';
 
+/** The Dawn post's line when no one died in the night. */
 export const NO_NIGHT_DEATH = '[b]No Night Death[/b]\n';
 
-/** The night kill's targets: one per group with a standing Kill order, each seat once. */
+/**
+ * The night kill's targets: one per group with a standing Kill order, each seat once.
+ *
+ * @param template - the game's template
+ * @param seats - the game's seats
+ * @param orders - the game's orders
+ * @param day - the night
+ * @returns the target seats, in order
+ */
 export function killTargets(template: RuleTemplate, seats: readonly RuleSeat[], orders: readonly RuleOrder[], day: number): number[] {
   const newest = new Map<string, RuleOrder>();
   for (const s of seats) {
@@ -40,7 +49,13 @@ export function killTargets(template: RuleTemplate, seats: readonly RuleSeat[], 
   return targets;
 }
 
-/** Who saves the target, if anyone: 'guarded', or the martyr who dies instead. */
+/**
+ * Who saves the target, if anyone.
+ *
+ * @param d - the step's deaths so far
+ * @param target - the seat the kill aims at
+ * @returns 'guarded' (a bodyguard), the martyr's seat (who dies instead), or null
+ */
 function protection(d: Deaths, target: number): 'guarded' | number | null {
   const living = [...d.seats.values()].filter((s) => s.alive && !d.blocked.has(s.id));
   for (const s of living) {
@@ -59,7 +74,16 @@ function protection(d: Deaths, target: number): 'guarded' | number | null {
   return null;
 }
 
-/** The night kill at dawn ending night `day` (day > 0). */
+/**
+ * The night kill at dawn ending night `day` (day > 0).
+ *
+ * @param template - the game's template
+ * @param seats - the game's seats
+ * @param orders - the game's orders
+ * @param day - the night that is ending
+ * @param random - random numbers in [0, 1) (promotions)
+ * @returns the deaths, the Dawn post's lines, and the notices and orders they bring
+ */
 export function nightKill(template: RuleTemplate, seats: readonly RuleSeat[], orders: readonly RuleOrder[], day: number, random: Random): DeathsOutcome {
   const d = new Deaths(template, seats, orders, day);
   if (day > 0) {

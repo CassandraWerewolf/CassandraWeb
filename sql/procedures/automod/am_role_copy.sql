@@ -4,7 +4,8 @@
 -- Access: player, staff, admin
 -- Called by: POST /api/automod/templates/:id/roles/:role/copy
 --   (inventory: werewolf/automod/copy_role.php)
--- Parameters: p_user_id (the logged-in user), p_template_id, p_role_id
+-- Parameters: p_user_id (the logged-in user), p_template_id (AM_template.id),
+--   p_role_id (AM_roles.id, a role of the template)
 -- Returns: one row: id (the copy)
 -- Errors: not_allowed; am_template_not_found; am_not_owner; am_not_in_edit;
 --   am_copy_owner_only (an admin who isn't the owner); am_role_not_found;
@@ -13,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_role_copy`(
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_role_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Copy a template role, lists and all, into the same template (owner, Edit mode)'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE v_id int unsigned;

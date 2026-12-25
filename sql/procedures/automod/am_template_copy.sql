@@ -4,13 +4,14 @@
 -- Access: player, staff, admin
 -- Called by: POST /api/automod/templates/:id/copy
 --   (inventory: werewolf/automod/copy_template.php)
--- Parameters: p_user_id (the logged-in user), p_template_id
+-- Parameters: p_user_id (the logged-in user), p_template_id (AM_template.id)
 -- Returns: one row: id (the copy)
 -- Errors: not_allowed; am_template_not_found
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_copy`(
     IN p_user_id int unsigned, IN p_template_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Copy any template as a new one of yours in Edit mode'
 BEGIN
   DECLARE v_id, v_old, v_new int unsigned;
   DECLARE v_done tinyint DEFAULT 0;

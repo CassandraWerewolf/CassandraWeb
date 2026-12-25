@@ -14,6 +14,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_create`(IN p_user_id int unsigned, IN p_data longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Create a new automod template of yours in Edit mode'
 BEGIN
   DECLARE v_id int unsigned;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

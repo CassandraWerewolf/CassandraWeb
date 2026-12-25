@@ -11,6 +11,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `am_json_bool`(p_
   DETERMINISTIC
   CONTAINS SQL
   SQL SECURITY DEFINER
+  COMMENT 'A JSON boolean at a path as 1 or 0; NULL when missing or not a boolean'
 BEGIN
   DECLARE v longtext DEFAULT JSON_EXTRACT(p_json, p_path);
   IF v IS NULL OR JSON_TYPE(v) <> 'BOOLEAN' THEN

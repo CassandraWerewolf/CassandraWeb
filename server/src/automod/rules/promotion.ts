@@ -11,11 +11,15 @@
 
 import { actionsFor, pick, seatRole, type Random, type RuleSeat, type RuleTemplate, type SeatActions } from './model.ts';
 
+/** A seat taking over a dead seat's role. */
 export interface Promotion {
+  /** The promoted seat. */
   seatId: number;
   /** The template role it now plays (Seats.automod_promoted_id). */
   promotedId: number;
+  /** Its game actions from now on. */
   actions: SeatActions;
+  /** The line in its moderator chat. */
   notice: string;
   /** The group room it joins, with the notice posted there. */
   room: { group: string; text: string } | null;
@@ -24,6 +28,12 @@ export interface Promotion {
 /**
  * Who takes over the dead seat's role, if anyone. `seats` is the game now:
  * this step's dead are already marked dead.
+ *
+ * @param template - the game's template
+ * @param dead - the seat that died
+ * @param seats - the game's seats now
+ * @param random - random numbers in [0, 1) (one of several who could take it)
+ * @returns the promotion, or null when no one takes the role over
  */
 export function promotionFor(template: RuleTemplate, dead: RuleSeat, seats: readonly RuleSeat[], random: Random): Promotion | null {
   const lost = seatRole(dead, template);

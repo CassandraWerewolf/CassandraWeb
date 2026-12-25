@@ -1,4 +1,4 @@
-// Automod's role catalogue, written once (Todd, 2026-12-25: the template
+// Automod's role catalog, written once (Todd, 2026-12-25: the template
 // editor's options ARE the automod rules). The template editor offers these
 // roles and options, the checks before a template leaves Edit mode read
 // them, and the engine (server/src/automod) acts on them. A port of the
@@ -29,37 +29,55 @@ export const ROLE_KEYS = [
   'random_role_seer',
   'latent_seer',
 ] as const;
+/** A role's catalog key: see {@link ROLE_KEYS}. */
 export type RoleKey = (typeof ROLE_KEYS)[number];
 
+/** The sides a role may be on. */
 export const SIDES = ['Good', 'Evil', 'Other'] as const;
+/** A role's side: see {@link SIDES}. */
 export type Side = (typeof SIDES)[number];
 
 /** Who an action may target (Seats.game_action). */
 export const TARGETS = ['none', 'alive', 'dead', 'all'] as const;
+/** Whom an action may target: see {@link TARGETS}. */
 export type Targets = (typeof TARGETS)[number];
 
 /** The actions the engine carries out (AM_roles.action_desc). */
 export const ACTIONS = ['Kill', 'View', 'Guard', 'Protect', 'Block'] as const;
+/** A night action: see {@link ACTIONS}. */
 export type Action = (typeof ACTIONS)[number];
 
+/**
+ * A seat's attributes: Brutal (kills as it dies), Tough (survives kills),
+ * Tinker (views of it are reversed), White Hat (revealed at death).
+ */
 export const ATTRIBUTES = ['Brutal', 'Tough', 'Tinker', 'White Hat'] as const;
+/** A seat's attribute: see {@link ATTRIBUTES}. */
 export type Attribute = (typeof ATTRIBUTES)[number];
 
+/** What a template's priest learns, and when (AM_template.priest_type); LABELS.priest words each. */
 export const PRIEST_TYPES = ['none', 'choose', 'daykill', 'all', 'passive'] as const;
+/** A priest type: see {@link PRIEST_TYPES}. */
 export type PriestType = (typeof PRIEST_TYPES)[number];
 
+/** A role's Night 0 view: none, chosen by the player, or random. */
 export const N0_VIEW_KINDS = ['none', 'user_choice', 'random'] as const;
+/** A Night 0 view kind: see {@link N0_VIEW_KINDS}. */
 export type N0ViewKind = (typeof N0_VIEW_KINDS)[number];
 
 /** What a view shows: the role, the side, a named role, or the owner's words. */
 export const VIEW_SHOW_KINDS = ['role', 'side', 'named', 'text'] as const;
+/** What a view shows: see {@link VIEW_SHOW_KINDS}. */
 export type ViewShowKind = (typeof VIEW_SHOW_KINDS)[number];
 
 /** What a death reveals in the thread, when the template reveals. */
 export const REVEAL_KINDS = ['none', 'role', 'side', 'both', 'text'] as const;
+/** What a death reveals: see {@link REVEAL_KINDS}. */
 export type RevealKind = (typeof REVEAL_KINDS)[number];
 
+/** A template's modes: Edit (being written), Test (its owner and admins may start games), Active (anyone may start a game). */
 export const TEMPLATE_MODES = ['Edit', 'Test', 'Active'] as const;
+/** A template mode: see {@link TEMPLATE_MODES}. */
 export type TemplateMode = (typeof TEMPLATE_MODES)[number];
 
 /**
@@ -85,7 +103,9 @@ export type RoleRule =
   /** May get the random Tinker or White Hat. */
   | 'villager';
 
-export interface CatalogueRole {
+/** One role of the catalog. */
+export interface CatalogRole {
+  /** Its key in the API and the JSON file. */
   key: RoleKey;
   /** Roles.id */
   roleId: number;
@@ -95,10 +115,12 @@ export interface CatalogueRole {
   help: string;
   /** The side a new role of this kind starts on (the most common in the old templates). */
   side: Side;
+  /** What the engine does with it beyond its fields. */
   rule: RoleRule;
 }
 
-export const CATALOGUE: readonly CatalogueRole[] = [
+/** Every role automod can run, in the old editor's order. */
+export const CATALOG: readonly CatalogRole[] = [
   { key: 'werewolf', roleId: 2, name: 'Werewolf', side: 'Evil', rule: 'plain', help: 'Put the wolves in a group: the group is their chat room, and one wolf\'s Kill order is enough for the group.' },
   { key: 'seer', roleId: 3, name: 'Seer', side: 'Good', rule: 'plain', help: '' },
   { key: 'villager', roleId: 4, name: 'Villager', side: 'Good', rule: 'villager', help: '' },
@@ -119,19 +141,36 @@ export const CATALOGUE: readonly CatalogueRole[] = [
   { key: 'latent_seer', roleId: 27, name: 'Latent Seer', side: 'Good', rule: 'plain', help: 'Set it to be promoted on the death of the seer.' },
 ];
 
-const BY_KEY = new Map(CATALOGUE.map((r) => [r.key, r]));
-const BY_ROLE_ID = new Map(CATALOGUE.map((r) => [r.roleId, r]));
+const BY_KEY = new Map(CATALOG.map((r) => [r.key, r]));
+const BY_ROLE_ID = new Map(CATALOG.map((r) => [r.roleId, r]));
 
-export function catalogueRole(key: RoleKey): CatalogueRole {
+/**
+ * The catalog role with this key.
+ *
+ * @param key - the role's key
+ * @returns the role
+ */
+export function catalogRole(key: RoleKey): CatalogRole {
   return BY_KEY.get(key)!;
 }
 
-/** The catalogue role with this Roles.id, or null for a role automod can't run. */
-export function catalogueRoleById(roleId: number): CatalogueRole | null {
+/**
+ * The catalog role with this Roles.id.
+ *
+ * @param roleId - a Roles.id
+ * @returns the role, or null for a role automod can't run
+ */
+export function catalogRoleById(roleId: number): CatalogRole | null {
   return BY_ROLE_ID.get(roleId) ?? null;
 }
 
-export const roleIdOf = (key: RoleKey): number => catalogueRole(key).roleId;
+/**
+ * The Cassandra role id (Roles.id) of a catalog key.
+ *
+ * @param key - the role's key
+ * @returns its Roles.id
+ */
+export const roleIdOf = (key: RoleKey): number => catalogRole(key).roleId;
 
 /** The words of each option, for the editor. */
 export const LABELS = {

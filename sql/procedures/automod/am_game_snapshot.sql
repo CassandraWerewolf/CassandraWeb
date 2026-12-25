@@ -3,7 +3,7 @@
 --
 -- Access: jobs
 -- Called by: the jobs service's automod task (server/src/jobs/automod.ts)
--- Parameters: p_game_id
+-- Parameters: p_game_id (Games.id)
 -- Returns: one row (none for a game that isn't automod's): id, title,
 --   thread_id, status, phase, day, state (automod_state), max_players,
 --   deadline_speed, lynch_time, na_deadline, day_length, night_length,
@@ -32,6 +32,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_game_snapshot`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'An automod game as the engine reads it: game, template, seats, orders, rooms, awaited post'
 BEGIN
   SELECT g.id, g.title, g.thread_id, g.status, g.phase, g.day, g.automod_state AS state, g.max_players,
          g.deadline_speed, g.lynch_time, g.na_deadline, g.day_length, g.night_length,

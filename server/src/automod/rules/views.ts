@@ -10,7 +10,15 @@ import { blockedSeats } from './blocks.ts';
 import type { TemplateRole, RuleOrder, RuleSeat, RuleTemplate } from './model.ts';
 import { latestOrder, roleName, seatRole, withArticle } from './model.ts';
 
-/** Whether a view of the target is a hit, before the result is worded. */
+/**
+ * Whether a view of the target is a hit, before the result is worded (a
+ * Tinker target reverses it).
+ *
+ * @param view - the viewer's view
+ * @param target - the seat viewed
+ * @param template - the game's template
+ * @returns true for a hit
+ */
 export function viewHits(view: NonNullable<TemplateRole['view']>, target: RuleSeat, template: RuleTemplate): boolean {
   const dealt = seatRole(target, template)?.dealt;
   if (view.hits === 'all') return true;
@@ -18,7 +26,14 @@ export function viewHits(view: NonNullable<TemplateRole['view']>, target: RuleSe
   return target.attributes.includes('Tinker') ? !hit : hit;
 }
 
-/** The view's result, for the viewer's moderator chat. */
+/**
+ * The view's result, for the viewer's moderator chat.
+ *
+ * @param viewer - the viewer's role (with its view)
+ * @param target - the seat viewed
+ * @param template - the game's template
+ * @returns the line ("P3 is a Werewolf.")
+ */
 export function viewText(viewer: TemplateRole, target: RuleSeat, template: RuleTemplate): string {
   const view = viewer.view;
   const dealt = seatRole(target, template)?.dealt;
@@ -55,6 +70,12 @@ export const NO_PRIEST_VIEW = 'There was no death for you to view.';
  *   - a seat a witch blocked gets VIEW_BLOCKED instead.
  * The views see the target's dealt role; the viewer's role is the one it
  * plays now (old bug 7: promoted seers and Random Role Seers were missed).
+ *
+ * @param template - the game's template
+ * @param seats - the game's seats
+ * @param orders - the game's orders
+ * @param day - the night that is ending
+ * @returns the lines, each for a seat's moderator chat
  */
 export function dawnViews(template: RuleTemplate, seats: readonly RuleSeat[], orders: readonly RuleOrder[], day: number): { seatId: number; text: string }[] {
   const blocked = blockedSeats(template, seats, orders, day);

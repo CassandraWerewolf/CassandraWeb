@@ -5,8 +5,8 @@
 -- Called by: POST /api/automod/templates/:id/roles, PUT …/roles/:role
 --   (inventory: werewolf/automod/edit_functions.php update_roles, which
 --   saved the whole role table at once)
--- Parameters: p_user_id (the logged-in user), p_template_id; p_role_id
---   (NULL: add one); p_data: am_role_write's JSON
+-- Parameters: p_user_id (the logged-in user), p_template_id (AM_template.id);
+--   p_role_id (NULL: add one); p_data: am_role_write's JSON
 -- Returns: one row: id
 -- Errors: not_allowed; am_template_not_found; am_not_owner; am_not_in_edit;
 --   am_role_not_found; bad_automod_value
@@ -14,6 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_role_save`(
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_role_id int unsigned, IN p_data longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Add or replace a template role from JSON (owner or admin, Edit mode)'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE v_id int unsigned;

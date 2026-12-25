@@ -4,7 +4,7 @@
 -- Access: none
 -- Called by: game_delete, inside its transaction. The caller fills the
 --   temporary table games_to_delete (id, depth: 0 for the game, 1 for its
---   sub-threads, 2 for theirs) and drops it afterwards.
+--   sub-threads, 2 for theirs) and drops it afterward.
 -- Parameters: none (the set comes from games_to_delete)
 -- Returns: nothing
 -- Errors: none of its own; a foreign-key refusal (1451) if a row of another
@@ -24,6 +24,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_delete_rows`()
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Delete the games in games_to_delete and every row that belongs to them'
 BEGIN
   DECLARE v_id int unsigned;
   DECLARE v_done tinyint DEFAULT 0;

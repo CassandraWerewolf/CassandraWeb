@@ -17,20 +17,37 @@ const G = 3002;
 const lines: string[] = [];
 const log = (line: string) => lines.push(line);
 
-/** The game's snapshot, parsed. */
+/**
+ * The game's snapshot, parsed.
+ *
+ * @param game - the game
+ * @returns its snapshot
+ */
 async function snapshot(game: number) {
   const [row] = await callProc('jobs', 'am_game_snapshot', [game]);
   return parseSnapshot(row);
 }
 
-/** One automod round for one game, with a seeded random. */
+/**
+ * One automod round for one game, with a seeded random.
+ *
+ * @param game - the game
+ * @param now - the round's time
+ * @param seed - the random seed
+ * @returns what the round did
+ */
 async function round(game: number, now: Temporal.Instant, seed = 1) {
   return automodRound(log, { gameId: game, now, random: seeded(seed) });
 }
 
 let article = 9_300_200;
 
-/** What the outbox and the collector do with the post the game waits for: send it, store it, scan it. */
+/**
+ * What the outbox and the collector do with the post the game waits for:
+ * mark it sent, store it as Cassandra's post, and scan it for votes.
+ *
+ * @param game - a game waiting for a post
+ */
 async function sendAndScan(game: number) {
   const [g] = await rootQuery<{ wait: number | null }>('SELECT automod_wait_action_id AS wait FROM Games WHERE id = ?', [game]);
   const id = g!.wait!;
@@ -42,7 +59,13 @@ async function sendAndScan(game: number) {
   await runVoteScan(game, { options: NEW_VOTE_SCAN });
 }
 
-/** A player's post in the thread, now. */
+/**
+ * A player's post in the thread, now.
+ *
+ * @param game - the game
+ * @param user - the player
+ * @param text - the post's HTML
+ */
 async function playerPost(game: number, user: number, text: string) {
   await rootQuery('INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text, num_edits) VALUES (?, ?, ?, NOW(), ?, 0)', [++article, game, user, text]);
 }

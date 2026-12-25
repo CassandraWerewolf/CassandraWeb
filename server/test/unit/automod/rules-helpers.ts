@@ -3,7 +3,12 @@
 import type { ActivitySeat } from '../../../src/automod/rules/activity.ts';
 import type { RuleSeat, RuleTemplate, TemplateRole } from '../../../src/automod/rules/model.ts';
 
-/** A seeded random in [0, 1) (mulberry32), so every run deals the same. */
+/**
+ * A seeded random in [0, 1) (mulberry32), so every run deals the same.
+ *
+ * @param seed - any whole number
+ * @returns a random function, the same sequence for the same seed
+ */
 export function seeded(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -15,7 +20,12 @@ export function seeded(seed: number): () => number {
   };
 }
 
-/** A random that gives these values in turn (then 0). */
+/**
+ * A random that gives these values in turn (then 0).
+ *
+ * @param values - the numbers to give, each in [0, 1)
+ * @returns a random function
+ */
 export function fixed(...values: number[]): () => number {
   let i = 0;
   return () => values[i++] ?? 0;
@@ -23,6 +33,12 @@ export function fixed(...values: number[]): () => number {
 
 let nextId = 100;
 
+/**
+ * A template role for a test: a Good role with no action, changed by `over`; ids count up from 100.
+ *
+ * @param over - the fields to set (role is required)
+ * @returns the role
+ */
 export function role(over: Partial<TemplateRole> & Pick<TemplateRole, 'role'>): TemplateRole {
   return {
     id: nextId++,
@@ -44,7 +60,12 @@ export function role(over: Partial<TemplateRole> & Pick<TemplateRole, 'role'>): 
   };
 }
 
-/** Nine players: two wolves, a seer, a sorcerer, a priest, a hunter, villagers; set 2 draws one of two. */
+/**
+ * Nine players: two wolves, a seer, a sorcerer, a priest, a hunter, villagers; set 2 draws one of two.
+ *
+ * @param over - template settings to change
+ * @returns the template
+ */
 export function starterTemplate(over: Partial<RuleTemplate> = {}): RuleTemplate {
   const wolf = { role: 'werewolf', side: 'Evil', targets: 'alive', action: 'Kill', group: 'Wolves', parity: true } as const;
   return {
@@ -86,7 +107,14 @@ export function starterTemplate(over: Partial<RuleTemplate> = {}): RuleTemplate 
   };
 }
 
-/** Seats 1..n for the template's roles in order (role id = seat id), all alive. */
+/**
+ * Seats 1..n for the given roles, in order, all alive (players P1..Pn, users 1001..).
+ *
+ * @param template - the template the roles are from
+ * @param roleIds - each seat's role, in seat order
+ * @param over - fields to change, per seat
+ * @returns the seats
+ */
 export function seatsFor(template: RuleTemplate, roleIds: number[], over: Partial<RuleSeat>[] = []): RuleSeat[] {
   return roleIds.map((roleId, i) => ({
     id: i + 1,
@@ -102,7 +130,11 @@ export function seatsFor(template: RuleTemplate, roleIds: number[], over: Partia
   }));
 }
 
-/** Seats for the activity check: held since two days before the last dawn. */
+/**
+ * Seats for the activity check: held since two days before the last dawn.
+ *
+ * @returns the last dawn and a maker for seats around it
+ */
 export function activityFixture() {
   const lastDawn = Temporal.Instant.from('2027-01-10T15:01:00Z');
   const seat = (id: number, over: Partial<ActivitySeat>): ActivitySeat => ({

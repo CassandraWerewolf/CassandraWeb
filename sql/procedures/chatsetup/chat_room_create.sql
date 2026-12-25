@@ -4,10 +4,11 @@
 -- Access: player, staff, admin
 -- Called by: POST /api/games/:id/chat/setup/rooms (inventory:
 --   werewolf/configure_chat_functions.php submit_new_chat; rpc:display_add_dialog)
--- Parameters: p_user_id (the logged-in user), p_game_id; p_name (trimmed;
---   NULL or empty: "Unnamed Chat Room", as before); p_max_post (the room's
---   post limit, NULL: none); p_members: a JSON array of {seat | user, color,
---   profileColor, alias, hidden, maxPosts} (chat_setup_place_insert's rules)
+-- Parameters: p_user_id (the logged-in user), p_game_id (Games.id); p_name
+--   (trimmed; NULL or empty: "Unnamed Chat Room", as before); p_max_post (the
+--   room's post limit, NULL: none); p_members: a JSON array of {seat | user,
+--   color, profileColor, alias, hidden, maxPosts} (chat_setup_place_insert's
+--   rules)
 -- Returns: one row: id (the new room)
 -- Errors: game_not_found; game_canceled; not_editor; chat_setup_closed;
 --   bad_chat_value (a name over 100 characters, a limit outside 0-9999, or a
@@ -15,7 +16,7 @@
 --   moderator_place
 --
 -- New (plan 2026-12-23): every moderator of the game is added, with their
--- profile colour unless the list gives one (the old form added only the
+-- profile color unless the list gives one (the old form added only the
 -- ticked names, and moderators by a hidden field). A moderator who joins
 -- later is added by the Moderators_ai trigger, as before. The room row itself
 -- is chat_room_insert's (automod makes rooms with it inside its own step).
@@ -24,6 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_room_creat
     IN p_members longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A moderator makes a chat room for the game, with its members and moderators'
 BEGIN
   DECLARE v_room int unsigned;
   DECLARE v_place int unsigned;

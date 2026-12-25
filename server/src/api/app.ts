@@ -48,8 +48,11 @@ import { addSessionHook, type AuthLib, type RequestAuth } from './session.ts';
 
 export { apiError } from './errors.ts';
 
+/** How buildApp sets the app up: logging, proxy trust, and the optional live, Valkey and avatar parts. */
 export interface AppOptions {
+  /** Fastify's log level. */
   logLevel: LogLevel;
+  /** false: trust no proxy; else Fastify's trustProxy value (the proxies whose X-Forwarded-For is read). */
   trustProxy: false | string;
   /** Where the log goes (tests capture it); stdout by default. */
   logStream?: NodeJS.WritableStream;
@@ -88,6 +91,14 @@ declare module 'fastify' {
 
 const realAuth: AuthLib = { resolveSession, attemptLogin, logout, deleteToken };
 
+/**
+ * The API as a Fastify app: its hooks, the session check and every route
+ * under /api, not yet listening.
+ *
+ * @param options - logging, proxy trust and the optional parts
+ * @param overrides - parts of {@link AppDeps} a test replaces (the database, logins, BGG checks)
+ * @returns the app, ready for `listen` or `inject`
+ */
 export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}): FastifyInstance {
   const base = {
     callProc: realCallProc,

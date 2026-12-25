@@ -494,8 +494,8 @@ INSERT INTO Chat_messages (id, room_id, user_id, seat_id, message, post_time) VA
 -- ---------------------------------------------------------------------------
 -- Chat room setup (step 5.5c; test/db/api-chat-setup.test.ts). Before the
 -- 5.5b block, so the jobs branch's section at the end merges cleanly.
---   Users: 1107 CsMod (moderates every game here; profile colour #aa0000),
---   1108 CsCoMod (co-moderates 620), 1109 CsA (profile colour #112233), 1110
+--   Users: 1107 CsMod (moderates every game here; profile color #aa0000),
+--   1108 CsCoMod (co-moderates 620), 1109 CsA (profile color #112233), 1110
 --   CsB, 1111 CsC, 1112 CsD, 1113 CsOut (in nothing), 1114 CsStaff (level 2),
 --   1115 CsAdmin (level 1), 1116 CsBlocked (level 0), 1117 CsRep (held 62004
 --   before CsD).
@@ -1161,7 +1161,7 @@ INSERT INTO Exits (id, game_id, name, travel_text, template_id) VALUES
 INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (202401,202402,202401),(202402,202401,202401),(202401,202403,202402);
 -- Automod templates (docs/rebuild/automod-plan.md; test/db/api-automod.test.ts).
 -- Users 3000 AmOwner, 3001 AmOther, 3002 AmStaff (level 2), 3003 AmAdmin
--- (level 1). The catalogue's Cassandra roles (Roles 3-27; 1 and 2 are
+-- (level 1). The catalog's Cassandra roles (Roles 3-27; 1 and 2 are
 -- above). Templates, roles 3000-3099:
 --   3000 AmOwner's, Edit, ready (5 players: a werewolf, a seer, 3 villagers;
 --        roles 3000-3004), no games;

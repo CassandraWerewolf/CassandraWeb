@@ -11,7 +11,8 @@
 -- Called by: PUT /api/automod/templates/:id/mode
 --   (inventory: werewolf/automod/change_mode.php, edit_functions.php
 --   mode_select; old bug 20: the server took any mode)
--- Parameters: p_user_id (the logged-in user), p_template_id, p_mode
+-- Parameters: p_user_id (the logged-in user), p_template_id (AM_template.id),
+--   p_mode (Edit, Test or Active)
 -- Returns: nothing
 -- Errors: not_allowed; am_template_not_found; am_not_owner;
 --   bad_automod_value; am_bad_mode_move; am_test_needs_admin;
@@ -20,6 +21,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_set
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_mode varchar(10))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Move a template between Edit, Test and Active by the editor''s rules'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

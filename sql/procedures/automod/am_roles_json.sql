@@ -2,7 +2,7 @@
 --
 -- Access: none
 -- Called by: am_template_get, am_game_snapshot
--- Parameters: p_template_id
+-- Parameters: p_template_id (AM_template.id)
 -- Returns: a JSON array, by id: id, usedByGames (a seat played or was
 --   promoted to it), and am_role_write's fields (the lists as role ids)
 -- Errors: none
@@ -10,6 +10,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `am_roles_json`(p
   RETURNS longtext
   READS SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'A template''s roles as a JSON array, as the editor and the engine read them'
 BEGIN
   DECLARE v_roles longtext;
   -- Into a variable: MariaDB refuses JSON_ARRAYAGG in a function's RETURN

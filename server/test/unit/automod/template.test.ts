@@ -1,12 +1,12 @@
-// Automod step 3: the role catalogue, the template checks and the JSON file
+// Automod step 3: the role catalog, the template checks and the JSON file
 // (docs/rebuild/automod-plan.md, section 7, "Template checks").
 import { describe, expect, it } from 'vitest';
 import { AmRole, AmTemplateDocument, type AmRole as Role } from 'cassy-shared/api';
 import {
-  CATALOGUE,
+  CATALOG,
   LABELS,
   ROLE_KEYS,
-  catalogueRoleById,
+  catalogRoleById,
   formatPlayerSets,
   newRole,
   parsePlayerSets,
@@ -21,7 +21,11 @@ import {
 
 const role = (key: Role['role'], extra: Partial<Role> = {}): Role => ({ ...newRole(key), ...extra });
 
-/** A sound 5-player template: 3 villagers, a seer, a werewolf. */
+/**
+ * A sound 5-player template: 3 villagers, a seer, a werewolf.
+ *
+ * @returns the template, as the checks read it
+ */
 function basic(): TemplateForCheck {
   return {
     players: 5,
@@ -44,17 +48,17 @@ const codes = (t: TemplateForCheck, level?: 'block' | 'warn') =>
     .filter((p) => level === undefined || p.level === level)
     .map((p) => p.code);
 
-describe('the catalogue', () => {
+describe('the catalog', () => {
   it('has the 18 roles the old editor offered, each key and Cassandra role id once', () => {
-    expect(CATALOGUE.map((r) => r.key)).toEqual([...ROLE_KEYS]);
-    expect(new Set(CATALOGUE.map((r) => r.roleId)).size).toBe(18);
-    expect(CATALOGUE.map((r) => r.roleId)).toEqual([2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 15, 21, 22, 23, 24, 25, 26, 27]);
-    expect(catalogueRoleById(13)?.key).toBe('vigilante');
-    expect(catalogueRoleById(1)).toBeNull();
+    expect(CATALOG.map((r) => r.key)).toEqual([...ROLE_KEYS]);
+    expect(new Set(CATALOG.map((r) => r.roleId)).size).toBe(18);
+    expect(CATALOG.map((r) => r.roleId)).toEqual([2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 15, 21, 22, 23, 24, 25, 26, 27]);
+    expect(catalogRoleById(13)?.key).toBe('vigilante');
+    expect(catalogRoleById(1)).toBeNull();
   });
 
   it('player-facing words say Cassandra and day kill, never Cassy or lynch', () => {
-    const words = JSON.stringify([CATALOGUE, LABELS]);
+    const words = JSON.stringify([CATALOG, LABELS]);
     expect(words).not.toMatch(/cassy|lynch/i);
     expect(LABELS.priest.daykill).toMatch(/day kill/);
   });
@@ -217,7 +221,7 @@ describe('the database form', () => {
     promotion: [3],
   };
 
-  it('a row becomes the API role, by catalogue key', () => {
+  it('a row becomes the API role, by catalog key', () => {
     expect(roleFromRow(row)).toEqual({
       role: 'seer',
       side: 'Good',
@@ -258,7 +262,7 @@ describe('the database form', () => {
     expect(roleToRow(roleFromRow(none))).toEqual(none);
   });
 
-  it('a role outside the catalogue is refused', () => {
+  it('a role outside the catalog is refused', () => {
     expect(() => roleFromRow({ ...row, roleId: 1 })).toThrow(/isn't one automod runs/);
   });
 });

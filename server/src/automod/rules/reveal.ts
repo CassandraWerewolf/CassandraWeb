@@ -13,6 +13,11 @@ import { roleName, seatRole, withArticle, type RuleSeat, type RuleTemplate } fro
  * The reveal line for a dead seat ('' for none). `before` is the game as it
  * was before this step's deaths: a passive priest dying in the same post
  * still reveals, as in the old code.
+ *
+ * @param template - the game's template (reveal setting and roles)
+ * @param dead - the seat that died
+ * @param before - the seats as they were before this step's deaths
+ * @returns the reveal line, or '' when nothing is revealed
  */
 export function revealText(template: RuleTemplate, dead: RuleSeat, before: readonly RuleSeat[]): string {
   const r = seatRole(dead, template);

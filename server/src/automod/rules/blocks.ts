@@ -10,7 +10,16 @@
 
 import { latestOrder, seatRole, type RuleOrder, type RuleSeat, type RuleTemplate } from './model.ts';
 
-/** The seat a witch blocks tonight, if her order counts. */
+/**
+ * The seat a witch blocks tonight, if her order counts (not the seat she
+ * blocked the night before).
+ *
+ * @param template - the game's template
+ * @param seat - a seat
+ * @param orders - the game's orders
+ * @param day - the night
+ * @returns the blocked seat, or null (not a witch, no order, or a repeat)
+ */
 function witchTarget(template: RuleTemplate, seat: RuleSeat, orders: readonly RuleOrder[], day: number): number | null {
   const role = seatRole(seat, template)?.role;
   if (!seat.alive || role?.role !== 'witch' || !role.action) return null;
@@ -20,7 +29,15 @@ function witchTarget(template: RuleTemplate, seat: RuleSeat, orders: readonly Ru
   return target;
 }
 
-/** The witches' blocks tonight: witch seat → the seat she targets. */
+/**
+ * The witches' blocks tonight.
+ *
+ * @param template - the game's template
+ * @param seats - the game's seats
+ * @param orders - the game's orders
+ * @param day - the night
+ * @returns witch seat → the seat she targets
+ */
 export function witchOrders(template: RuleTemplate, seats: readonly RuleSeat[], orders: readonly RuleOrder[], day: number): Map<number, number> {
   const out = new Map<number, number>();
   for (const s of seats) {
@@ -30,7 +47,16 @@ export function witchOrders(template: RuleTemplate, seats: readonly RuleSeat[], 
   return out;
 }
 
-/** Every seat whose night actions are blocked tonight. */
+/**
+ * Every seat whose night actions are blocked tonight (a blocked witch's
+ * block doesn't work; blocks in a circle are settled without looping).
+ *
+ * @param template - the game's template
+ * @param seats - the game's seats
+ * @param orders - the game's orders
+ * @param day - the night
+ * @returns the blocked seats
+ */
 export function blockedSeats(template: RuleTemplate, seats: readonly RuleSeat[], orders: readonly RuleOrder[], day: number): Set<number> {
   const blocks = witchOrders(template, seats, orders, day);
   const blockersOf = (seatId: number): number[] => [...blocks].filter(([, t]) => t === seatId).map(([w]) => w);
@@ -64,6 +90,13 @@ export const ORDERS_LOCKED = 'Your order ability has been locked.';
 /**
  * Witches whose order tonight targets a seat killed by the day kill: their
  * orders are locked (old lock_witches).
+ *
+ * @param template - the game's template
+ * @param seats - the game's seats
+ * @param orders - the game's orders
+ * @param day - the day (its night's orders are read)
+ * @param victim - the seat the day kill fell on
+ * @returns the witch seats to lock
  */
 export function witchesToLock(template: RuleTemplate, seats: readonly RuleSeat[], orders: readonly RuleOrder[], day: number, victim: number): number[] {
   return seats

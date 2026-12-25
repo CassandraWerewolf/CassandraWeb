@@ -1,14 +1,15 @@
 -- am_room_moderators: every moderator of the game gets a place in a room
--- (their profile colours), as chat_room_create gives them.
+-- (their profile colors), as chat_room_create gives them.
 --
 -- Access: none
 -- Called by: am_step_apply, inside its transaction
--- Parameters: p_game_id, p_room_id
+-- Parameters: p_game_id (Games.id), p_room_id (Chat_rooms.id)
 -- Returns: nothing
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_room_moderators`(IN p_game_id int unsigned, IN p_room_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Give every moderator of the game a place in a room'
 BEGIN
   DECLARE v_moderator, v_place int unsigned;
   DECLARE v_done tinyint DEFAULT 0;

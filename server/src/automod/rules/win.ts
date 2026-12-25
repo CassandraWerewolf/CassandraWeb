@@ -11,12 +11,23 @@
 
 import { seatRole, type RuleSeat, type RuleTemplate } from './model.ts';
 
+/** How a game ended: the winning side and Cassandra's game over post. */
 export interface GameEnd {
+  /** The winning side. */
   winner: 'Good' | 'Evil';
   /** The thread post. */
   text: string;
 }
 
+/**
+ * Whether the game is over: every wolf dead (Good wins), or the living
+ * parity roles at or above the rest (Evil wins, unless the living hunters
+ * are as many as the wolves: then a hunter kills the last wolf and Good wins).
+ *
+ * @param template - the game's template (roles, parity)
+ * @param seats - every seat, alive or dead, after this step's deaths
+ * @returns the winner and the post, or null while the game goes on
+ */
 export function gameEnd(template: RuleTemplate, seats: readonly RuleSeat[]): GameEnd | null {
   let wolves = 0;
   let others = 0;

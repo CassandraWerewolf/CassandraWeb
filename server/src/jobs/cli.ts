@@ -72,6 +72,13 @@ const USAGE = `usage: jobs <command> [<game>] [options]
   reset-votes <game>
   rescan <game>`;
 
+/**
+ * The jobs account's database settings, from the environment.
+ *
+ * @param env - the environment (CASSY_DB_PASSWORD_JOBS or _FILE, CASSY_DB_NAME, CASSY_DB_SOCKET or _HOST and _PORT)
+ * @returns callProc's settings for the jobs account
+ * @throws Error when the password is missing or its file can't be read
+ */
 export function jobsDbConfig(env: NodeJS.ProcessEnv = process.env): DbConfig {
   let password = env.CASSY_DB_PASSWORD_JOBS;
   if (env.CASSY_DB_PASSWORD_JOBS_FILE) {
@@ -91,7 +98,13 @@ export function jobsDbConfig(env: NodeJS.ProcessEnv = process.env): DbConfig {
   return db;
 }
 
-/** The live doorbell's settings, or null when CASSY_VALKEY_URL is unset. */
+/**
+ * The live doorbell's settings.
+ *
+ * @param env - the environment (CASSY_VALKEY_URL, CASSY_VALKEY_USER, CASSY_VALKEY_PASSWORD or _FILE)
+ * @returns the Valkey settings, or null when CASSY_VALKEY_URL is unset
+ * @throws Error when the URL is malformed or the password is missing
+ */
 export function jobsValkeyConfig(env: NodeJS.ProcessEnv = process.env): ValkeyConfig | null {
   if (!env.CASSY_VALKEY_URL) return null;
   if (!/^rediss?:\/\/[^/\s]+/.test(env.CASSY_VALKEY_URL)) throw new Error('CASSY_VALKEY_URL must look like redis://host:port');
@@ -102,16 +115,30 @@ export function jobsValkeyConfig(env: NodeJS.ProcessEnv = process.env): ValkeyCo
   return { url: env.CASSY_VALKEY_URL, user: env.CASSY_VALKEY_USER || 'jobs', password };
 }
 
+/**
+ * A command's game id argument.
+ *
+ * @param arg - the argument as typed
+ * @returns the game id
+ * @throws UsageError when it isn't a positive whole number
+ */
 function gameId(arg: string | undefined): number {
   if (!arg || !/^[1-9]\d*$/.test(arg)) throw new UsageError('<game> must be a game id');
   return Number(arg);
 }
 
+/** A command typed wrong: main prints the usage and exits with 2. */
 class UsageError extends Error {}
 
 const log = (line: string) => console.log(line);
 
-/** The BGG writer (null while writing is off) and the XML API token (null if unset). */
+/**
+ * The BGG writer and the XML API token, from the environment.
+ *
+ * @param env - the environment (BGG_API_TOKEN, the BGG writing settings)
+ * @returns the writer (null while writing is off) and why, and the token (null if unset)
+ * @throws Error when a secret file can't be read
+ */
 export function bggSetup(env: NodeJS.ProcessEnv = process.env): { writer: OutboxDeps['writer']; why: string; token: string | null } {
   const problems: string[] = [];
   const token = secret(env, 'BGG_API_TOKEN', problems)?.trim() || null;
@@ -120,7 +147,14 @@ export function bggSetup(env: NodeJS.ProcessEnv = process.env): { writer: Outbox
   return { writer, why, token };
 }
 
-/** The collector's real helpers: BGG with the token, the new vote scan, the tally poster, logs to stdout. */
+/**
+ * The collector's real helpers: BGG with the token, the new vote scan, the tally poster, logs to stdout.
+ *
+ * @param env - the environment (BGG_API_TOKEN or _FILE)
+ * @param writer - the BGG writer for tally posts, or null (writing off)
+ * @returns the collector's helpers
+ * @throws Error when the token is missing
+ */
 export function collectDeps(env: NodeJS.ProcessEnv = process.env, writer: OutboxDeps['writer'] = null): CollectDeps {
   const problems: string[] = [];
   const token = secret(env, 'BGG_API_TOKEN', problems)?.trim();
@@ -134,6 +168,12 @@ export function collectDeps(env: NodeJS.ProcessEnv = process.env, writer: Outbox
   };
 }
 
+/**
+ * The jobs CLI: runs the command named in argv (see the usage at the top of this file).
+ *
+ * @param argv - the arguments after the script name: a command and its options
+ * @returns the exit code: 0 done, 1 failed, 2 bad usage
+ */
 export async function main(argv: string[]): Promise<number> {
   const [command, game, ...rest] = argv;
   let ringer: ValkeyRinger | null = null;

@@ -28,6 +28,12 @@ const app = buildApp({ logLevel: 'silent', trustProxy: false }, {
 });
 const cookies: Record<number, string> = {};
 
+/**
+ * Logs a fixture user in.
+ *
+ * @param id - the user
+ * @returns their login cookie
+ */
 async function login(id: number): Promise<string> {
   const res = await app.inject({ method: 'POST', url: '/api/login', headers: JS, payload: { name: NAMES[id], password: PW, remember: false } });
   expect(res.statusCode, `${NAMES[id]}: ${res.body}`).toBe(200);
@@ -36,6 +42,15 @@ async function login(id: number): Promise<string> {
 }
 
 type Method = 'GET' | 'PUT' | 'POST' | 'DELETE';
+/**
+ * An API call as a user.
+ *
+ * @param who - the user, or null: logged out
+ * @param method - the HTTP method
+ * @param url - the path after /api
+ * @param payload - the JSON body, if any
+ * @returns the answer
+ */
 function call(who: number | null, method: Method, url: string, payload?: unknown) {
   return app.inject({
     method,
@@ -45,12 +60,31 @@ function call(who: number | null, method: Method, url: string, payload?: unknown
   });
 }
 
+/**
+ * An API call that must answer 200.
+ *
+ * @param who - the user
+ * @param method - the HTTP method
+ * @param url - the path after /api
+ * @param payload - the JSON body, if any
+ * @returns the answer's JSON
+ */
 async function ok<T = { id: number }>(who: number, method: Method, url: string, payload?: unknown): Promise<T> {
   const res = await call(who, method, url, payload);
   expect(res.statusCode, `${method} ${url}: ${res.body}`).toBe(200);
   return res.json() as T;
 }
 
+/**
+ * An API call that must be refused.
+ *
+ * @param who - the user, or null: logged out
+ * @param method - the HTTP method
+ * @param url - the path after /api
+ * @param payload - the JSON body, or undefined
+ * @param status - the status expected
+ * @param error - the refusal code expected
+ */
 async function refused(who: number | null, method: Method, url: string, payload: unknown, status: number, error: string) {
   const res = await call(who, method, url, payload);
   expect(res.statusCode, `${method} ${url}: ${res.body}`).toBe(status);
@@ -59,7 +93,13 @@ async function refused(who: number | null, method: Method, url: string, payload:
 
 const get = (id: number, who: number = U.owner) => ok<AmTemplate>(who, 'GET', `/automod/templates/${id}`);
 
-/** A procedure's refusal code, called as root. */
+/**
+ * A procedure's refusal code, called as root.
+ *
+ * @param sql - the CALL
+ * @param params - its parameters
+ * @returns the refusal code, or 'no error'
+ */
 async function procRefusal(sql: string, params: unknown[]): Promise<string> {
   try {
     await rootQuery(sql, params);
@@ -71,7 +111,11 @@ async function procRefusal(sql: string, params: unknown[]): Promise<string> {
 
 const roleOnly = ({ id: _id, usedByGames: _used, ...r }: AmTemplate['roles'][number]): AmRole => r;
 
-/** A sound 5-player file. */
+/**
+ * A sound 5-player file.
+ *
+ * @returns the file's content
+ */
 function basicDoc(): AmTemplateDocument {
   return {
     format: 'cassandra-automod-template',
@@ -128,7 +172,7 @@ describe.runIf(withFixtures)('automod templates (step 4)', () => {
       ]);
     });
 
-    it('shows a template whole, roles by catalogue key', async () => {
+    it('shows a template whole, roles by catalog key', async () => {
       const t = await get(3002, U.staff);
       expect(t).toMatchObject({ id: 3002, ownerName: 'AmOther', playerSets: [4, 1], roleReveal: false, randomN0: true, mode: 'Test' });
       expect(t.games).toEqual([{ id: 3001, number: null, title: 'Am done', status: 'Finished', winner: 'Good' }]);

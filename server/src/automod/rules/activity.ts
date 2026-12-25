@@ -7,7 +7,9 @@
 // seat already waiting for a replacement isn't asked for again (the old
 // code posted the request again every dawn).
 
+/** A seat, as the activity check reads it. */
 export interface ActivitySeat {
+  /** Seats.id. */
   id: number;
   alive: boolean;
   /** Already waiting for a replacement (need_replace). */
@@ -18,7 +20,16 @@ export interface ActivitySeat {
   lastPost: Temporal.Instant | null;
 }
 
-/** The seats to mark at the dawn ending night `day` (none before Day 2). */
+/**
+ * The seats to mark at the dawn ending night `day` (none before Day 2):
+ * living seats whose player has held them since before the last dawn and
+ * hasn't posted since, not already waiting for a replacement.
+ *
+ * @param seats - the game's seats
+ * @param lastDawn - when the last dawn was made
+ * @param day - the night that is ending
+ * @returns the seats to ask a replacement for
+ */
 export function inactiveSeats(seats: readonly ActivitySeat[], lastDawn: Temporal.Instant, day: number): number[] {
   if (day < 1) return [];
   const before = (t: Temporal.Instant): boolean => Temporal.Instant.compare(t, lastDawn) < 0;

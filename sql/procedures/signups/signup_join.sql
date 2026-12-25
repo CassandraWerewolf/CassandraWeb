@@ -3,7 +3,7 @@
 -- Access: player, staff, admin
 -- Called by: POST /api/games/:id/signup (inventory: werewolf/sign_me_up.php
 --   action=add)
--- Parameters: p_user_id (the logged-in user), p_game_id
+-- Parameters: p_user_id (the logged-in user), p_game_id (Games.id)
 -- Returns: one row: id (the new seat)
 -- Errors: not_allowed; game_not_found; not_in_signup; moderator_cant_join;
 --   already_signed_up; game_full
@@ -16,6 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `signup_join`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Sign yourself up for a game in Sign-up'
 BEGIN
   DECLARE v_seat int unsigned;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

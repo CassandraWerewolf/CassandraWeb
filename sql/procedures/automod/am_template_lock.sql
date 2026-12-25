@@ -6,8 +6,9 @@
 -- Called by: the am_* template procedures, inside their transactions
 --   (inventory: werewolf/automod/template.php, delete.php, change_mode.php;
 --   old bug 20: saves and deletes worked in any mode)
--- Parameters: p_user_id (the logged-in user), p_template_id; p_need_edit:
---   1 for a change that needs Edit mode; OUT p_mode: the template's mode
+-- Parameters: p_user_id (the logged-in user), p_template_id (AM_template.id);
+--   p_need_edit: 1 for a change that needs Edit mode; OUT p_mode: the template's
+--   mode
 -- Returns: nothing
 -- Errors: not_allowed (no logged-in user); am_template_not_found;
 --   am_not_owner; am_not_in_edit
@@ -15,6 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_loc
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_need_edit tinyint, OUT p_mode varchar(10))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Lock a template row and check owner or admin, and Edit mode when needed'
 BEGIN
   DECLARE v_owner int unsigned DEFAULT NULL;
   DECLARE v_level tinyint unsigned DEFAULT perm_active_level(p_user_id);

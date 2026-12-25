@@ -24,11 +24,23 @@ import { planLoad, rulesetText } from './rulesets.ts';
 
 const USAGE = 'usage: npm run automod:rulesets -- --dir <folder> [--check] [--replace]';
 
-/** The first result set of a CALL. */
+/**
+ * The first result set of a CALL.
+ *
+ * @param rows - what mysql2 returned for the CALL
+ * @returns the rows of its first result set
+ */
 function firstSet(rows: unknown): RowDataPacket[] {
   return (Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : rows) as RowDataPacket[];
 }
 
+/**
+ * The command: read the folder, plan the load, then (unless --check) load
+ * each file into its template.
+ *
+ * @param argv - the command-line arguments after the script name
+ * @returns the exit code: 0 done, 1 failed, 2 bad usage
+ */
 async function main(argv: string[]): Promise<number> {
   let dir: string | null = null;
   let check = false;

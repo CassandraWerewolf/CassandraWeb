@@ -19,15 +19,34 @@ import { ORDERS_LOCKED, witchesToLock } from './blocks.ts';
 import { Deaths, type DeathsOutcome } from './deaths.ts';
 import { pick, seatRole, type Random, type RuleOrder, type RuleSeat, type RuleTemplate } from './model.ts';
 
+/** The result post when no one is killed by the day kill. */
 export const NO_DAY_KILL = '[b]No Day Kill[/b]\n';
 
-/** The seat the day kill falls on, or null for no day kill. */
+/**
+ * The seat the day kill falls on: the tally's first line with votes, when it
+ * is a player holding a living seat.
+ *
+ * @param seats - the game's seats
+ * @param tally - the day's final tally
+ * @returns the seat, or null for no day kill
+ */
 export function dayKillSeat(seats: readonly RuleSeat[], tally: DayTally): RuleSeat | null {
   const line = tally.byVotee.find((l) => l.count > 0);
   if (!line || line.id === null) return null;
   return seats.find((s) => s.alive && s.userId === line.id) ?? null;
 }
 
+/**
+ * The day kill (see the top of this file).
+ *
+ * @param template - the game's template
+ * @param seats - the game's seats
+ * @param orders - the game's orders
+ * @param day - the day that ended
+ * @param tally - the day's final tally
+ * @param random - random numbers in [0, 1) (promotions, Random Role Seers)
+ * @returns the deaths, the result post, and the notices, locks and orders they bring
+ */
 export function dayKill(
   template: RuleTemplate,
   seats: readonly RuleSeat[],

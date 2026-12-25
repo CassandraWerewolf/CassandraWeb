@@ -9,6 +9,12 @@ useCallProc();
 
 const USER = { admin: 1, mod: 2, outsider: 4, staff: 5 };
 
+/**
+ * A count, as root.
+ *
+ * @param sql - a SELECT that gives one number
+ * @returns the number
+ */
 async function count(sql: string): Promise<number> {
   const [row] = await rootQuery<{ n: number }>(`SELECT (${sql}) AS n`);
   return Number(row?.n);
