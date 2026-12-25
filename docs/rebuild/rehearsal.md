@@ -243,6 +243,7 @@ is a finding to fix before the day. Then:
 ```bash
 M=~/cassy-rehearsal/new/sql/migrations
 run $M/2026-12-rebuild-43-table-column-comments.sql && run $M/2026-12-rebuild-44-stack-account-hosts.sql && run $M/2026-12-rebuild-45-definer-cassy-owner.sql
+run $M/2026-12-rebuild-46-password-breached.sql   # Users.password_breached_at (step 7.3)
 # then the cleanup migration (cutover.md B5 step 4), once it is written: run $M/<its file>
 docker exec "$db" mariadb -uroot -e "SELECT user, host FROM mysql.user ORDER BY 1"
 docker exec "$db" mariadb -uroot -N -e "SHOW TABLES LIKE 'Rebuild%'" werewolf; mark "B5 end"
@@ -358,7 +359,7 @@ For each run, `times-run1.txt` and `times-run2.txt` hold the marks; from them, f
 | B4 local dump | | | dump size |
 | B5 migrations 01 to 42 | | | the slowest ones (16 took about 8 minutes before) |
 | A6 check | | | differences found |
-| B5 migrations 43, 44, 45 | | | |
+| B5 migrations 43, 44, 45, 46 | | | |
 | B6 secrets, accounts, avatars | | | |
 | B7 stack update until api 3/3 | | | api restarts before the procedures |
 | B7 `cassy-deploy`, first and second run | | | created / granted counts |

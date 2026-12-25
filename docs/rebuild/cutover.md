@@ -108,6 +108,16 @@ what players posted since the cutover.
   3. the new stack file into Portainer (B7), then the new `cassy-deploy` installed and run
      once as the check.
   Until B7, a hotfix to `main` can't deploy; the old `cassy-deploy` is never replaced early.
+- **Settled: what the api reaches outside** (step 7.3). At each login and password change the
+  api containers ask `https://api.pwnedpasswords.com/range/<5 hex characters>` whether the
+  password is in a known breach (3-second limit; the login works without an answer). Nothing
+  to open: the host firewall allows all outgoing traffic (`deploy/new-server.sh`) and the
+  api's networks (`tunnel`, `app`) are not internal. If outgoing traffic is ever limited,
+  allow it as for BGG. `CASSY_PWNED_PASSWORDS=off` turns the check off, for tests only;
+  never set it in Portainer.
+- **Settled: the common-passwords list** (`server/src/auth/common-passwords.txt.gz`, read at
+  run time next to `passwords.ts`) is in the image: `docker/Dockerfile` copies all of
+  `server/src`, and `.dockerignore` doesn't leave out `.gz` files.
 - **Check:** the stack runs on the VM from these exact files (`docs/rebuild/rehearsal.md`).
 
 ### A4. The Cloudflare tunnel change, prepared but not applied
@@ -249,19 +259,26 @@ what players posted since the cutover.
        run "$f" || break
      done
      ```
-  3. A6's check, then migrations 43, 44 and 45 the same way (`run <file>` for each).
+  3. A6's check, then migrations 43, 44, 45 and 46 the same way (`run <file>` for each).
      **Migration 44** moves the six login accounts to the app network
      (`10.251.0.0/255.255.255.0`), lets root in over the socket, and drops `root@'%'`
      (see C3 and C4). **Migration 45** moves the 20 views, functions and triggers off
      `dbuser` and gives `cassy_owner` the `TRIGGER` right (under a second on a copy of the VM
      data). Its last query lists anything still running as `dbuser`: expect nothing.
+     **Migration 46** adds `Users.password_breached_at` (step 7.3's breach check at login).
   4. The cleanup migration (to write; Todd OKs the list) drops what only the migrations'
      rollback files needed, now that there is no rollback:
-     - the parking tables `Rebuild21_replacements` (with its trigger `Replacements_ai`),
+     - every `Rebuild*` table: 46 on the VM's copy, about 32 MB. Ten keep data from
+       migrations 21 to 37 (`Rebuild21_replacements`, with its trigger `Replacements_ai`,
        `Rebuild21_chat_users`, `Rebuild25_names`, `Rebuild25_deleted_users`,
        `Rebuild25_moderators`, `Rebuild25_chat_users`, `Rebuild33_colors`,
-       `Rebuild33_room_monitor`, `Rebuild36_items` and `Rebuild37_item_orders`;
-     - `Chat_users.secret` and `Chat_users.last_view`;
+       `Rebuild33_room_monitor`, `Rebuild36_items`, `Rebuild37_item_orders`); the other 36
+       are the repair logs of migrations 02 to 15 (`Rebuild_text_repairs`,
+       `Rebuild_zero_dates`, `Rebuild_gone_*` and so on);
+     - `Chat_users.secret` and `Chat_users.last_view`. Three things still write `last_view`
+       and change with it: the trigger `Moderators_ai` (recreated by the migration) and the
+       procedures `chat_setup_place_insert` and `physics_room_open` (their files, loaded in
+       B6), with `sql/werewolf_schema.sql` and the test fixtures;
      - the `Stats` table, the old Fun Statistics SQL, which nothing reads since migration 28.
      The `Rebuild*` tables exist only on migrated databases, not in `werewolf_schema.sql`.
   5. The account passwords are not set here: `cassy-stack accounts` does it in B6d, after
@@ -361,7 +378,8 @@ what players posted since the cutover.
 - **Check** (the plan's "After rollout", plus the serving checks):
   - `/api/me` answers 401;
   - the front page and a game page load from Fastify;
-  - a login works and lands back on the same page;
+  - a login works and lands back on the same page, without a 3-second pause (the breach
+    check reached Pwned Passwords);
   - cache and security headers are right for each file type: pages `no-cache`, hashed assets
     `immutable`, API answers `no-store`, the CSP;
   - a missing `.php` path gets a real 404, not the app page;
