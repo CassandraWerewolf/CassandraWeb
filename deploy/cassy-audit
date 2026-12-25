@@ -16,8 +16,11 @@
 #   ssh audit@<server> db             MariaDB settings, counters and table sizes
 #   ssh audit@<server> slow-log [d]   slowest queries of the last d days (default 7)
 #   ssh audit@<server> traffic [d]    request counts and response times (default 7)
-#   ssh audit@<server> errors [d]     Apache/PHP and MariaDB error messages (default 7)
-#   ssh audit@<server> scripts [d]    the scripts loop: round times, messages (default 1)
+#   ssh audit@<server> errors [d]     Apache/PHP, API and MariaDB error messages (default 7)
+#   ssh audit@<server> scripts [d]    the scripts loop and the jobs service: messages (default 1)
+#
+# The new site's API (journal tag cassy-api) logs JSON lines; the traffic and errors
+# reports read them with jq, which new-server.sh installs.
 #
 # Everything this prints leaves the server, so by design it never prints:
 #  - passwords, tokens or environment variables: no `docker inspect`, no `php -i`,
@@ -76,12 +79,50 @@ container() {
 }
 
 # Runs SQL from stdin as MariaDB's root user inside the db container. The password is
-# read from the container's own environment and never printed.
+# read from the container's own environment or its secret file and never printed; with
+# neither, root signs in over the socket as the container's root user (unix_socket).
 db_sql() {
   local c
   c=$(container db)
   [ -n "$c" ] || { echo "(no running db container)"; return 0; }
-  docker exec -i "$c" sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot --table' || true
+  # shellcheck disable=SC2016  # expanded inside the container
+  docker exec -i "$c" sh -c '
+    if [ -n "${MARIADB_ROOT_PASSWORD:-}" ]; then MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; export MYSQL_PWD
+    elif [ -n "${MARIADB_ROOT_PASSWORD_FILE:-}" ] && [ -r "$MARIADB_ROOT_PASSWORD_FILE" ]; then
+      MYSQL_PWD=$(cat "$MARIADB_ROOT_PASSWORD_FILE"); export MYSQL_PWD
+    fi
+    exec mariadb -uroot --table' || true
+}
+
+# The jq program that turns the API's JSON access lines (server/src/web/hooks.ts
+# accessLine) into Apache "cassy" lines, so traffic_summary reads both. Quotes,
+# backslashes and control characters in the logged text become "?"; the API logs no
+# byte count, so its lines say 0. Lines that aren't JSON access lines are skipped.
+# shellcheck disable=SC2016  # jq's $ names, not the shell's
+API_ACCESS_JQ='
+  def q: tostring | gsub("[\"\\\\[:cntrl:]]"; "?");
+  fromjson? | select(type == "object" and .msg == "request" and (.time | type) == "number")
+  | "api:3100 - - - [" + (.time / 1000 | floor | strflocaltime("%d/%b/%Y:%H:%M:%S %z")) + "] "
+    + "\"" + (.method | q) + " " + (.path | q | gsub(" "; "%20")) + " HTTP/1.1\" "
+    + (.status | tostring) + " 0 \"-\" \"" + ((.ua // "-") | q) + "\" "
+    + ((.ms // 0) * 1000 | floor | tostring) + " 0 \"" + ((.host // "-") | q) + "\" "
+    + "\"" + (if .uid then (.uid | tostring) else "-" end) + "\" \"" + ((.country // "") | q) + "\""'
+
+# The API's access lines (journal tag cassy-api) of the last $1 days, as Apache lines.
+api_access() {
+  command -v jq >/dev/null || { echo "(jq is not installed: the cassy-api lines are left out)" >&2; return 0; }
+  journal cassy-api "$1" | jq -rR "$API_ACCESS_JQ" 2>/dev/null || true
+}
+
+# The API's warnings and errors (pino level 40 and up) of the last $1 days, one line each:
+# level, message and the error's own message. Never the request (no URL, no headers).
+api_errors() {
+  command -v jq >/dev/null || { echo "(jq is not installed: the cassy-api lines are left out)"; return 0; }
+  # shellcheck disable=SC2016
+  journal cassy-api "$1" | jq -rR '
+    fromjson? | select(type == "object" and (.level | type) == "number" and .level >= 40)
+    | (if .level >= 50 then "error" else "warn" end) + " " + (.msg // "" | tostring)
+      + (if .err then ": " + ((.err.type // "") | tostring) + " " + ((.err.message // "") | tostring) else "" end)' 2>/dev/null || true
 }
 
 # Lines a service logged to the host journal in the last $2 days (journald driver tags).
@@ -389,12 +430,15 @@ traffic_summary() {
     {
       split($2, r, " "); method = r[1]; path = r[2]
       sub(/[?#].*$/, "", path)
-      # Player names in /player/... and /profile/... URLs (werewolf/.htaccess) become <name>.
+      # Player names in /player/... and /profile/... URLs (werewolf/.htaccess, and the new
+      # web/src/router.ts of the new site) become <name>.
       if (path ~ /^\/(player|profile)\/./) {
         np = split(path, seg, "/"); seg[3] = "<name>"
         if (seg[4] == "with" && np >= 5) seg[5] = "<name>"
         path = ""; for (i = 2; i <= np; i++) path = path "/" seg[i]
       }
+      # The new API looks players up by name too (server/src/api/routes/players.ts).
+      if (path ~ /^\/api\/players\/by-name\/./) path = "/api/players/by-name/<name>"
       gsub(/\/[0-9]+(\/|$)/, "/N/", path); sub(/\/N\/$/, "/N", path)
       if (length(path) > 80) path = substr(path, 1, 80) "..."
       split($3, s, " "); status = s[1]; bytes = s[2] + 0
@@ -458,8 +502,8 @@ traffic_summary() {
 }
 
 report_traffic() {
-  section "Web traffic, last ${days:-7} days (journal tag cassy-web)"
-  journal cassy-web "${days:-7}" | traffic_summary
+  section "Web traffic, last ${days:-7} days (journal tags cassy-web and cassy-api; API lines send 0 bytes)"
+  { journal cassy-web "${days:-7}"; api_access "${days:-7}"; } | traffic_summary
 }
 
 # Groups error messages: drops the timestamp, pid, client address and referer, and
@@ -486,6 +530,10 @@ report_errors() {
   section "Error lines by level"
   journal cassy-web "${days:-7}" | grep -oE '^\[[^]]*\] \[[a-z_]+:[a-z0-9]+\]' \
     | sed -E 's/^\[[^]]*\] //' | sort | uniq -c | sort -rn
+  section "API warnings and errors, last ${days:-7} days (journal tag cassy-api)"
+  api_errors "${days:-7}" | error_summary 40
+  section "API lines that aren't JSON (start-up failures), last ${days:-7} days"
+  journal cassy-api "${days:-7}" | grep -v '^{' | error_summary 20
   section "MariaDB messages, last ${days:-7} days (journal tag cassy-db)"
   journal cassy-db "${days:-7}" | sed -E 's/^[0-9-]+ +[0-9:]+ //' | error_summary 25
 }
@@ -515,6 +563,12 @@ report_scripts() {
   journal cassy-scripts "${days:-1}" | error_summary 30
   section "Messages per day"
   journal cassy-scripts "${days:-1}" short-iso | cut -c1-10 | sort | uniq -c
+  section "Jobs service messages, last ${days:-1} days (journal tag cassy-jobs; numbers shown as N)"
+  journal cassy-jobs "${days:-1}" | error_summary 30
+  section "Jobs service rounds that failed, per task"
+  journal cassy-jobs "${days:-1}" | grep -oE '^\[[a-z_]+\][^:]*failed' | sort | uniq -c | sort -rn
+  section "Jobs service messages per day"
+  journal cassy-jobs "${days:-1}" short-iso | cut -c1-10 | sort | uniq -c
 }
 
 case "$report" in

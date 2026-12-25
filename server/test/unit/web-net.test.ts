@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { buildApp, type AppOptions } from '../../src/api/app.ts';
 import type { callProc } from '../../src/db/callProc.ts';
 import { allowedHosts, CLOUDFLARED_KEEP_ALIVE_MS, hostAllowed, realIp, SITE_HOST, trustedNets } from '../../src/web/net.ts';
+import { UA_MAX } from '../../src/web/hooks.ts';
 import { fakeAuth } from '../support/fake-auth.ts';
 
 const TUNNEL = '10.250.0.0/24';
@@ -164,12 +165,12 @@ describe('the headers hook', () => {
 });
 
 describe('the access log', () => {
-  it('one line per request: duration, host, user id, method, path without the query, status, address, country', async () => {
+  it('one line per request: duration, host, user id, method, path without the query, status, address, country, browser', async () => {
     const { app, log } = appWith();
     await app.inject({
       method: 'GET',
       url: '/api/me?token=secret-in-query',
-      headers: { host: SITE_HOST, cookie: 'who=player; cassy_auth=secret-cookie', 'cf-connecting-ip': '203.0.113.9', 'cf-ipcountry': 'US' },
+      headers: { host: SITE_HOST, cookie: 'who=player; cassy_auth=secret-cookie', 'cf-connecting-ip': '203.0.113.9', 'cf-ipcountry': 'US', 'user-agent': 'Mozilla/5.0 (test)' },
       remoteAddress: '10.250.0.3',
     });
     const lines = log();
@@ -183,6 +184,7 @@ describe('the access log', () => {
       status: 200,
       ip: '203.0.113.9',
       country: 'US',
+      ua: 'Mozilla/5.0 (test)',
     });
     expect(typeof lines[0]!.ms).toBe('number');
     expect(typeof lines[0]!.time).toBe('number');
@@ -195,6 +197,14 @@ describe('the access log', () => {
     const { app, log } = appWith();
     await app.inject({ method: 'GET', url: '/api/health', headers: { 'cf-ipcountry': '<script>' } });
     expect(log()[0]).toMatchObject({ country: null, uid: null });
+  });
+
+  it('no browser name gives null; a long one is cut to 300 characters', async () => {
+    const { app, log } = appWith();
+    await app.inject({ method: 'GET', url: '/api/health', headers: { 'user-agent': '' } });
+    await app.inject({ method: 'GET', url: '/api/health', headers: { 'user-agent': 'x'.repeat(1000) } });
+    expect(log()[0]).toMatchObject({ ua: null });
+    expect(log()[1]!.ua).toBe('x'.repeat(UA_MAX));
   });
 });
 
