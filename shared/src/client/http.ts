@@ -36,8 +36,10 @@ export function onLoginEnded(handler: (ended: LoginEnded) => void): void {
   loginEnded = handler;
 }
 
+/** The HTTP methods the API uses. */
 export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
+/** Options for {@link apiCall}. */
 export interface CallOptions {
   /** A 401 "logged_out" is an ordinary answer here (GET /api/me): don't announce it. */
   loggedOutIsAnswer?: boolean;

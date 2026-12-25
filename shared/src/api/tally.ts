@@ -9,9 +9,11 @@ import { z } from 'zod';
 const id = z.number().int().positive();
 const count = z.number().int().nonnegative();
 
+/** One vote on a tally line: who it came from (by votee) or went to (by voter), and its state. */
 export const TallyVote = z.object({
   /** The other side: the voter on a by-votee line, the player voted for on a by-voter line; null: not a player. */
   id: id.nullable(),
+  /** The name to show: the player's name, or their alias when the game votes by alias. */
   name: z.string(),
   /** The vote's number that day: the order votes came in. */
   voteNumber: count,
@@ -20,26 +22,34 @@ export const TallyVote = z.object({
   /** The voter also voted nightfall (the old pages added '*'). */
   nightfall: z.boolean(),
 });
+/** One vote on a tally line. */
 export type TallyVote = z.infer<typeof TallyVote>;
 
+/** One line of a tally: a player (or a non-player choice such as nightfall) and the votes on it. */
 export const TallyLine = z.object({
   /** The player; null for a vote that isn't for a player (nightfall, No Kill, …: the name is its text). */
   id: id.nullable(),
+  /** The name to show: the player's name or alias, or the choice's text. */
   name: z.string(),
   /** By votee: the votes still standing. By voter: every vote, taken back or not. */
   count,
   /** In vote number order. */
   votes: z.array(TallyVote),
 });
+/** One line of a day's tally. */
 export type TallyLine = z.infer<typeof TallyLine>;
 
 /** lhv: Longest Held Vote; lhlv: Longest Held Last Vote (also for a game with no vote counter, as the old page). */
 export const TieBreak = z.enum(['lhv', 'lhlv']);
+/** The game's tie-breaker: lhv (Longest Held Vote) or lhlv (Longest Held Last Vote). */
 export type TieBreak = z.infer<typeof TieBreak>;
 
+/** The query of GET /api/games/:id/tally: `by` is votee (the default) or voter. */
 export const GameTallyQuery = z.object({ by: z.enum(['votee', 'voter']).default('votee') });
+/** The tally query as sent (by may be left out). */
 export type GameTallyQuery = z.input<typeof GameTallyQuery>;
 
+/** The answer of GET /api/games/:id/tally: every day's tally, by votee or by voter. */
 export const GameTally = z.object({
   by: z.enum(['votee', 'voter']),
   tieBreak: TieBreak,
@@ -48,12 +58,15 @@ export const GameTally = z.object({
     z.object({
       day: z.number().int(),
       lines: z.array(TallyLine),
+      /** Living players with no vote standing that day. */
       notVoting: z.array(z.object({ id, name: z.string() })),
     }),
   ),
 });
+/** A game's full vote tally, every day. */
 export type GameTally = z.infer<typeof GameTally>;
 
 /** The card tally: today's lines by votee. */
 export const CardTally = z.object({ day: z.number().int(), tieBreak: TieBreak, lines: z.array(TallyLine) });
+/** The tally shown on a My Games card: today's lines by votee. */
 export type CardTally = z.infer<typeof CardTally>;

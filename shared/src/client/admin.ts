@@ -12,6 +12,7 @@ import {
 } from '../api/admin.ts';
 import { apiCall } from './http.ts';
 
+/** The answer `{ok: true}`. */
 const Ok = z.object({ ok: z.literal(true) });
 
 /** Every game's id, number and title. */
@@ -32,7 +33,9 @@ export const levelChanges = (userId?: number, limit = 100) =>
 /** The vote scanner's nicknames. */
 export const voteNicknames = () => apiCall('GET', 'admin/vote-nicknames', undefined, z.array(VoteNickname));
 
+/** Adds a vote nickname for a player (POST /api/admin/vote-nicknames); it is stored lower case. */
 export const addVoteNickname = (userId: number, nickname: string) =>
   apiCall('POST', 'admin/vote-nicknames', { userId, nickname }, NewNickname);
 
+/** Deletes a vote nickname by its id (DELETE /api/admin/vote-nicknames/:id). */
 export const deleteVoteNickname = (id: number) => apiCall('DELETE', `admin/vote-nicknames/${id}`, undefined, Ok);

@@ -16,7 +16,9 @@
 // follow Unicode (PCRE2 10.44). JavaScript's don't, so those are spelled out:
 // SPACE is PCRE2's Unicode \s, WORD its Unicode \w.
 
+/** PCRE2's Unicode `\s`, as a character-class body (JavaScript's `\s` differs). */
 const SPACE = '\\t\\n\\x0B\\f\\r \\x85\\xA0\\u1680\\u180E\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000';
+/** PCRE2's Unicode `\w`, as a character-class body. */
 const WORD = '\\p{L}\\p{N}\\p{Mn}\\p{Pc}';
 /** Punctuation a face is made of: the ASCII marks other than < (PHP's [!-/:;=-@\[-`{-\~]). */
 const PUNCT = '!-/:;=-@\\[-`{-~';
@@ -37,8 +39,10 @@ const MARKS: readonly (readonly [mark: string, char: string, open: string, close
   ['_', '_', '<i>', '</i>'],
 ];
 
+/** Escapes `s` for use inside a RegExp. */
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
 
+/** One pattern per marker (longest first) that finds a marked span, with the tags it becomes. */
 const PAIRS = MARKS.map(([mark, char, open, close]) => {
   const m = escapeRegExp(mark);
   const c = escapeRegExp(char);
@@ -46,9 +50,16 @@ const PAIRS = MARKS.map(([mark, char, open, close]) => {
   return { pattern, open, close };
 });
 
+/** A letter or number: a marked span needs one to be formatted. */
 const HAS_LETTER = /[\p{L}\p{N}]/u;
 
-/** Turn the markers in `text` into <b>, <i>, <u>, <strike>, and line breaks into <br>. */
+/**
+ * Turns the Discord-style markers in `text` into <b>, <i>, <u> and <strike>, and line breaks into <br>.
+ *
+ * @param text - A chat message as typed.
+ * @returns HTML, still to be cleaned by the server's HTML cleaner. Tags, web addresses and punctuation faces are left as typed.
+ * @example `chatMarkup('**hi** _there_')` gives `'<b>hi</b> <i>there</i>'`.
+ */
 export function chatMarkup(text: string): string {
   // split() with a capturing group puts the protected parts at the odd indexes.
   return text

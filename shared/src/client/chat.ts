@@ -57,12 +57,14 @@ export const chatThreads = () => apiCall('GET', 'chat/threads', undefined, z.arr
 export const chatThreadMessages = (root: number, page: MessagePageQuery = {}) =>
   apiCall('GET', `chat/threads/${root}/messages${search({ ...page })}`, undefined, z.array(ChatMessage));
 
+/** Moves your read pointer in a thread (PUT /api/chat/threads/:root/read): up to `upTo`, or everything. */
 export const chatThreadMarkRead = (root: number, upTo?: number) =>
   apiCall('PUT', `chat/threads/${root}/read`, upTo === undefined ? {} : { upTo }, ReadState);
 
 /** Changes your own message's text, within 5 minutes of posting. */
 export const chatEdit = (message: number, text: string) => apiCall('PUT', `chat/messages/${message}`, { text }, ChatEditAnswer);
 
+/** A message's earlier versions (GET /api/chat/messages/:id/versions). */
 export const chatMessageVersions = (message: number) =>
   apiCall('GET', `chat/messages/${message}/versions`, undefined, z.array(ChatMessageVersion));
 

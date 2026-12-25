@@ -14,9 +14,12 @@ function escapeText(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/\u00a0/g, '&nbsp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/** A letter, number or underscore just before the "@": then it is no mention (an e-mail address). */
 const WORD_BEFORE = /[\p{L}\p{N}_]$/u;
+/** A letter, number or underscore just after the name: then the name runs on ("@Bobby" isn't Bob). */
 const WORD_AFTER = /^[\p{L}\p{N}_]/u;
 
+/** The result of {@link markMentions}: the HTML with mentions highlighted, and the names found. */
 export interface MarkedMentions {
   /** The cleaned HTML with each mention wrapped in <span class="mention">. */
   html: string;
@@ -25,12 +28,12 @@ export interface MarkedMentions {
 }
 
 /**
- * Find "@Name" in cleaned chat HTML for each of `names` (the room's visible
- * members as the poster sees them). Names may hold spaces; the longest name
- * that fits wins ("@Wolf 12" is Wolf 12, not Wolf 1). The "@" can't follow a
- * letter or number (so an e-mail address is no mention), and the name can't
- * run on into one ("@Bobby" doesn't mention Bob). Case and accents must match,
- * as the database compares them. Nothing inside a tag changes.
+ * Finds "@Name" in cleaned chat HTML for each of `names` and wraps each in `<span class="mention">`.
+ *
+ * @param html - A message's cleaned HTML (after the HTML cleaner).
+ * @param names - The room's visible members as the poster sees them (chat_members).
+ * @returns The marked HTML and the names mentioned.
+ * @remarks Names may hold spaces; the longest name that fits wins ("@Wolf 12" is Wolf 12, not Wolf 1). The "@" can't follow a letter or number (so an e-mail address is no mention), and the name can't run on into one ("@Bobby" doesn't mention Bob). Case and accents must match, as the database compares them. Nothing inside a tag changes.
  */
 export function markMentions(html: string, names: readonly string[]): MarkedMentions {
   const candidates = [...new Set(names.filter((n) => n.trim() !== ''))]

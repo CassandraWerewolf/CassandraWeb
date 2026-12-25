@@ -8,7 +8,13 @@ import { keys, type KeyKind } from './keys.ts';
 /** Which cached queries to refresh: those whose key starts with `key`, or all but some kinds. */
 export type Refresh = { key: EntryKey } | { allBut: KeyKind[] };
 
-/** The refreshes an event calls for; none for events the screens handle themselves (chat lines, typing). */
+/**
+ * The refreshes a live event calls for.
+ *
+ * @param name - The event's name.
+ * @param data - The event's data.
+ * @returns The queries to refresh; none for events the screens handle themselves (chat lines, typing, read pointers).
+ */
 export function refreshesFor<K extends LiveEventName>(name: K, data: LiveEventData<K>): Refresh[] {
   switch (name) {
     case 'game':

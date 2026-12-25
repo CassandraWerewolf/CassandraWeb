@@ -8,8 +8,10 @@
 import { LIVE_EVENTS, type LiveEventData, type LiveEventName, type TypingRequest } from '../api/live.ts';
 import { API_BASE, apiCall } from './http.ts';
 
+/** What to do with each kind of live event: a handler per event name, each optional. */
 export type LiveHandlers = { [K in LiveEventName]?: (data: LiveEventData<K>) => void };
 
+/** Options for {@link openLive}. */
 export interface LiveOptions {
   /** The chat room open on the page: only it gets typing. */
   room?: number | null;
@@ -19,6 +21,7 @@ export interface LiveOptions {
   retryMs?: readonly number[];
 }
 
+/** An open live stream, as {@link openLive} returns it. */
 export interface LiveStream {
   /** Opens another room: reconnects with it, resuming from the last event (Todd, 2026-12-24). */
   setRoom(room: number | null): void;
@@ -28,13 +31,23 @@ export interface LiveStream {
   readonly streamId: string | null;
   /** The last event id seen, or null. */
   readonly lastId: string | null;
+  /** Closes the stream for good; no more retries. */
   close(): void;
 }
 
+/** Waits before retrying a refused stream, in ms; the last one repeats. */
 const RETRY_MS = [3000, 10_000, 30_000, 60_000];
 /** The server passes on one typing note every 2 s per person; sending more is wasted. */
 const TYPING_EVERY_MS = 2000;
 
+/**
+ * Opens the live stream (GET /api/live) and hands each checked event to its handler.
+ *
+ * @param handlers - What to do with each event; events without a handler are ignored.
+ * @param options - The open chat room, and stand-ins for tests.
+ * @returns The stream: change the room, send typing notices, or close it.
+ * @remarks The browser reconnects a dropped stream itself; when the server refuses one outright, this tries again after the waits in `retryMs`.
+ */
 export function openLive(handlers: LiveHandlers, options: LiveOptions = {}): LiveStream {
   const Source = options.EventSource ?? globalThis.EventSource;
   const retryMs = options.retryMs ?? RETRY_MS;
