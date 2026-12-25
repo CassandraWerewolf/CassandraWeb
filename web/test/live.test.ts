@@ -1,7 +1,9 @@
 // The live stream in the browser: the shared client (cassy-shared/client,
-// live.ts) with a stand-in EventSource, and the web store (stores/live.ts)
-// that refreshes a game's queries, reloads everything after a reset, and
-// opens a new stream when someone else logs in.
+// live.ts) with a stand-in EventSource, and the shared store (cassy-shared/queries
+// liveStore.ts, which both apps use) that refreshes a game's queries, reloads
+// everything after a reset, and opens a new stream when someone else logs in;
+// with the mobile app's options, no stream while logged out and a reload when
+// someone else logs in.
 import { PiniaColada, useQuery } from '@pinia/colada'
 import { flushPromises, mount } from '@vue/test-utils'
 import { openLive, type LiveHandlers } from 'cassy-shared/client'
@@ -10,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { gameKey, useLiveStore } from '@/stores/live'
 import { useUserStore } from '@/stores/user'
+import type { LiveStartOptions } from 'cassy-shared/queries'
 import { ADMIN, fakeApi, fakeBroadcast, PASSWORD, PLAYER } from './fakeApi'
 
 /** EventSource for tests: records what was opened; a test sends events or refuses it. */
@@ -193,7 +196,7 @@ describe('the shared client (openLive)', () => {
 
 describe('the web store (stores/live.ts)', () => {
   /** A page showing two games' data and who is logged in, with load counters. */
-  async function mountWithQueries(me: typeof PLAYER | null) {
+  async function mountWithQueries(me: typeof PLAYER | null, options?: LiveStartOptions) {
     vi.stubGlobal('EventSource', Source)
     fakeBroadcast()
     const api = fakeApi({ me })
@@ -210,7 +213,7 @@ describe('the web store (stores/live.ts)', () => {
     await flushPromises()
     const live = useLiveStore(pinia)
     const user = useUserStore(pinia)
-    await live.start()
+    await live.start(options)
     await flushPromises()
     return { api, loads, live, user, wrapper }
   }
@@ -264,6 +267,40 @@ describe('the web store (stores/live.ts)', () => {
     await flushPromises()
     expect(FakeSource.all).toHaveLength(2)
     expect(FakeSource.all[0]!.closed).toBe(true)
+    wrapper.unmount()
+    live.stop()
+  })
+
+  it('up: down at an error, up again at the next hello', async () => {
+    const { live, wrapper } = await mountWithQueries(PLAYER)
+    latest().send('hello', { stream: 's', position: 1 })
+    expect(live.up).toBe(true)
+    latest().drop()
+    expect(live.up).toBe(false)
+    latest().send('hello', { stream: 's', position: 2 })
+    expect(live.up).toBe(true)
+    wrapper.unmount()
+    live.stop()
+  })
+
+  it("the mobile app's options: no stream while logged out; one once you log in", async () => {
+    const { live, user, wrapper } = await mountWithQueries(null, { loggedOut: false, onUserChange: 'reload' })
+    expect(FakeSource.all).toHaveLength(0)
+    await user.login({ name: ADMIN.name, password: PASSWORD, remember: false })
+    await flushPromises()
+    expect(FakeSource.all).toHaveLength(1)
+    wrapper.unmount()
+    live.stop()
+  })
+
+  it("the mobile app's options: someone else logged in elsewhere reloads the page", async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    const { api, live, wrapper } = await mountWithQueries(PLAYER, { loggedOut: false, onUserChange: 'reload' })
+    api.me = ADMIN
+    latest().send('login', {})
+    await flushPromises()
+    expect(reload).toHaveBeenCalledTimes(1)
     wrapper.unmount()
     live.stop()
   })

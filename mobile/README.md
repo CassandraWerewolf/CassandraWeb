@@ -142,7 +142,7 @@ src/
   mock/server.ts      The fake API and live stream for mock mode. Never in a build.
   mock/data.ts        Fake data in the API's shapes: games, tallies, sign-ups, chat rooms and messages, orders.
   mock/avatars.ts     Stand-in avatars for the mock players.
-  stores/             Pinia stores on Pinia Colada queries: session, games, signups, chat, live (the stream), push.
+  stores/             Pinia stores on Pinia Colada queries: session, games, signups, chat, front, push (the stream is cassy-shared's useLiveStore).
   views/              One file per screen: HomeView (games), SignupsView, ChatListView, ChatRoomView (rooms and
                       threads), NotificationsView, LoginView.
   components/         GameCard, GameActionSheet, AppBar, AppNav (floating tab bar), AppSheet (swipe-to-close bottom
@@ -185,7 +185,7 @@ Rules that keep it easy to work on:
   - Pull down to refresh.
   - Games, sign-ups and the chat room list also reload when the connection comes back, and when you return to the
     app after more than a minute away (`composables/useAutoRefresh.ts`).
-  - **Live** (`stores/live.ts`): one stream (`GET /api/live`, server-sent events) brings new messages, read
+  - **Live** (`useLiveStore`, cassy-shared/queries): one stream (`GET /api/live`, server-sent events) brings new messages, read
     pointers, votes, orders, room changes and typing as they happen. Chat lines go into the chat store: they
     appear in an open room (following you down if you're at the bottom), and update unread counts, previews and
     the badge. Other events refresh the queries they touch. A room opened before reopens straight from the store.

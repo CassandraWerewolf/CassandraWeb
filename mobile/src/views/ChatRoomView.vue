@@ -3,7 +3,7 @@
      (or at the bottom when nothing is new), then marks the room read so the badge
      drops. New messages glow moon silver and fade as they come into view. Scrolling
      up loads older messages. New lines, edits and reactions arrive on the live
-     stream (stores/live.ts) and scroll into view if you're at the bottom.
+     stream (the shared useLiveStore) and scroll into view if you're at the bottom.
      A long press on a message (a right click with a mouse) opens its menu: react,
      reply, reply in a thread, edit your own within 5 minutes, copy. The tab bar is
      hidden here; the composer takes its place. -->
@@ -22,7 +22,7 @@ import CassyAvatar from '@/components/CassyAvatar.vue'
 import ChatText from '@/components/ChatText.vue'
 import GameActionSheet from '@/components/GameActionSheet.vue'
 import { useChatStore } from '@/stores/chat'
-import { useLiveStore } from '@/stores/live'
+import { useLiveStore } from 'cassy-shared/queries'
 import { usePushStore } from '@/stores/push'
 import { useSessionStore } from '@/stores/session'
 import { useGamesStore } from '@/stores/games'

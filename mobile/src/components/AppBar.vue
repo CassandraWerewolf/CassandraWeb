@@ -6,7 +6,7 @@ import { mdiMenu } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import CassyAvatar from './CassyAvatar.vue'
 import { settingsOpen } from '@/lib/settings'
-import { useLiveStore } from '@/stores/live'
+import { useLiveStore } from 'cassy-shared/queries'
 
 // The live stream is down: what's on screen may be behind until it's back.
 const live = useLiveStore()

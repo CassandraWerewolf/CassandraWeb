@@ -8,7 +8,7 @@ import SettingsDrawer from '@/components/SettingsDrawer.vue'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { usePageSwipe } from '@/composables/usePageSwipe'
 import { useChatStore } from '@/stores/chat'
-import { useLiveStore } from '@/stores/live'
+import { useLiveStore } from 'cassy-shared/queries'
 import { usePushStore } from '@/stores/push'
 import { useSessionStore } from '@/stores/session'
 import FrontView from '@/views/FrontView.vue'
@@ -19,7 +19,7 @@ import SignupsView from '@/views/SignupsView.vue'
 // Reload when the connection comes back, or after a minute away from the app.
 useAutoRefresh()
 // The live stream: new chat lines, votes and orders arrive as they happen.
-useLiveStore().start()
+useLiveStore().start({ loggedOut: false, onUserChange: 'reload' })
 
 // Made here so the chat list (and the tab bar's badge) loads as soon as you're logged in.
 useChatStore()

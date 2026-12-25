@@ -10,7 +10,7 @@ import {
   chatThreadMarkRead,
   chatThreadMessages,
 } from 'cassy-shared/client'
-import { chatRoomsQuery } from 'cassy-shared/queries'
+import { chatRoomsQuery, useLiveStore } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { errorMessage } from '@/lib/errors'
@@ -42,8 +42,9 @@ function merge(list: ChatMessage[], more: ChatMessage[]): ChatMessage[] {
 /**
  * Chat: your rooms (GET /api/chat/rooms, the shared `chatRoomsQuery`), the
  * messages of the rooms and threads you have opened, and who is typing. The
- * live stream (stores/live.ts) hands it each new, edited or reacted-to line,
- * so the list, the badge and an open room follow without asking.
+ * live stream (the shared useLiveStore) hands it each new, edited or reacted-to
+ * line, read pointers from your other devices, typing, and resets, so the list,
+ * the badge and an open room follow without asking.
  *
  * Phase 8.3 moves the message logic into cassy-shared, for the desktop chat too.
  */
@@ -230,6 +231,18 @@ export const useChatStore = defineStore('chat', () => {
       typing.value[event.roomId] = (typing.value[event.roomId] ?? []).filter((t) => t.until > Date.now())
     }, TYPING_MS + 50)
   }
+
+  // The stream's chat events (cassy-shared/queries liveStore.ts).
+  const live = useLiveStore()
+  live.on('chat', receive)
+  live.on('typing', typed)
+  live.on('read', (d) => {
+    // Your read pointer moved on another device: the counts are the server's to work out.
+    if (d.roomId !== viewing.value) void load()
+  })
+  live.on('reset', () => {
+    if (viewing.value !== null) void loadMessages(viewing.value)
+  })
 
   return {
     rooms, loaded, error, messagesByRoom, hasOlder, threads, viewing, typing, unreadRoomCount, sortedRooms,
