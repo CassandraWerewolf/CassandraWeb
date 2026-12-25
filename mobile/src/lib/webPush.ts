@@ -58,10 +58,20 @@ const asJson = (s: PushSubscription): PushSubscriptionJson => {
   return { endpoint: j.endpoint ?? s.endpoint, keys: { p256dh: j.keys?.p256dh ?? '', auth: j.keys?.auth ?? '' } }
 }
 
-/** The app's service worker, once it is running (null where there is none). */
+/** The app's service worker, once it is running (null where there is none). Waits for it. */
 async function registration(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) return null
   return navigator.serviceWorker.ready
+}
+
+/**
+ * The app's service worker as it is now, without waiting: none if it never
+ * registered (blocked, or still on its way). Logging out reads this, so it can't
+ * hang on a worker that will never be ready.
+ */
+async function existing(): Promise<ServiceWorkerRegistration | null> {
+  if (!('serviceWorker' in navigator)) return null
+  return (await navigator.serviceWorker.getRegistration()) ?? null
 }
 
 /** The real browser: the service worker's pushManager and the Notification permission. */
@@ -73,7 +83,7 @@ const realBrowser: PushBrowser = {
     return Notification.permission === 'denied' ? 'denied' : 'ready'
   },
   async current() {
-    const sub = await (await registration())?.pushManager.getSubscription()
+    const sub = await (await existing())?.pushManager.getSubscription()
     return sub ? asJson(sub) : null
   },
   async subscribe(publicKey) {
@@ -84,7 +94,7 @@ const realBrowser: PushBrowser = {
     return asJson(sub)
   },
   async unsubscribe() {
-    await (await (await registration())?.pushManager.getSubscription())?.unsubscribe()
+    await (await (await existing())?.pushManager.getSubscription())?.unsubscribe()
   },
   label() {
     const ua = navigator.userAgent

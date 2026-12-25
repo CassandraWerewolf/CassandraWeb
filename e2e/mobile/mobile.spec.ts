@@ -54,4 +54,33 @@ test('give an order from the game card', async ({ page }) => {
   await page.locator('.v-chip-group').nth(1).locator('.v-chip').filter({ hasNotText: 'OrderWolfA' }).first().click();
   await page.getByRole('button', { name: /Give order|Replace order/ }).click();
   await expect(page.getByText('In effect')).toBeVisible();
+
+  // Lock for dawn (after a confirm), then unlock again.
+  await page.getByRole('button', { name: "I'm ready for dawn: lock" }).click();
+  await page.getByRole('button', { name: 'Yes, lock' }).click();
+  const lockedPanel = page.getByRole('dialog').getByText('Locked for dawn');
+  await expect(lockedPanel).toBeVisible();
+  await page.getByRole('button', { name: 'Unlock my orders' }).click();
+  await page.getByRole('button', { name: 'Yes, unlock' }).click();
+  await expect(lockedPanel).toBeHidden();
+  await expect(page.getByRole('button', { name: "I'm ready for dawn: lock" })).toBeVisible();
+});
+
+test('a wrong password is refused on the login screen', async ({ page }) => {
+  await page.goto(`${DIST_URL}/m/login`);
+  await page.getByLabel('User name').fill('Mb Ann');
+  await page.getByLabel('Password', { exact: true }).fill(`${PASSWORD}-wrong`);
+  await page.getByRole('button', { name: /log in/i }).click();
+  await expect(page.getByRole('alert')).toContainText("That user name and password don't match.");
+  await expect(page).toHaveURL(`${DIST_URL}/m/login`);
+});
+
+test('log out from Settings: the login screen, and the app is closed to the logged out', async ({ page }) => {
+  await logIn(page, 'Mb Ann');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL(`${DIST_URL}/m/login`);
+  // A screen of the app now asks for a login first, and remembers where you were headed.
+  await page.goto(`${DIST_URL}/m/chat/400001`);
+  await expect(page).toHaveURL(`${DIST_URL}/m/login?next=/chat/400001`);
 });

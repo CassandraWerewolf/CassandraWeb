@@ -62,7 +62,9 @@ watch(
   () => session.status,
   (status) => {
     // Logged out while using the app (e.g. your login expired): back to the login screen.
-    if (status === 'out' && !route.meta.public) {
+    // Not before the first screen is chosen (no matched route yet): the router's own
+    // guard handles that one, keeping the address you opened as `next`.
+    if (status === 'out' && route.matched.length && !route.meta.public) {
       router.replace({ name: 'login', query: { next: route.fullPath } })
     }
   },
