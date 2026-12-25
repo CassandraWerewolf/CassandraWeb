@@ -16,10 +16,11 @@ function line(name: string, votes: number[], extra: Partial<CardTallyLine> = {})
   const live = votes.filter((v) => v > 0)
   return {
     id: nextId++,
+    isPlayer: true,
     name,
     count: live.length,
     mine: false,
-    votes: votes.map((v) => ({ id: 100 + Math.abs(v), name: `Voter ${Math.abs(v)}`, voteNumber: Math.abs(v), unvoted: v < 0, nightfall: false })),
+    votes: votes.map((v) => ({ id: 100 + Math.abs(v), isPlayer: true, name: `Voter ${Math.abs(v)}`, voteNumber: Math.abs(v), unvoted: v < 0, nightfall: false })),
     ...extra,
   }
 }
@@ -62,8 +63,19 @@ describe('voteStanding', () => {
     expect(s.tiebreak).toBeNull()
   })
 
+  it('still works in an alias game, where every id is blank', () => {
+    const blank = { id: null }
+    const s = voteStanding([line('Fang', [1, 3], { ...blank, mine: true }), line('Howl', [2], blank), line('Nightfall', [4], { ...blank, isPlayer: false })], 'lhlv')
+    expect(s.ranked.map((r) => [r.name, r.votes, r.mine])).toEqual([
+      ['Fang', 2, true],
+      ['Howl', 1, false],
+    ])
+    expect(s.myName).toBe('Fang')
+    expect(s.iLead).toBe(true)
+  })
+
   it('ignores votes taken back and lines that are not a player', () => {
-    const s = voteStanding([line('A', [1, -2]), line('Nightfall', [3, 4], { id: null }), line('B', [5])], 'lhlv')
+    const s = voteStanding([line('A', [1, -2]), line('Nightfall', [3, 4], { id: null, isPlayer: false }), line('B', [5])], 'lhlv')
     expect(s.ranked.map((r) => r.name)).not.toContain('Nightfall')
     expect(s.topVotes).toBe(1)
   })

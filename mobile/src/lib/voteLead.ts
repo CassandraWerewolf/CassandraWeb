@@ -4,8 +4,9 @@
 //
 // lines: the card's tally (CardTally.lines), one per player voted for, each
 //   vote with its voteNumber (its place in the day: lower = cast earlier).
-//   Lines that aren't a player (nightfall, No Kill …: id null) never lead.
-//   Your own line is marked `mine` by the server, so it is found under an alias too.
+//   Lines that aren't a player (nightfall, No Kill …: isPlayer false) never lead.
+//   Your own line is marked `mine` by the server, so it is found under an alias
+//   too, where the server blanks every id.
 // autoVt: the game's vote counter: 'lhlv', 'lhv' or 'No'.
 //
 // Tiebreaks among players tied for the most votes:
@@ -82,7 +83,7 @@ function summarize(line: CardTallyLine): LineSummary {
  * @returns The order, the lead and where you stand.
  */
 export function voteStanding(lines: CardTallyLine[] | null | undefined, autoVt: AutoVt): Standing {
-  const rows = (lines ?? []).filter((l) => l.id !== null).map(summarize)
+  const rows = (lines ?? []).filter((l) => l.isPlayer).map(summarize)
   const mine = rows.find((r) => r.mine) ?? null
   const myVotes = mine?.total ?? 0
   const myName = mine?.name ?? null

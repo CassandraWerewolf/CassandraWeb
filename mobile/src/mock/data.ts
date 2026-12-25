@@ -131,19 +131,24 @@ const idOf = (name: string): number => {
 // A tally line. Each vote is [voter, voteNumber], or with 'unvoted' or 'nightfall'
 // (locked by a nightfall vote: it still counts) as a third item. `alias` maps
 // names to the aliases an alias game shows. A line for a non-player ("nightfall")
-// has no id.
+// has isPlayer false and no id. In an alias game (aliases not public, you don't
+// edit it, not Finished) the server blanks every id, as here; `mine` and
+// `isPlayer` are worked out first, so they still hold.
 type VoteSpec = [voter: string, voteNumber: number, flag?: 'unvoted' | 'nightfall']
 const line = (votee: string, alias: Record<string, string>, ...votes: VoteSpec[]): CardTallyLine => {
   const person = votee !== 'nightfall'
+  const hideIds = Object.keys(alias).length > 0
   const list: TallyVote[] = votes.map(([voter, voteNumber, flag]) => ({
-    id: idOf(voter),
+    id: hideIds ? null : idOf(voter),
+    isPlayer: true,
     name: alias[voter] ?? voter,
     voteNumber,
     unvoted: flag === 'unvoted',
     nightfall: flag === 'nightfall',
   }))
   return {
-    id: person ? idOf(votee) : null,
+    id: person && !hideIds ? idOf(votee) : null,
+    isPlayer: person,
     name: alias[votee] ?? votee,
     count: list.filter((v) => !v.unvoted).length,
     votes: list,
