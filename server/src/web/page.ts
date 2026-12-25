@@ -23,7 +23,16 @@ export function pageHtml(template: string, nonce: string): string {
   return template.replaceAll(NONCE_PLACEHOLDER, nonce);
 }
 
-/** The Content Security Policy for the site's pages. */
+/**
+ * The Content Security Policy for the site's pages.
+ *
+ * @param nonce - this request's nonce, the only way an inline style may run
+ * @returns the policy
+ * @remarks `frame-ancestors 'self'`: only our own pages may show the site in a frame
+ *   (the mobile app's page for the main site, Todd 2026-12-25); every other site is
+ *   still refused, which is the clickjacking guard. The app's own page keeps
+ *   `'none'` (site.ts), so the app never ends up inside its own frame.
+ */
 export function contentSecurityPolicy(nonce: string): string {
   return [
     "default-src 'self'",
@@ -35,7 +44,7 @@ export function contentSecurityPolicy(nonce: string): string {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    "frame-ancestors 'self'",
   ].join('; ');
 }
 

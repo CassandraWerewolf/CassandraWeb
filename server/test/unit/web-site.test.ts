@@ -147,6 +147,8 @@ describe('the desktop site', () => {
     expect(nonce).not.toBe('__CSP_NONCE__');
     expect(a.headers['content-security-policy']).toContain(`'nonce-${nonce}'`);
     expect(a.headers['content-security-policy']).not.toContain('unsafe-inline');
+    // The main site may be framed by our own pages only (the mobile app's page for it).
+    expect(a.headers['content-security-policy']).toContain("frame-ancestors 'self'");
     expect(b.body).not.toContain(nonce);
     expect(a.headers['x-content-type-options']).toBe('nosniff');
     expect(a.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
@@ -230,6 +232,7 @@ describe('the mobile app at /m/', () => {
       expect(res.body).toContain('<title>Cassandra</title>');
       expect(res.headers['cache-control']).toBe('no-cache');
       expect(res.headers['content-security-policy']).toContain("script-src 'self'");
+      // The app itself is never framed, not even by our own pages: no app inside its own frame.
       expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
     }
   });
