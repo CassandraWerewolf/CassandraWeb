@@ -11,6 +11,7 @@ import { useChatStore } from '@/stores/chat'
 import { useLiveStore } from '@/stores/live'
 import { usePushStore } from '@/stores/push'
 import { useSessionStore } from '@/stores/session'
+import FrontView from '@/views/FrontView.vue'
 import HomeView from '@/views/HomeView.vue'
 import ChatListView from '@/views/ChatListView.vue'
 import SignupsView from '@/views/SignupsView.vue'
@@ -32,7 +33,7 @@ const swipe = usePageSwipe(swipeArea)
 
 // The tabs, in TAB_PATHS order, kept mounted: the one on screen is the page; while
 // you drag, the ones either side show beside it, scrolled to where you left them.
-const TAB_VIEWS = [HomeView, ChatListView, SignupsView]
+const TAB_VIEWS = [FrontView, HomeView, ChatListView, SignupsView]
 const tabEls: HTMLElement[] = []
 const setTabEl = (i: number) => (el: Element | ComponentPublicInstance | null) => {
   if (el instanceof HTMLElement) tabEls[i] = el

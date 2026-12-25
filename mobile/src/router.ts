@@ -33,6 +33,9 @@ const router = createRouter({
       component: () => import('./views/LoginView.vue'),
       meta: { hideNav: true, public: true },
     },
+    // The site's front page, the tab left of Games. / stays Games, so installed
+    // copies still open where they always have.
+    { path: '/front', name: 'front', component: InApp, meta: { tab: true } },
     { path: '/', name: 'games', component: InApp, meta: { tab: true } },
     { path: '/chat', name: 'chat', component: InApp, meta: { tab: true } },
     {

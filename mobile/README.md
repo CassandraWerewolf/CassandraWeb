@@ -10,6 +10,10 @@ It answers one question: **what needs me right now?**
 
 ## What it does
 
+- **Front page tab** (`/m/front`, left of Games): the site's front page cut to fit a phone. Games in
+  progress (Fast, then Standard, with today's dusk or dawn in your Settings zone) and the recently ended,
+  each with your markers (you're in it, new chat, needs a replacement). Sign-ups are counted, not
+  repeated: "See sign-ups" opens the Sign-ups tab. Tapping a game opens its page on the full site.
 - **Games tab:** your active games, ordered by the next deadline (dusk by day, dawn by night).
   - **Headline:** says what matters most right now ("On the block in 2 games", "Next dusk in 5h 11m").
   - **Countdown:** each game shows a live countdown to dusk.
@@ -44,8 +48,9 @@ It answers one question: **what needs me right now?**
     (on by default; the same rule as the site's front page and the stale-games job), and sort by soonest
     start or fewest seats left. A dot on the button shows when filters differ from the defaults.
   - Dates, dusk and dawn follow the time setting (below), with the zone named.
-- **Swipe sideways** between the tabs (Games → Chat → Sign-ups): the next tab slides in with your finger.
-  There's no wrapping; the ends give a small stretch.
+- **Swipe sideways** between the tabs (Front page ← Games → Chat → Sign-ups): the next tab slides in with
+  your finger. There's no wrapping; the ends give a small stretch. The pill tabs do the same with a tap.
+  In a browser tab, a swipe that starts at the screen's edge is left to the browser (its own Back).
 - **Settings** (☰ at the right of every page header): Theme (Light · Same as phone · Dark), Show times in
   (BGG time, i.e. Central · My time), Clock (12-hour · 24-hour), Notifications, Open the full site, and Log out. Kept per
   device in localStorage (`lib/settings.ts`). A sign-up's start date always stays the BGG day.
@@ -55,7 +60,7 @@ It answers one question: **what needs me right now?**
   the Home Screen app instead (iOS 16.4 or later). A notification names only the game. Logging out turns this phone off first.
 - **Reconnecting:** while the live stream is down, the header says "Reconnecting".
 - **Bottom sheets** (filters, game actions) close with a swipe down (`AppSheet`, `useSheetSwipe`).
-- **Full site:** the globe icon links to the full site.
+- **Full site:** linked from the front page tab, the Games tab and Settings.
 - **Home screen (PWA):** "Add to Home Screen" gives an app with Cassy's face as its icon that opens full screen.
   On an iPhone the home-screen app has its own login, separate from Safari's.
   - **vite-plugin-pwa** (`vite.config.ts`) writes the manifest and a service worker. The worker keeps the app

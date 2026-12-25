@@ -533,6 +533,8 @@ const ROUTES: [method: string, path: RegExp, handler: Handler, isPublic?: boolea
     if (!body.name.trim()) throw new Refusal(400, 'bad_request', 'Type your BGG user name (up to 50 characters).')
     return { name: body.name.trim() }
   }, true],
+  ['GET', /^front$/, () => db.front, true],
+  ['GET', /^front\/markers$/, () => db.frontMarkers],
   ['GET', /^games\/mine$/, () => myGames()],
   ['GET', /^signups$/, () => db.signups],
   ['GET', /^chat\/rooms$/, () => db.chatRooms.flatMap((r) => { const row = myRow(r); return row ? [roomOut(r, row)] : [] })],
