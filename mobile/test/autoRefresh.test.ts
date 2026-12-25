@@ -14,7 +14,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('fetch', async (input: string) => {
     const path = new URL(input, 'http://x').pathname
-    if (path === '/api/me') return Response.json({ id: 7, name: 'Todd', level: 3, avatar: null })
+    if (path === '/api/me') return Response.json({ id: 7, name: 'Todd', level: 3, avatar: null, passwordBreached: false })
     if (path === '/api/chat/rooms') return Response.json([])
     throw new Error(`no fake for ${path}`)
   })

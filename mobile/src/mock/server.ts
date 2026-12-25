@@ -70,9 +70,14 @@ const sessionUser = (): number | null => {
   const v = localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY)
   return v === null ? null : Number(v)
 }
+/** `?mock=breached`: your password was found in a breach (the Settings drawer's notice); `?mock=safe` undoes it. */
+const BREACHED_KEY = 'cassy-mock-breached'
+/** Who you are, as GET /api/me and POST /api/login answer. */
+const meNow = (): Me => ({ ...db.me, passwordBreached: sessionStorage.getItem(BREACHED_KEY) === '1' })
+
 function requireLogin(): Me {
   if (sessionUser() !== db.me.id) throw new Refusal(401, 'logged_out', 'Please log in.')
-  return db.me
+  return meNow()
 }
 
 let failedLogins = 0
@@ -97,7 +102,7 @@ function login(body: { name: string; password: string; remember: boolean }): Me 
   failedLogins = 0
   if (user.level === 0) throw new Refusal(403, 'blocked', 'This user has been blocked from the Cassandra site.')
   ;(body.remember ? localStorage : sessionStorage).setItem(SESSION_KEY, String(user.id))
-  return db.me
+  return meNow()
 }
 
 function logout(): void {
@@ -735,6 +740,8 @@ export function installMockApi(): void {
   if (mode === 'online') sessionStorage.removeItem(OFFLINE_KEY)
   if (mode === 'safari' || mode === 'denied') sessionStorage.setItem(PUSH_MODE_KEY, mode)
   if (mode === 'phone') sessionStorage.removeItem(PUSH_MODE_KEY)
+  if (mode === 'breached') sessionStorage.setItem(BREACHED_KEY, '1')
+  if (mode === 'safe') sessionStorage.removeItem(BREACHED_KEY)
   usePushBrowser(fakePush)
 
   const realFetch = window.fetch.bind(window)

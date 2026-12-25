@@ -4,21 +4,23 @@
      Choices take effect at once and are kept on this device (lib/settings.ts).
      Notifications opens its own screen (views/NotificationsView.vue). -->
 <script setup lang="ts">
-import { mdiBellOutline, mdiChevronRight, mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiOpenInNew, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiBellOutline, mdiChevronRight, mdiShieldAlertOutline, mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiOpenInNew, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { saveTheme, settingsOpen, type ThemeMode } from '@/lib/settings'
+import { openOnSite } from '@/lib/siteFrame'
 import { displayZone, hourCycle } from '@/lib/time'
 import { BGG_TZ } from '@/lib/signups'
 import { useNow } from '@/composables/useNow'
 import { useSheetSwipe } from '@/composables/useSheetSwipe'
 import { usePushStore } from '@/stores/push'
 import { useSessionStore } from '@/stores/session'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 const session = useSessionStore()
 const push = usePushStore()
 const router = useRouter()
+const route = useRoute()
 const theme = useTheme()
 const now = useNow()
 // Swipe right anywhere on the drawer to close it (Vuetify's own swipe is turned off).
@@ -68,6 +70,15 @@ async function logOut() {
   await session.logout() // reloads the app on the login screen
 }
 
+// "Ask at login" (step 7.3): the password you logged in with was found in a data
+// breach or is a very common one. Changing it is the site's page, in the app's frame.
+function changePassword() {
+  settingsOpen.value = false
+  openOnSite('/password')
+  if (route.meta.tab) router.replace('/site')
+  else router.push('/site')
+}
+
 function openNotifications() {
   settingsOpen.value = false
   router.push({ name: 'notifications' })
@@ -108,6 +119,21 @@ function openNotifications() {
           <div class="name display">{{ session.me?.name }}</div>
         </div>
       </div>
+
+      <v-alert
+        v-if="session.me?.passwordBreached"
+        class="breach"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        rounded="lg"
+        :icon="mdiShieldAlertOutline"
+      >
+        The password you logged in with has appeared in a data breach elsewhere or is a very common one.
+        <v-btn class="change" color="warning" variant="flat" size="small" rounded="pill" @click="changePassword">
+          Change it
+        </v-btn>
+      </v-alert>
 
       <div class="eyebrow section">Theme</div>
       <v-radio-group v-model="themeMode" hide-details class="group">
@@ -249,6 +275,14 @@ h2 {
 }
 .section {
   margin: 22px 4px 8px;
+}
+.breach {
+  margin: 6px 0 4px;
+  font-size: 0.85rem;
+}
+.change {
+  display: flex;
+  margin-top: 8px;
 }
 /* Each group is one card of rows, like the app's other cards. */
 .group {

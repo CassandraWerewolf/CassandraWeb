@@ -1,7 +1,7 @@
 import { useQuery, useQueryCache } from '@pinia/colada'
 import type { LoginRequest, Me } from 'cassy-shared/api'
 import { login as apiLogin, logout as apiLogout, onLoginEnded } from 'cassy-shared/client'
-import { meQuery } from 'cassy-shared/queries'
+import { LOGIN_TAB_CHANNEL, meQuery } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
@@ -24,6 +24,13 @@ export const useSessionStore = defineStore('session', () => {
   /** Why you were sent to the login screen (your login ended, or you were blocked), for the login screen to show. */
   const notice = ref<string | null>(null)
 
+  // One login for the app and the main site (one site, one cookie): a login or
+  // logout in another tab, or in the site in the Full site tab's frame, comes here
+  // at once, and ours goes to them. Logged out there: App.vue shows the login
+  // screen, keeping the screen you were on as `next`.
+  const tabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(LOGIN_TAB_CHANNEL)
+  if (tabs) tabs.onmessage = () => void query.refetch()
+
   /** Asks the server once who you are. Safe to call from many places. */
   async function ensure(): Promise<void> {
     if (query.data.value !== undefined) return
@@ -35,6 +42,7 @@ export const useSessionStore = defineStore('session', () => {
     const user = await apiLogin(request)
     notice.value = null
     queryCache.setQueryData(meQuery.key, user)
+    tabs?.postMessage('login')
   }
 
   /**
@@ -43,6 +51,7 @@ export const useSessionStore = defineStore('session', () => {
    */
   async function logout(): Promise<void> {
     await apiLogout()
+    tabs?.postMessage('logout')
     window.location.replace(LOGIN_URL)
   }
 

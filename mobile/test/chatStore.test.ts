@@ -93,7 +93,7 @@ beforeEach(() => {
     const url = new URL(input, 'http://x')
     const path = url.pathname.replace(/^\/api\//, '')
     calls.push(`${method} ${path}${url.search}`)
-    if (path === 'me') return Response.json({ id: 7, name: 'Todd', level: 3, avatar: null })
+    if (path === 'me') return Response.json({ id: 7, name: 'Todd', level: 3, avatar: null, passwordBreached: false })
     if (path === 'chat/rooms') return Response.json([room(3)])
     if (path === `chat/rooms/${ROOM}/messages`) return Response.json(page(url.searchParams))
     if (method === 'POST' && path === `chat/rooms/${ROOM}/messages`) throw new Error('unreachable')

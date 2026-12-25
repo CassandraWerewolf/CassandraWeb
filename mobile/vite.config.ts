@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -9,7 +10,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 //                            mockups: the app's own fetch and live stream are
 //                            answered in the browser, so no server is needed;
 //   npm run dev:api  (api)   the development API (npm run dev:api in the repo root,
-//                            port 3100) through this server's /api and /avatars;
+//                            port 3100, or CASSY_API_URL) through this server's
+//                            /api and /avatars;
+//   npm run dev:site (api)   the same over https (mobile/.cert/, git-ignored), with
+//                            the desktop site from its own server at / : one
+//                            origin for both, as in production, so they share the
+//                            login cookie (CASSY_API_URL: the API the desktop
+//                            server uses, so both apps reach the same one);
 //   npm run build            the real API on the same site (cassandrawerewolf.com/api).
 // The development server listens on the network (port 5181, beside the desktop
 // site's 5180), so a phone on the same Wi-Fi can open http://<this Mac>:5181/m/.
@@ -84,11 +91,17 @@ export default defineConfig(({ mode }) => ({
     host: true,
     port: Number(process.env.CASSY_MOBILE_PORT ?? 5181),
     strictPort: true,
+    // https from a phone (Secure login cookies need it off localhost): a self-signed pair.
+    ...(process.env.CASSY_MOBILE_CERT && process.env.CASSY_MOBILE_KEY
+      ? { https: { cert: readFileSync(process.env.CASSY_MOBILE_CERT), key: readFileSync(process.env.CASSY_MOBILE_KEY) } }
+      : {}),
     proxy: {
+      // changeOrigin off: the API sees the browser's own site name, so its cross-site
+      // check (Origin against Host) passes (see web/vite.config.ts).
       ...(mode === 'api'
         ? {
-            '/api': process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100',
-            '/avatars': process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100',
+            '/api': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false },
+            '/avatars': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false },
           }
         : {}),
       // Every other address outside /m/ goes to the main site's development server

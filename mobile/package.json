@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --mode mock",
     "dev:api": "vite --mode api",
+    "dev:site": "CASSY_MOBILE_CERT=.cert/cert.pem CASSY_MOBILE_KEY=.cert/key.pem vite --mode api",
     "typecheck": "vue-tsc --build",
     "build": "vue-tsc --build && vite build",
     "preview": "vite preview",

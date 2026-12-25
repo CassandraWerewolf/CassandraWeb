@@ -23,7 +23,7 @@ let settings: PushSettings = { kinds: ALL_ON, updatedAt: null, mutedGames: [] }
  * @param path - the path after /api/
  */
 function answer(method: string, path: string): unknown {
-  if (path === 'me') return { id: 7, name: 'Todd', level: 3, avatar: null }
+  if (path === 'me') return { id: 7, name: 'Todd', level: 3, avatar: null, passwordBreached: false }
   if (path === 'push/key') return { publicKey: 'BKey' }
   if (method === 'POST' && path === 'me/push/subscriptions') {
     return { id: 9, app: 'mobile', label: 'Safari on iPhone', kinds: ALL_ON, createdAt: '2026-12-25T00:00:00Z', lastOkAt: null } satisfies PushDevice

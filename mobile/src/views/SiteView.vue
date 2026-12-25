@@ -13,7 +13,10 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { useFrameRelay } from '@/composables/useFrameRelay'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
-import { siteFrame } from '@/lib/siteFrame'
+import { siteFrame, siteStart } from '@/lib/siteFrame'
+
+/** The page it opens on (read once: later, the frame keeps wherever you browsed to). */
+const src = siteStart.value
 
 /** A pull's reload gives up waiting after this long (ms): the spinner goes. */
 const RELOAD_WAIT_MS = 15_000
@@ -81,7 +84,7 @@ onBeforeUnmount(() => {
   <v-pull-to-refresh ref="pullEl" class="site" @load="refresh">
     <div class="holder">
       <v-progress-linear v-if="loading" class="loading" indeterminate color="primary" height="2" absolute />
-      <iframe ref="frame" class="frame" src="/" title="Cassandra's full site" @load="onLoad" />
+      <iframe ref="frame" class="frame" :src="src" title="Cassandra's full site" @load="onLoad" />
     </div>
   </v-pull-to-refresh>
 </template>

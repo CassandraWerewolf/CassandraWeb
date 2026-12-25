@@ -95,7 +95,17 @@ repo's npm workspaces (`shared`, `server`, `web`, `mobile`), so install from the
 npm install                        # in the repo root: every workspace, one lockfile
 npm run dev --workspace mobile     # fake data: http://localhost:5181/m/ (and the Mac's network address)
 npm run dev:api --workspace mobile # the development API (repo root: npm run dev:api, port 3100)
+npm run dev:site --workspace mobile # the same over https, with the desktop site at / (one login for both)
 ```
+
+**One login for the app and the site (`dev:site`).** Production serves the site at `/` and the app at `/m/`
+from one address, so they share the login cookie (`__Host-`, https only). `dev:site` does the same in development:
+https on 5181 with a self-signed pair in `mobile/.cert/` (git-ignored; make one with
+`openssl req -x509 -newkey rsa:2048 -nodes -days 90 -subj "/CN=Cassandra mobile dev" -addext "subjectAltName=IP:<this Mac>,IP:127.0.0.1,DNS:localhost" -keyout mobile/.cert/key.pem -out mobile/.cert/cert.pem`),
+`/api` to the API in `CASSY_API_URL` (the one the desktop server uses), and every other address outside `/m/` to
+the desktop site's server on 5180. Open `https://<this Mac>:5181/` for the site and `https://<this Mac>:5181/m/` for
+the app. A login or logout in one shows in the other at once: in other tabs and in the Full site tab's frame
+(the BroadcastChannel `cassandra.login`), and on other devices through the live stream.
 
 The development server listens on the network, so a phone on the same Wi-Fi can open
 `http://<this Mac>:5181/m/`. Every address outside `/m/` goes on to the desktop site's development
@@ -120,6 +130,7 @@ reaches a build.
 | `?mock=safari` | The Notifications screen as a Safari tab on an iPhone shows it |
 | `?mock=denied` | The Notifications screen after the phone said no |
 | `?mock=phone` | Back to a phone that can get notifications |
+| `?mock=breached` / `?mock=safe` | Your password was found in a breach: the dot on ☰ and the Settings notice, and back |
 
 Other commands (with `--workspace mobile`, or from `mobile/`):
 

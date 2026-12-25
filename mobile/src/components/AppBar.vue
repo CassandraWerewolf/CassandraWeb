@@ -9,6 +9,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CassyAvatar from './CassyAvatar.vue'
 import { settingsOpen } from '@/lib/settings'
 import { useLiveStore } from 'cassy-shared/queries'
+import { useSessionStore } from '@/stores/session'
 
 const props = withDefaults(
   defineProps<{
@@ -28,6 +29,8 @@ const swipeStyle = computed(() =>
 
 // The live stream is down: what's on screen may be behind until it's back.
 const live = useLiveStore()
+// Your password needs changing (the Settings drawer says why): a dot on ☰.
+const session = useSessionStore()
 
 // Clear at the top of a page; frosted once the page scrolls under it.
 const scrolled = ref(false)
@@ -69,7 +72,17 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         </span>
       </v-fade-transition>
       <!-- Settings (theme, times, log out): the drawer in App.vue. -->
-      <v-btn class="menu" :icon="mdiMenu" variant="text" aria-label="Settings" @click="settingsOpen = true" />
+      <v-btn
+        class="menu"
+        variant="text"
+        icon
+        :aria-label="session.me?.passwordBreached ? 'Settings: please change your password' : 'Settings'"
+        @click="settingsOpen = true"
+      >
+        <v-badge :model-value="!!session.me?.passwordBreached" dot color="warning">
+          <v-icon :icon="mdiMenu" />
+        </v-badge>
+      </v-btn>
     </div>
   </v-app-bar>
   <!-- With the bar away, the phone's status bar keeps a solid background (Home Screen

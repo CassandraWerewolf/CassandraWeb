@@ -67,6 +67,12 @@ watch(
     if (status === 'out' && route.matched.length && !route.meta.public) {
       router.replace({ name: 'login', query: { next: route.fullPath } })
     }
+    // Logged in elsewhere in this browser (the main site, another tab) while on the
+    // login screen: on to where you were headed.
+    if (status === 'in' && route.name === 'login') {
+      const next = route.query.next
+      router.replace(typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/')
+    }
   },
   { immediate: true },
 )
