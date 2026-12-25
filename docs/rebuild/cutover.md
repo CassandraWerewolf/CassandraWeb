@@ -261,7 +261,7 @@ what players posted since the cutover.
        run "$f" || break
      done
      ```
-  3. A6's check, then migrations 43 to 49 in number order, the same way (`run <file>` for each).
+  3. A6's check, then migrations 43 to 50 in number order, the same way (`run <file>` for each).
      **Migration 44** moves the six login accounts to the app network
      (`10.251.0.0/255.255.255.0`), lets root in over the socket, and drops `root@'%'`
      (see C3 and C4). **Migration 45** moves the 20 views, functions and triggers off
@@ -271,6 +271,9 @@ what players posted since the cutover.
      **Migration 48** adds `Games.tally_recount_at` (step 7.4's vote tally recount).
      **Migration 49** takes 'Scheduled' out of `Games.status` and drops its three
      procedures; it refuses to run while any game is Scheduled (none ever was).
+     **Migration 50** drops the old site's four tally functions (`Get_name`, `get_non_voters`,
+     `get_non_voters_count`, `Get_tally`; Todd, 2026-12-25). The old Perl tally post used
+     them, so only after the old stack has stopped (B3).
   4. **Migration 47**, the cleanup (`2026-12-rebuild-47-cleanup.sql`; Todd OKed the list
      2026-12-25), drops what only the migrations' rollback files or the old site used, now
      that there is no rollback. Its last query lists anything left: expect nothing (the
