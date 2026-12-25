@@ -15,8 +15,8 @@ export interface FooterLink {
   loggedInOnly?: boolean
   /** A second link after it, in brackets: "(By Player)". */
   also?: { title: string; href: string }
-  /** Shown as this image (alt = title), not as text. */
-  image?: string
+  /** Shown as a badge drawn by the site, not as text (the Discord count). */
+  badge?: 'discord'
 }
 
 export interface FooterSection {
@@ -40,7 +40,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
       {
         title: 'Discord chat',
         href: 'https://discord.gg/ftUvN3k',
-        image: 'https://img.shields.io/discord/143256979564003328.svg?colorA=8888FF&colorB=d1d1d1',
+        badge: 'discord',
         loggedInOnly: true,
       },
     ],

@@ -51,6 +51,8 @@ export interface ApiConfig {
   bggToken: string | null;
   /** The avatars folder. */
   avatarDir: string;
+  /** Read the Discord count for the footer badge (CASSY_DISCORD_WIDGET=off turns it off: tests, no network). */
+  discordWidget: boolean;
   /** The live stream is on (cassy_live's password is set). */
   live: boolean;
   /** The Valkey doorbell, or null: the poll alone. */
@@ -145,6 +147,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     bggCookieKey: parseCookieKey(cookieKeyText),
     bggToken,
     avatarDir: env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR,
+    discordWidget: env.CASSY_DISCORD_WIDGET !== 'off',
     live: livePassword !== null,
     valkey,
   };

@@ -71,7 +71,7 @@ hash="$(cd "$repo/server" && node -e "import('@node-rs/bcrypt').then((b) => proc
 } | docker exec -i "$db" mariadb -uroot werewolf
 
 echo "starting the API, the web app and the built site"
-(cd "$repo/server" && CASSY_DB_HOST=127.0.0.1 CASSY_DB_PORT="$db_port" CASSY_API_PORT=$api_port TZ=UTC \
+(cd "$repo/server" && CASSY_DB_HOST=127.0.0.1 CASSY_DB_PORT="$db_port" CASSY_API_PORT=$api_port CASSY_DISCORD_WIDGET=off TZ=UTC \
   "$bin/tsx" src/api/server.ts >"$logs/api.log" 2>&1) &
 pids+=($!)
 (cd "$repo/web" && "$bin/vite" build >"$logs/build.log" 2>&1)

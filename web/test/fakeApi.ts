@@ -32,6 +32,8 @@ export interface FakeApi {
   dataLoads: () => number
   /** Each user's saved choices (GET and PUT /api/me/prefs). */
   prefs: Record<number, { prefs: unknown; updatedAt: string }>
+  /** The footer's Discord count (GET /api/discord). */
+  discord: number | null
   /** Answers to the menu's searches, by kind. */
   search: { players: { id: number; name: string }[]; games: { id: number; number: number | null; title: string; threadId: number | null; status: string }[] }
 }
@@ -43,6 +45,7 @@ export function fakeApi(start: Partial<Pick<FakeApi, 'me' | 'users'>> = {}): Fak
   const api: FakeApi = {
     me: start.me ?? null,
     users: start.users ?? [PLAYER, ADMIN],
+    discord: 24,
     calls: [],
     blockNext: false,
     loginAnswer: null,
@@ -86,6 +89,9 @@ export function fakeApi(start: Partial<Pick<FakeApi, 'me' | 'users'>> = {}): Fak
         }
         return json(200, api.prefs[api.me.id] ?? { prefs: null, updatedAt: null })
       }
+      case 'discord':
+        if (!api.me) return json(401, { error: 'logged_out', message: 'Please log in.' })
+        return json(200, { online: api.discord })
       default:
         if (path.startsWith('search/players?')) return json(200, api.search.players)
         if (path.startsWith('search/games?')) return json(200, api.search.games)

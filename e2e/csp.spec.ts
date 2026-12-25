@@ -31,9 +31,6 @@ test.describe('the Content Security Policy', () => {
   }
 
   test('the login dialog and a logged-in page break no rule', async ({ page }) => {
-    // The logged-in footer's Discord badge is an image from img.shields.io, which the
-    // policy blocks; Todd is choosing its replacement (2026-12-25). Remove this line then.
-    test.fail();
     const violations: string[] = [];
     page.on('console', (m) => {
       if (/Content Security Policy/i.test(m.text())) violations.push(m.text());

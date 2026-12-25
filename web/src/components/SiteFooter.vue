@@ -5,6 +5,7 @@
      link list. -->
 <script setup lang="ts">
 import { computed } from 'vue'
+import DiscordBadge from '@/components/DiscordBadge.vue'
 import { FOOTER_SECTIONS } from '@/lib/footerLinks'
 import { useFooterStore } from '@/stores/footer'
 import { useUserStore } from '@/stores/user'
@@ -27,7 +28,7 @@ const sections = computed(() =>
         <h3 class="mb-1">{{ s.title }}</h3>
         <ul>
           <li v-for="l in s.links" :key="l.href">
-            <a v-if="l.image" :href="l.href" target="_blank"><img :src="l.image" :alt="l.title" /></a>
+            <a v-if="l.badge" :href="l.href" target="_blank" rel="noopener"><DiscordBadge /></a>
             <template v-else>
               <a :href="l.href">{{ l.title }}</a>{{ l.after }}
               <template v-if="l.also">(<a :href="l.also.href">{{ l.also.title }}</a>)</template>

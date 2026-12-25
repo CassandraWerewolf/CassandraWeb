@@ -37,6 +37,8 @@ import { chatSetupRoutes } from './routes/chatSetup.ts';
 import { physicsRoutes } from './routes/physics.ts';
 import { prefsRoutes } from './routes/prefs.ts';
 import { physicsOrderRoutes } from './routes/physicsOrders.ts';
+import { discordRoutes } from './routes/discord.ts';
+import { discordOnline, type DiscordOnline } from '../discord/online.ts';
 import { gamePageRoutes } from './routes/game.ts';
 import { playerRoutes } from './routes/players.ts';
 import { statRoutes } from './routes/stats.ts';
@@ -62,6 +64,8 @@ export interface AppOptions {
   avatarDir?: string;
   /** BGG's XML API token, or null: avatar refreshes report an error. */
   bggToken?: string | null;
+  /** Read Discord's count for the footer badge; false: the badge shows no count. */
+  discordWidget?: boolean;
 }
 
 /** What the app calls; tests replace parts. */
@@ -76,6 +80,8 @@ export interface AppDeps {
   checkThread: ThreadChecker;
   /** Does BGG know a name (a moderator adding a player with no account)? */
   checkUser: UserChecker;
+  /** The footer's Discord count; tests give a fake. */
+  discordOnline: DiscordOnline;
 }
 
 declare module 'fastify' {
@@ -94,6 +100,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
     refreshAvatar: realAvatarRefresher({ dir: options.avatarDir ?? DEFAULT_AVATAR_DIR, bggToken: options.bggToken ?? null }),
     checkThread: realThreadChecker(options.bggToken ?? null),
     checkUser: realUserChecker(options.bggToken ?? null),
+    discordOnline: options.discordWidget === false ? async () => null : discordOnline(),
     ...overrides,
   };
   const app = Fastify({
@@ -221,6 +228,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       physicsRoutes(api);
       prefsRoutes(api);
       physicsOrderRoutes(api);
+      discordRoutes(api, deps.discordOnline);
       passwordRequestRoutes(api, deps.checkUser);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:

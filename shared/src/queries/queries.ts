@@ -5,6 +5,7 @@
 // same ones.
 import { defineQueryOptions } from '@pinia/colada';
 import { me } from '../client/auth.ts';
+import { discordOnline } from '../client/discord.ts';
 import { searchGames, searchPlayers } from '../client/games.ts';
 import { gameNotes } from '../client/notes.ts';
 import { getPrefs } from '../client/prefs.ts';
@@ -27,6 +28,13 @@ export const prefsQuery = defineQueryOptions({
   query: () => getPrefs(),
   staleTime: 60_000,
   refetchOnWindowFocus: true,
+});
+
+/** The footer's Discord count (logged in only); the server reads Discord at most every 10 minutes. */
+export const discordQuery = defineQueryOptions({
+  key: keys.lists('discord'),
+  query: () => discordOnline(),
+  staleTime: 10 * 60_000,
 });
 
 /** Your notes in one game (logged in only). */

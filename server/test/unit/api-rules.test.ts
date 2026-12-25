@@ -146,6 +146,7 @@ const ENDPOINTS: [string, string][] = [
   ['GET', '/api/games/5/physics/export'],
   ['POST', '/api/games/5/physics/import'],
   ['POST', '/api/games/5/physics/copy'],
+  ['GET', '/api/discord'],
   ['GET', '/api/me/prefs'],
   ['PUT', '/api/me/prefs'],
   ['GET', '/api/games/5/notes'],
