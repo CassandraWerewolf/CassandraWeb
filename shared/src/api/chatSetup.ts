@@ -21,15 +21,15 @@
 // Every change answers {ok: true} unless it says otherwise.
 //
 // Moderators' places can't be removed, hidden, locked, limited or windowed
-// (409 moderator_place): every moderator is in every room. Colours are
-// #rrggbb (the apps use a colour picker; Todd, 2026-12-24).
+// (409 moderator_place): every moderator is in every room. Colors are
+// #rrggbb (the apps use a color picker; Todd, 2026-12-24).
 import { z } from 'zod';
 
 const id = z.number().int().positive();
 /** UTC, ISO 8601. */
 const when = z.string();
 
-/** A colour as #rrggbb: what the apps' colour picker gives and the database's checks accept. */
+/** A color as #rrggbb: what the apps' color picker gives and the database's checks accept. */
 export const ColorInput = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 /** A post limit: how many posts are allowed (0-9999); null means no limit. */
@@ -51,9 +51,9 @@ export type ChatLock = z.infer<typeof ChatLock>;
 
 /** The settings of a member's place in a room, each optional. */
 const placeFields = {
-  /** The member's colour in the room. */
+  /** The member's color in the room. */
   color: ColorInput.optional(),
-  /** true: the person's own profile colour (a seat: its holder now), else black. */
+  /** true: the person's own profile color (a seat: its holder now), else black. */
   profileColor: z.boolean().optional(),
   alias: optionalText(50).optional(),
   /** Hidden members read but never show in the member list or as typing. */
@@ -126,7 +126,7 @@ export const BulkChats = z
     roomMaxPosts: PostLimitInput.default(null),
     /** Each player's post limit; null: none. */
     playerMaxPosts: PostLimitInput.default(null),
-    /** The players' colour, unless profileColor. */
+    /** The players' color, unless profileColor. */
     playerColor: ColorInput.optional(),
     profileColor: z.boolean().default(false),
   });
@@ -200,7 +200,7 @@ export const SetupPerson = z.object({
   dead: z.boolean(),
   /** The seat's mod chat room. */
   modChatId: id.nullable(),
-  /** Their profile's chat colour, or null. */
+  /** Their profile's chat color, or null. */
   profileColor: z.string().nullable(),
 });
 /** Someone who can be added to a room. */

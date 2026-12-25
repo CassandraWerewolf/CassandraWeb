@@ -34,7 +34,7 @@ const id = z.number().int().positive();
 const html = z.string().max(65_535);
 /** A count of moves or actions, 0-9999. */
 const limit = z.number().int().min(0).max(9999);
-/** A colour as #rrggbb. */
+/** A color as #rrggbb. */
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a colour is # and six hex digits');
 
 /** How much a location shows: None, Search or Full. Kept as the old site had it; it changes nothing yet. */

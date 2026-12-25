@@ -77,7 +77,7 @@ export const ChatRoom = z.object({
 /** A room on your chat list. */
 export type ChatRoom = z.infer<typeof ChatRoom>;
 
-/** A room member as the room shows them: their name or alias, colour, and whether it is you. */
+/** A room member as the room shows them: their name or alias, color, and whether it is you. */
 export const ChatMember = z.object({
   name: z.string(),
   color: z.string(),
@@ -123,11 +123,11 @@ export const ChatMessage = z.object({
   sender: ChatSender,
   /** The name the room shows: the place's alias, else the typist's name; null for a hidden member or a message hidden from you. */
   authorName: z.string().nullable(),
-  /** The author's colour in this room, as CSS (#000000 for a message hidden from you). */
+  /** The author's color in this room, as CSS (#000000 for a message hidden from you). */
   authorColor: z.string(),
   /** /avatars/… under the author's own name only, never an alias. */
   avatar: z.string().nullable(),
-  /** Hidden by a moderator. Only the game's editors still get its text, author and colour. */
+  /** Hidden by a moderator. Only the game's editors still get its text, author and color. */
   hidden: z.boolean(),
   /** When its text last changed (UTC); null: never edited. */
   editedAt: time.nullable(),

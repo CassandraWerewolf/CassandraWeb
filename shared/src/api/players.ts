@@ -210,7 +210,7 @@ export const ProfileInput = z.object({
   /** New chat messages shown at once; 0 = all. */
   maxMessages: z.number().int().min(0).max(100000),
   comments: long.nullable(),
-  /** Your default chat colour. */
+  /** Your default chat color. */
   chatColor: ColorInput,
 });
 /** The body of PUT /api/me/profile. */

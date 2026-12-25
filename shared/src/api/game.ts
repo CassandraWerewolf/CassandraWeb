@@ -146,7 +146,7 @@ export const GameSeat = z.object({
   holders: z.array(SeatHolder),
   /** You hold or held this seat. */
   mine: z.boolean(),
-  /** The seat's alias and its colour; null when the game has none, or they are private and you may not see them. */
+  /** The seat's alias and its color; null when the game has none, or they are private and you may not see them. */
   alias: z.string().nullable(),
   aliasColor: z.string().nullable(),
   /**
