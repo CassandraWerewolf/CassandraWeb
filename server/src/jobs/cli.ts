@@ -13,7 +13,8 @@
 //       players and the files it would delete, and asks BGG nothing
 //   npm run jobs -- trim-live
 //       delete live events older than a day now
-//   (run does all three once a day by itself: src/jobs/daily.ts)
+//   (run does all three once a day by itself: src/jobs/daily.ts, and the shared
+//   web_assets sweep when CASSY_WEB_ASSETS_DIR is set)
 //   npm run jobs -- physics [<game>]
 //       carry out the physics orders whose time has come now (one physics
 //       round, src/jobs/physics.ts; <game>: that game's only)
@@ -52,6 +53,8 @@
 //                                 until the request is confirmed: src/bgg/write.ts)
 //   CASSY_DAILY_AT_UTC            optional (run): when the daily jobs run, HH:MM UTC (10:00)
 //   CASSY_AVATAR_DIR              the avatars folder (/var/lib/cassy-avatars) (run, avatars)
+//   CASSY_WEB_ASSETS_DIR          optional (run): the shared web_assets folder; daily, files no
+//                                 api copy has marked for 30 days are deleted (src/web/assets.ts)
 //   CASSY_VALKEY_URL              optional (run, physics): the live doorbell (redis://host:port),
 //                                 rung after each round's work; missing: the API's 2 s poll alone
 //   CASSY_VALKEY_USER             its ACL user (jobs)
@@ -79,6 +82,7 @@ import { physicsRound } from './physics.ts';
 import { pushRound, VAPID_SUBJECT, webPushTransport, type VapidKeys } from './push.ts';
 import { P256DH_BYTES, pushKey } from '../push/subscription.ts';
 import { runService } from './service.ts';
+import { sweepSharedAssets } from '../web/assets.ts';
 import { tallyPoster } from './tallyPost.ts';
 import { NEW_VOTE_SCAN, PERL_VOTE_SCAN, runVoteScan } from './votes.ts';
 
@@ -164,16 +168,19 @@ export function vapidFromEnv(env: NodeJS.ProcessEnv = process.env): { keys: Vapi
 /**
  * The daily jobs, in the order they run.
  *
- * @param env - the environment (CASSY_AVATAR_DIR)
+ * @param env - the environment (CASSY_AVATAR_DIR, CASSY_WEB_ASSETS_DIR)
  * @param bggToken - BGG's API token, or null (the avatar refresh is then skipped)
- * @returns the stale-game, avatar and live-event-trim tasks
+ * @returns the stale-game, avatar and live-event-trim tasks, and the shared web_assets
+ *   sweep when CASSY_WEB_ASSETS_DIR is set
  */
 export function dailyTasks(env: NodeJS.ProcessEnv, bggToken: string | null): DailyTask[] {
   const dir = env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR;
+  const assets = env.CASSY_WEB_ASSETS_DIR?.trim() || null;
   return [
     { name: 'stale_games', run: () => staleGamesDaily(log) },
     { name: 'avatars', run: () => avatarsDaily({ dir, bggToken, log }) },
     { name: 'live_events_trim', run: trimLiveEvents },
+    ...(assets ? [{ name: 'web_assets', run: async () => `${await sweepSharedAssets(assets)} old shared asset files deleted` }] : []),
   ];
 }
 

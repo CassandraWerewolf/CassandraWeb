@@ -9,6 +9,7 @@ import { buildApp } from '../../src/api/app.ts';
 import type { callProc } from '../../src/db/callProc.ts';
 import { addSharedAssets, isVersioned, SHARED_ASSET_MAX_AGE_DAYS, sweepSharedAssets } from '../../src/web/assets.ts';
 import { cacheControlFor, IMMUTABLE, NO_CACHE, ONE_DAY, pageFor, type SiteOptions } from '../../src/web/site.ts';
+import { dailyTasks } from '../../src/jobs/cli.ts';
 import { fakeAuth } from '../support/fake-auth.ts';
 
 const top = mkdtempSync(join(tmpdir(), 'cassy-site-'));
@@ -358,5 +359,14 @@ describe('mixed versions during a deploy', () => {
     expect(existsSync(join(shared, 'web/assets/fresh.js'))).toBe(true);
     expect(existsSync(join(shared, 'web/assets/old.js'))).toBe(false);
     expect(await sweepSharedAssets(join(top, 'no-such-folder'), now)).toBe(0);
+  });
+
+  it('the jobs service sweeps the shared folder once a day, when it has one', async () => {
+    expect(dailyTasks({}, null).map((t) => t.name)).toEqual(['stale_games', 'avatars', 'live_events_trim']);
+    const shared = tree(join(top, 'shared-daily'), { 'web/assets/old.js': 'o' });
+    const old = new Date(Date.now() - (SHARED_ASSET_MAX_AGE_DAYS + 1) * 86_400_000);
+    utimesSync(join(shared, 'web/assets/old.js'), old, old);
+    const task = dailyTasks({ CASSY_WEB_ASSETS_DIR: shared }, null).find((t) => t.name === 'web_assets')!;
+    expect(await task.run()).toBe('1 old shared asset files deleted');
   });
 });
