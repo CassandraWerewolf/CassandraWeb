@@ -20,6 +20,7 @@ import type {
 import { z } from 'zod';
 import type { RequestAuth } from '../api/session.ts';
 import { callProc, ProcRefusal } from '../db/callProc.ts';
+import { votesWithoutIds, voteIdsHidden } from './voteIds.ts';
 import { postHtml } from '../html/postHtml.ts';
 import { safeHtml } from '../html/safeHtml.ts';
 import { gameAccess, PermissionDenied } from '../permissions.ts';
@@ -207,6 +208,7 @@ const SeatRow = z.object({
   result_override: z.enum(['Won', 'Lost']).nullable(),
   automod_role_id: z.number().nullable(),
   mod_comment: z.string().nullable(),
+  my_comment: z.string().nullable(),
   death_phase: z.enum(['', 'Alive', 'Day', 'Night']).nullable(),
   death_day: z.number().nullable(),
   need_replace: z.number().nullable(),
@@ -236,6 +238,7 @@ function seat(s: z.output<typeof SeatRow>): GameSeat {
     resultOverride: s.result_override,
     automodRoleId: s.automod_role_id,
     modComment: cleaned(s.mod_comment),
+    myComment: cleaned(s.my_comment),
     deathPhase: s.death_phase === '' ? null : s.death_phase,
     deathDay: s.death_day,
     needReplace: s.need_replace === 1,
@@ -309,7 +312,8 @@ export async function gameVotes(auth: RequestAuth, gameId: number): Promise<Game
     const n = NonVoterRow.parse(row);
     dayOf(n.day).notVoting.push({ id: n.user_id, name: n.name ?? '' });
   }
-  return { days: [...days.values()].sort((a, b) => a.day - b.day) };
+  const log = { days: [...days.values()].sort((a, b) => a.day - b.day) };
+  return (await voteIdsHidden(auth, gameId)) ? votesWithoutIds(log) : log;
 }
 
 // ---------------------------------------------------------------------------

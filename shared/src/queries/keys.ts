@@ -5,6 +5,7 @@
 //
 //   ['me']                         who is logged in
 //   ['front']                      the front page lists (public)
+//   ['thread', number]             the game a BGG thread number belongs to (the address /game/N)
 //   ['game', id, part, …]          one game's data, by game id (never thread number)
 //   ['player', id, part, …]        one player's pages, by user id
 //   ['chat', room, part, …]        one chat room's data
@@ -22,6 +23,7 @@
 export const keys = {
   me: ['me'] as const,
   front: ['front'] as const,
+  thread: (thread: number) => ['thread', thread] as const,
   game: (id: number, ...part: (string | number)[]) => ['game', id, ...part] as const,
   player: (id: number, ...part: (string | number)[]) => ['player', id, ...part] as const,
   chat: (room: number, ...part: (string | number)[]) => ['chat', room, ...part] as const,
@@ -32,4 +34,4 @@ export const keys = {
 };
 
 /** The first part of a key: what kind of data it is. */
-export type KeyKind = 'me' | 'front' | 'game' | 'player' | 'chat' | 'prefs' | 'notes' | 'search' | 'lists';
+export type KeyKind = 'me' | 'front' | 'thread' | 'game' | 'player' | 'chat' | 'prefs' | 'notes' | 'search' | 'lists';

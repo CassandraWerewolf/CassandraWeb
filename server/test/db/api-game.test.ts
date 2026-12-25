@@ -3,7 +3,7 @@
 // games 560-565, rooms 680-682). Who sees roles, aliases, the moderator's
 // comments and the winner is checked per viewer and game state.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { GameChatRoom, GamePosts, GameSeat, GameSeats, GameSummary, GameVotes, TimezoneChart } from 'cassy-shared/api';
+import type { GameChatRoom, GamePosts, GameSeat, GameSeats, GameSummary, GameTally, GameVotes, TimezoneChart } from 'cassy-shared/api';
 import { buildApp } from '../../src/api/app.ts';
 import { AUTH_COOKIE } from '../../src/auth/tokens.ts';
 import { php } from '../support/php-reference.ts';
@@ -52,6 +52,11 @@ async function json<T>(who: Who, url: string): Promise<T> {
   const res = await get(who, url);
   expect(res.statusCode, `${who} GET ${url}: ${res.body}`).toBe(200);
   return res.json() as T;
+}
+
+/** A write as one of the test users (the JSON headers every non-GET needs). */
+function call(method: 'PUT' | 'POST' | 'DELETE', url: string, who: Who, payload?: object) {
+  return app.inject({ method, url: `/api${url}`, headers: { ...JS, cookie: cookies.get(who)! }, ...(payload === undefined ? {} : { payload }) });
 }
 
 const seatsOf = async (who: Who, game: number) => (await json<GameSeats>(who, `/games/${game}/seats`)).seats;
@@ -138,6 +143,20 @@ describe.runIf(withFixtures)('the 5.3 game page', () => {
   });
 
   describe('the player table: who sees what', () => {
+    it('gives each holder their own comment ("My Comments"), and nobody else\'s', async () => {
+      const put = await call('PUT', '/games/560/comment', 'a', { text: 'I was so sure' });
+      expect(put.statusCode, put.body).toBe(200);
+      try {
+        const mine = (await seatsOf('a', 560)).filter((x) => x.myComment !== null);
+        expect(mine.map((x) => [x.mine, x.myComment])).toEqual([[true, 'I was so sure']]);
+        for (const who of ['mod', 'out', 'admin'] as const) {
+          expect((await seatsOf(who, 560)).every((x) => x.myComment === null), who).toBe(true);
+        }
+      } finally {
+        await call('PUT', '/games/560/comment', 'a', { text: '' });
+      }
+    });
+
     it("hides a running game's roles, private aliases and comments from outsiders and staff", async () => {
       for (const who of ['out', 'staff', 'admin'] as const) {
         for (const s of await seatsOf(who, 560)) {
@@ -213,6 +232,35 @@ describe.runIf(withFixtures)('the 5.3 game page', () => {
         [560005, 'PageGuest', 'Wolf One', false, true],
       ]);
       expect(days[0]!.notVoting.map((n) => n.name)).toEqual(['Wolf Three', 'Wolf Two']);
+    });
+
+    // Found 2026-12-25 (mobile 8.1): the user id beside an alias said who was behind it.
+    it('leaves out user ids in a game voting by private alias, for all but its editors', async () => {
+      const ids = (log: GameVotes) =>
+        log.days.flatMap((d) => [...d.votes.flatMap((v) => [v.voter.id, v.votee?.id ?? null]), ...d.notVoting.map((n) => n.id)]);
+      const tallyIds = (t: GameTally) =>
+        t.days.flatMap((d) => [...d.lines.flatMap((l) => [l.id, ...l.votes.map((v) => v.id)]), ...d.notVoting.map((n) => n.id)]);
+      for (const who of ['out', 'a', 'staff', 'admin'] as const) {
+        expect(ids(await json<GameVotes>(who, '/games/560/votes')).every((id) => id === null), who).toBe(true);
+        for (const by of ['votee', 'voter']) {
+          const tally = await json<GameTally>(who, `/games/560/tally?by=${by}`);
+          expect(tallyIds(tally).every((id) => id === null), `${who} by ${by}`).toBe(true);
+        }
+      }
+      // The moderator knows who is behind each alias: the ids come through.
+      expect(ids(await json<GameVotes>('mod', '/games/560/votes')).some((id) => id !== null)).toBe(true);
+      const modTally = await json<GameTally>('mod', '/games/560/tally');
+      expect(tallyIds(modTally).some((id) => id !== null)).toBe(true);
+    });
+
+    it('sends the ids once the game is Finished', async () => {
+      await rootQuery("UPDATE Games SET status = 'Finished' WHERE id = 560");
+      try {
+        const log = await json<GameVotes>('out', '/games/560/votes');
+        expect(log.days[0]!.votes[0]!.voter.id).not.toBeNull();
+      } finally {
+        await rootQuery("UPDATE Games SET status = 'In Progress' WHERE id = 560");
+      }
     });
 
     it("is empty for a game without votes", async () => {

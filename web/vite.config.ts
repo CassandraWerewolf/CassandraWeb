@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -24,6 +25,15 @@ export default defineConfig({
     // their own API: CASSY_WEB_PORT and CASSY_API_URL.
     port: Number(process.env.CASSY_WEB_PORT ?? 5180),
     strictPort: true,
-    proxy: { '/api': process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100' },
+    // https for testing from a phone (Secure login cookies need it off localhost): set
+    // CASSY_WEB_CERT and CASSY_WEB_KEY to a self-signed pair (web/.cert/, git-ignored).
+    ...(process.env.CASSY_WEB_CERT && process.env.CASSY_WEB_KEY
+      ? { https: { cert: readFileSync(process.env.CASSY_WEB_CERT), key: readFileSync(process.env.CASSY_WEB_KEY) } }
+      : {}),
+    // changeOrigin off: the API sees the browser's own site name, so its cross-site
+    // check (Origin against Host) passes where the browser sends no Sec-Fetch-Site:
+    // plain http on a home-network address, as from a phone (Vite's short form
+    // would rewrite Host to the API's address, and every login would be refused).
+    proxy: { '/api': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false } },
   },
 })

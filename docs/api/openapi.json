@@ -9106,7 +9106,7 @@
             }
           },
           "403": {
-            "description": "error: forbidden",
+            "description": "error: forbidden, no_seat",
             "content": {
               "application/json": {
                 "schema": {
@@ -9119,7 +9119,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "forbidden"
+                            "forbidden",
+                            "no_seat"
                           ]
                         }
                       }
@@ -9145,6 +9146,30 @@
                           "enum": [
                             "game_not_found",
                             "seat_not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: not_in_progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "not_in_progress"
                           ]
                         }
                       }
@@ -24431,6 +24456,9 @@
               }
             ]
           },
+          "isPlayer": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -24452,6 +24480,7 @@
         },
         "required": [
           "id",
+          "isPlayer",
           "name",
           "count",
           "votes",
@@ -27322,6 +27351,13 @@
             ],
             "description": "The moderator's comment (cleaned HTML); null unless you may see the game's secrets."
           },
+          "myComment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Your own comment on this seat (cleaned HTML; \"My Comments\"), or null. Never anyone else's."
+          },
           "deathPhase": {
             "anyOf": [
               {
@@ -27382,6 +27418,7 @@
           "resultOverride",
           "automodRoleId",
           "modComment",
+          "myComment",
           "deathPhase",
           "deathDay",
           "needReplace",
@@ -28006,9 +28043,16 @@
                     "type": "object",
                     "properties": {
                       "id": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "name": {
                         "type": "string"
@@ -28065,9 +28109,16 @@
                     "type": "object",
                     "properties": {
                       "id": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "name": {
                         "type": "string"
@@ -35066,7 +35117,11 @@
                 "type": "null"
               }
             ],
-            "description": "The player; null for a vote that isn't for a player (nightfall, No Kill, …: the name is its text)."
+            "description": "The player; null for a vote that isn't for a player (nightfall, No Kill, …: the name is its text), or hidden behind an alias."
+          },
+          "isPlayer": {
+            "type": "boolean",
+            "description": "The line is a player, not a choice such as nightfall (its id may still be null: hidden behind an alias)."
           },
           "name": {
             "type": "string",
@@ -35088,6 +35143,7 @@
         },
         "required": [
           "id",
+          "isPlayer",
           "name",
           "count",
           "votes"
@@ -35109,7 +35165,11 @@
                 "type": "null"
               }
             ],
-            "description": "The other side: the voter on a by-votee line, the player voted for on a by-voter line; null: not a player."
+            "description": "The other side: the voter on a by-votee line, the player voted for on a by-voter line; null: not a player, or hidden behind an alias."
+          },
+          "isPlayer": {
+            "type": "boolean",
+            "description": "The other side is a player (its id may still be null: hidden behind an alias)."
           },
           "name": {
             "type": "string",
@@ -35132,6 +35192,7 @@
         },
         "required": [
           "id",
+          "isPlayer",
           "name",
           "voteNumber",
           "unvoted",
@@ -35385,9 +35446,16 @@
             "type": "object",
             "properties": {
               "id": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "name": {
                 "type": "string"
@@ -35406,9 +35474,16 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "name": {
                     "type": "string"

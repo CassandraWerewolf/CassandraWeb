@@ -12,6 +12,8 @@
 --                     by holder_number: 1 signed up, 2 and on replaced in (on
 --                     that day or night); posts: their posts in this game
 --   mine              1 when you hold or held this seat
+--   my_comment        your own comment on this seat (Players.comment, your
+--                     latest holding of it), or NULL; never anyone else's
 --   alias, alias_color  NULL when the game has no aliases (alias_display
 --                     None), or they're private and you may not see them
 --   role_name, role_type, side: NULL unless you may see the role
@@ -63,6 +65,7 @@ BEGIN
          IF(v_view, x.result_override, NULL) AS result_override,
          IF(v_view, x.automod_role_id, NULL) AS automod_role_id,
          IF(v_view, x.mod_comment, NULL) AS mod_comment,
+         x.my_comment,
          x.death_phase, x.death_day, x.need_replace, x.need_to_confirm, x.last_post_at,
          (v_missing_hr > 0 AND v_status = 'In Progress' AND COALESCE(x.death_phase, '') IN ('', 'Alive')
             AND COALESCE(x.last_post_at, v_start) + INTERVAL v_missing_hr HOUR < NOW()) AS missing
@@ -71,6 +74,8 @@ BEGIN
              s.result_override, s.automod_role_id, s.mod_comment, s.death_phase, s.death_day,
              s.need_replace, s.need_to_confirm,
              EXISTS (SELECT 1 FROM Players me WHERE me.seat_id = s.id AND me.user_id = p_user_id) AS mine,
+             (SELECT me.comment FROM Players me WHERE me.seat_id = s.id AND me.user_id = p_user_id
+               ORDER BY me.holder_number DESC LIMIT 1) AS my_comment,
              (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', u.id, 'name', u.name, 'holder_number', p.holder_number,
                        'period', p.period, 'number', p.number,
                        'posts', (SELECT COUNT(*) FROM Posts po WHERE po.game_id = s.game_id AND po.user_id = u.id))

@@ -1,11 +1,14 @@
 // Logging in from a page lands back on exactly that page: path, query and #.
 import { expect, test } from '@playwright/test';
-import { fillLogin, logIn, USERS } from './helpers';
+import { fillLogin, USERS } from './helpers';
 
 test('logging in on a game page keeps its address', async ({ page }) => {
-  const address = '/game/3526360/votes?player=x#day-2';
+  // Fixture game 740 (thread 1740). Game pages need a login: the dialog opens itself.
+  const address = '/game/1740/votes?player=x#day-2';
   await page.goto(address);
-  await logIn(page, USERS.a);
+  await expect(page.getByText('Login Required')).toBeVisible();
+  await fillLogin(page, USERS.a);
+  await expect(page.getByRole('heading', { name: /Votes from Pn running/ })).toBeVisible();
   const url = new URL(page.url());
   expect(url.pathname + url.search + url.hash).toBe(address);
 });

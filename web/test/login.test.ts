@@ -34,8 +34,8 @@ const LOGIN_REQUIRED = 'Login Required'
 describe('the page check', () => {
   it('public pages show to everyone; the first page waits for /api/me', async () => {
     const api = fakeApi()
-    const s = await site('/game/123')
-    expect(s.page()).toContain('/game/123 for nobody')
+    const s = await site('/ranks')
+    expect(s.page()).toContain('/ranks for nobody')
     expect(api.calls[0]!.path).toBe('me')
     expect(s.user.loggedIn).toBe(false)
   })
@@ -164,17 +164,17 @@ describe('logging out, and a login that ends', () => {
 
   it("on a public page: the page's data reloads as logged out", async () => {
     fakeApi({ me: PLAYER })
-    const s = await site('/game/5')
+    const s = await site('/ranks')
     await s.user.logout()
     await flushPromises()
-    expect(s.page()).toContain('/game/5 for nobody')
+    expect(s.page()).toContain('/ranks for nobody')
     expect(s.user.loggedIn).toBe(false)
   })
 
   it('a failed logout says so and changes nothing', async () => {
     const api = fakeApi({ me: PLAYER })
     api.logoutFails = true
-    const s = await site('/game/5')
+    const s = await site('/ranks')
     await s.user.logout()
     expect(s.user.loggedIn).toBe(true)
     expect(s.user.notice).toBe("Couldn't reach Cassandra. Check your connection and try again.")
@@ -195,7 +195,7 @@ describe('logging out, and a login that ends', () => {
   it('blocked: shown logged out, with the message', async () => {
     const api = fakeApi({ me: PLAYER })
     api.blockNext = true
-    const s = await site('/game/5')
+    const s = await site('/ranks')
     expect(s.user.loggedIn).toBe(false)
     expect(s.user.notice).toBe('This user has been blocked from the Cassandra site.')
   })
@@ -204,7 +204,7 @@ describe('logging out, and a login that ends', () => {
 describe('other tabs', () => {
   it('a login is announced to the other tabs', async () => {
     fakeApi()
-    const s = await site('/game/5')
+    const s = await site('/ranks')
     const other = new BroadcastChannel(TAB_CHANNEL)
     const heard: unknown[] = []
     other.onmessage = (e) => heard.push(e.data)
@@ -216,14 +216,14 @@ describe('other tabs', () => {
 
   it('when another tab logs in or out, this one reloads who you are and its data', async () => {
     const api = fakeApi()
-    const s = await site('/game/5')
+    const s = await site('/ranks')
     expect(s.page()).toContain('for nobody')
     api.me = PLAYER // logged in in the other tab: the cookie is shared
     new BroadcastChannel(TAB_CHANNEL).postMessage('login')
     await flushPromises()
     await flushPromises()
     expect(s.user.name).toBe('Player One')
-    expect(s.page()).toContain('/game/5 for Player One')
+    expect(s.page()).toContain('/ranks for Player One')
   })
 })
 
@@ -239,7 +239,7 @@ describe('the ?level= preview (development only)', () => {
   it('cannot raise a player', async () => {
     window.history.replaceState({}, '', '/?level=1')
     fakeApi({ me: PLAYER })
-    const s = await site('/game/5')
+    const s = await site('/ranks')
     expect(s.user).toMatchObject({ level: 3, isAdmin: false })
   })
 
@@ -247,14 +247,14 @@ describe('the ?level= preview (development only)', () => {
     vi.stubEnv('DEV', false)
     window.history.replaceState({}, '', '/?level=3')
     fakeApi({ me: ADMIN })
-    const s = await site('/game/5')
+    const s = await site('/ranks')
     expect(s.user).toMatchObject({ level: 1, isAdmin: true })
   })
 
   it('logged out stays logged out', async () => {
     window.history.replaceState({}, '', '/?level=1')
     fakeApi()
-    const s = await site('/game/5')
+    const s = await site('/ranks')
     expect(s.user).toMatchObject({ level: 0, loggedIn: false })
   })
 })

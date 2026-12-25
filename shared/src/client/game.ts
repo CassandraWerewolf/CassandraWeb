@@ -10,6 +10,7 @@ import {
   ThreadGame,
   TimezoneChart,
 } from '../api/game.ts';
+import { GameTally } from '../api/tally.ts';
 import { apiCall } from './http.ts';
 
 /** The game a BGG thread number belongs to (the web address /game/N). */
@@ -23,6 +24,9 @@ export const gameSeats = (game: number) => apiCall('GET', `games/${game}/seats`,
 
 /** A game's vote log (GET /api/games/:id/votes). */
 export const gameVotes = (game: number) => apiCall('GET', `games/${game}/votes`, undefined, GameVotes);
+
+/** A game's vote tally, every day, by votee (who was voted for) or by voter (GET /api/games/:id/tally). */
+export const gameTally = (game: number, by: 'votee' | 'voter' = 'votee') => apiCall('GET', `games/${game}/tally?by=${by}`, undefined, GameTally);
 
 /** A page of the game's posts: everyone's, players' only, or one person's (by id). */
 export function gamePosts(game: number, q: GamePostsQuery = {}) {

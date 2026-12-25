@@ -175,6 +175,62 @@ describe.runIf(withFixtures)('the 7.0 saved choices and notes', () => {
       expect((await notesOf(U.a, G.running)).map((n) => n.seatId)).toEqual([S.b]);
     });
 
+    // Todd, 2026-12-25: notes are for a player in the game while it runs; read-only once
+    // Finished; dead players keep them; nobody else writes or reads any.
+    it('only a seat holder may write: moderators, admins and outsiders are refused', async () => {
+      for (const who of [U.mod, U.admin]) {
+        const res = await call('PUT', `/games/${G.running}/notes/${S.a}`, who, { text: 'x' });
+        expect(res.statusCode, NAMES[who]).toBe(403);
+        expect(res.json().error).toBe('no_seat');
+      }
+      const outsider = await call('PUT', `/games/${G.other}/notes/${S.otherA}`, U.b, { text: 'x' });
+      expect(outsider.json().error).toBe('no_seat');
+      expect(await rootQuery('SELECT 1 FROM Player_notes WHERE user_id IN (?, ?, ?)', [U.mod, U.admin, U.b])).toHaveLength(0);
+    });
+
+    it('not in a Sign-up game, even as its player', async () => {
+      const res = await call('PUT', `/games/${G.signup}/notes/${S.signupB}`, U.b, { text: 'x' });
+      expect(res.statusCode).toBe(409);
+      expect(res.json().error).toBe('not_in_progress');
+    });
+
+    it('a dead player still holds the seat and keeps writing', async () => {
+      await rootQuery("UPDATE Seats SET death_phase = 'Night', death_day = 1 WHERE id = ?", [S.a]);
+      try {
+        const res = await call('PUT', `/games/${G.running}/notes/${S.b}`, U.a, { text: 'claims seer' });
+        expect(res.statusCode, res.body).toBe(200);
+      } finally {
+        await rootQuery('UPDATE Seats SET death_phase = NULL, death_day = NULL WHERE id = ?', [S.a]);
+      }
+    });
+
+    it('once the game is Finished the notes stay readable to their writer and can\'t change', async () => {
+      await rootQuery("UPDATE Games SET status = 'Finished' WHERE id = ?", [G.running]);
+      try {
+        expect((await notesOf(U.a, G.running)).map((n) => n.note)).toContain('claims seer');
+        const res = await call('PUT', `/games/${G.running}/notes/${S.b}`, U.a, { text: 'changed' });
+        expect(res.statusCode).toBe(409);
+        expect(res.json().error).toBe('not_in_progress');
+        for (const who of [U.b, U.mod, U.admin]) expect(await notesOf(who, G.running), NAMES[who]).toEqual([]);
+      } finally {
+        await rootQuery("UPDATE Games SET status = 'In Progress' WHERE id = ?", [G.running]);
+      }
+    });
+
+    it('a replaced player no longer sees or writes the notes they wrote', async () => {
+      await rootQuery("INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number, started_at) VALUES (?, ?, ?, 2, 'Day', 1, NOW())", [S.a, G.running, U.rep]);
+      try {
+        expect(await notesOf(U.a, G.running)).toEqual([]);
+        const res = await call('PUT', `/games/${G.running}/notes/${S.b}`, U.a, { text: 'x' });
+        expect(res.json().error).toBe('no_seat');
+        // The newcomer holds the seat now, but the old holder's notes stay theirs alone.
+        expect(await notesOf(U.rep, G.running)).toEqual([]);
+      } finally {
+        await rootQuery('DELETE FROM Players WHERE seat_id = ? AND holder_number = 2', [S.a]);
+      }
+      expect((await notesOf(U.a, G.running)).map((n) => n.seatId)).toEqual([S.b]);
+    });
+
     it('the note stays on the seat when someone replaces in', async () => {
       await rootQuery("INSERT INTO Players (seat_id, game_id, user_id, holder_number, period, number, started_at) VALUES (?, ?, ?, 2, 'Day', 1, NOW())", [S.b, G.running, U.rep]);
       try {
@@ -186,8 +242,8 @@ describe.runIf(withFixtures)('the 7.0 saved choices and notes', () => {
     });
 
     it('a seat that leaves sign-up takes its notes with it', async () => {
-      await call('PUT', `/games/${G.signup}/notes/${S.signupB}`, U.a, { text: 'quiet' });
-      expect(await notesOf(U.a, G.signup)).toHaveLength(1);
+      // Nobody can write a note in a Sign-up game: put one in place directly.
+      await rootQuery("INSERT INTO Player_notes (user_id, seat_id, note) VALUES (?, ?, 'quiet')", [U.a, S.signupB]);
       const leave = await call('DELETE', `/games/${G.signup}/signup`, U.b);
       expect(leave.statusCode, leave.body).toBe(200);
       const left = await rootQuery('SELECT 1 FROM Player_notes WHERE seat_id = ?', [S.signupB]);
@@ -195,7 +251,7 @@ describe.runIf(withFixtures)('the 7.0 saved choices and notes', () => {
     });
 
     it('deleting a game deletes the notes on its seats', async () => {
-      await call('PUT', `/games/${G.doomed}/notes/${S.doomedB}`, U.a, { text: 'doomed' });
+      await rootQuery("INSERT INTO Player_notes (user_id, seat_id, note) VALUES (?, ?, 'doomed')", [U.a, S.doomedB]);
       const del = await call('DELETE', `/games/${G.doomed}`, U.mod);
       expect(del.statusCode, del.body).toBe(200);
       expect(await rootQuery('SELECT 1 FROM Player_notes WHERE seat_id = ?', [S.doomedB])).toHaveLength(0);
