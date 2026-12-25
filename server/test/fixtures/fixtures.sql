@@ -640,6 +640,9 @@ INSERT INTO Tally (id, game_id, day, voter, votee, vote_article, vote_count) VAL
 --   with a waiting BGG action (delete); 608 In Progress (close); 609 In
 --   Progress with queued physics (finish and reopen); 610 Scheduled (open
 --   sign-up); 611 Sign-up (start).
+--   Vote tally recount (step 7.4): 2950 In Progress with the vote counter on
+--   (moderated by MdMod and MdCoMod; MdPlayer holds seat 295001), 2951 In
+--   Progress with it off (MdMod).
 -- ---------------------------------------------------------------------------
 INSERT INTO Users (id, name, level) VALUES (1090,'MdMod',3),(1091,'MdCoMod',3),(1092,'MdPlayer',3),(1093,'MdOut',3),
  (1094,'MdStaff',2),(1095,'MdAdmin',1),(1096,'MdBlocked',0);
@@ -667,6 +670,12 @@ INSERT INTO Chat_rooms (id, game_id, name, `lock`, max_post, remaining_post) VAL
  (700,602,'Md room','On',5,0),(701,602,'Md secure room','Secure',5,0);
 INSERT INTO Physics_processing (game_id, type, frequency, minute) VALUES (609,'movement','hourly',5);
 INSERT INTO Bgg_actions (kind, game_id, requested_by) VALUES ('player_list',607,1090);
+INSERT INTO Games (id, number, title, status, thread_id, phase, day, auto_vt, updated_tally, posts_collected_at) VALUES
+ (2950,NULL,'Md recount','In Progress',129500,'day',2,'lhv',0,'2026-12-25 12:00:00'),
+ (2951,NULL,'Md recount off','In Progress',129501,'day',2,'No',0,'2026-12-25 12:00:00');
+INSERT INTO Moderators (user_id, game_id) VALUES (1090,2950),(1091,2950),(1090,2951);
+INSERT INTO Seats (id, game_id, role_id) VALUES (295001,2950,1);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (295001,2950,1092,1);
 
 -- ---------------------------------------------------------------------------
 -- Fun Statistics (step 5.4b; test/db/api-stats.test.ts). Before the 5.4a

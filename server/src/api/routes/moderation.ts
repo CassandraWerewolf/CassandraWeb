@@ -42,6 +42,7 @@ import {
   setSchedule,
   setSettings,
   setStatus,
+  recountVotes,
   setVoteCounter,
   setWinner,
 } from '../../games/moderation.ts';
@@ -69,7 +70,7 @@ async function threadFound(check: ThreadChecker, threadId: number, reply: Fastif
 }
 
 /**
- * Registers the moderator tools for a game's life and settings (create, schedule, open, cancel, delete, details, dates, deadlines, status, close, winner, moderators, sub-threads, settings, vote counter).
+ * Registers the moderator tools for a game's life and settings (create, schedule, open, cancel, delete, details, dates, deadlines, status, close, winner, moderators, sub-threads, settings, vote counter and its recount).
  * @param api - The Fastify app; routes are registered under /api.
  * @param checkThread - Looks a thread id up on BGG before it is saved (tests pass a stand-in).
  */
@@ -166,4 +167,7 @@ export function moderationRoutes(api: FastifyInstance, checkThread: ThreadChecke
     const v = body(req, VoteCounter, 'Send mode (No, lhv or lhlv), nightfall and noKill.');
     return answer(Ok, await setVoteCounter(req.auth, game, v));
   });
+
+  // "Force vote tally post": the collector's next round reads the thread and posts the tally.
+  api.post('/games/:id/vote-counter/recount', tools, async (req) => answer(Ok, await recountVotes(req.auth, idParam(req, 'id'))));
 }

@@ -99,6 +99,7 @@ describe('scanInput', () => {
     day: 1,
     phys_reset_moves: 'none',
     votes_scanned_to: null,
+    updated_tally: 0,
   };
   const holder = (seat: number, n: number, current: number, user: number, death: string | null, started: string | null = null) => ({
     kind: 'holder' as const,

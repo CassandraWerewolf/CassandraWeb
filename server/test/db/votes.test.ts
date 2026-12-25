@@ -131,6 +131,15 @@ describe.runIf(withFixtures)('the vote scan', () => {
     expect(await liveEvents(2001)).toBe(1);
   });
 
+  it('with no new posts, a tally that waits (a recount, a failed post) is still reported, so it gets posted', async () => {
+    const t = (await rootQuery<{ t: number }>('SELECT updated_tally AS t FROM Games WHERE id = 2001'))[0]!.t;
+    await rootQuery('UPDATE Games SET updated_tally = 1 WHERE id = 2001');
+    expect(await runVoteScan(2001)).toMatchObject({ posts: 0, updatedTally: 1 });
+    await rootQuery('UPDATE Games SET updated_tally = 0 WHERE id = 2001');
+    expect(await runVoteScan(2001)).toMatchObject({ posts: 0, updatedTally: 0 });
+    await rootQuery('UPDATE Games SET updated_tally = ? WHERE id = 2001', [t]);
+  });
+
   it('skips an empty post and moves on; a vote at night is not saved', async () => {
     await rootQuery(
       `INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text) VALUES

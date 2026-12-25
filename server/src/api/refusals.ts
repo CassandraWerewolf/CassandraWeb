@@ -86,6 +86,8 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   thread_in_use: { status: 409, message: 'Another game already uses that BGG thread.' },
   not_scheduled: { status: 409, message: 'Only a Scheduled game can be changed this way.' },
   not_in_progress: { status: 409, message: 'That can only be done while the game is In Progress.' },
+  vote_counter_off: { status: 409, message: "Cassandra's vote counter is off for this game: turn it on first." },
+  recount_wait: { status: 409, message: 'One recount a minute: wait a moment and try again.' },
   not_for_subthread: { status: 409, message: "A sub-thread can't do that: change its main game instead." },
   bad_status_move: {
     status: 409,

@@ -91,6 +91,8 @@ interface GameRow {
   day: number;
   phys_reset_moves: string;
   votes_scanned_to: number | null;
+  /** 1: a tally waits to be posted (Games.updated_tally). */
+  updated_tally: number;
 }
 
 interface PersonRow {
@@ -304,7 +306,9 @@ export async function runVoteScan(gameId: number, run: RunVoteScanOptions = {}):
     if (page.length < PAGE || last === undefined || (run.upTo !== undefined && last.article_id >= run.upTo)) break;
     after = last.article_id;
   }
-  if (posts.length === 0) return base;
+  // No new posts: the tally flag as it stands, so one that waits (a moderator's
+  // recount, or a post that failed) is still posted, as the old collector did.
+  if (posts.length === 0) return { ...base, updatedTally: Number(game.updated_tally) };
 
   const [people, nicknames] = await Promise.all([
     callProc<PersonRow>(account, 'votes_scan_people', [gameId]),

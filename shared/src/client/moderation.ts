@@ -74,3 +74,9 @@ export const setGameSettings = (game: number, settings: GameSettings) => apiCall
 
 /** Changes Cassandra's vote counter for a game (PUT /api/games/:id/vote-counter; moderators). */
 export const setVoteCounter = (game: number, counter: VoteCounter) => apiCall('PUT', `games/${game}/vote-counter`, counter, Ok);
+
+/**
+ * "Force vote tally post": Cassandra reads the game's thread within about a minute and posts the vote tally there
+ * (POST /api/games/:id/vote-counter/recount; the game's moderators, In Progress, vote counter on, one a minute).
+ */
+export const recountVotes = (game: number) => apiCall('POST', `games/${game}/vote-counter/recount`, {}, Ok);

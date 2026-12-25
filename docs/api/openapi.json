@@ -18938,6 +18938,194 @@
         }
       }
     },
+    "/api/games/{id}/vote-counter/recount": {
+      "post": {
+        "operationId": "postGamesByIdVoteCounterRecount",
+        "summary": "Asks Cassandra to read the game's thread in the collector's next round and post the vote tally there (game_vote_tally_recount).",
+        "description": "\"Force vote tally post\": the collector's next round reads the thread and posts the tally.\n\nPOST /api/games/:id/vote-counter/recount moderators; In Progress, counter on, one a minute: Cassandra reads the thread and posts the tally\n\nAccess: login.",
+        "tags": [
+          "moderation"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/postGamesByIdCloseAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden, moderators_only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden",
+                            "moderators_only"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: game_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "game_not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: game_canceled, not_in_progress, recount_wait, vote_counter_off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "game_canceled",
+                            "not_in_progress",
+                            "recount_wait",
+                            "vote_counter_off"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "game_vote_tally_recount"
+        ]
+      }
+    },
     "/api/games/{id}/votes": {
       "get": {
         "operationId": "getGamesByIdVotes",

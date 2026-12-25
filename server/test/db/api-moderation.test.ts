@@ -315,6 +315,36 @@ describe.runIf(withFixtures)('the 5.5a moderator tools', () => {
     expect((await actions(602)).filter((a) => a.kind === 'vote_counter_rules')).toHaveLength(1);
   });
 
+  it('the vote tally recount: the game\'s own moderators, In Progress with the counter on, one a minute', async () => {
+    const recount = (who: Who, id: number) => call(who, 'POST', `/games/${id}/vote-counter/recount`, {});
+    const state = async (id: number) =>
+      (await rootQuery<{ updated_tally: number; posts_collected_at: Date | null; recent: number }>(
+        `SELECT updated_tally, posts_collected_at, tally_recount_at > NOW() - INTERVAL 1 MINUTE AS recent FROM Games WHERE id = ?`,
+        [id],
+      ))[0]!;
+    const before = await events(2950);
+    for (const who of ['player', 'out', 'staff', 'admin'] as const) {
+      await expectStatus(await recount(who, 2950), 403, 'moderators_only');
+    }
+    expect(await state(2950)).toMatchObject({ updated_tally: 0, recent: null });
+    await expectStatus(await recount('mod', 601), 409, 'not_in_progress');
+    await expectStatus(await recount('mod', 604), 409, 'not_in_progress');
+    await expectStatus(await recount('mod', 605), 409, 'game_canceled');
+    await expectStatus(await recount('mod', 2951), 409, 'vote_counter_off');
+    await expectStatus(await recount('mod', 999999), 404, 'game_not_found');
+    expect(await events(2950)).toBe(before);
+
+    // The flag and "collect now", as the old page set them, and the time of the ask.
+    await expectStatus(await recount('mod', 2950), 200);
+    expect(await state(2950)).toEqual({ updated_tally: 1, posts_collected_at: null, recent: 1 });
+    expect(await events(2950)).toBe(before + 1);
+    // One a minute per game: the co-moderator too.
+    await expectStatus(await recount('comod', 2950), 409, 'recount_wait');
+    await rootQuery('UPDATE Games SET tally_recount_at = NOW() - INTERVAL 61 SECOND, updated_tally = 0 WHERE id = 2950');
+    await expectStatus(await recount('comod', 2950), 200);
+    expect(await state(2950)).toMatchObject({ updated_tally: 1, recent: 1 });
+  });
+
   it('the edit forms\' data: editors only', async () => {
     await expectStatus(await call('out', 'GET', '/games/600/edit'), 403, 'not_editor');
     const res = await call('comod', 'GET', '/games/600/edit');

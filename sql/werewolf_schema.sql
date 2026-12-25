@@ -547,6 +547,7 @@ CREATE TABLE `Games` (
   `updated_tally` tinyint(1) NOT NULL DEFAULT '0',
   `votes_scanned_to` int(11) DEFAULT NULL COMMENT 'The last post (Posts.article_id) the vote scanner has read; NULL: none yet',
   `posts_collected_at` datetime DEFAULT NULL COMMENT 'When the collector last fetched the thread. Running game: NULL = collect now. Stopped game: a time = collect one last time',
+  `tally_recount_at` datetime DEFAULT NULL COMMENT 'When a moderator last asked for a recount and tally post (at most one a minute); NULL: never',
   `dawn_chat_reset` enum('No','Yes') NOT NULL DEFAULT 'No',
   `missing_hr` int(3) DEFAULT NULL COMMENT 'moderator will be notified if a player hasn''t posted in x amount of hours',
   `deadline_speed` enum('Standard','Fast') NOT NULL DEFAULT 'Standard' COMMENT 'If Standard then lynch_time and na_deadline should be set, if Fast then day_lenght and night_length should be set',

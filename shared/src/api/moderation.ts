@@ -21,6 +21,8 @@
 //   DELETE /api/games/:id/subthreads/:sub
 //   PUT  /api/games/:id/settings      GameSettings   aliases, missing-player warning, dawn chat reset
 //   PUT  /api/games/:id/vote-counter  VoteCounter    moderators
+//   POST /api/games/:id/vote-counter/recount        moderators; In Progress, counter on, one a minute:
+//                                                    Cassandra reads the thread and posts the tally
 // Every change answers {ok: true} unless it says otherwise.
 //
 // Times: `start` and `end` are UTC (ISO 8601 with Z or an offset); dusk and

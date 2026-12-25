@@ -215,6 +215,19 @@ export async function setVoteCounter(auth: RequestAuth, gameId: number, v: VoteC
   return OK;
 }
 
+/**
+ * Asks Cassandra to read the game's thread in the collector's next round and post the vote tally there (game_vote_tally_recount).
+ *
+ * @param auth - The logged-in user; only the game's own moderators may.
+ * @param gameId - The game, In Progress with the vote counter on.
+ * @returns `{ok: true}`.
+ * @throws A refusal: moderators_only, not_in_progress, vote_counter_off or recount_wait (one a minute per game).
+ */
+export async function recountVotes(auth: RequestAuth, gameId: number): Promise<Ok> {
+  await callProc(auth.account, 'game_vote_tally_recount', [requireUser(auth), gameId]);
+  return OK;
+}
+
 // ---------------------------------------------------------------------------
 // The edit forms' data.
 
