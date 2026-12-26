@@ -3,7 +3,7 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/api/app.ts';
-import { BGG_USER_AGENT } from '../../src/bgg/client.ts';
+import { SITE_USER_AGENT } from '../../src/bgg/client.ts';
 import { composeMessage } from '../../src/chat/rules.ts';
 import { postHtml } from '../../src/html/postHtml.ts';
 import { bareImages, concurrency, EXT_MAX_BYTES, EXT_MAX_FRAMES, extPath, extSource, extWebp } from '../../src/images/external.ts';
@@ -85,7 +85,7 @@ describe('extWebp: rebuilt, never stored', () => {
     expect(meta.width).toBe(480);
     expect(meta.pages).toBe(3);
     expect(meta.exif).toBeUndefined();
-    expect(calls).toEqual([{ url: GIF, headers: { 'User-Agent': BGG_USER_AGENT }, redirect: 'manual' }]);
+    expect(calls).toEqual([{ url: GIF, headers: { 'User-Agent': SITE_USER_AGENT }, redirect: 'manual' }]);
   });
 
   it('never enlarges a small picture', async () => {

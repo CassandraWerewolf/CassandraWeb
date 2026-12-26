@@ -2,7 +2,7 @@
 // check, the role shuffle, and how a seat change reaches the procedure. The
 // rules themselves are tested on the database (test/db/api-seats.test.ts).
 import { describe, expect, it } from 'vitest';
-import { BGG_USER_AGENT } from '../../src/bgg/client.ts';
+import { TEST_BGG_USER_AGENT } from '../setup-bgg-agent.ts';
 import { bggUserCheck, userFromXml } from '../../src/bgg/user.ts';
 import { seatChange, shuffled } from '../../src/games/seats.ts';
 
@@ -26,7 +26,7 @@ describe('does BGG know a name', () => {
     const { f, seen } = fakeFetch(() => new Response('<user id="9" name="Some One"/>'));
     expect(await bggUserCheck('some one&x', 'tok', { fetch: f })).toEqual({ kind: 'found', name: 'Some One' });
     expect(seen).toEqual([
-      { url: 'https://boardgamegeek.com/xmlapi2/user?name=some%20one%26x', headers: { 'User-Agent': BGG_USER_AGENT, Authorization: 'Bearer tok' } },
+      { url: 'https://boardgamegeek.com/xmlapi2/user?name=some%20one%26x', headers: { 'User-Agent': TEST_BGG_USER_AGENT, Authorization: 'Bearer tok' } },
     ]);
   });
 

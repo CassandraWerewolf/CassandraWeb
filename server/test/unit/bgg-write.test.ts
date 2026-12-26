@@ -3,7 +3,7 @@
 // the old Perl made, how answers are sorted (sent, failed, unknown), the
 // allow lists and the CASSY_BGG_WRITE switch.
 import { describe, expect, it } from 'vitest';
-import { BGG_USER_AGENT } from '../../src/bgg/client.ts';
+import { TEST_BGG_USER_AGENT } from '../setup-bgg-agent.ts';
 import {
   BGG_ARTICLE_URL,
   BGG_GEEKMAIL_URL,
@@ -16,6 +16,7 @@ import {
   sessionIdFrom,
   threadIdFromAnswer,
 } from '../../src/bgg/write.ts';
+import { setBggUserAgent } from '../../src/bgg/client.ts';
 
 interface Seen {
   url: string;
@@ -68,11 +69,11 @@ describe('the BGG write client', () => {
     expect(await w.reply(55, null, 'again')).toEqual({ kind: 'sent', status: 200, postId: 900002 });
     const [login, reply, reply2] = bgg.seen;
     expect(login).toMatchObject({ url: BGG_LOGIN_URL, method: 'POST' });
-    expect(login!.headers).toEqual({ 'User-Agent': BGG_USER_AGENT, 'Content-Type': 'application/json', Referer: 'https://boardgamegeek.com/' });
+    expect(login!.headers).toEqual({ 'User-Agent': TEST_BGG_USER_AGENT, 'Content-Type': 'application/json', Referer: 'https://boardgamegeek.com/' });
     expect(JSON.parse(login!.body)).toEqual({ credentials: { username: CREDS.username, password: CREDS.password } });
     expect(reply).toMatchObject({ url: BGG_ARTICLE_URL, method: 'POST' });
     expect(reply!.headers).toEqual({
-      'User-Agent': BGG_USER_AGENT,
+      'User-Agent': TEST_BGG_USER_AGENT,
       'Content-Type': 'application/x-www-form-urlencoded',
       Referer: 'https://boardgamegeek.com/',
       Authorization: 'GeekAuth abc123',
@@ -94,7 +95,7 @@ describe('the BGG write client', () => {
     expect(edit!.headers['Content-Type']).toBe('application/json');
     expect(JSON.parse(edit!.body)).toEqual({ rollsEnabled: 0, body: 'new list' });
     expect(mail).toMatchObject({ url: BGG_GEEKMAIL_URL, method: 'POST' });
-    expect(mail!.headers).toMatchObject({ Referer: 'https://boardgamegeek.com/geekmail', Authorization: 'GeekAuth abc123', 'User-Agent': BGG_USER_AGENT });
+    expect(mail!.headers).toMatchObject({ Referer: 'https://boardgamegeek.com/geekmail', Authorization: 'GeekAuth abc123', 'User-Agent': TEST_BGG_USER_AGENT });
     expect(Object.fromEntries(new URLSearchParams(mail!.body))).toEqual({
       action: 'save', B1: 'Send', touser: 'Mod A, Mod B', subject: 'Subject', body: 'Body', savecopy: '1',
     });
@@ -218,7 +219,7 @@ describe('making a thread (the request BGG\'s own page sends; off by default)', 
     expect(req.method).toBe('POST');
     expect(JSON.parse(req.body)).toEqual({ subject: 'Game 1: Village', body: 'Rules [b]here[/b]', forumuid: '58', rollsEnabled: false });
     expect(req.headers).toMatchObject({
-      'User-Agent': BGG_USER_AGENT,
+      'User-Agent': TEST_BGG_USER_AGENT,
       'Content-Type': 'application/json',
       Cookie: 'SessionID=abc123',
       Origin: 'https://boardgamegeek.com',
@@ -239,6 +240,17 @@ describe('making a thread (the request BGG\'s own page sends; off by default)', 
     expect(await writer(bgg.fetchImpl, { threadForum: 58 }).createThread(58, 'S', 'B')).toMatchObject({ kind: 'sent', threadId: 42 });
     expect(bgg.seen.map((r) => r.url)).toEqual([BGG_LOGIN_URL, BGG_THREAD_URL, BGG_LOGIN_URL, BGG_THREAD_URL]);
     expect(bgg.seen[3]!.headers.Cookie).toBe('SessionID=abc123');
+  });
+
+  it('sends nothing to BGG while no User-Agent is set', async () => {
+    const bgg = fakeBgg({});
+    setBggUserAgent(null);
+    try {
+      expect(await writer(bgg.fetchImpl, { threadForum: 58 }).createThread(58, 'S', 'B')).toMatchObject({ kind: 'failed' });
+    } finally {
+      setBggUserAgent(TEST_BGG_USER_AGENT);
+    }
+    expect(bgg.seen).toHaveLength(0);
   });
 
   it('reads only BGG\'s thread answer', () => {

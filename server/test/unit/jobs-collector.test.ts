@@ -13,7 +13,7 @@ vi.mock('../../src/db/callProc.ts', () => ({
   },
 }));
 
-const { BGG_USER_AGENT } = await import('../../src/bgg/client.ts');
+const { TEST_BGG_USER_AGENT } = await import('../setup-bgg-agent.ts');
 const { bggThreadFetcher, collectRound, newPosts, postsJson, savingParts } = await import('../../src/jobs/collector.ts');
 const { runService } = await import('../../src/jobs/service.ts');
 const { centralTime, decodeCharRefs, parseThread } = await import('../../src/jobs/thread.ts');
@@ -123,11 +123,10 @@ describe("the collector's BGG request", () => {
     expect(seen).toEqual([
       {
         url: 'https://boardgamegeek.com/xmlapi2/thread?id=123&minarticleid=456',
-        headers: { 'User-Agent': 'CassandraWerewolf/1.0 https://cassandrawerewolf.com', Authorization: 'Bearer tok' },
+        headers: { 'User-Agent': TEST_BGG_USER_AGENT, Authorization: 'Bearer tok' },
         redirect: 'manual',
       },
     ]);
-    expect(BGG_USER_AGENT).toBe('CassandraWerewolf/1.0 https://cassandrawerewolf.com');
   });
   it('gives null when BGG answers anything but 200', async () => {
     const fake: typeof fetch = async () => new Response('busy', { status: 429 });

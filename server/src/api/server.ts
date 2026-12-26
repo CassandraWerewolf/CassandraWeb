@@ -1,6 +1,7 @@
 // Starts the API: npm run dev:api (development, restarts on changes, reads
 // server/.env) or npm run start:api. Settings: src/api/config.ts.
 
+import { setBggUserAgent } from '../bgg/client.ts';
 import { closeDb, configureDb } from '../db/callProc.ts';
 import { buildApp } from './app.ts';
 import { ConfigError, loadConfig } from './config.ts';
@@ -16,6 +17,7 @@ try {
   throw err;
 }
 
+setBggUserAgent(config.bggUserAgent);
 configureDb(config.db);
 const app = buildApp(config);
 if (!config.live) app.log.warn('CASSY_DB_PASSWORD_LIVE is missing: the live stream (GET /api/live) is off.');

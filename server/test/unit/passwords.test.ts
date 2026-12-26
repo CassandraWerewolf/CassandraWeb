@@ -1,6 +1,7 @@
 // Passwords: hashes made by the real PHP (fixtures/php-auth-reference.json) still
 // work and are replaced with Argon2id; new hashes are Argon2id of the NFKC form; the
 // rules for a new password (step 7.3); the Pwned Passwords range check.
+import { SITE_USER_AGENT } from '../../src/bgg/client.ts';
 import { describe, expect, it } from 'vitest';
 import { pwnedPassword } from '../../src/auth/breached.ts';
 import { hashPassword, isCommonPassword, passwordProblem, verifyPassword } from '../../src/auth/passwords.ts';
@@ -134,7 +135,7 @@ describe('pwnedPassword (Pwned Passwords by range)', () => {
     const answer = await pwnedPassword('correct horse wolf moon', fakeFetch(`0000000000000000000000000000000000A:0\r\n${suffix}:42\r\n`, 200, seen));
     expect(answer).toBe('breached');
     expect(seen.url).toBe(`https://api.pwnedpasswords.com/range/${prefix}`);
-    expect(seen.headers).toMatchObject({ 'Add-Padding': 'true', 'User-Agent': 'CassandraWerewolf/1.0 https://cassandrawerewolf.com' });
+    expect(seen.headers).toMatchObject({ 'Add-Padding': 'true', 'User-Agent': SITE_USER_AGENT });
     expect(seen.url).not.toContain(suffix);
   });
 

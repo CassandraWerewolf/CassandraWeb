@@ -11,7 +11,7 @@ This file is a plan. Nothing in it has been run yet.
 **Who does what:**
 - **Todd** types the steps that stand for his server steps on the day, in his own VM shell, so
   the commands are rehearsed by the person who will run them. He downloads the dumps from S3
-  and types the BGG token.
+  and types the BGG token and BGG's User-Agent.
 - **Claude**, with Todd's OK for each session: the setup (copying code, building images,
   making the rehearsal copies of the tools), the read-only checks (A6's schema comparison, the
   older-migrations check, reading logs), and filling in the times afterwards.
@@ -271,6 +271,8 @@ sudo ~/cassy-rehearsal/bin/cassy-stack secrets
   collector does a real round against BGG (`CASSY_BGG_WRITE=off`: nothing is posted or
   mailed). With a placeholder instead, the collector's requests fail with 401, and B9's
   "finished round" can't be checked.
+- Add the real `CASSY_BGG_USER_AGENT=` line to `new.env` by hand (the value BGG's Cloudflare
+  rule lets through; the new stack won't deploy without it, and BGG refuses any other value).
 - For Cassandra's BGG password: a placeholder such as `rehearsal-none`.
 - Put the printed `CASSY_VAPID_PUBLIC_KEY` into `new.env`.
 

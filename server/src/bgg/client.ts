@@ -3,9 +3,32 @@
 // User-Agent BGG's Cloudflare rule allows, exactly; the XML API also needs
 // the BGG_API_TOKEN bearer. HTTPS only, no redirects followed, a time limit,
 // and reading stops past a size limit.
+//
+// BGG's User-Agent works like a password (BGG's admins let it past their
+// Cloudflare rule), so it isn't in the repo: it comes from the setting
+// CASSY_BGG_USER_AGENT (or _FILE), set once at start-up (setBggUserAgent).
+// Without it, nothing is sent to BGG. Every other site gets SITE_USER_AGENT.
 
-/** BGG's Cloudflare allow rule matches this exactly: never change it. */
-export const BGG_USER_AGENT = 'CassandraWerewolf/1.0 https://cassandrawerewolf.com';
+/** The User-Agent for every site but BGG (Discord, Pwned Passwords, outside images): public, not on BGG's allow list. */
+export const SITE_USER_AGENT = 'Cassandra/1.0 (+https://cassandrawerewolf.com)';
+
+let bggAgent: string | null = null;
+
+/**
+ * Sets the User-Agent BGG's Cloudflare rule allows, once at start-up (from CASSY_BGG_USER_AGENT).
+ * @param value - the agreed value, never logged
+ */
+export function setBggUserAgent(value: string | null): void {
+  bggAgent = value;
+}
+
+/**
+ * The User-Agent BGG's Cloudflare rule allows.
+ * @returns the value set at start-up, or null when none was (then nothing is sent to BGG)
+ */
+export function bggUserAgent(): string | null {
+  return bggAgent;
+}
 /** How long a BGG request may take, in ms. */
 export const BGG_TIMEOUT_MS = 15_000;
 /** BGG avatars are a few KB and XML answers small: refuse anything huge. */
@@ -21,6 +44,8 @@ export interface BggGetOptions {
   timeoutMs?: number;
   /** For tests: the fetch to use. */
   fetch?: typeof fetch;
+  /** Another User-Agent, for a site that isn't BGG (default: BGG's, {@link bggUserAgent}). */
+  userAgent?: string;
 }
 
 /** GETs a URL from BGG: the body of a 200 answer, or null on any failure (never throws). */
@@ -43,7 +68,9 @@ export async function bggFetch(url: string, options: BggGetOptions = {}): Promis
   }
   if (parsed.protocol !== 'https:') return null;
   const maxBytes = options.maxBytes ?? BGG_MAX_BYTES;
-  const headers: Record<string, string> = { 'User-Agent': BGG_USER_AGENT };
+  const agent = options.userAgent ?? bggAgent;
+  if (!agent) return null;
+  const headers: Record<string, string> = { 'User-Agent': agent };
   if (options.bearer) headers.Authorization = `Bearer ${options.bearer}`;
   try {
     const response = await (options.fetch ?? fetch)(parsed, {

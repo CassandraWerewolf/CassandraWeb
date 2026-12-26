@@ -10,7 +10,7 @@
 // with a year's caching, so Cloudflare keeps it at the edge. Nothing is
 // written to disk or kept in memory: nothing is stored on Cassandra's server.
 import sharp from 'sharp';
-import { bggFetch } from '../bgg/client.ts';
+import { bggFetch, SITE_USER_AGENT } from '../bgg/client.ts';
 
 /** The address prefix outside images are served under. */
 export const EXT_PREFIX = '/ext/';
@@ -88,11 +88,11 @@ export type ExtFetch = typeof fetch;
  * @param source - the original address (from {@link extSource})
  * @param fetchImpl - the fetch to use (tests give a fake)
  * @returns the WebP bytes, or null: not found, too big, too slow, not a picture, too many pixels or frames
- * @remarks Sent with the site's User-Agent, no cookies or Referer; no redirect is
+ * @remarks Sent with the site's public User-Agent (never BGG's), no cookies or Referer; no redirect is
  *   followed (bggFetch). Animated pictures stay animated.
  */
 export async function extWebp(source: string, fetchImpl: ExtFetch = fetch): Promise<Buffer | null> {
-  const answer = await bggFetch(source, { maxBytes: EXT_MAX_BYTES, timeoutMs: EXT_TIMEOUT_MS, fetch: fetchImpl });
+  const answer = await bggFetch(source, { maxBytes: EXT_MAX_BYTES, timeoutMs: EXT_TIMEOUT_MS, fetch: fetchImpl, userAgent: SITE_USER_AGENT });
   if (!answer?.body) return null;
   try {
     const input = sharp(answer.body, { animated: true, limitInputPixels: EXT_MAX_PIXELS, failOn: 'error' });

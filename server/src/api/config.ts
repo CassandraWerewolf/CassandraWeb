@@ -23,6 +23,9 @@
 //   CASSY_COOKIE_KEY          optional: 32 bytes as base64, the key of the "Remember BGG
 //                             password" cookie; or CASSY_COOKIE_KEY_FILE. Missing or not
 //                             32 bytes: that feature is off, with a warning at start-up
+//   CASSY_BGG_USER_AGENT      the User-Agent BGG's Cloudflare rule lets through (or
+//                             CASSY_BGG_USER_AGENT_FILE); agreed with BGG's admins, kept
+//                             out of the repo like a password. Required (src/bgg/client.ts)
 //   BGG_API_TOKEN             optional: BGG's XML API token (or BGG_API_TOKEN_FILE), for
 //                             refreshing avatars; missing: a refresh reports an error
 //   CASSY_AVATAR_DIR          the avatars folder (/var/lib/cassy-avatars, the avatars volume)
@@ -76,6 +79,8 @@ export interface ApiConfig {
   bggCookieKey: Buffer | null;
   /** BGG's XML API token, or null: avatar refreshes report an error. */
   bggToken: string | null;
+  /** The User-Agent BGG's Cloudflare rule lets through (CASSY_BGG_USER_AGENT); never logged. */
+  bggUserAgent: string;
   /** The avatars folder. */
   avatarDir: string;
   /** Read the Discord count for the footer badge (CASSY_DISCORD_WIDGET=off turns it off: tests, no network). */
@@ -167,6 +172,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     }
   }
 
+  const bggUserAgent = bggUserAgentSetting(env, problems);
   let bggToken = env.BGG_API_TOKEN?.trim() || null;
   if (env.BGG_API_TOKEN_FILE) {
     try {
@@ -216,6 +222,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     db,
     bggCookieKey: parseCookieKey(cookieKeyText),
     bggToken,
+    bggUserAgent: bggUserAgent ?? '',
     avatarDir,
     discordWidget: env.CASSY_DISCORD_WIDGET !== 'off',
     live: livePassword !== null,
@@ -242,4 +249,25 @@ export function secret(env: NodeJS.ProcessEnv, name: string, problems: string[])
     }
   }
   return env[name] || null;
+}
+
+/**
+ * Reads CASSY_BGG_USER_AGENT (or _FILE): the User-Agent BGG's Cloudflare rule lets through.
+ * Used by the API and the jobs service; the value is never printed.
+ *
+ * @param env - the environment to read
+ * @param problems - each problem is added here, without the value
+ * @returns the value, or null when it is missing or not 1-200 printable characters
+ */
+export function bggUserAgentSetting(env: NodeJS.ProcessEnv, problems: string[]): string | null {
+  const value = secret(env, 'CASSY_BGG_USER_AGENT', problems)?.trim();
+  if (!value) {
+    problems.push("CASSY_BGG_USER_AGENT (or CASSY_BGG_USER_AGENT_FILE) is missing: BGG's Cloudflare rule lets only the agreed User-Agent through");
+    return null;
+  }
+  if (!/^[\x20-\x7e]{1,200}$/.test(value)) {
+    problems.push('CASSY_BGG_USER_AGENT must be 1-200 printable characters (no line breaks)');
+    return null;
+  }
+  return value;
 }

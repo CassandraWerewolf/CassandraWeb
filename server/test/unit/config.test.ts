@@ -10,6 +10,7 @@ const PASSWORDS = {
   CASSY_DB_PASSWORD_PLAYER: 'pw-player',
   CASSY_DB_PASSWORD_STAFF: 'pw-staff',
   CASSY_DB_PASSWORD_ADMIN: 'pw-admin',
+  CASSY_BGG_USER_AGENT: 'CassandraTest/0 (made up)',
 };
 
 const KEY = Buffer.alloc(32, 7).toString('base64');
@@ -103,7 +104,15 @@ describe('loadConfig', () => {
       'CASSY_DB_PASSWORD_PLAYER (or CASSY_DB_PASSWORD_PLAYER_FILE) is missing or empty',
       'CASSY_DB_PASSWORD_STAFF (or CASSY_DB_PASSWORD_STAFF_FILE) is missing or empty',
       'CASSY_DB_PASSWORD_ADMIN (or CASSY_DB_PASSWORD_ADMIN_FILE) is missing or empty',
+      "CASSY_BGG_USER_AGENT (or CASSY_BGG_USER_AGENT_FILE) is missing: BGG's Cloudflare rule lets only the agreed User-Agent through",
     ]);
+  });
+
+  it("needs BGG's User-Agent: one line of printable characters, never shown back", () => {
+    expect(loadConfig({ ...PASSWORDS }).bggUserAgent).toBe('CassandraTest/0 (made up)');
+    const problems = problemsOf({ ...PASSWORDS, CASSY_BGG_USER_AGENT: 'secret-ua\r\nX-Evil: 1' });
+    expect(problems).toEqual(['CASSY_BGG_USER_AGENT must be 1-200 printable characters (no line breaks)']);
+    expect(problems.join(' ')).not.toMatch(/secret-ua/);
   });
 
   it('refuses bad ports and log levels, and never shows a value', () => {

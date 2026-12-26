@@ -97,7 +97,8 @@ what players posted since the cutover.
   - **Portainer's environment variables** for the new stack, ready to paste (list:
     `deploy/stack.env.example`): `CASSY_API_IMAGE=cassandraproject/api:main`,
     `CASSY_JOBS_IMAGE=cassandraproject/jobs:main`, `CLOUDFLARE_TUNNEL_TOKEN` and `BGG_USERNAME`
-    copied from the old stack's variables, `CASSY_HEARTBEAT_URL` (A2),
+    copied from the old stack's variables, `CASSY_BGG_USER_AGENT` (the value BGG's Cloudflare
+    rule lets through; Todd types it), `CASSY_HEARTBEAT_URL` (A2),
     `CASSY_BGG_WRITE=off` until A2 decides, `CASSY_AUTOMOD=off`,
     `CASSY_BGG_CREATE_THREADS=off`, and `CASSY_VAPID_PUBLIC_KEY` (printed in B6c).
 - **Settled: the order on the day** (part B). The images exist only after the merge, so:

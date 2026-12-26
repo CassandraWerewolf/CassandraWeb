@@ -89,7 +89,7 @@ echo "building the site, then starting the API (serving the build, port $api_por
 (cd "$repo/web" && "$bin/vite" build --outDir "$logs/dist" --emptyOutDir >"$logs/build.log" 2>&1)
 (cd "$repo/mobile" && "$bin/vite" build --outDir "$logs/mdist" --emptyOutDir >"$logs/build-mobile.log" 2>&1)
 mkdir "$logs/avatars"
-(cd "$repo/server" && CASSY_DB_HOST=127.0.0.1 CASSY_DB_PORT="$db_port" CASSY_API_PORT=$api_port CASSY_DISCORD_WIDGET=off CASSY_PWNED_PASSWORDS=off TZ=UTC \
+(cd "$repo/server" && CASSY_DB_HOST=127.0.0.1 CASSY_DB_PORT="$db_port" CASSY_API_PORT=$api_port CASSY_DISCORD_WIDGET=off CASSY_PWNED_PASSWORDS=off CASSY_BGG_USER_AGENT="CassandraTest/0 (made up)" TZ=UTC \
   CASSY_ALLOWED_HOSTS='*' CASSY_WEB_DIST="$logs/dist" CASSY_MOBILE_DIST="$logs/mdist" CASSY_AVATAR_DIR="$logs/avatars" \
   exec "$bin/tsx" src/api/server.ts >"$logs/api.log" 2>&1) &
 pids+=($!)

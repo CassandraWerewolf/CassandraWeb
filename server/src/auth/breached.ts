@@ -11,6 +11,7 @@
 // password or logging in because a third party is unavailable.
 
 import { createHash } from 'node:crypto';
+import { SITE_USER_AGENT } from '../bgg/client.ts';
 import { normalizePassword } from './passwords.ts';
 
 /** The range endpoint; the 5-character prefix is appended. */
@@ -19,8 +20,6 @@ export const PWNED_RANGE_URL = 'https://api.pwnedpasswords.com/range/';
 export const PWNED_TIMEOUT_MS = 3000;
 /** The most of an answer read (a padded range is about 40 KB). */
 const MAX_ANSWER_BYTES = 1_000_000;
-/** The same User-Agent the site sends BGG: names the site, nothing about the user. */
-const USER_AGENT = 'CassandraWerewolf/1.0 https://cassandrawerewolf.com';
 
 /** What the check found: in a breach, not in one, or unknown (the service didn't answer). */
 export type BreachAnswer = 'breached' | 'clean' | 'unknown';
@@ -40,7 +39,7 @@ export async function pwnedPassword(password: string, fetcher: FetchLike = fetch
   const suffix = sha1.slice(5);
   try {
     const res = await fetcher(PWNED_RANGE_URL + prefix, {
-      headers: { 'Add-Padding': 'true', 'User-Agent': USER_AGENT },
+      headers: { 'Add-Padding': 'true', 'User-Agent': SITE_USER_AGENT },
       signal: AbortSignal.timeout(PWNED_TIMEOUT_MS),
     });
     if (!res.ok) return 'unknown';

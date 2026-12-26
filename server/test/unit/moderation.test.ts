@@ -3,7 +3,7 @@
 // the BGG thread check. The rules themselves are tested on the database
 // (test/db/moderation.test.ts).
 import { describe, expect, it } from 'vitest';
-import { BGG_USER_AGENT } from '../../src/bgg/client.ts';
+import { TEST_BGG_USER_AGENT } from '../setup-bgg-agent.ts';
 import { bggThreadExists, threadFromXml } from '../../src/bgg/thread.ts';
 import { dbClock, dbDateTime, dbLength, deadlineParams } from '../../src/games/moderation.ts';
 
@@ -54,7 +54,7 @@ describe('is there a BGG thread', () => {
     expect(seen).toEqual([
       {
         url: 'https://boardgamegeek.com/xmlapi2/thread?id=77&count=1',
-        headers: { 'User-Agent': BGG_USER_AGENT, Authorization: 'Bearer tok' },
+        headers: { 'User-Agent': TEST_BGG_USER_AGENT, Authorization: 'Bearer tok' },
       },
     ]);
   });

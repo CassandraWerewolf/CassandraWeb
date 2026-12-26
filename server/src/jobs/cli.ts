@@ -44,6 +44,8 @@
 //   CASSY_DB_HOST / CASSY_DB_PORT (127.0.0.1 / 3306) or CASSY_DB_SOCKET
 //   CASSY_DB_NAME                 (werewolf)
 //   CASSY_DB_PASSWORD_JOBS        cassy_jobs's password, or CASSY_DB_PASSWORD_JOBS_FILE
+//   CASSY_BGG_USER_AGENT          the User-Agent BGG's Cloudflare rule lets through, or
+//                                 CASSY_BGG_USER_AGENT_FILE; kept out of the repo (every command)
 //   BGG_API_TOKEN                 BGG's XML API token, or BGG_API_TOKEN_FILE (run, collect)
 //   CASSY_HEARTBEAT_URL           optional (run): Better Stack's heartbeat, pinged after each round
 //   CASSY_BGG_WRITE               on: post, edit and GeekMail on BGG as Cassandra (run, collect,
@@ -73,7 +75,8 @@
 // Passwords, keys and the token are never printed. Output: counts and ids only.
 
 import { readFileSync } from 'node:fs';
-import { secret, type ValkeyConfig } from '../api/config.ts';
+import { bggUserAgentSetting, secret, type ValkeyConfig } from '../api/config.ts';
+import { setBggUserAgent } from '../bgg/client.ts';
 import { callProc, closeDb, configureDb, type DbConfig } from '../db/callProc.ts';
 import { bggWriterFromEnv } from '../bgg/write.ts';
 import { bggThreadFetcher, collectRound, type CollectDeps } from './collector.ts';
@@ -290,6 +293,10 @@ export async function main(argv: string[]): Promise<number> {
     return ringer;
   };
   try {
+    const problems: string[] = [];
+    const agent = bggUserAgentSetting(process.env, problems);
+    if (!agent) throw new Error(problems.join('\n'));
+    setBggUserAgent(agent);
     if (command === 'run') {
       if (game !== undefined) throw new UsageError(`unknown option ${game}`);
       const bgg = bggSetup();

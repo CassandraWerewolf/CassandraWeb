@@ -8,6 +8,8 @@
 // is tried again after a minute); requests in between get the kept number, and
 // requests that arrive during a read share it.
 
+import { SITE_USER_AGENT } from '../bgg/client.ts';
+
 /** The Cassandra Discord server (the old footer's badge used the same id). */
 export const DISCORD_GUILD_ID = '143256979564003328';
 /** The Cassandra Discord server's public widget. */
@@ -36,7 +38,7 @@ export async function readDiscordOnline(fetchFn: typeof fetch = fetch): Promise<
     const res = await fetchFn(DISCORD_WIDGET_URL, {
       redirect: 'error',
       signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
-      headers: { Accept: 'application/json', 'User-Agent': 'CassandraWerewolf/1.0 https://cassandrawerewolf.com' },
+      headers: { Accept: 'application/json', 'User-Agent': SITE_USER_AGENT },
     });
     if (res.status !== 200) return null;
     const text = await res.text();

@@ -2,6 +2,7 @@
 // be downloaded, file names, turning a picture into our WebP, the refresh and
 // the sweep. Ported from bin/test_avatar.php, plus the refresh and sweep,
 // which had no tests. No BGG: a fake fetch answers, in a temporary folder.
+import { TEST_BGG_USER_AGENT } from '../setup-bgg-agent.ts';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -172,7 +173,7 @@ describe('refreshAvatar', () => {
       [LINK, null],
     ]);
     for (const r of fake.requests) {
-      expect(r.headers.get('user-agent')).toBe('CassandraWerewolf/1.0 https://cassandrawerewolf.com');
+      expect(r.headers.get('user-agent')).toBe(TEST_BGG_USER_AGENT);
       expect(r.redirect).toBe('manual');
     }
   });

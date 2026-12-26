@@ -27,6 +27,7 @@
 #   cassy_vapid_private_key         jobs only: Web Push's VAPID private key
 # Environment variables (Portainer; deploy/stack.env.example lists them all):
 #   CASSY_API_IMAGE, CASSY_JOBS_IMAGE, CLOUDFLARE_TUNNEL_TOKEN, BGG_USERNAME,
+#   CASSY_BGG_USER_AGENT (required: the value BGG's Cloudflare rule lets through),
 #   CASSY_VAPID_PUBLIC_KEY, CASSY_HEARTBEAT_URL, CASSY_BGG_WRITE (default off),
 #   CASSY_AUTOMOD (default off), and the optional CASSY_BGG_* limits.
 #
@@ -56,6 +57,9 @@ x-app-env: &app-env
   CASSY_DB_HOST: db
   CASSY_DB_NAME: werewolf
   BGG_API_TOKEN_FILE: /run/secrets/cassy_bgg_api_token
+  # The User-Agent BGG's admins let past their Cloudflare rule: kept out of the repo,
+  # and the stack refuses to deploy without it.
+  CASSY_BGG_USER_AGENT: ${CASSY_BGG_USER_AGENT:?set CASSY_BGG_USER_AGENT in the stack's environment variables}
   CASSY_VALKEY_URL: redis://valkey:6379
   CASSY_VAPID_PUBLIC_KEY: ${CASSY_VAPID_PUBLIC_KEY:-}
   # Automod: off refuses new automod games (api) and skips its round (jobs).

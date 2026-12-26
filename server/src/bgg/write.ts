@@ -40,7 +40,7 @@
 // Nothing here runs unless CASSY_BGG_WRITE=on (bggWriterFromEnv), so a
 // development copy with real games in it can't post into their threads.
 
-import { BGG_USER_AGENT } from './client.ts';
+import { bggUserAgent } from './client.ts';
 
 /** Where Cassandra logs in to BGG. */
 export const BGG_LOGIN_URL = 'https://boardgamegeek.com/login/api/v1';
@@ -355,7 +355,9 @@ export class BggWriter {
   }
 
   async #send(url: string, method: string, auth: string | null, type: string, body: string, opts: SendOptions = {}): Promise<Sent> {
-    const headers: Record<string, string> = { 'User-Agent': BGG_USER_AGENT, 'Content-Type': type, Referer: opts.referer ?? 'https://boardgamegeek.com/' };
+    const agent = bggUserAgent();
+    if (!agent) return { failed: 'CASSY_BGG_USER_AGENT is not set, so nothing is sent to BGG' };
+    const headers: Record<string, string> = { 'User-Agent': agent, 'Content-Type': type, Referer: opts.referer ?? 'https://boardgamegeek.com/' };
     if (opts.origin) headers.Origin = opts.origin;
     if (auth) {
       if (opts.cookie) headers.Cookie = `SessionID=${auth}`;

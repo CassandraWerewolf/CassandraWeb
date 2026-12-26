@@ -1,7 +1,8 @@
 // The BGG client (src/bgg/client.ts) and the XML API's user answer
 // (src/bgg/user.ts). No BGG: a fake fetch answers.
 import { describe, expect, it } from 'vitest';
-import { BGG_USER_AGENT, bggGet } from '../../src/bgg/client.ts';
+import { bggGet, bggUserAgent, setBggUserAgent, SITE_USER_AGENT } from '../../src/bgg/client.ts';
+import { TEST_BGG_USER_AGENT } from '../setup-bgg-agent.ts';
 import { avatarLinkFromXml } from '../../src/bgg/user.ts';
 
 function fakeFetch(make: () => Response) {
@@ -14,13 +15,28 @@ function fakeFetch(make: () => Response) {
 }
 
 describe('bggGet', () => {
-  it('sends exactly the allowed User-Agent, and the bearer only when given; follows no redirects', async () => {
+  it('sends exactly the User-Agent set at start-up, and the bearer only when given; follows no redirects', async () => {
     const { f, seen } = fakeFetch(() => new Response('ok'));
     expect(new TextDecoder().decode((await bggGet('https://boardgamegeek.com/x', { fetch: f, bearer: 'tok' }))!)).toBe('ok');
     await bggGet('https://cf.geekdo-static.com/y.png', { fetch: f });
-    expect(BGG_USER_AGENT).toBe('CassandraWerewolf/1.0 https://cassandrawerewolf.com');
-    expect(seen.map((i) => i.headers)).toEqual([{ 'User-Agent': BGG_USER_AGENT, Authorization: 'Bearer tok' }, { 'User-Agent': BGG_USER_AGENT }]);
+    expect(seen.map((i) => i.headers)).toEqual([{ 'User-Agent': TEST_BGG_USER_AGENT, Authorization: 'Bearer tok' }, { 'User-Agent': TEST_BGG_USER_AGENT }]);
     expect(seen.every((i) => i.redirect === 'manual' && i.signal instanceof AbortSignal)).toBe(true);
+  });
+
+  it('sends nothing while no BGG User-Agent is set, and another site can be given its own', async () => {
+    const { f, seen } = fakeFetch(() => new Response('ok'));
+    setBggUserAgent(null);
+    try {
+      expect(await bggGet('https://boardgamegeek.com/x', { fetch: f })).toBeNull();
+      expect(seen).toHaveLength(0);
+      expect(await bggGet('https://media.giphy.com/x.gif', { fetch: f, userAgent: SITE_USER_AGENT })).not.toBeNull();
+      expect(seen.map((i) => i.headers)).toEqual([{ 'User-Agent': SITE_USER_AGENT }]);
+    } finally {
+      setBggUserAgent(TEST_BGG_USER_AGENT);
+    }
+    expect(bggUserAgent()).toBe(TEST_BGG_USER_AGENT);
+    // The public one isn't the value BGG's rule allowed before 2026-12-26.
+    expect(SITE_USER_AGENT).not.toContain('CassandraWerewolf');
   });
 
   it('refuses http and anything that is not a URL, without asking', async () => {

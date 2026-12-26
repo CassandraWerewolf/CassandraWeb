@@ -29,6 +29,8 @@ x-app-env: &app-env
   CASSY_DB_NAME: werewolf
   CASSY_VALKEY_URL: redis://valkey:6379
   CASSY_VAPID_PUBLIC_KEY: ${CASSY_VAPID_PUBLIC_KEY:-}
+  # Made up unless .env gives the real one (nothing here reaches BGG anyway).
+  CASSY_BGG_USER_AGENT: ${CASSY_BGG_USER_AGENT:-CassandraDev/0 (made up)}
   # Automod: off (the default) refuses new automod games (api) and skips its round
   # (jobs). Switch both on together.
   CASSY_AUTOMOD: ${CASSY_AUTOMOD:-off}
