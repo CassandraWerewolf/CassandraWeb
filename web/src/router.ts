@@ -42,8 +42,10 @@ export const routes: RouteRecordRaw[] = [
   // new), and the moderators' chat room setup (a number never matches "setup").
   { path: '/game/:thread(\\d+)/chat/setup', component: () => import('@/views/ChatSetupPage.vue'), meta: { login: true } },
   { path: '/game/:thread(\\d+)/chat/:room(\\d+)?', component: () => import('@/views/ChatPage.vue'), meta: { login: true } },
+  // The physics setup (step 7.6): the game's editors; the moderators change it.
+  { path: '/game/:thread(\\d+)/physics', component: () => import('@/views/PhysicsPage.vue'), meta: { login: true } },
   // A game's posts: one player's (their name), all, or users (all but Cassandra's). The
-  // game's named pages (tally, votes, chat, VoteViewer) are fixed
+  // game's named pages (tally, votes, chat, physics, VoteViewer) are fixed
   // paths, which Vue Router always prefers to this one.
   { path: '/game/:thread(\\d+)/:who', component: PostsPage, meta: { login: true } },
   // The player pages (step 7.3): stats, games played and moderated, who a player has

@@ -12,7 +12,6 @@ import { assignRoles, cancelGame, closeGame, deleteGame, orderSetupSave, recount
 import { orderSetupQuery } from 'cassy-shared/queries'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import ActionLink from '@/components/ActionLink.vue'
 import FieldEditor from '@/components/FieldEditor.vue'
 import OrderLogDialog from '@/components/moderate/OrderLogDialog.vue'
 import type { Save } from '@/components/moderate/GameDetails.vue'
@@ -199,7 +198,7 @@ function pick() {
               </FieldEditor>
             </div>
 
-            <div><ActionLink action="open the physics setup page (it comes with step 7.6)">Activate/Configure Physics System</ActionLink></div>
+            <div v-if="g.threadId"><router-link :to="`/game/${g.threadId}/physics`">Activate/Configure Physics System</router-link></div>
             <div v-if="g.threadId"><router-link :to="`/game/${g.threadId}/chat/setup`">Activate/Configure Game Communications System</router-link></div>
 
             <template v-if="moderator">

@@ -14,6 +14,7 @@ import {
   type SeatPhysicsInput,
   type TemplateInput,
 } from '../api/physics.ts';
+import { PhysicsRunResult, type PhysicsRunInput } from '../api/physicsOrders.ts';
 import { apiCall } from './http.ts';
 
 const Ok = z.object({ ok: z.literal(true) });
@@ -66,3 +67,6 @@ export const exportPhysics = (game: number) => apiCall('GET', `${base(game)}/exp
 export const importPhysics = (game: number, doc: PhysicsDocument) => apiCall('POST', `${base(game)}/import`, doc, ImportResult);
 /** Copy the world of another game you can edit. */
 export const copyPhysics = (game: number, fromGame: number) => apiCall('POST', `${base(game)}/copy`, { fromGame }, ImportResult);
+
+/** Carries out the game's waiting item or move orders now, as a scheduled run would (POST …/physics/run; the game's editors). */
+export const runPhysics = (game: number, kind: PhysicsRunInput['kind']) => apiCall('POST', `${base(game)}/run`, { kind }, PhysicsRunResult);
