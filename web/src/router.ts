@@ -75,6 +75,11 @@ export const routes: RouteRecordRaw[] = [
   { path: '/pledge', component: PledgePage },
   // The moderators' guide (step 7.4; the old editgame_userguide.html). Public, as before.
   { path: '/help/moderators', component: () => import('@/views/ModeratorGuidePage.vue') },
+  // The admin pages (step 7.7): the menu for levels 1-2, its own pages for level 1.
+  { path: '/admin', component: () => import('@/views/admin/AdminPage.vue'), meta: { maxLevel: 2 } },
+  { path: '/admin/games', component: () => import('@/views/admin/AdminGamesPage.vue'), meta: { maxLevel: 1 } },
+  { path: '/admin/users', component: () => import('@/views/admin/AdminUsersPage.vue'), meta: { maxLevel: 1 } },
+  { path: '/admin/nicknames', component: () => import('@/views/admin/AdminNicknamesPage.vue'), meta: { maxLevel: 1 } },
 ]
 
 /** The site's router; tests pass a memory history and their own routes. */

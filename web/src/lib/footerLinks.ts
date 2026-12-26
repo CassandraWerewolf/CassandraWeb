@@ -45,7 +45,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
       { title: 'Our Pledge', href: '/pledge', after: ' - Please Read' },
       // Always shown, so anyone can report a problem (Todd, 2026-12-25).
       { title: 'Report an Issue on GitHub', href: 'https://github.com/CassandraWerewolf/CassandraWeb/issues' },
-      { title: 'Admin Pages', href: '/admin/', adminOnly: true },
+      { title: 'Admin Pages', href: '/admin', adminOnly: true },
       {
         title: 'Discord chat',
         href: 'https://discord.gg/ftUvN3k',

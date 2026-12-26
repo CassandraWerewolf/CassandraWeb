@@ -83,6 +83,27 @@ test.describe('the Content Security Policy', () => {
     expect(violations).toEqual([]);
   });
 
+  test('the admin pages (level 1) break no rule', async ({ page }) => {
+    const violations: string[] = [];
+    page.on('console', (m) => {
+      if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
+    });
+    await page.goto(DIST_URL + '/');
+    await logIn(page, 'PnAdmin');
+    const pages: [string, string][] = [
+      ['/admin', 'Admin Index Page'],
+      ['/admin/games', 'Cassandra Game IDs'],
+      ['/admin/users', 'Cassandra Users'],
+      ['/admin/nicknames', 'Vote Nicknames'],
+    ];
+    for (const [path, heading] of pages) {
+      await page.goto(DIST_URL + path);
+      await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+    }
+    expect(violations).toEqual([]);
+  });
+
   test('each load gets a different nonce', async ({ request }) => {
     const one = (await request.get(DIST_URL + '/')).headers()['content-security-policy'];
     const two = (await request.get(DIST_URL + '/')).headers()['content-security-policy'];
