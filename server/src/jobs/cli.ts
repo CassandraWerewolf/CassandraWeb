@@ -18,6 +18,9 @@
 //   npm run jobs -- physics [<game>]
 //       carry out the physics orders whose time has come now (one physics
 //       round, src/jobs/physics.ts; <game>: that game's only)
+//   npm run jobs -- automod [<game>]
+//       one automod round now: each automod game (or that one) takes the
+//       step that is due (src/jobs/automod.ts)
 //   npm run jobs -- collect <game>
 //       fetch the game's thread from BGG now, due or not, save its new posts,
 //       scan them for votes and post a changed tally (one collector round for
@@ -55,6 +58,8 @@
 //   CASSY_AVATAR_DIR              the avatars folder (/var/lib/cassy-avatars) (run, avatars)
 //   CASSY_WEB_ASSETS_DIR          optional (run): the shared web_assets folder; daily, files no
 //                                 api copy has marked for 30 days are deleted (src/web/assets.ts)
+//   CASSY_AUTOMOD                 on: the service runs automod's round after the collector (run);
+//                                 anything else: it doesn't (the automod command still runs)
 //   CASSY_VALKEY_URL              optional (run, physics): the live doorbell (redis://host:port),
 //                                 rung after each round's work; missing: the API's 2 s poll alone
 //   CASSY_VALKEY_USER             its ACL user (jobs)
@@ -78,6 +83,7 @@ import { avatarsDaily, avatarsRun } from './avatars.ts';
 import { DAILY_AT_UTC, dailyTime, trimLiveEvents, type DailyTask } from './daily.ts';
 import { bggFirstArticleFinder, outboxSender, type OutboxDeps } from './outbox.ts';
 import { staleGamesDaily, staleGamesRun } from './staleGames.ts';
+import { automodRound } from './automod.ts';
 import { physicsRound } from './physics.ts';
 import { pushRound, VAPID_SUBJECT, webPushTransport, type VapidKeys } from './push.ts';
 import { P256DH_BYTES, pushKey } from '../push/subscription.ts';
@@ -92,6 +98,7 @@ const USAGE = `usage: jobs <command> [<game>] [options]
   stale-games [--apply]
   avatars [--apply]
   trim-live
+  automod [<game>]
   collect <game>
   outbox
   push
@@ -293,6 +300,7 @@ export async function main(argv: string[]): Promise<number> {
       process.once('SIGTERM', onSignal);
       process.once('SIGINT', onSignal);
       log(`[bgg] ${bgg.why}`);
+      log(`[automod] ${process.env.CASSY_AUTOMOD === 'on' ? 'on' : 'off (CASSY_AUTOMOD is not on)'}`);
       const outbox = outboxSender({ writer: bgg.writer, why: bgg.why, firstArticle: bggFirstArticleFinder(bgg.token), log });
       const bell = openRinger();
       const at = dailyAt(process.env);
@@ -304,7 +312,10 @@ export async function main(argv: string[]): Promise<number> {
         signal: stop.signal,
         heartbeatUrl: process.env.CASSY_HEARTBEAT_URL || null,
         outbox,
-        tasks: [{ name: 'physics', at: 'start', run: () => physicsRound(log) }],
+        tasks: [
+          { name: 'physics', at: 'start', run: () => physicsRound(log) },
+          ...(process.env.CASSY_AUTOMOD === 'on' ? [{ name: 'automod', run: () => automodRound(log) }] : []),
+        ],
         ...(bell ? { ring: () => bell.ring() } : {}),
         daily: dailyTasks(process.env, bgg.token),
         dailyDeps: { at },
@@ -342,6 +353,14 @@ export async function main(argv: string[]): Promise<number> {
       const round = await physicsRound(log, only === undefined ? {} : { gameId: only });
       if (round.changed > 0) await bell?.ring();
       console.log(JSON.stringify({ runs: round.runs.length, changed: round.changed }));
+    } else if (command === 'automod') {
+      const only = game === undefined ? undefined : gameId(game);
+      if (rest.length > 0) throw new UsageError(`unknown option ${rest[0]}`);
+      configureDb(jobsDbConfig());
+      const bell = openRinger();
+      const round = await automodRound(log, only === undefined ? {} : { gameId: only });
+      if (round.steps.length > 0) await bell?.ring();
+      console.log(JSON.stringify({ steps: round.steps.length, stuck: round.stuck.length }));
     } else if (command === 'outbox') {
       if (game !== undefined) throw new UsageError(`unknown option ${game}`);
       const bgg = bggSetup();

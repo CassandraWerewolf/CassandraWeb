@@ -53,9 +53,9 @@ Locations, exits, item templates and items, players' move and item orders, and t
 
 ### [Automod](automod.svg)
 
-Automod rule set templates and their roles.
+Automod rule set templates, their roles and role lists, and each game's log.
 
-`AM_template`, `AM_roles`
+`AM_template`, `AM_roles`, `AM_role_lists`, `AM_game_log`
 
 ### [Players and accounts](players.svg)
 

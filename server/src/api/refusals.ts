@@ -22,6 +22,7 @@ export type RefusalStatus = 400 | 403 | 404 | 409 | 500;
 
 /** How the API answers one refusal code. */
 export interface RefusalAnswer {
+  /** The HTTP status. */
   status: RefusalStatus;
   /** A sentence for players. */
   message: string;
@@ -142,6 +143,24 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   // Physics orders (sql/procedures/physics/, phase 6).
   bad_exit: { status: 400, message: "You can't go that way from where you are." },
   bad_item_order: { status: 400, message: 'Each item order is pickup, pass (with a target), drop or keep, once per item.' },
+  // Automod templates (sql/procedures/automod/; docs/rebuild/automod-plan.md).
+  am_template_not_found: { status: 404, message: "There's no such automod template." },
+  am_role_not_found: { status: 404, message: "That isn't one of this template's roles." },
+  am_not_owner: { status: 403, message: "Only the template's owner or an admin can change it." },
+  am_copy_owner_only: { status: 403, message: "Only the template's owner can copy its roles." },
+  am_not_in_edit: { status: 409, message: 'A template can only be changed in Edit mode.' },
+  role_in_use: { status: 409, message: 'A game was played with this role, so it stays: copy the template to change it.' },
+  am_template_in_use: { status: 409, message: "Games were made from this template, so it can't be deleted." },
+  am_bad_mode_move: { status: 409, message: 'A template goes from Edit to Test, and only then to Active.' },
+  am_test_needs_admin: { status: 403, message: 'Only an admin can move a template from Edit to Test.' },
+  am_template_not_ready: { status: 409, message: "This template isn't ready to leave Edit mode: see the problems on its page." },
+  am_games_running: { status: 409, message: "A game made from this template isn't finished, so it can't go back to Edit mode." },
+  bad_automod_value: { status: 400, message: "One of those template values doesn't fit." },
+  // Starting an automod game and the admin automod page (step 9).
+  am_cannot_start: { status: 403, message: "You can't start a game from this template: it isn't Active, or it is in Test and isn't yours." },
+  bad_automod_game: { status: 400, message: "One of those game settings doesn't fit." },
+  am_not_stuck: { status: 409, message: "This game isn't stopped on a failed post." },
+  bad_automod_post: { status: 400, message: 'Send a message of 1 to 10,000 characters.' },
 
   // Admin pages (sql/procedures/admin/, step 5.6).
   own_level: { status: 403, message: "You can't change your own level." },
@@ -195,6 +214,9 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_range: { status: 500, message: 'Something went wrong on the server. Please try again.' },
   bad_write: { status: 500, message: 'Something went wrong on the server. Please try again.' },
   bad_posts: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  // Automod's step (sql/procedures/automod/am_step_apply.sql): never a route's.
+  step_conflict: { status: 500, message: 'Something went wrong on the server. Please try again.' },
+  bad_automod_change: { status: 500, message: 'Something went wrong on the server. Please try again.' },
 };
 
 /**

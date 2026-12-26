@@ -19,6 +19,7 @@
     "stats:refresh": "npm run stats:refresh --workspace server --",
     "openapi": "npm run openapi --workspace server",
     "erd": "npm run erd --workspace server",
+    "automod:rulesets": "npm run automod:rulesets --workspace server --",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
     "test": "npm run lint && npm run test --workspace server && npm run test --workspace web && npm run test --workspace mobile",

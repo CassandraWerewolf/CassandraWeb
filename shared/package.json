@@ -9,7 +9,8 @@
     "./chat": "./src/chat/index.ts",
     "./client": "./src/client/index.ts",
     "./queries": "./src/queries/index.ts",
-    "./votes": "./src/votes/index.ts"
+    "./votes": "./src/votes/index.ts",
+    "./automod": "./src/automod/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

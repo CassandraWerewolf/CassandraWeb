@@ -3,7 +3,7 @@
 -- Access: player, staff, admin
 -- Called by: POST /api/games/:id/signup (inventory: werewolf/sign_me_up.php
 --   action=add)
--- Parameters: p_user_id (the logged-in user), p_game_id
+-- Parameters: p_user_id (the logged-in user), p_game_id (Games.id)
 -- Returns: one row: id (the new seat)
 -- Errors: not_allowed; game_not_found; not_in_signup; moderator_cant_join;
 --   already_signed_up; game_full
@@ -11,7 +11,8 @@
 -- A new seat with you as its first holder. As the old page: the player-list
 -- post is edited and the moderators get a GeekMail (both through the BGG
 -- outbox), and the game's full_since is kept. A game with no player limit is
--- never full.
+-- never full. The seat's sign-up time starts automod's week before it asks
+-- the player to confirm (Seats.signup_checked_at, rebuild migration 39).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `signup_join`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
@@ -35,7 +36,7 @@ BEGIN
   IF game_is_full(p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'game_full';
   END IF;
-  INSERT INTO Seats (game_id) VALUES (p_game_id);
+  INSERT INTO Seats (game_id, signup_checked_at) VALUES (p_game_id, NOW());
   SET v_seat = LAST_INSERT_ID();
   INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (v_seat, p_game_id, p_user_id, 1);
   CALL game_full_since_update(p_game_id);

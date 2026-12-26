@@ -4,7 +4,7 @@
 -- Access: none
 -- Called by: game_delete, inside its transaction. The caller fills the
 --   temporary table games_to_delete (id, depth: 0 for the game, 1 for its
---   sub-threads, 2 for theirs) and drops it afterwards.
+--   sub-threads, 2 for theirs) and drops it afterward.
 -- Parameters: none (the set comes from games_to_delete)
 -- Returns: nothing
 -- Errors: none of its own; a foreign-key refusal (1451) if a row of another
@@ -25,6 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_delete_row
   COMMENT 'Delete a set of games (a game and its sub-threads) and every row that belongs to them'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
+  COMMENT 'Delete the games in games_to_delete and every row that belongs to them'
 BEGIN
   DECLARE v_id int unsigned;
   DECLARE v_done tinyint DEFAULT 0;
@@ -62,6 +63,11 @@ BEGIN
   -- Items, before the seats and locations that hold them (rebuild migration 36).
   DELETE FROM Items WHERE game_id IN (SELECT id FROM games_to_delete);
 
+  -- Automod's log of these games (rebuild migration 39), and the outbox post
+  -- an automod game waits for (Games.automod_wait_action_id points at it).
+  DELETE FROM AM_game_log WHERE game_id IN (SELECT id FROM games_to_delete);
+  UPDATE Games SET automod_wait_action_id = NULL
+   WHERE automod_wait_action_id IS NOT NULL AND id IN (SELECT id FROM games_to_delete);
   -- What BGG was to be told about these games (rebuild migration 30), sent
   -- or not: it points at their seats.
   DELETE FROM Bgg_actions WHERE game_id IN (SELECT id FROM games_to_delete);

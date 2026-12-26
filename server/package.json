@@ -11,6 +11,7 @@
     "stats:refresh": "tsx --env-file-if-exists=.env src/stats/refresh.ts",
     "openapi": "tsx src/openapi/cli.ts",
     "erd": "tsx src/erd/cli.ts",
+    "automod:rulesets": "tsx src/db/automod-rulesets.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "bash scripts/test-db-vm.sh",

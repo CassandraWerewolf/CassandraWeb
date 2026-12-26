@@ -59,9 +59,9 @@ export const AREAS: readonly Area[] = [
   {
     id: 'automod',
     title: 'Automod',
-    about: 'Automod rule set templates and their roles.',
+    about: "Automod rule set templates, their roles and role lists, and each game's log.",
     color: '#f6dede',
-    tables: ['AM_template', 'AM_roles'],
+    tables: ['AM_template', 'AM_roles', 'AM_role_lists', 'AM_game_log'],
   },
   {
     id: 'players',

@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1108" height="899" viewBox="0 0 1108 899" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1223" height="899" viewBox="0 0 1223 899" font-family="Helvetica, Arial, sans-serif">
 <title>The data model: every table by area (sql/werewolf_schema.sql)</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
-<text x="554" y="22" text-anchor="middle" font-size="16">The data model: every table by area (sql/werewolf_schema.sql)</text>
-<a href="games.svg"><g class="area"><title>Games and seats: Games, their seats and who holds them, moderators, roles, phases and game orders.</title><rect x="16" y="50" width="497" height="241" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="70" font-size="12" font-weight="bold">Games and seats</text><text x="28" y="283" font-size="10" fill="#666666">Points at: Posts and votes, Chat and live updates, Physics, Automod, Players and accounts</text></g>
+<text x="611.5" y="22" text-anchor="middle" font-size="16">The data model: every table by area (sql/werewolf_schema.sql)</text>
+<a href="games.svg"><g class="area"><title>Games and seats: Games, their seats and who holds them, moderators, roles, phases and game orders.</title><rect x="16" y="50" width="528" height="241" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="70" font-size="12" font-weight="bold">Games and seats</text><text x="28" y="283" font-size="10" fill="#666666">Points at: Posts and votes, Chat and live updates, Physics, Automod, Players and accounts, Jobs, push and BGG</text></g>
 <g class="table"><title>Games</title><rect x="307" y="245" width="60" height="24" rx="5" fill="#dbe8f6" stroke="#333333"/><text x="337" y="261" text-anchor="middle" font-size="11">Games</text></g>
 <g class="table"><title>The places in a game (rebuild migration 21; was Players). Who holds each: Players</title><rect x="194.7" y="116" width="53" height="24" rx="5" fill="#dbe8f6" stroke="#333333"/><text x="221.2" y="132" text-anchor="middle" font-size="11">Seats</text></g>
 <g class="table"><title>Who holds each seat (rebuild migration 21): the first player, then each replacement in order</title><rect x="59" y="80" width="61" height="24" rx="5" fill="#dbe8f6" stroke="#333333"/><text x="89.5" y="96" text-anchor="middle" font-size="11">Players</text></g>
@@ -14,12 +14,12 @@
 <g class="table"><title>The weekdays a Standard game's dusk may fall on; no row: any day</title><rect x="187" y="152" width="76" height="24" rx="5" fill="#dbe8f6" stroke="#333333"/><text x="225" y="168" text-anchor="middle" font-size="11">Auto_dusk</text></g>
 <g class="table"><title>Private notes on a game's seats, read only by their writer; rebuild migration 38</title><rect x="31" y="116" width="89" height="24" rx="5" fill="#dbe8f6" stroke="#333333"/><text x="75.5" y="132" text-anchor="middle" font-size="11">Player_notes</text></g>
 </a>
-<a href="votes.svg"><g class="area"><title>Posts and votes: A game thread's BGG posts, the votes found in them, the tally and the vote scanner's nicknames.</title><rect x="537" y="50" width="248" height="152" rx="8" fill="#ffffff" stroke="#999999"/><text x="549" y="70" font-size="12" font-weight="bold">Posts and votes</text><text x="549" y="194" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
-<g class="table"><title>A game thread's BGG posts, as the post collector read them</title><rect x="646" y="156" width="52" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="672" y="172" text-anchor="middle" font-size="11">Posts</text></g>
-<g class="table"><title>Every vote action the vote scanner found in a game's posts; trigger Votes_bi keeps Tally</title><rect x="549" y="156" width="53" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="575.5" y="172" text-anchor="middle" font-size="11">Votes</text></g>
-<g class="table"><title>The vote tally, one row per vote standing or taken back; kept by trigger Votes_bi</title><rect x="549" y="80" width="48" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="573" y="96" text-anchor="middle" font-size="11">Tally</text></g>
-<g class="table"><title>The vote and tally rows each seat handover moved, so undoing it moves exactly those back (rebuild migration 31)</title><rect x="549" y="118" width="113" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="605.5" y="134" text-anchor="middle" font-size="11">Seat_vote_moves</text></g>
-<g class="table"><title>Players' nicknames for the vote scanner (was bin/short.txt); rebuild migration 26</title><rect x="611" y="80" width="106" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="664" y="96" text-anchor="middle" font-size="11">Vote_nicknames</text></g>
+<a href="votes.svg"><g class="area"><title>Posts and votes: A game thread's BGG posts, the votes found in them, the tally and the vote scanner's nicknames.</title><rect x="568" y="50" width="248" height="152" rx="8" fill="#ffffff" stroke="#999999"/><text x="580" y="70" font-size="12" font-weight="bold">Posts and votes</text><text x="580" y="194" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
+<g class="table"><title>A game thread's BGG posts, as the post collector read them</title><rect x="677" y="156" width="52" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="703" y="172" text-anchor="middle" font-size="11">Posts</text></g>
+<g class="table"><title>Every vote action the vote scanner found in a game's posts; trigger Votes_bi keeps Tally</title><rect x="580" y="156" width="53" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="606.5" y="172" text-anchor="middle" font-size="11">Votes</text></g>
+<g class="table"><title>The vote tally, one row per vote standing or taken back; kept by trigger Votes_bi</title><rect x="580" y="80" width="48" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="604" y="96" text-anchor="middle" font-size="11">Tally</text></g>
+<g class="table"><title>The vote and tally rows each seat handover moved, so undoing it moves exactly those back (rebuild migration 31)</title><rect x="580" y="118" width="113" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="636.5" y="134" text-anchor="middle" font-size="11">Seat_vote_moves</text></g>
+<g class="table"><title>Players' nicknames for the vote scanner (was bin/short.txt); rebuild migration 26</title><rect x="642" y="80" width="106" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="695" y="96" text-anchor="middle" font-size="11">Vote_nicknames</text></g>
 </a>
 <a href="chat.svg"><g class="area"><title>Chat and live updates: Chat rooms, their members and messages, edits, mentions, reactions, read marks, and the live-event outbox.</title><rect x="16" y="315" width="428" height="256" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="335" font-size="12" font-weight="bold">Chat and live updates</text><text x="28" y="563" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
 <g class="table"><title>A game's chat rooms; who is in each is Chat_users</title><rect x="348" y="525" width="84" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="390" y="541" text-anchor="middle" font-size="11">Chat_rooms</text></g>
@@ -42,9 +42,11 @@
 <g class="table"><title>Physics move orders (rebuild migration 37: by seat, with outcome)</title><rect x="480" y="480" width="89" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="524.5" y="496" text-anchor="middle" font-size="11">Move_orders</text></g>
 <g class="table"><title>Physics: when the jobs service processes a game's item and move orders</title><rect x="480" y="345" width="122" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="541" y="361" text-anchor="middle" font-size="11">Physics_processing</text></g>
 </a>
-<a href="automod.svg"><g class="area"><title>Automod: Automod rule set templates and their roles.</title><rect x="844" y="315" width="248" height="76" rx="8" fill="#ffffff" stroke="#999999"/><text x="856" y="335" font-size="12" font-weight="bold">Automod</text><text x="856" y="383" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
-<g class="table"><title>AM_template</title><rect x="971" y="345" width="89" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="1015.5" y="361" text-anchor="middle" font-size="11">AM_template</text></g>
-<g class="table"><title>AM_roles</title><rect x="856" y="345" width="71" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="891.5" y="361" text-anchor="middle" font-size="11">AM_roles</text></g>
+<a href="automod.svg"><g class="area"><title>Automod: Automod rule set templates, their roles and role lists, and each game's log.</title><rect x="844" y="315" width="363" height="114" rx="8" fill="#ffffff" stroke="#999999"/><text x="856" y="335" font-size="12" font-weight="bold">Automod</text><text x="856" y="421" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
+<g class="table"><title>Automod templates: the rules Cassandra moderates a game by (rebuild migration 39)</title><rect x="1106" y="383" width="89" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="1150.5" y="399" text-anchor="middle" font-size="11">AM_template</text></g>
+<g class="table"><title>The roles of an automod template; lists in AM_role_lists (rebuild migration 39)</title><rect x="991" y="383" width="71" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="1026.5" y="399" text-anchor="middle" font-size="11">AM_roles</text></g>
+<g class="table"><title>The role lists of an automod template role, one row per role (rebuild migration 39)</title><rect x="856" y="383" width="91" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="901.5" y="399" text-anchor="middle" font-size="11">AM_role_lists</text></g>
+<g class="table"><title>What automod did in each game, for the admin page (rebuild migration 39; replaces the zCassyDebug rooms)</title><rect x="856" y="345" width="95" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="903.5" y="361" text-anchor="middle" font-size="11">AM_game_log</text></g>
 </a>
 <a href="players.svg"><g class="area"><title>Players and accounts: Accounts and levels, logins, profiles, saved choices, time zones and social sites.</title><rect x="16" y="595" width="401" height="288" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="615" font-size="12" font-weight="bold">Players and accounts</text></g>
 <g class="table"><title>Everyone with an account: their BGG name, password and level</title><rect x="211" y="807" width="53" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="237.5" y="823" text-anchor="middle" font-size="11">Users</text></g>
@@ -82,7 +84,8 @@
 <g class="table"><title>Routines installed from sql/procedures/; rebuild migration 20</title><rect x="733" y="739" width="126" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="796" y="755" text-anchor="middle" font-size="11">Schema_procedures</text></g>
 </a>
 <g fill="none" stroke="#555555" stroke-width="1.2">
-<path d="M927 357 L971 357"><title>AM_roles → AM_template</title></path>
+<path d="M1062 395 L1106 395"><title>AM_roles → AM_template</title></path>
+<path d="M947 395 L991 395"><title>AM_role_lists → AM_roles</title></path>
 <path d="M247.7 132 L273 132 M263 164 L273 164 M263 200 L273 200 M120 228 L273 228 M263 257 L307 257 M273 132 L273 257"><title>Auto_dusk → Games
 Game_day_log → Games
 Game_orders → Games
@@ -120,7 +123,7 @@ Move_orders → Exits</title></path>
 <path d="M526 675 L570 675"><title>Stat_rows → Stat_results</title></path>
 <path d="M152 671 L289 671 M264 819 L323 819 M289 671 L289 819"><title>User_level_changes → User_levels
 Users → User_levels</title></path>
-<path d="M602 168 L646 168"><title>Votes → Posts</title></path>
+<path d="M633 168 L677 168"><title>Votes → Posts</title></path>
 <path d="M547 713 L557 713 M547 749 L591 749 M557 713 L557 749"><title>Wolfy_games → Wolfy_awards
 Wolfy_players → Wolfy_awards</title></path>
 </g>
@@ -138,11 +141,12 @@ Wolfy_players → Wolfy_awards</title></path>
 <path d="M591 749 l-7 -3.5 v7 z"/>
 <path d="M613 456 l-7 -3.5 v7 z"/>
 <path d="M614.5 492 l-7 -3.5 v7 z"/>
-<path d="M646 168 l-7 -3.5 v7 z"/>
+<path d="M677 168 l-7 -3.5 v7 z"/>
 <path d="M708 452 l-7 -3.5 v7 z"/>
 <path d="M708 492 l-7 -3.5 v7 z"/>
 <path d="M886 789 l-7 -3.5 v7 z"/>
-<path d="M971 357 l-7 -3.5 v7 z"/>
+<path d="M991 395 l-7 -3.5 v7 z"/>
+<path d="M1106 395 l-7 -3.5 v7 z"/>
 <circle cx="130" cy="128" r="2.5"/>
 <circle cx="162" cy="711" r="2.5"/>
 <circle cx="162" cy="747" r="2.5"/>

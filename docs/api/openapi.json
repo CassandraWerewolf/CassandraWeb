@@ -20,6 +20,10 @@
       "description": "Logging in and out, and who is logged in (shared/src/api/auth.ts): POST /api/login {name, password, remember} → the user, and the login cookie POST /api/logout → 204; works when already logged out GET /api/me → the user; 401 logged_out or blocked The answers and messages are the old site's (werewolf/api/login.php)."
     },
     {
+      "name": "automod",
+      "description": "Automod templates (shapes and the list: cassy-shared/api automod.ts). Every one needs a login; anyone logged in may read, make, copy and import templates. Who may change one, and when, is decided in SQL (the owner or a level 1 admin, in Edit mode). Templates are public to anyone logged in, so \"you may not\" answers 403 here.\n Step 9: starting a game (anyone logged in, from a template they may start; a thread id is looked up on BGG first, as the game editor does: no such thread answers 400 bad_thread, BGG not answering 502 bgg_error) and the admin automod page (level 1)."
+    },
+    {
       "name": "chat",
       "description": "The chat endpoints (step 5.1; shapes and the list: cassy-shared/api chat.ts). Every one needs a login; who may read and post is decided in SQL, as the logged-in user (src/chat/rules.ts). A refusal answers as src/api/refusals.ts says: a room, thread or message you may not read is 404, like one that doesn't exist."
     },
@@ -129,6 +133,432 @@
         "x-procedures": [
           "active_people"
         ]
+      }
+    },
+    "/api/admin/automod-games": {
+      "get": {
+        "operationId": "getAdminAutomodGames",
+        "summary": "The automod games still going, for the admin automod page.",
+        "description": "The admin automod page (step 9, level 1).\n\nGET /api/admin/automod-games → AmAdminGames level 1\n\nAccess: maxLevel 1.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "maxLevel 1",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmAdminGames"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_admin_games"
+        ]
+      }
+    },
+    "/api/admin/automod-games/{id}/resume": {
+      "post": {
+        "operationId": "postAdminAutomodGamesByIdResume",
+        "summary": "Starts a game again that stopped on a failed post: the post counts as sent (the admin found it in the thread), or Cassandra posts it again.",
+        "description": "POST /api/admin/automod-games/:id/resume AmAdminResume → {ok} level 1\n\nAccess: maxLevel 1.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "maxLevel 1",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/postAdminAutomodGamesByIdResumeAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_game, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_game",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: game_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "game_not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_not_stuck",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_stuck"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_admin_resume"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmAdminResumeInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/automod-post": {
+      "post": {
+        "operationId": "postAdminAutomodPost",
+        "summary": "An admin's message, posted by Cassandra in every automod game still going.",
+        "description": "POST /api/admin/automod-post AmAdminPost → AmAdminPosted level 1\n\nAccess: maxLevel 1.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "maxLevel 1",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmAdminPosted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_post, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_post",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_admin_notice"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmAdminPostInput"
+              }
+            }
+          }
+        }
       }
     },
     "/api/admin/games": {
@@ -1109,6 +1539,2544 @@
         "x-procedures": [
           "admin_nickname_delete"
         ]
+      }
+    },
+    "/api/automod/games": {
+      "post": {
+        "operationId": "postAutomodGames",
+        "summary": "Starts an automod game: writes the thread's rules post from the template's rule set and the game's settings, then makes the game in Sign-up with Cassandra as its moderator (am_game_create).",
+        "description": "Starts an automod game: writes the thread's rules post from the template's rule set and the game's settings, then makes the game in Sign-up with Cassandra as its moderator (am_game_create). The thread id, when given, has been found on BGG by the route.\n\nPOST /api/automod/games AmGameCreate → {gameId}\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmGameCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_game, bad_request, bad_title",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_game",
+                            "bad_request",
+                            "bad_title"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: am_cannot_start, forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_cannot_start",
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_template_not_ready, automod_off, thread_in_use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_template_not_ready",
+                            "automod_off",
+                            "thread_in_use"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_game_create"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmGameCreateInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/automod/start": {
+      "get": {
+        "operationId": "getAutomodStart",
+        "summary": "The templates you may start a game from, for the new-game form.",
+        "description": "Starting a game (step 9).\n\nGET /api/automod/start → AmStartable\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmStartable"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_templates_startable"
+        ]
+      }
+    },
+    "/api/automod/templates": {
+      "get": {
+        "operationId": "getAutomodTemplates",
+        "summary": "Every template, for the templates page.",
+        "description": "GET /api/automod/templates → AmTemplateList\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmTemplateList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_templates_list"
+        ]
+      },
+      "post": {
+        "operationId": "postAutomodTemplates",
+        "summary": "A new template of yours, in Edit mode, starting from the example rule set.",
+        "description": "POST /api/automod/templates AmTemplateCreate → {id}\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewId"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_value, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_value",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_template_create"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmTemplateCreateInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/automod/templates/{id}": {
+      "delete": {
+        "operationId": "deleteAutomodTemplatesById",
+        "summary": "Remove a template with its roles.",
+        "description": "Remove a template with its roles. Its owner or a level 1 admin, in Edit mode, with no games.\n\nDELETE /api/automod/templates/:id → {ok}\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/postAdminAutomodGamesByIdResumeAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: am_not_owner, forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_owner",
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_not_in_edit, am_template_in_use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_in_edit",
+                            "am_template_in_use"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_template_delete"
+        ]
+      },
+      "get": {
+        "operationId": "getAutomodTemplatesById",
+        "summary": "One template whole, with what you may do.",
+        "description": "GET /api/automod/templates/:id → AmTemplate\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmTemplate"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_template_get"
+        ]
+      }
+    },
+    "/api/automod/templates/{id}/copy": {
+      "post": {
+        "operationId": "postAutomodTemplatesByIdCopy",
+        "summary": "Copy any template as a new one of yours, in Edit mode, named \"<name> (copy)\".",
+        "description": "POST /api/automod/templates/:id/copy → {id} a copy, yours, in Edit\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewId"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_template_copy"
+        ]
+      }
+    },
+    "/api/automod/templates/{id}/export": {
+      "get": {
+        "operationId": "getAutomodTemplatesByIdExport",
+        "summary": "The template as its JSON file (anyone logged in).",
+        "description": "GET /api/automod/templates/:id/export → AmTemplateDocument (a JSON file)\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmTemplateDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_template_get"
+        ]
+      }
+    },
+    "/api/automod/templates/{id}/info": {
+      "put": {
+        "operationId": "putAutomodTemplatesByIdInfo",
+        "summary": "Change a template's settings (only the fields given).",
+        "description": "Change a template's settings (only the fields given). Its owner or a level 1 admin, in Edit mode.\n\nPUT /api/automod/templates/:id/info AmTemplateInfoInput → {ok}\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/postAdminAutomodGamesByIdResumeAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_value, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_value",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: am_not_owner, forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_owner",
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_not_in_edit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_in_edit"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_template_set_info"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmTemplateInfoInputInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/automod/templates/{id}/mode": {
+      "put": {
+        "operationId": "putAutomodTemplatesByIdMode",
+        "summary": "Move a template between Edit, Test and Active, by the editor's rules.",
+        "description": "PUT /api/automod/templates/:id/mode AmModeInput → {ok}\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/postAdminAutomodGamesByIdResumeAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_value, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_value",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: am_not_owner, am_test_needs_admin, forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_owner",
+                            "am_test_needs_admin",
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_bad_mode_move, am_games_running, am_template_not_ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_bad_mode_move",
+                            "am_games_running",
+                            "am_template_not_ready"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_template_set_mode"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmModeInputInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/automod/templates/{id}/roles": {
+      "post": {
+        "operationId": "postAutomodTemplatesByIdRoles",
+        "summary": "Add a role to a template, or replace one.",
+        "description": "Add a role to a template, or replace one. Its owner or a level 1 admin, in Edit mode.\n\nPOST /api/automod/templates/:id/roles AmRole → {id}\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewId"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_value, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_value",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: am_not_owner, forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_owner",
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_role_not_found, am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_role_not_found",
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_not_in_edit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_in_edit"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_role_save"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmRoleInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/automod/templates/{id}/roles/{role}": {
+      "delete": {
+        "operationId": "deleteAutomodTemplatesByIdRolesByRole",
+        "summary": "Remove a role from a template.",
+        "description": "Remove a role from a template. Its owner or a level 1 admin, in Edit mode; not a role a game used.\n\nDELETE /api/automod/templates/:id/roles/:role → {ok} 409 role_in_use if a game's seat had it\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/postAdminAutomodGamesByIdResumeAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: am_not_owner, forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_owner",
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_role_not_found, am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_role_not_found",
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_not_in_edit, role_in_use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_in_edit",
+                            "role_in_use"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_role_delete"
+        ]
+      },
+      "put": {
+        "operationId": "putAutomodTemplatesByIdRolesByRole",
+        "summary": "Add a role to a template, or replace one.",
+        "description": "Add a role to a template, or replace one. Its owner or a level 1 admin, in Edit mode.\n\nPUT /api/automod/templates/:id/roles/:role AmRole → {id} replaces the role\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewId"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_value, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_value",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: am_not_owner, forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_owner",
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_role_not_found, am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_role_not_found",
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_not_in_edit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_in_edit"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_role_save"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmRoleInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/automod/templates/{id}/roles/{role}/copy": {
+      "post": {
+        "operationId": "postAutomodTemplatesByIdRolesByRoleCopy",
+        "summary": "Add a copy of one of a template's roles to it.",
+        "description": "Add a copy of one of a template's roles to it. Its owner only, in Edit mode.\n\nPOST /api/automod/templates/:id/roles/:role/copy → {id} the owner only\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewId"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_value"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: am_copy_owner_only, am_not_owner, forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_copy_owner_only",
+                            "am_not_owner",
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_role_not_found, am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_role_not_found",
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_not_in_edit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_in_edit"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_role_copy"
+        ]
+      }
+    },
+    "/api/automod/templates/{id}/ruleset": {
+      "put": {
+        "operationId": "putAutomodTemplatesByIdRuleset",
+        "summary": "Replace a template's rule set.",
+        "description": "Replace a template's rule set. Its owner or a level 1 admin, in Edit mode.\n\nPUT /api/automod/templates/:id/ruleset AmRulesetInput → {ok}\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/postAdminAutomodGamesByIdResumeAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_value, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_value",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: am_not_owner, forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_owner",
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: am_template_not_found, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_template_not_found",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: am_not_in_edit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "am_not_in_edit"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_template_set_ruleset"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmRulesetInputInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/automod/templates/import": {
+      "post": {
+        "operationId": "postAutomodTemplatesImport",
+        "summary": "A new template of yours, in Edit mode, from a checked file.",
+        "description": "POST /api/automod/templates/import AmTemplateDocument → {id}\n\nAccess: login.",
+        "tags": [
+          "automod"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewId"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_automod_value, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_automod_value",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "am_template_import"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmTemplateDocumentInput"
+              }
+            }
+          }
+        }
       }
     },
     "/api/chat/messages/{id}": {
@@ -24104,6 +27072,1818 @@
         ],
         "description": "Who sees the players' aliases: nobody (None), the game's people (Private) or everyone (Public)."
       },
+      "AmAction": {
+        "type": "string",
+        "enum": [
+          "Kill",
+          "View",
+          "Guard",
+          "Protect",
+          "Block"
+        ],
+        "description": "A role's night action: Kill, View, Guard, Protect or Block."
+      },
+      "AmActionInput": {
+        "type": "string",
+        "enum": [
+          "Kill",
+          "View",
+          "Guard",
+          "Protect",
+          "Block"
+        ],
+        "description": "A role's night action: Kill, View, Guard, Protect or Block."
+      },
+      "AmAdminGames": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "title": {
+              "type": "string"
+            },
+            "threadId": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string"
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "day",
+                "night"
+              ]
+            },
+            "day": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string"
+            },
+            "deadline": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "template": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "wait": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "sentAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gaveUpAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "unknown": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "createdAt",
+                    "sentAt",
+                    "gaveUpAt",
+                    "unknown",
+                    "error"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "stuck": {
+              "type": "boolean"
+            },
+            "log": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/AmLogLine"
+              }
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "threadId",
+            "status",
+            "phase",
+            "day",
+            "state",
+            "deadline",
+            "template",
+            "wait",
+            "stuck",
+            "log"
+          ],
+          "additionalProperties": false
+        },
+        "description": "GET /api/admin/automod-games: the automod games still going, newest first."
+      },
+      "AmAdminPostInput": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
+            "description": "POST /api/admin/automod-post: a message Cassandra posts in every automod game still going (BBCode)."
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false,
+        "description": "POST /api/admin/automod-post: a message Cassandra posts in every automod game still going (BBCode)."
+      },
+      "AmAdminPosted": {
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "POST /api/admin/automod-post answers with how many threads it goes to."
+          }
+        },
+        "required": [
+          "games"
+        ],
+        "additionalProperties": false,
+        "description": "POST /api/admin/automod-post answers with how many threads it goes to."
+      },
+      "AmAdminResumeInput": {
+        "type": "object",
+        "properties": {
+          "postId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 2147483647
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "POST /api/admin/automod-games/:id/resume: the post's BGG article id if you found it in the thread; null: post it again."
+          }
+        },
+        "required": [
+          "postId"
+        ],
+        "additionalProperties": false,
+        "description": "POST /api/admin/automod-games/:id/resume: the post's BGG article id if you found it in the thread; null: post it again."
+      },
+      "AmAttribute": {
+        "type": "string",
+        "enum": [
+          "Brutal",
+          "Tough",
+          "Tinker",
+          "White Hat"
+        ],
+        "description": "A role's attribute: Brutal, Tough, Tinker or White Hat."
+      },
+      "AmAttributeInput": {
+        "type": "string",
+        "enum": [
+          "Brutal",
+          "Tough",
+          "Tinker",
+          "White Hat"
+        ],
+        "description": "A role's attribute: Brutal, Tough, Tinker or White Hat."
+      },
+      "AmDeadlinesInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "speed": {
+                "type": "string",
+                "const": "Standard"
+              },
+              "dusk": {
+                "$ref": "#/components/schemas/ClockInput"
+              },
+              "dawn": {
+                "$ref": "#/components/schemas/ClockInput"
+              }
+            },
+            "required": [
+              "speed",
+              "dusk",
+              "dawn"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "speed": {
+                "type": "string",
+                "const": "Fast"
+              },
+              "dayMinutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50339
+              },
+              "nightMinutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50339
+              }
+            },
+            "required": [
+              "speed",
+              "dayMinutes",
+              "nightMinutes"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "An automod game's deadlines: Standard, dusk and dawn at BGG clock times (not the same); Fast, how long a day and a night last."
+      },
+      "AmGameCreateInput": {
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string",
+            "description": "The game's name; its title becomes \"Auto-mod: <title>\"."
+          },
+          "threadId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadIdInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The BGG thread you made for it, or null: Cassandra makes one."
+          },
+          "tieBreak": {
+            "type": "string",
+            "enum": [
+              "lhv",
+              "lhlv"
+            ],
+            "description": "The tie break: longest held vote (lhv) or longest held last vote (lhlv)."
+          },
+          "deadlines": {
+            "$ref": "#/components/schemas/AmDeadlinesInput"
+          },
+          "startsWhenFull": {
+            "type": "boolean",
+            "description": "It starts as soon as it is full; else from `start`."
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it may start (UTC); null when it starts when full. A Standard game starts from that day."
+          },
+          "weekends": {
+            "type": "boolean",
+            "description": "Deadlines may fall on Saturday and Sunday."
+          }
+        },
+        "required": [
+          "templateId",
+          "title",
+          "threadId",
+          "tieBreak",
+          "deadlines",
+          "startsWhenFull",
+          "start",
+          "weekends"
+        ],
+        "additionalProperties": false,
+        "description": "POST /api/automod/games: a new automod game from a template you may start."
+      },
+      "AmGameCreated": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "POST /api/automod/games answers with the new game's id."
+          }
+        },
+        "required": [
+          "gameId"
+        ],
+        "additionalProperties": false,
+        "description": "POST /api/automod/games answers with the new game's id."
+      },
+      "AmLogLine": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When (UTC)."
+          },
+          "step": {
+            "type": "string",
+            "description": "The engine step (start, dawn, dusk, daykill, admin, …)."
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "step",
+          "message"
+        ],
+        "additionalProperties": false,
+        "description": "One line of a game's automod log."
+      },
+      "AmMode": {
+        "type": "string",
+        "enum": [
+          "Edit",
+          "Test",
+          "Active"
+        ],
+        "description": "A template's mode: Edit, Test or Active."
+      },
+      "AmModeInput": {
+        "type": "string",
+        "enum": [
+          "Edit",
+          "Test",
+          "Active"
+        ],
+        "description": "A template's mode: Edit, Test or Active."
+      },
+      "AmModeInputInput": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/AmModeInput",
+            "description": "PUT /api/automod/templates/:id/mode: the mode to move to."
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "additionalProperties": false,
+        "description": "PUT /api/automod/templates/:id/mode: the mode to move to."
+      },
+      "AmN0View": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "none"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "user_choice"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "random"
+              },
+              "exclude": {
+                "maxItems": 18,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AmRoleKey"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "exclude"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "A role's Night 0 view: none, chosen by the player, or random."
+      },
+      "AmN0ViewInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "none"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "user_choice"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "random"
+              },
+              "exclude": {
+                "maxItems": 18,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AmRoleKeyInput"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "exclude"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "A role's Night 0 view: none, chosen by the player, or random."
+      },
+      "AmPriestType": {
+        "type": "string",
+        "enum": [
+          "none",
+          "choose",
+          "daykill",
+          "all",
+          "passive"
+        ],
+        "description": "What a template's priest learns, and when."
+      },
+      "AmPriestTypeInput": {
+        "type": "string",
+        "enum": [
+          "none",
+          "choose",
+          "daykill",
+          "all",
+          "passive"
+        ],
+        "description": "What a template's priest learns, and when."
+      },
+      "AmReveal": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "role",
+                  "side",
+                  "both"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "text"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "What the thread is told when a player of the role dies."
+      },
+      "AmRevealInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "role",
+                  "side",
+                  "both"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "text"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "What the thread is told when a player of the role dies."
+      },
+      "AmRole": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/AmRoleKey"
+          },
+          "side": {
+            "$ref": "#/components/schemas/AmSide"
+          },
+          "targets": {
+            "$ref": "#/components/schemas/AmTargets",
+            "description": "Who its action may target."
+          },
+          "action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its order group and chat room, shared with the roles of the same group."
+          },
+          "n0Knows": {
+            "maxItems": 18,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AmRoleKey"
+            },
+            "description": "Told at the start who holds these roles."
+          },
+          "n0View": {
+            "$ref": "#/components/schemas/AmN0View"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: no view."
+          },
+          "revealAs": {
+            "$ref": "#/components/schemas/AmReveal",
+            "description": "What the thread is told at its death, when the template reveals."
+          },
+          "attribute": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmAttribute"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attributeHidden": {
+            "type": "boolean",
+            "description": "The player isn't told of the attribute."
+          },
+          "parity": {
+            "type": "boolean",
+            "description": "Counts with the wolves for parity."
+          },
+          "promoteOnDeathOf": {
+            "maxItems": 18,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AmRoleKey"
+            },
+            "description": "Takes over the role of a dead player of these roles."
+          },
+          "keepParityOnPromotion": {
+            "type": "boolean",
+            "description": "A promoted player keeps their own parity count."
+          },
+          "set": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "The player set (1, 2, …) it is drawn from."
+          }
+        },
+        "required": [
+          "role",
+          "side",
+          "targets",
+          "action",
+          "group",
+          "n0Knows",
+          "n0View",
+          "view",
+          "revealAs",
+          "attribute",
+          "attributeHidden",
+          "parity",
+          "promoteOnDeathOf",
+          "keepParityOnPromotion",
+          "set"
+        ],
+        "additionalProperties": false,
+        "description": "A template role: the request, the file and (with its id) the answer."
+      },
+      "AmRoleInput": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/AmRoleKeyInput"
+          },
+          "side": {
+            "$ref": "#/components/schemas/AmSideInput"
+          },
+          "targets": {
+            "$ref": "#/components/schemas/AmTargetsInput",
+            "description": "Who its action may target."
+          },
+          "action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmActionInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its order group and chat room, shared with the roles of the same group."
+          },
+          "n0Knows": {
+            "maxItems": 18,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AmRoleKeyInput"
+            },
+            "description": "Told at the start who holds these roles."
+          },
+          "n0View": {
+            "$ref": "#/components/schemas/AmN0ViewInput"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmViewInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: no view."
+          },
+          "revealAs": {
+            "$ref": "#/components/schemas/AmRevealInput",
+            "description": "What the thread is told at its death, when the template reveals."
+          },
+          "attribute": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmAttributeInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attributeHidden": {
+            "type": "boolean",
+            "description": "The player isn't told of the attribute."
+          },
+          "parity": {
+            "type": "boolean",
+            "description": "Counts with the wolves for parity."
+          },
+          "promoteOnDeathOf": {
+            "maxItems": 18,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AmRoleKeyInput"
+            },
+            "description": "Takes over the role of a dead player of these roles."
+          },
+          "keepParityOnPromotion": {
+            "type": "boolean",
+            "description": "A promoted player keeps their own parity count."
+          },
+          "set": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "The player set (1, 2, …) it is drawn from."
+          }
+        },
+        "required": [
+          "role",
+          "side",
+          "targets",
+          "action",
+          "group",
+          "n0Knows",
+          "n0View",
+          "view",
+          "revealAs",
+          "attribute",
+          "attributeHidden",
+          "parity",
+          "promoteOnDeathOf",
+          "keepParityOnPromotion",
+          "set"
+        ],
+        "additionalProperties": false,
+        "description": "A template role: the request, the file and (with its id) the answer."
+      },
+      "AmRoleKey": {
+        "type": "string",
+        "enum": [
+          "werewolf",
+          "seer",
+          "villager",
+          "hunter",
+          "bodyguard",
+          "priest",
+          "sorcerer",
+          "mason",
+          "vigilante",
+          "witch",
+          "traitor",
+          "wolf_cub",
+          "cultist",
+          "martyr",
+          "aux_seer",
+          "white_hat",
+          "random_role_seer",
+          "latent_seer"
+        ],
+        "description": "A role's catalog key (\"werewolf\", \"seer\", …)."
+      },
+      "AmRoleKeyInput": {
+        "type": "string",
+        "enum": [
+          "werewolf",
+          "seer",
+          "villager",
+          "hunter",
+          "bodyguard",
+          "priest",
+          "sorcerer",
+          "mason",
+          "vigilante",
+          "witch",
+          "traitor",
+          "wolf_cub",
+          "cultist",
+          "martyr",
+          "aux_seer",
+          "white_hat",
+          "random_role_seer",
+          "latent_seer"
+        ],
+        "description": "A role's catalog key (\"werewolf\", \"seer\", …)."
+      },
+      "AmRulesetInputInput": {
+        "type": "object",
+        "properties": {
+          "ruleset": {
+            "type": "string",
+            "maxLength": 100000,
+            "description": "PUT /api/automod/templates/:id/ruleset: the rule set's BBCode (empty clears it)."
+          }
+        },
+        "required": [
+          "ruleset"
+        ],
+        "additionalProperties": false,
+        "description": "PUT /api/automod/templates/:id/ruleset: the rule set's BBCode (empty clears it)."
+      },
+      "AmSide": {
+        "type": "string",
+        "enum": [
+          "Good",
+          "Evil",
+          "Other"
+        ],
+        "description": "A role's side: Good, Evil or Other."
+      },
+      "AmSideInput": {
+        "type": "string",
+        "enum": [
+          "Good",
+          "Evil",
+          "Other"
+        ],
+        "description": "A role's side: Good, Evil or Other."
+      },
+      "AmStartable": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string"
+            },
+            "ownerName": {
+              "type": "string"
+            },
+            "players": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "mode": {
+              "$ref": "#/components/schemas/AmMode"
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "ownerName",
+            "players",
+            "mode",
+            "description"
+          ],
+          "additionalProperties": false
+        },
+        "description": "GET /api/automod/start: the templates you may start a game from, by name."
+      },
+      "AmTargets": {
+        "type": "string",
+        "enum": [
+          "none",
+          "alive",
+          "dead",
+          "all"
+        ],
+        "description": "Whom a role's action may target: none, alive, dead or all."
+      },
+      "AmTargetsInput": {
+        "type": "string",
+        "enum": [
+          "none",
+          "alive",
+          "dead",
+          "all"
+        ],
+        "description": "Whom a role's action may target: none, alive, dead or all."
+      },
+      "AmTemplate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The games made from it, newest first."
+          },
+          "ownerId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 65535
+          },
+          "players": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "playerSets": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            }
+          },
+          "roleReveal": {
+            "type": "boolean"
+          },
+          "randomN0": {
+            "type": "boolean"
+          },
+          "priest": {
+            "$ref": "#/components/schemas/AmPriestType"
+          },
+          "randomTinker": {
+            "type": "boolean"
+          },
+          "randomWhiteHat": {
+            "type": "boolean"
+          },
+          "ruleset": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AmMode"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "$ref": "#/components/schemas/AmRoleKey"
+                },
+                "side": {
+                  "$ref": "#/components/schemas/AmSide"
+                },
+                "targets": {
+                  "$ref": "#/components/schemas/AmTargets"
+                },
+                "action": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AmAction"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "group": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 50
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "n0Knows": {
+                  "maxItems": 18,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AmRoleKey"
+                  }
+                },
+                "n0View": {
+                  "$ref": "#/components/schemas/AmN0View"
+                },
+                "view": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AmView"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "revealAs": {
+                  "$ref": "#/components/schemas/AmReveal"
+                },
+                "attribute": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AmAttribute"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "attributeHidden": {
+                  "type": "boolean"
+                },
+                "parity": {
+                  "type": "boolean"
+                },
+                "promoteOnDeathOf": {
+                  "maxItems": 18,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AmRoleKey"
+                  }
+                },
+                "keepParityOnPromotion": {
+                  "type": "boolean"
+                },
+                "set": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                },
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "usedByGames": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "role",
+                "side",
+                "targets",
+                "action",
+                "group",
+                "n0Knows",
+                "n0View",
+                "view",
+                "revealAs",
+                "attribute",
+                "attributeHidden",
+                "parity",
+                "promoteOnDeathOf",
+                "keepParityOnPromotion",
+                "set",
+                "id",
+                "usedByGames"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "number": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "winner": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AmSide"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "number",
+                "title",
+                "status",
+                "winner"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The games made from it, newest first."
+          },
+          "can": {
+            "type": "object",
+            "properties": {
+              "edit": {
+                "type": "boolean"
+              },
+              "copyRoles": {
+                "type": "boolean"
+              },
+              "delete": {
+                "type": "boolean"
+              },
+              "modes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AmMode"
+                }
+              },
+              "start": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "edit",
+              "copyRoles",
+              "delete",
+              "modes",
+              "start"
+            ],
+            "additionalProperties": false,
+            "description": "What you may do."
+          }
+        },
+        "required": [
+          "id",
+          "ownerId",
+          "ownerName",
+          "name",
+          "description",
+          "players",
+          "playerSets",
+          "roleReveal",
+          "randomN0",
+          "priest",
+          "randomTinker",
+          "randomWhiteHat",
+          "ruleset",
+          "mode",
+          "roles",
+          "games",
+          "can"
+        ],
+        "additionalProperties": false,
+        "description": "GET /api/automod/templates/:id: one template whole, its games, and what you may do."
+      },
+      "AmTemplateCreateInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "A new template: a name, and any other info (the rest takes its default)."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 65535
+          },
+          "players": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "playerSets": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            }
+          },
+          "roleReveal": {
+            "type": "boolean"
+          },
+          "randomN0": {
+            "type": "boolean"
+          },
+          "priest": {
+            "$ref": "#/components/schemas/AmPriestTypeInput"
+          },
+          "randomTinker": {
+            "type": "boolean"
+          },
+          "randomWhiteHat": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "A new template: a name, and any other info (the rest takes its default)."
+      },
+      "AmTemplateDocument": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "cassandra-automod-template"
+          },
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 65535
+          },
+          "players": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "playerSets": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            }
+          },
+          "roleReveal": {
+            "type": "boolean"
+          },
+          "randomN0": {
+            "type": "boolean"
+          },
+          "priest": {
+            "$ref": "#/components/schemas/AmPriestType"
+          },
+          "randomTinker": {
+            "type": "boolean"
+          },
+          "randomWhiteHat": {
+            "type": "boolean"
+          },
+          "ruleset": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "roles": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AmRole"
+            }
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "name",
+          "description",
+          "players",
+          "playerSets",
+          "roleReveal",
+          "randomN0",
+          "priest",
+          "randomTinker",
+          "randomWhiteHat",
+          "ruleset",
+          "roles"
+        ],
+        "additionalProperties": false,
+        "description": "A template's JSON file (export and import): its settings, rule set and roles."
+      },
+      "AmTemplateDocumentInput": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "cassandra-automod-template"
+          },
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 65535
+          },
+          "players": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "playerSets": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            }
+          },
+          "roleReveal": {
+            "type": "boolean"
+          },
+          "randomN0": {
+            "type": "boolean"
+          },
+          "priest": {
+            "$ref": "#/components/schemas/AmPriestTypeInput"
+          },
+          "randomTinker": {
+            "type": "boolean"
+          },
+          "randomWhiteHat": {
+            "type": "boolean"
+          },
+          "ruleset": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "roles": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AmRoleInput"
+            }
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "name",
+          "description",
+          "players",
+          "playerSets",
+          "roleReveal",
+          "randomN0",
+          "priest",
+          "randomTinker",
+          "randomWhiteHat",
+          "ruleset",
+          "roles"
+        ],
+        "additionalProperties": false,
+        "description": "A template's JSON file (export and import): its settings, rule set and roles."
+      },
+      "AmTemplateInfoInputInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 65535
+          },
+          "players": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "playerSets": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            }
+          },
+          "roleReveal": {
+            "type": "boolean"
+          },
+          "randomN0": {
+            "type": "boolean"
+          },
+          "priest": {
+            "$ref": "#/components/schemas/AmPriestTypeInput"
+          },
+          "randomTinker": {
+            "type": "boolean"
+          },
+          "randomWhiteHat": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "description": "PUT /api/automod/templates/:id/info: any of the settings; only those given change."
+      },
+      "AmTemplateList": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string"
+            },
+            "ownerId": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "ownerName": {
+              "type": "string"
+            },
+            "players": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "mode": {
+              "$ref": "#/components/schemas/AmMode"
+            },
+            "games": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "ownerId",
+            "ownerName",
+            "players",
+            "mode",
+            "games"
+          ],
+          "additionalProperties": false
+        },
+        "description": "GET /api/automod/templates: every template, by id."
+      },
+      "AmView": {
+        "type": "object",
+        "properties": {
+          "hits": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "maxItems": 18,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AmRoleKey"
+                }
+              }
+            ],
+            "description": "The roles a view hits, or \"all\"."
+          },
+          "show": {
+            "$ref": "#/components/schemas/AmViewShow",
+            "description": "What the viewer is told."
+          }
+        },
+        "required": [
+          "hits",
+          "show"
+        ],
+        "additionalProperties": false,
+        "description": "A role's view: which roles it hits, and what it tells."
+      },
+      "AmViewInput": {
+        "type": "object",
+        "properties": {
+          "hits": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "maxItems": 18,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AmRoleKeyInput"
+                }
+              }
+            ],
+            "description": "The roles a view hits, or \"all\"."
+          },
+          "show": {
+            "$ref": "#/components/schemas/AmViewShowInput",
+            "description": "What the viewer is told."
+          }
+        },
+        "required": [
+          "hits",
+          "show"
+        ],
+        "additionalProperties": false,
+        "description": "A role's view: which roles it hits, and what it tells."
+      },
+      "AmViewShow": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "role"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "side"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "named"
+              },
+              "role": {
+                "$ref": "#/components/schemas/AmRoleKey"
+              }
+            },
+            "required": [
+              "kind",
+              "role"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "text"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "What a view tells the viewer."
+      },
+      "AmViewShowInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "role"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "side"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "named"
+              },
+              "role": {
+                "$ref": "#/components/schemas/AmRoleKeyInput"
+              }
+            },
+            "required": [
+              "kind",
+              "role"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "text"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "What a view tells the viewer."
+      },
       "ApiErrorBody": {
         "type": "object",
         "properties": {
@@ -35775,6 +40555,19 @@
         "additionalProperties": false
       },
       "deleteGamesByIdPhysicsExitsByExitAnswer": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "postAdminAutomodGamesByIdResumeAnswer": {
         "type": "object",
         "properties": {
           "ok": {

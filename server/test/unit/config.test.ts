@@ -14,6 +14,12 @@ const PASSWORDS = {
 
 const KEY = Buffer.alloc(32, 7).toString('base64');
 
+/**
+ * The problems loadConfig finds in an environment.
+ *
+ * @param env - the environment to check
+ * @returns the problem lines; empty when the settings are fine
+ */
 function problemsOf(env: NodeJS.ProcessEnv): string[] {
   try {
     loadConfig(env);
@@ -79,6 +85,13 @@ describe('loadConfig', () => {
       'CASSY_TRUST_PROXY must be address ranges like 10.250.0.0/24, separated by commas',
       'CASSY_WEB_DIST must be an absolute path',
     ]);
+  });
+
+  it('switches automod on only for CASSY_AUTOMOD=on', () => {
+    expect(loadConfig({ ...PASSWORDS }).automod).toBe(false);
+    expect(loadConfig({ ...PASSWORDS, CASSY_AUTOMOD: 'off' }).automod).toBe(false);
+    expect(loadConfig({ ...PASSWORDS, CASSY_AUTOMOD: 'ON' }).automod).toBe(false);
+    expect(loadConfig({ ...PASSWORDS, CASSY_AUTOMOD: 'on' }).automod).toBe(true);
   });
 
   it("doesn't need the jobs account's password", () => {

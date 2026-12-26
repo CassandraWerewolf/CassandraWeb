@@ -36,6 +36,8 @@
 //                             to browsers by GET /api/push/key; missing: that answers null and
 //                             the apps offer no notifications. Its private key belongs to the
 //                             jobs service alone (src/jobs/cli.ts)
+//   CASSY_AUTOMOD             on: new automod games may be started (the jobs service
+//                             reads the same switch to run them); anything else: refused
 
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -84,6 +86,8 @@ export interface ApiConfig {
   valkey: ValkeyConfig | null;
   /** Web Push's VAPID public key (base64url), or null: GET /api/push/key answers null. */
   vapidPublicKey: string | null;
+  /** Automod is switched on (CASSY_AUTOMOD=on): new automod games may be started. */
+  automod: boolean;
 }
 
 /** How to reach the Valkey doorbell (CASSY_VALKEY_URL, _USER, _PASSWORD). */
@@ -217,6 +221,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     live: livePassword !== null,
     valkey,
     vapidPublicKey,
+    automod: env.CASSY_AUTOMOD === 'on',
   };
 }
 

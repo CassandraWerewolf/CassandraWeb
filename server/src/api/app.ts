@@ -43,6 +43,7 @@ import { physicsOrderRoutes } from './routes/physicsOrders.ts';
 import { discordRoutes } from './routes/discord.ts';
 import { pushRoutes } from './routes/push.ts';
 import { discordOnline, type DiscordOnline } from '../discord/online.ts';
+import { automodRoutes } from './routes/automod.ts';
 import { gamePageRoutes } from './routes/game.ts';
 import { playerRoutes } from './routes/players.ts';
 import { statRoutes } from './routes/stats.ts';
@@ -87,6 +88,8 @@ export interface AppOptions {
   discordWidget?: boolean;
   /** Web Push's VAPID public key (GET /api/push/key); null or missing: push is off. */
   vapidPublicKey?: string | null;
+  /** Automod is switched on (CASSY_AUTOMOD=on); off (the default): new automod games are refused. */
+  automod?: boolean;
 }
 
 /** What the app calls; tests replace parts. */
@@ -251,6 +254,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       physicsOrderRoutes(api);
       discordRoutes(api, deps.discordOnline);
       pushRoutes(api, options.vapidPublicKey ?? null);
+      automodRoutes(api, deps.checkThread, options.automod ?? false);
       passwordRequestRoutes(api, deps.checkUser);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:
