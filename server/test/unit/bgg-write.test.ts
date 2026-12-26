@@ -8,11 +8,13 @@ import {
   BGG_ARTICLE_URL,
   BGG_GEEKMAIL_URL,
   BGG_LOGIN_URL,
+  BGG_THREAD_URL,
   BggWriter,
   bggWriterFromEnv,
   LOGIN_RETRY_MS,
   postIdFromAnswer,
   sessionIdFrom,
+  threadIdFromAnswer,
 } from '../../src/bgg/write.ts';
 
 interface Seen {
@@ -26,10 +28,10 @@ type Reply = Response | Error | ((req: Seen) => Response | Error);
 
 const CREDS = { username: 'Cassandra Test', password: 'pw-secret-1' };
 
-/** A fake BGG: answers in order from `script` per URL kind (login, article, mail). */
-function fakeBgg(script: { login?: Reply[]; article?: Reply[]; mail?: Reply[] }) {
+/** A fake BGG: answers in order from `script` per URL kind (login, article, thread, mail). */
+function fakeBgg(script: { login?: Reply[]; article?: Reply[]; thread?: Reply[]; mail?: Reply[] }) {
   const seen: Seen[] = [];
-  const queues = { login: [...(script.login ?? [])], article: [...(script.article ?? [])], mail: [...(script.mail ?? [])] };
+  const queues = { login: [...(script.login ?? [])], article: [...(script.article ?? [])], thread: [...(script.thread ?? [])], mail: [...(script.mail ?? [])] };
   const fetchImpl: typeof fetch = async (input, init) => {
     const url = String(input);
     const req: Seen = {
@@ -40,7 +42,8 @@ function fakeBgg(script: { login?: Reply[]; article?: Reply[]; mail?: Reply[] })
     };
     seen.push(req);
     expect(init?.redirect).toBe('manual');
-    const kind = url === BGG_LOGIN_URL ? 'login' : url.startsWith(BGG_ARTICLE_URL) ? 'article' : url === BGG_GEEKMAIL_URL ? 'mail' : null;
+    const kind =
+      url === BGG_LOGIN_URL ? 'login' : url.startsWith(BGG_ARTICLE_URL) ? 'article' : url === BGG_THREAD_URL ? 'thread' : url === BGG_GEEKMAIL_URL ? 'mail' : null;
     if (!kind) throw new Error(`unexpected URL ${url}`);
     const next = queues[kind].shift();
     if (!next) throw new Error(`no answer scripted for ${kind}`);
@@ -196,7 +199,7 @@ describe('the BGG write client', () => {
   });
 });
 
-describe('making a thread (unconfirmed request, off by default)', () => {
+describe('making a thread (the request BGG\'s own page sends; off by default)', () => {
   it('only in the forum CASSY_BGG_FORUM_ID names; nothing is sent otherwise', async () => {
     const bgg = fakeBgg({});
     expect(await writer(bgg.fetchImpl).createThread(7, 'S', 'B')).toMatchObject({ kind: 'failed', notAllowed: true });
@@ -204,15 +207,48 @@ describe('making a thread (unconfirmed request, off by default)', () => {
     expect(bgg.seen).toHaveLength(0);
   });
 
-  it('posts the forum, subject and body; reads the post and thread ids from the answer', async () => {
-    const bgg = fakeBgg({ login: [loggedIn()], article: [json({ id: '900010', threadid: '3300001' }), json({ id: 900011 })] });
-    const w = writer(bgg.fetchImpl, { threadForum: 76 });
-    expect(w.threadForum).toBe(76);
-    expect(await w.createThread(76, 'Game 1: Village', 'Rules [b]here[/b]')).toEqual({ kind: 'sent', status: 200, postId: 900010, threadId: 3300001 });
-    expect(Object.fromEntries(new URLSearchParams(bgg.seen[1]!.body))).toEqual({ rollsEnabled: '0', forumid: '76', subject: 'Game 1: Village', body: 'Rules [b]here[/b]' });
-    expect(bgg.seen[1]!.headers['User-Agent']).toBe(BGG_USER_AGENT);
-    // An answer without the thread's id: sent, thread unknown.
-    expect(await w.createThread(76, 'S', 'B')).toEqual({ kind: 'sent', status: 200, postId: 900011, threadId: null });
+  it('sends the JSON body to /api/thread with the session as the SessionID cookie, and reads the thread id', async () => {
+    const answer = { type: 'thread', id: '3817355', href: '/thread/3817355/game-1-village' };
+    const bgg = fakeBgg({ login: [loggedIn()], thread: [json(answer, 201)] });
+    const w = writer(bgg.fetchImpl, { threadForum: 58 });
+    expect(w.threadForum).toBe(58);
+    expect(await w.createThread(58, 'Game 1: Village', 'Rules [b]here[/b]')).toEqual({ kind: 'sent', status: 201, postId: null, threadId: 3817355 });
+    const req = bgg.seen[1]!;
+    expect(req.url).toBe('https://boardgamegeek.com/api/thread');
+    expect(req.method).toBe('POST');
+    expect(JSON.parse(req.body)).toEqual({ subject: 'Game 1: Village', body: 'Rules [b]here[/b]', forumuid: '58', rollsEnabled: false });
+    expect(req.headers).toMatchObject({
+      'User-Agent': BGG_USER_AGENT,
+      'Content-Type': 'application/json',
+      Cookie: 'SessionID=abc123',
+      Origin: 'https://boardgamegeek.com',
+    });
+    expect(req.headers.Authorization).toBeUndefined();
+  });
+
+  it('a 201 that names no thread is sent, thread unknown (the outbox then asks an admin)', async () => {
+    const bgg = fakeBgg({ login: [loggedIn()], thread: [json({ ok: true }, 201)] });
+    expect(await writer(bgg.fetchImpl, { threadForum: 58 }).createThread(58, 'S', 'B')).toEqual({ kind: 'sent', status: 201, postId: null, threadId: null });
+  });
+
+  it('a refused session logs in once more and sends again, still as the cookie', async () => {
+    const bgg = fakeBgg({
+      login: [loggedIn(), loggedIn()],
+      thread: [new Response('', { status: 401 }), json({ type: 'thread', id: '42', href: '/thread/42/x' }, 201)],
+    });
+    expect(await writer(bgg.fetchImpl, { threadForum: 58 }).createThread(58, 'S', 'B')).toMatchObject({ kind: 'sent', threadId: 42 });
+    expect(bgg.seen.map((r) => r.url)).toEqual([BGG_LOGIN_URL, BGG_THREAD_URL, BGG_LOGIN_URL, BGG_THREAD_URL]);
+    expect(bgg.seen[3]!.headers.Cookie).toBe('SessionID=abc123');
+  });
+
+  it('reads only BGG\'s thread answer', () => {
+    expect(threadIdFromAnswer('{"type":"thread","id":"3817355","href":"/thread/3817355/x"}')).toBe(3817355);
+    expect(threadIdFromAnswer('{"type":"thread","id":3817355}')).toBe(3817355);
+    expect(threadIdFromAnswer('{"type":"article","id":"900010"}')).toBeNull();
+    expect(threadIdFromAnswer('{"threadid":"3300001"}')).toBeNull();
+    expect(threadIdFromAnswer('{"type":"thread","id":"0"}')).toBeNull();
+    expect(threadIdFromAnswer('not json')).toBeNull();
+    expect(threadIdFromAnswer(null)).toBeNull();
   });
 });
 

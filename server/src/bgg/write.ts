@@ -14,13 +14,14 @@
 //   edit      PATCH https://api.geekdo.com/api/article/<id>, JSON (rollsEnabled, body)
 //   GeekMail  POST https://boardgamegeek.com/geekmail_controller.php, a form
 //             (action=save, B1=Send, touser, subject, body[, savecopy=1])
-//   thread    NOT CONFIRMED: BGG documents no way to make a thread, and the
-//             old script filled in an HTML form that is gone. The request
-//             here (POST api.geekdo.com/api/article, a form with forumid,
-//             subject and body; JSON answer with the post's id and threadid)
-//             is a guess modeled on the reply. It is off unless
-//             CASSY_BGG_CREATE_THREADS=on, and must stay off until a test
-//             (automod plan, step 1, with Todd's OK) confirms or corrects it.
+//   thread    POST https://boardgamegeek.com/api/thread, JSON (subject, body,
+//             forumuid as text, rollsEnabled false), the session as the
+//             SessionID cookie (not the GeekAuth header) with Origin set, as
+//             BGG's own page sends it (seen in Todd's browser test,
+//             2026-12-26); BGG answers 201 {"type":"thread","id":"<thread>",
+//             "href":...}, with no post id (the first post is reached at
+//             /thread/<id>/new). Off unless CASSY_BGG_CREATE_THREADS=on, and
+//             only in the forum CASSY_BGG_FORUM_ID names.
 // What changed: the answers are read. The old scripts ignored them (the
 // player-list edit and GeekMail even ran in the background), logged in again
 // for every script, and passed the password on command lines. Here the login
@@ -45,6 +46,8 @@ import { BGG_USER_AGENT } from './client.ts';
 export const BGG_LOGIN_URL = 'https://boardgamegeek.com/login/api/v1';
 /** Where posts (articles) are made and edited. */
 export const BGG_ARTICLE_URL = 'https://api.geekdo.com/api/article';
+/** Where a new thread is made (the session goes as the SessionID cookie). */
+export const BGG_THREAD_URL = 'https://boardgamegeek.com/api/thread';
 /** Where GeekMail is sent. */
 export const BGG_GEEKMAIL_URL = 'https://boardgamegeek.com/geekmail_controller.php';
 /** How long one write to BGG may take, in ms. */
@@ -148,17 +151,31 @@ export function postIdFromAnswer(text: string | null): number | null {
   }
 }
 
-/** The thread id in a new thread's answer ({"threadid": "123"} or {"thread": {"id": 123}}), or null. */
+/**
+ * The thread id in a new thread's answer ({"type": "thread", "id": "123", "href": ...}), or null.
+ * @param text - BGG's answer to POST /api/thread
+ * @returns the new thread's id, or null when the answer doesn't name one
+ */
 export function threadIdFromAnswer(text: string | null): number | null {
   if (!text) return null;
   try {
-    const a = JSON.parse(text) as { threadid?: unknown; threadId?: unknown; thread?: { id?: unknown } } | null;
-    const id = a?.threadid ?? a?.threadId ?? a?.thread?.id;
+    const a = JSON.parse(text) as { type?: unknown; id?: unknown } | null;
+    const id = a?.type === 'thread' ? a.id : undefined;
     const n = typeof id === 'number' ? id : typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : NaN;
     return Number.isSafeInteger(n) && n > 0 ? n : null;
   } catch {
     return null;
   }
+}
+
+/** How one request is sent, past its address, method and body. */
+interface SendOptions {
+  /** The Referer header (default: BGG's home page). */
+  referer?: string;
+  /** The Origin header, when BGG's page sends one. */
+  origin?: string;
+  /** Send the session as the SessionID cookie (boardgamegeek.com/api), not the GeekAuth header (api.geekdo.com). */
+  cookie?: boolean;
 }
 
 /** The SessionID cookie BGG sets at login, or null. */
@@ -244,16 +261,19 @@ export class BggWriter {
 
   /**
    * A new thread in the forum (only the one CASSY_BGG_FORUM_ID names, and
-   * only with CASSY_BGG_CREATE_THREADS=on). Sent: postId is its first post,
-   * threadId the thread (null when BGG's answer didn't say). The request is
-   * not confirmed yet: see the top of this file.
+   * only with CASSY_BGG_CREATE_THREADS=on), as BGG's own page makes one (see
+   * the top of this file). Sent: threadId is the new thread (null when BGG's
+   * answer didn't say); postId is null, since BGG doesn't give the first post's id.
    */
   createThread(forumId: number, subject: string, body: string): Promise<WriteResult> {
     if (this.#threadForum === null || forumId !== this.#threadForum) {
       return Promise.resolve({ kind: 'failed', reason: `new threads in forum ${forumId} aren't allowed here (CASSY_BGG_CREATE_THREADS)`, notAllowed: true });
     }
-    const fields = { rollsEnabled: '0', forumid: String(forumId), subject, body };
-    return this.#write((auth) => this.#send(BGG_ARTICLE_URL, 'POST', auth, 'application/x-www-form-urlencoded', form(fields)), 'thread');
+    const json = JSON.stringify({ subject, body, forumuid: String(forumId), rollsEnabled: false });
+    return this.#write(
+      (auth) => this.#send(BGG_THREAD_URL, 'POST', auth, 'application/json', json, { cookie: true, origin: 'https://boardgamegeek.com' }),
+      'thread',
+    );
   }
 
   /**
@@ -274,7 +294,7 @@ export class BggWriter {
     const fields: Record<string, string> = { action: 'save', B1: 'Send', touser: to.join(', '), subject, body };
     if (saveCopy) fields.savecopy = '1';
     return this.#write(
-      (auth) => this.#send(BGG_GEEKMAIL_URL, 'POST', auth, 'application/x-www-form-urlencoded', form(fields), 'https://boardgamegeek.com/geekmail'),
+      (auth) => this.#send(BGG_GEEKMAIL_URL, 'POST', auth, 'application/x-www-form-urlencoded', form(fields), { referer: 'https://boardgamegeek.com/geekmail' }),
       'none',
     );
   }
@@ -293,7 +313,7 @@ export class BggWriter {
           if ('unknown' in sent) return { kind: 'unknown', reason: sent.unknown };
           const { status, text } = sent.answer;
           if (status >= 200 && status < 300) {
-            if (ids === 'thread') return { kind: 'sent', status, postId: postIdFromAnswer(text), threadId: threadIdFromAnswer(text) };
+            if (ids === 'thread') return { kind: 'sent', status, postId: null, threadId: threadIdFromAnswer(text) };
             return { kind: 'sent', status, postId: ids === 'post' ? postIdFromAnswer(text) : null };
           }
           if (status === 401 || status === 403) {
@@ -334,9 +354,13 @@ export class BggWriter {
     return `login: BGG answered ${status}`;
   }
 
-  async #send(url: string, method: string, auth: string | null, type: string, body: string, referer = 'https://boardgamegeek.com/'): Promise<Sent> {
-    const headers: Record<string, string> = { 'User-Agent': BGG_USER_AGENT, 'Content-Type': type, Referer: referer };
-    if (auth) headers.Authorization = `GeekAuth ${auth}`;
+  async #send(url: string, method: string, auth: string | null, type: string, body: string, opts: SendOptions = {}): Promise<Sent> {
+    const headers: Record<string, string> = { 'User-Agent': BGG_USER_AGENT, 'Content-Type': type, Referer: opts.referer ?? 'https://boardgamegeek.com/' };
+    if (opts.origin) headers.Origin = opts.origin;
+    if (auth) {
+      if (opts.cookie) headers.Cookie = `SessionID=${auth}`;
+      else headers.Authorization = `GeekAuth ${auth}`;
+    }
     let response: Response;
     try {
       response = await this.#fetch(url, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(this.#timeoutMs) });
