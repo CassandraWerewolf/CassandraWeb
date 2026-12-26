@@ -884,6 +884,7 @@ CREATE TABLE `Users` (
   `name` varchar(50) NOT NULL DEFAULT '',
   `password` varchar(255) NOT NULL DEFAULT 'none',
   `level` enum('0','1','2','3') NOT NULL DEFAULT '3',
+  `bgg_deleted_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)
 );
