@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type ProxyOptions } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
 
@@ -8,6 +8,20 @@ import vuetify from 'vite-plugin-vuetify'
 // mockup on `npm run dev`, reading a snapshot of real data from public/mock/
 // (see mock/export-front-page.php). Requests to /api go to the development API
 // (npm run dev:api in the repo root, port 3100), as nginx will send them in production.
+/**
+ * Ends the API's answer when the browser goes away. Over HTTP/2 (the https dev site)
+ * Node marks a closed stream "finished", so Vite's own check misses it and a live
+ * stream the page closed (another room) stays open on the API until it refuses new
+ * ones (429). Development only: production has no pass-through.
+ */
+const closeWithBrowser: ProxyOptions['configure'] = (proxy) => {
+  proxy.on('proxyRes', (proxyRes, _req, res) => {
+    res.on('close', () => {
+      if (!proxyRes.complete) proxyRes.destroy()
+    })
+  })
+}
+
 export default defineConfig({
   plugins: [
     vue(),
@@ -34,6 +48,6 @@ export default defineConfig({
     // check (Origin against Host) passes where the browser sends no Sec-Fetch-Site:
     // plain http on a home-network address, as from a phone (Vite's short form
     // would rewrite Host to the API's address, and every login would be refused).
-    proxy: { '/api': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false } },
+    proxy: { '/api': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false, configure: closeWithBrowser } },
   },
 })

@@ -30,7 +30,7 @@ const target = (o: OrderLogEntry) => (o.daykill ? 'Day kill victim' : (o.target 
 </script>
 
 <template>
-  <div class="d-flex align-center ga-2 mb-2">
+  <div class="d-flex align-center ga-2 mb-2 pt-2 day-pick">
     <v-number-input v-model="day" label="Day" :min="0" :max="999" control-variant="split" density="compact" variant="outlined" hide-details max-width="150" />
     <span class="text-caption">{{ rows.length }} order{{ rows.length === 1 ? '' : 's' }}</span>
   </div>
@@ -58,6 +58,13 @@ const target = (o: OrderLogEntry) => (o.daykill ? 'Day kill victim' : (o.target 
 </template>
 
 <style scoped>
+/* The Day picker stays at the top while a long day scrolls under it. */
+.day-pick {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+}
 .canceled td {
   text-decoration: line-through;
   color: #777;

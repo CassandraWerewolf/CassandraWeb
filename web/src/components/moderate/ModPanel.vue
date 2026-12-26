@@ -4,7 +4,7 @@
      tall ones open beside it so they fit a laptop screen. Every save is an API call;
      the server decides who may do what (moderators only for the vote counter, cancel
      and delete; level 1 for closing), and its refusal shows in the page's message.
-     Chat setup (7.5) and physics (7.6) are pages of their own. -->
+     Chat setup (7.5) and physics (7.6) are pages of their own, linked from here. -->
 <script setup lang="ts">
 import { useQuery } from '@pinia/colada'
 import type { GameEdit, GameSeat, GameSettings, GameSummary, OrderTargetType, SeatOrderSetup, VoteCounter } from 'cassy-shared/api'
@@ -14,7 +14,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ActionLink from '@/components/ActionLink.vue'
 import FieldEditor from '@/components/FieldEditor.vue'
-import OrderLog from '@/components/moderate/OrderLog.vue'
+import OrderLogDialog from '@/components/moderate/OrderLogDialog.vue'
 import type { Save } from '@/components/moderate/GameDetails.vue'
 import { holderName } from '@/lib/moderate'
 
@@ -200,7 +200,7 @@ function pick() {
             </div>
 
             <div><ActionLink action="open the physics setup page (it comes with step 7.6)">Activate/Configure Physics System</ActionLink></div>
-            <div><ActionLink action="open the chat room setup page (it comes with step 7.5)">Activate/Configure Game Communications System</ActionLink></div>
+            <div v-if="g.threadId"><router-link :to="`/game/${g.threadId}/chat/setup`">Activate/Configure Game Communications System</router-link></div>
 
             <template v-if="moderator">
               <div>
@@ -361,15 +361,7 @@ function pick() {
     </tbody>
   </v-table>
 
-  <v-dialog v-model="logOpen" max-width="900" scrollable>
-    <v-card title="Game Order Log">
-      <v-card-text><OrderLog :game-id="g.id" :today="g.day" /></v-card-text>
-      <v-card-actions>
-        <v-spacer />
-        <v-btn @click="logOpen = false">Close</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+  <OrderLogDialog v-model="logOpen" :game-id="g.id" :today="g.day" />
 </template>
 
 <style scoped>

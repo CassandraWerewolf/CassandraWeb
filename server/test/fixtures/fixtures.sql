@@ -972,6 +972,8 @@ INSERT INTO Items (id, template_id, game_id, name, loc_id) VALUES (7354,7352,735
 --   Games: 740 In Progress (PnA 74001, PnB 74002); 741 In Progress (PnA
 --   74101: a seat of another game); 742 Sign-up (PnB 74201: leaves); 743
 --   Sign-up (PnB 74301: the game is deleted).
+--   Room 7401 in 740 (step 7.5, the browser chat tests): PnA's and PnB's seats;
+--   PnA's seat 74001 has one action, view (living targets).
 -- ---------------------------------------------------------------------------
 INSERT INTO Users (id, name, level) VALUES (1140,'PnA',3),(1141,'PnB',3),(1142,'PnMod',3),(1143,'PnAdmin',1),(1144,'PnBlocked',0),
  (1145,'PnRep',3);
@@ -985,6 +987,10 @@ INSERT INTO Seats (id, game_id, role_id, alias_color) VALUES (74001,740,1,'#0000
  (74201,742,1,'#000000'),(74301,743,1,'#000000');
 INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (74001,740,1140,1),(74002,740,1141,1),(74101,741,1140,1),
  (74201,742,1141,1),(74301,743,1141,1);
+INSERT INTO Chat_rooms (id, game_id, name) VALUES (7401,740,'Pn wolves');
+INSERT INTO Chat_users (room_id, seat_id) VALUES (7401,74001),(7401,74002);
+INSERT INTO Chat_users (room_id, user_id) VALUES (7401,1142);
+UPDATE Seats SET game_action = 'alive', ga_desc = 'view' WHERE id = 74001;
 
 -- ---------------------------------------------------------------------------
 -- The jobs branch (rebuild/jobs, phase 6): ids 2000-2999.

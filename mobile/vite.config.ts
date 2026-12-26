@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type ProxyOptions } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -21,6 +21,20 @@ import { VitePWA } from 'vite-plugin-pwa'
 // The development server listens on the network (port 5181, beside the desktop
 // site's 5180), so a phone on the same Wi-Fi can open http://<this Mac>:5181/m/.
 // It passes every address outside /m/ to the desktop site's server (CASSY_WEB_URL).
+/**
+ * Ends the API's answer when the browser goes away. Over HTTP/2 (the https dev site)
+ * Node marks a closed stream "finished", so Vite's own check misses it and a live
+ * stream the page closed (another room) stays open on the API until it refuses new
+ * ones (429). Development only: production has no pass-through.
+ */
+const closeWithBrowser: ProxyOptions['configure'] = (proxy) => {
+  proxy.on('proxyRes', (proxyRes, _req, res) => {
+    res.on('close', () => {
+      if (!proxyRes.complete) proxyRes.destroy()
+    })
+  })
+}
+
 export default defineConfig(({ mode }) => ({
   // Served from cassandrawerewolf.com/m/.
   base: '/m/',
@@ -106,7 +120,7 @@ export default defineConfig(({ mode }) => ({
       // check (Origin against Host) passes (see web/vite.config.ts).
       ...(mode === 'api'
         ? {
-            '/api': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false },
+            '/api': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false, configure: closeWithBrowser },
             '/avatars': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false },
           }
         : {}),

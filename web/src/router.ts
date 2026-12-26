@@ -38,8 +38,12 @@ export const routes: RouteRecordRaw[] = [
   { path: '/game/:thread(\\d+)/votes', component: VotesPage, meta: { login: true } },
   // VoteViewer (Todd's vote replay tool, once at /voteviewer/?g=): loaded only when opened.
   { path: '/game/:thread(\\d+)/voteviewer', component: () => import('@/views/VoteViewerPage.vue'), meta: { login: true } },
+  // The game chat (step 7.5): the room by its id (none: your first room with something
+  // new), and the moderators' chat room setup (a number never matches "setup").
+  { path: '/game/:thread(\\d+)/chat/setup', component: () => import('@/views/ChatSetupPage.vue'), meta: { login: true } },
+  { path: '/game/:thread(\\d+)/chat/:room(\\d+)?', component: () => import('@/views/ChatPage.vue'), meta: { login: true } },
   // A game's posts: one player's (their name), all, or users (all but Cassandra's). The
-  // game's named pages (tally, votes, and chat and VoteViewer once built) are fixed
+  // game's named pages (tally, votes, chat, VoteViewer) are fixed
   // paths, which Vue Router always prefers to this one.
   { path: '/game/:thread(\\d+)/:who', component: PostsPage, meta: { login: true } },
   // The player pages (step 7.3): stats, games played and moderated, who a player has

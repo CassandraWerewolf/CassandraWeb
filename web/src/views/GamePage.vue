@@ -475,7 +475,7 @@ const archiveColumns: Column<{ id: number; name: string; messages: number | null
     <v-row v-if="archiveShown && roomsQ.data.value?.length">
       <v-col cols="12" md="4">
         <ClassicTable id="game.chatArchive" :game="String(thread)" title="Chat Rooms" :columns="archiveColumns" :rows="roomsQ.data.value">
-          <template #item.name="{ item }"><a :href="`/game/${thread}/chat?room=${item.id}`">{{ item.name }}</a></template>
+          <template #item.name="{ item }"><router-link :to="`/game/${thread}/chat/${item.id}`">{{ item.name }}</router-link></template>
           <template #item.messages="{ item }">{{ item.messages === null ? '' : item.messages.toLocaleString() }}</template>
         </ClassicTable>
       </v-col>
