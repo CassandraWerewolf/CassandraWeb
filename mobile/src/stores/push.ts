@@ -1,41 +1,23 @@
 // Notifications (Web Push part D, plan section 6): this phone's subscription, your
 // devices and their switches, and your muted games. The Notifications screen and
 // a chat room's menu (mute the game) use it; logging out calls forgetThisPhone first.
-//
-// The two queries stay here until the desktop's Notifications page (step 7.5)
-// needs the same ones; then they move to cassy-shared/queries (step 8.6).
-import { defineQueryOptions, useQuery, useQueryCache } from '@pinia/colada'
+// The queries are the shared ones the desktop's Notifications page uses too.
+import { useQuery, useQueryCache } from '@pinia/colada'
 import type { PushDevice, PushKinds, PushSettings } from 'cassy-shared/api'
 import {
   addPushDevice,
   forgetPushDevice,
-  getPushDevices,
   getPushKey,
-  getPushSettings,
   removePushDevice,
   setPushDevice,
   setPushMute,
   testPush,
 } from 'cassy-shared/client'
-import { keys } from 'cassy-shared/queries'
+import { pushDevicesQuery, pushSettingsQuery } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { pushBrowser, type PushSupport } from '@/lib/webPush'
 import { useSessionStore } from './session'
-
-/** Your choices for new devices, and your muted games. */
-export const pushSettingsQuery = defineQueryOptions({
-  key: [...keys.prefs, 'push', 'settings'],
-  query: () => getPushSettings(),
-  staleTime: 60_000,
-})
-
-/** Your devices, newest first. */
-export const pushDevicesQuery = defineQueryOptions({
-  key: [...keys.prefs, 'push', 'devices'],
-  query: () => getPushDevices(),
-  staleTime: 60_000,
-})
 
 /** This phone's device id in the list, kept in this browser. */
 const DEVICE_KEY = 'cassy-push-device'

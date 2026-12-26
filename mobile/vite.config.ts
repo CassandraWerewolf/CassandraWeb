@@ -83,7 +83,9 @@ export default defineConfig(({ mode }) => ({
         // itself (public/sw-takeover.js), as its old code can't.
         skipWaiting: true,
         clientsClaim: true,
-        importScripts: ['sw-takeover.js'],
+        // The site's push worker (web/public/push/sw.js): shows each notification and
+        // opens its place on a tap, here and on the desktop alike.
+        importScripts: ['sw-takeover.js', '/push/sw.js'],
         // No precached page to fall back on (vite-plugin-pwa would add index.html).
         navigateFallback: null,
         // The page from the network first (a fresh nonce); the last one fetched only

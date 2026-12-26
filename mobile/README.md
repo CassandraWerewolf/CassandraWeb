@@ -55,6 +55,11 @@ It answers one question: **what needs me right now?**
   permission only after the tap), four switches (New messages, Mentions and thread replies, Dusk reminder, Dawn
   reminder), your other devices, Send a test, and your muted games. In a Safari tab on an iPhone it explains adding
   the Home Screen app instead (iOS 16.4 or later). A notification names only the game. Logging out turns this phone off first.
+  The app's worker imports the site's push worker (`/push/sw.js`, from `web/public/push/sw.js`), which shows each
+  notification and, on a tap, brings the app forward with a message naming the place (`lib/pushOpen.ts` opens it:
+  `/m/chat/<room>`, or its thread with `?thread=<first message>`). `npm run dev` has no worker: to try notifications on
+  a Mac, build the app and serve it over plain http on localhost, where Chrome allows a worker:
+  `npx vite build --outDir <folder>`, then `CASSY_API_URL=http://127.0.0.1:3101 npx vite preview --mode api --outDir <folder> --port 5184`.
 - **Reconnecting:** while the live stream is down, the header says "Reconnecting", and the screen reloads every
   15 seconds until the stream is back (`composables/useAutoRefresh.ts`; no timer while it's up). Coming back to the
   app with the stream down reconnects it at once and reloads the screen.
@@ -186,6 +191,7 @@ src/
   lib/settings.ts     The Settings choices, kept in localStorage.
   lib/chatFormat.ts   The composer's formatting pill and markers; the markup itself is cassy-shared/chat.
   lib/webPush.ts      This phone's side of Web Push (the service worker's pushManager).
+  lib/pushOpen.ts     A tapped notification's place, from the push worker's message.
   composables/        Shared clock (useNow); reload on reconnect or return (useAutoRefresh); swiping between tabs
                       (usePageSwipe) and closing sheets (useSheetSwipe).
   styles/main.css     Theme backgrounds, typography helpers.

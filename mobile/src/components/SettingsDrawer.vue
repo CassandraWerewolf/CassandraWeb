@@ -200,7 +200,7 @@ function openNotifications() {
         class="row link"
         :prepend-icon="mdiBellOutline"
         title="Notifications"
-        :subtitle="push.thisId ? 'On for this phone' : 'Off for this phone'"
+        :subtitle="push.support === 'home-screen' ? 'Only in the Home Screen app' : push.thisId ? 'On for this phone' : 'Off for this phone'"
         @click="openNotifications"
       >
         <template #append><v-icon :icon="mdiChevronRight" size="20" class="end" /></template>
