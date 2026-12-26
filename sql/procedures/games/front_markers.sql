@@ -22,6 +22,11 @@
 -- the chat list's unread counts do, instead of the old last-visit time; a
 -- sub-thread's rooms mark its main game, which is the one the front page
 -- lists.
+--
+-- The chat join names the room (cu.room_id = r.id) before calling
+-- chat_place_id, so the function runs only for that room's few places; with
+-- the function alone the database called it for every place in Chat_users for
+-- each running room and the call ran for minutes (found 2026-12-25).
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `front_markers`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
@@ -51,7 +56,7 @@ BEGIN
         FROM Games g
         LEFT JOIN Games parent ON parent.id = g.parent_game_id
         JOIN Chat_rooms r ON r.game_id = g.id
-        JOIN Chat_users cu ON cu.id = chat_place_id(p_user_id, r.id)
+        JOIN Chat_users cu ON cu.room_id = r.id AND cu.id = chat_place_id(p_user_id, r.id)
        WHERE (g.status = 'In Progress' OR (g.status = 'Sub-Thread' AND parent.status = 'In Progress'))
          AND EXISTS (SELECT 1 FROM Chat_messages m
                       WHERE m.room_id = r.id AND m.thread_root_id IS NULL

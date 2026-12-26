@@ -1,5 +1,5 @@
 // The file rules of the procedure deploy step (src/db/procedure-files.ts).
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -33,6 +33,35 @@ describe('the real procedure files', () => {
     const { files, errors } = loadRoutineFiles(PROCEDURES);
     expect(errors).toEqual([]);
     expect(files.length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * The join conditions that call chat_place_id without naming the room. Such a join
+ * makes the database call the function for every place in Chat_users (front_markers
+ * ran for minutes, 2026-12-25); `cu.room_id = r.id AND cu.id = chat_place_id(…)` lets
+ * it use the room's index first.
+ *
+ * @param sql - a routine's text
+ * @returns each offending ON condition, trimmed
+ */
+function placeJoinsWithoutRoom(sql: string): string[] {
+  const code = maskCommentsAndStrings(sql);
+  const conditions = code.match(/\bON\b[\s\S]*?(?=\b(?:JOIN|LEFT|WHERE|GROUP|ORDER|UNION|LIMIT)\b|;|$)/gi) ?? [];
+  return conditions.filter((c) => /chat_place_id\s*\(/i.test(c) && !/room_id\s*=/i.test(c)).map((c) => c.trim());
+}
+
+describe('joins on chat_place_id name the room', () => {
+  it('in every real procedure file', () => {
+    const bad = readdirSync(PROCEDURES, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.sql'))
+      .flatMap((f) => placeJoinsWithoutRoom(readFileSync(join(PROCEDURES, f), 'utf8')).map((c) => `${f}: ${c}`));
+    expect(bad).toEqual([]);
+  });
+
+  it('catches the slow form and passes the fast one', () => {
+    expect(placeJoinsWithoutRoom('SELECT 1 FROM Chat_rooms r JOIN Chat_users cu ON cu.id = chat_place_id(p_user_id, r.id) WHERE 1')).toHaveLength(1);
+    expect(placeJoinsWithoutRoom('SELECT 1 FROM Chat_rooms r JOIN Chat_users cu ON cu.room_id = r.id AND cu.id = chat_place_id(p_user_id, r.id) WHERE 1')).toEqual([]);
   });
 });
 
