@@ -3,7 +3,7 @@ import type { LoginRequest, Me } from 'cassy-shared/api'
 import { ApiError, forgetPushDevice, login as apiLogin, logout as apiLogout, onLoginEnded } from 'cassy-shared/client'
 import { LOGIN_TAB_CHANNEL, meQuery } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { browserPush, rememberDevice, thisDevice } from '@/lib/push'
 
 /** Who is logged in (GET /api/me): the shared query (cassy-shared/queries). */
@@ -88,6 +88,13 @@ export const useUserStore = defineStore('user', () => {
   function openLogin() {
     loginOpen.value = true
   }
+
+  // However the login arrives (this dialog, another tab, or coming back to a tab
+  // after logging in elsewhere), the dialog has nothing left to do: close it, so
+  // it never sits over the page it was opened for.
+  watch(loggedIn, (now) => {
+    if (now) loginOpen.value = false
+  })
 
   /** Logs in. Throws ApiError with the server's message (wrong password, too many logins, blocked). */
   async function login(request: LoginRequest): Promise<void> {

@@ -225,6 +225,20 @@ describe('other tabs', () => {
     expect(s.user.name).toBe('Player One')
     expect(s.page()).toContain('/ranks for Player One')
   })
+
+  it('a login in another tab closes the dialog that Login Required opened here', async () => {
+    const api = fakeApi()
+    const s = await site('/test/members?tab=2')
+    expect(s.page()).toContain(LOGIN_REQUIRED)
+    expect(dialog().open()).toBe(true)
+    api.me = PLAYER // logged in in the other tab: the cookie is shared
+    new BroadcastChannel(TAB_CHANNEL).postMessage('login')
+    await flushPromises()
+    await flushPromises()
+    expect(s.page()).not.toContain(LOGIN_REQUIRED)
+    expect(s.page()).toContain('/test/members?tab=2 for Player One')
+    expect(dialog().open()).toBe(false)
+  })
 })
 
 describe('the ?level= preview (development only)', () => {
