@@ -102,7 +102,7 @@ export function activeStyles(text: string, start: number, end: number): Record<F
 /** A stored message as one line of plain text (tags removed, line breaks as spaces). */
 export function plainText(html: string): string {
   if (!html.includes('<') && !html.includes('&')) return html
-  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, ' '), 'text/html')
+  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, ' ').replace(/<img[^>]*>/gi, ' [picture] '), 'text/html')
   return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
@@ -146,7 +146,8 @@ const TYPED: Record<string, string> = { b: '**', strong: '**', i: '*', em: '*', 
 
 /**
  * A stored message back as it was typed: formatting as markers, line breaks as
- * line breaks, mentions and links as their text. For editing your own message.
+ * line breaks, mentions and links as their text, pictures as their address.
+ * For editing your own message.
  */
 export function typedText(html: string): string {
   if (!html.includes('<') && !html.includes('&')) return html
@@ -157,6 +158,8 @@ export function typedText(html: string): string {
         if (child.nodeType !== Node.ELEMENT_NODE) return ''
         const name = (child as Element).localName
         if (name === 'br') return '\n'
+        // A Giphy or Tenor picture goes back to the address it was posted as.
+        if (name === 'a' && (child as Element).querySelector('img[src^="/ext/"]')) return (child as Element).getAttribute('href') ?? ''
         const mark = TYPED[name] ?? ''
         return `${mark}${walk(child)}${mark}`
       })

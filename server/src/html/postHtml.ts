@@ -4,10 +4,12 @@
 //   - BGG's own markup is kept: quotes (div class quote, quotetitle,
 //     quotebody), paragraphs, centering, preformatted text, links, emoticons,
 //     dice rolls (span class rollstring, rollinline);
-//   - images are shown only from BGG's image hosts; any other image (GIFs
-//     from Giphy, Tenor and the like) becomes a link to it, so opening a
-//     game's posts never loads anything from another site;
+//   - images are shown from BGG's image hosts; GIFs from Giphy and Tenor are
+//     shown through our own address (src/images/external.ts), linking to the
+//     original; any other image becomes a link to it, so opening a game's
+//     posts never makes the browser load anything from another site;
 //   - relative links point at boardgamegeek.com, where they came from.
+import { extPath } from '../images/external.ts';
 import { safeHtml } from './safeHtml.ts';
 
 const POST_TAGS = ['p', 'div', 'span', 'center', 'pre', 'a', 'img', 'em', 'strong', 's', 'blockquote', 'sub', 'sup'];
@@ -46,6 +48,7 @@ export function postHtml(text: string): string {
     classes: POST_CLASSES,
     imageAllowed: isBggImage,
     linkText: imageLink,
+    imageProxy: extPath,
     baseUrl: BGG_BASE,
   });
 }

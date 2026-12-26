@@ -276,7 +276,7 @@ describe.runIf(withFixtures)('the 5.3 game page', () => {
       expect(ids(all)).toEqual([560001, 560002, 560003, 560004, 560005]);
       expect(all.next).toBeNull();
       expect(all.posts.map((p) => p.pregame)).toEqual([true, false, false, false, false]);
-      expect(all.posts[3]!.html).toBe('<b>[vote nightfall]</b><a href="https://media.giphy.com/x.gif" target="_blank" rel="noopener noreferrer">[image: media.giphy.com]</a>');
+      expect(all.posts[3]!.html).toBe('<b>[vote nightfall]</b><a href="https://media.giphy.com/x.gif" target="_blank" rel="noopener noreferrer"><img src="/ext/media.giphy.com/x.gif.webp" alt="" loading="lazy"></a>');
       expect(all.posts[4]!.html).toBe('<p>just watching</p>');
       expect(ids(await json('out', '/games/560/posts?who=players'))).toEqual([560001, 560003, 560004, 560005]);
       expect(ids(await json('out', '/games/560/posts?who=1051'))).toEqual([560001, 560003]);

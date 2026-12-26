@@ -17,6 +17,7 @@ import type { RequestAuth } from '../api/session.ts';
 import { avatarUrl } from '../avatars/names.ts';
 import { callProc } from '../db/callProc.ts';
 import { safeHtml } from '../html/safeHtml.ts';
+import { bareImages } from '../images/external.ts';
 import { PermissionDenied } from '../permissions.ts';
 
 /** A database flag (0 or 1) as a boolean. */
@@ -557,11 +558,12 @@ export interface ComposedMessage {
 /**
  * A message as typed, made ready to store, as the old chat did
  * (safe_html(chat_markup($text), '<a>')): the markers become HTML, the result
- * is cleaned (links kept), then @mentions of `memberNames` (the room's
+ * is cleaned (links kept), bare Giphy and Tenor picture addresses become the
+ * pictures through our address (src/images/external.ts), then @mentions of `memberNames` (the room's
  * visible members as the poster sees them) are marked. Null: too long.
  */
 export function composeMessage(text: string, memberNames: readonly string[]): ComposedMessage | null {
-  const marked = markMentions(safeHtml(chatMarkup(text), ['a']), memberNames);
+  const marked = markMentions(bareImages(safeHtml(chatMarkup(text), ['a'])), memberNames);
   if (Buffer.byteLength(marked.html, 'utf8') > STORED_MAX_BYTES) return null;
   return { html: marked.html, mentions: marked.names };
 }

@@ -27,8 +27,8 @@ describe('BGG posts', () => {
   it("shows BGG's images and turns other sites' images into links", () => {
     const emoticon = '<img src="https://cf.geekdo-static.com/images/smilies/smile.gif" border="0" alt=":)" class="emoticon">';
     expect(postHtml(emoticon)).toBe('<img src="https://cf.geekdo-static.com/images/smilies/smile.gif" alt=":)" class="emoticon">');
-    expect(postHtml('<img src="https://media.giphy.com/x.gif">')).toBe(
-      '<a href="https://media.giphy.com/x.gif" target="_blank" rel="noopener noreferrer">[image: media.giphy.com]</a>',
+    expect(postHtml('<img src="https://i.imgflip.com/x.gif">')).toBe(
+      '<a href="https://i.imgflip.com/x.gif" target="_blank" rel="noopener noreferrer">[image: i.imgflip.com]</a>',
     );
     expect(postHtml('<img src="http://cf.geekdo-static.com/a.gif">')).toContain('[image: cf.geekdo-static.com]');
     expect(isBggImage('https://cf.geekdo-images.com/pic.jpg')).toBe(true);

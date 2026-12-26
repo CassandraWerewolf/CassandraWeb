@@ -172,6 +172,19 @@ describe('the chat page', () => {
     wrapper.unmount()
   })
 
+  it('shows a Giphy picture from our own address, and editing gives back its address', async () => {
+    const api = chatApi()
+    const ours = '/ext/media.giphy.com/media/abc/giphy.gif.webp'
+    const gif = 'https://media.giphy.com/media/abc/giphy.gif'
+    const mine = { ...line(13, `look <a href="${gif}" target="_blank" rel="noopener noreferrer"><img src="${ours}" alt="" loading="lazy"></a>`), sender: 'me' as const, postTime: new Date().toISOString() }
+    api.answers[`GET chat/rooms/${ROOM}/messages?limit=100`] = [line(11, 'Who do we take tonight?'), line(12, 'Rowan, I think.'), mine]
+    const wrapper = await mountAt(`/game/${THREAD}/chat/${ROOM}`)
+    expect(wrapper.find('.text img').attributes('src')).toBe(ours)
+    await clickLink('Edit')
+    expect((wrapper.find('textarea[aria-label="Message"]').element as HTMLTextAreaElement).value).toBe(`look ${gif}`)
+    wrapper.unmount()
+  })
+
   it('says why you can only read, with no message box', async () => {
     chatApi({}, { cannotPostReason: 'room_locked' })
     const wrapper = await mountAt(`/game/${THREAD}/chat`)

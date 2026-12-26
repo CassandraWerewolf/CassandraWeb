@@ -159,7 +159,12 @@ const replyTo = ref<ChatMessage | null>(null)
 const editing = ref<{ m: ChatMessage; inThread: boolean } | null>(null)
 const sending = ref(false)
 const sendError = ref('')
-const plain = (html: string | null) => (html ?? '').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')
+/** A message as text for the editor; a Giphy or Tenor picture goes back to its address. */
+const plain = (html: string | null) =>
+  (html ?? '')
+    .replace(/<a [^>]*href="(https:[^"]*)"[^>]*><img [^>]*src="\/ext\/[^"]*"[^>]*><\/a>/g, '$1')
+    .replace(/<br\s*\/?>/g, '\n')
+    .replace(/<[^>]+>/g, '')
 
 async function send(inThread: boolean) {
   const box = inThread ? threadText : text

@@ -122,6 +122,7 @@ export default defineConfig(({ mode }) => ({
         ? {
             '/api': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false, configure: closeWithBrowser },
             '/avatars': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false },
+            '/ext': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false },
           }
         : {}),
       // Every other address outside /m/ goes to the main site's development server

@@ -134,6 +134,10 @@ async function load({ done }: { done: (status: 'ok' | 'empty' | 'error') => void
   font-weight: bold;
 }
 /* BGG's quote boxes (the old .quote and .quotetitle). */
+/* Pictures (BGG's, and Giphy or Tenor through /ext/) never wider than the column. */
+.post-text :deep(img) {
+  max-width: 100%;
+}
 .post-text :deep(.quote) {
   font-size: 10px;
   margin: 0 5px 5px 2em;

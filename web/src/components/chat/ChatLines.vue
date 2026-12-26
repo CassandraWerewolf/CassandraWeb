@@ -36,7 +36,7 @@ const EDIT_MINUTES = 5
 
 const canEdit = (m: ChatMessage) => props.canPost && m.sender === 'me' && !m.hidden && props.now - Date.parse(m.postTime) < EDIT_MINUTES * 60_000
 /** A quoted message's text on one line, without its tags. */
-const plain = (html: string | null) => (html ?? '').replace(/<[^>]+>/g, '')
+const plain = (html: string | null) => (html ?? '').replace(/<img[^>]*>/g, '[picture]').replace(/<[^>]+>/g, '')
 const messages = computed(() => props.rows)
 </script>
 
@@ -117,6 +117,13 @@ const messages = computed(() => props.rows)
 }
 .who {
   font-weight: bold;
+}
+/* A Giphy or Tenor picture (served from /ext/), under the line. */
+.text :deep(img) {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  margin: 2px 0;
 }
 .text :deep(p) {
   display: inline;

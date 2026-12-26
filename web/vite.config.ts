@@ -48,6 +48,10 @@ export default defineConfig({
     // check (Origin against Host) passes where the browser sends no Sec-Fetch-Site:
     // plain http on a home-network address, as from a phone (Vite's short form
     // would rewrite Host to the API's address, and every login would be refused).
-    proxy: { '/api': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false, configure: closeWithBrowser } },
+    proxy: {
+      '/api': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false, configure: closeWithBrowser },
+      // Outside pictures (Giphy, Tenor) are rebuilt by the API too.
+      '/ext': { target: process.env.CASSY_API_URL ?? 'http://127.0.0.1:3100', changeOrigin: false, configure: closeWithBrowser },
+    },
   },
 })

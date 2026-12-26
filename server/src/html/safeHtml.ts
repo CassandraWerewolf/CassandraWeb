@@ -70,6 +70,12 @@ export interface CleanOptions {
    */
   imageAllowed?: (src: string) => boolean;
   linkText?: (src: string) => string;
+  /**
+   * Our own address for an image that isn't allowed as it is (outside images,
+   * src/images/external.ts), or null: it becomes a link as above. A proxied
+   * image loads lazily and links to its original (unless already inside a link).
+   */
+  imageProxy?: (src: string) => string | null;
   /** Relative link and image addresses are made absolute against this. */
   baseUrl?: string;
 }
@@ -118,7 +124,9 @@ function clean(parent: T.ParentNode, allowed: ReadonlySet<string>, options: Clea
     if (name === 'img' && options.imageAllowed) {
       const src = attribute(node, 'src');
       if (src === null || !options.imageAllowed(src)) {
-        replaceImage(node, src, options);
+        const proxied = src !== null && options.imageProxy ? options.imageProxy(src) : null;
+        if (src !== null && proxied !== null) proxyImage(node, src, proxied);
+        else replaceImage(node, src, options);
         continue;
       }
     }
@@ -208,6 +216,29 @@ function replaceImage(node: T.Element, src: string | null, options: CleanOptions
     defaultTreeAdapter.insertBefore(parent, link, node);
     defaultTreeAdapter.detachNode(node);
   }
+}
+
+/**
+ * Show an image from our own address: `src` becomes `proxied`, it loads lazily,
+ * its size attributes go (the picture was resized), and it links to `original`
+ * unless it is already inside a link.
+ */
+function proxyImage(node: T.Element, original: string, proxied: string): void {
+  const alt = attribute(node, 'alt');
+  node.attrs = [{ name: 'src', value: proxied }, { name: 'alt', value: alt ?? '' }, { name: 'loading', value: 'lazy' }];
+  for (let up = node.parentNode; up; up = 'parentNode' in up ? up.parentNode : null) {
+    if (isElement(up) && asciiLower(up.tagName) === 'a') return;
+  }
+  const link = defaultTreeAdapter.createElement('a', HTML_NS as T.Element['namespaceURI'], [
+    { name: 'href', value: original },
+    { name: 'target', value: '_blank' },
+    { name: 'rel', value: 'noopener noreferrer' },
+  ]);
+  const parent = node.parentNode;
+  if (!parent) return;
+  defaultTreeAdapter.insertBefore(parent, link, node);
+  defaultTreeAdapter.detachNode(node);
+  defaultTreeAdapter.appendChild(link, node);
 }
 
 /** The value of the first attribute named `name`, or null. */

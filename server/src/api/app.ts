@@ -52,6 +52,8 @@ import { BadRequest } from './shapes.ts';
 import { addSiteHooks } from '../web/hooks.ts';
 import { KEEP_ALIVE_MS } from '../web/net.ts';
 import { siteRoutes, type SiteOptions } from '../web/site.ts';
+import type { ExtFetch } from '../images/external.ts';
+import { extRoutes } from '../images/routes.ts';
 import { addSessionHook, type AuthLib } from './session.ts';
 
 export { apiError } from './errors.ts';
@@ -101,6 +103,8 @@ export interface AppDeps {
   checkUser: UserChecker;
   /** The footer's Discord count; tests give a fake. */
   discordOnline: DiscordOnline;
+  /** The fetch for outside pictures (/ext/); tests give a fake. */
+  extFetch: ExtFetch;
 }
 
 declare module 'fastify' {
@@ -127,6 +131,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
     checkThread: realThreadChecker(options.bggToken ?? null),
     checkUser: realUserChecker(options.bggToken ?? null),
     discordOnline: options.discordWidget === false ? async () => null : discordOnline(),
+    extFetch: fetch,
     ...overrides,
   };
   const app = Fastify({
@@ -180,6 +185,8 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
 
   // The site's files and pages, and the answer to every miss (the API's JSON 404 under /api).
   siteRoutes(app, options.site ?? null);
+  // Outside pictures (Giphy, Tenor), rebuilt and cached by Cloudflare, never stored here.
+  extRoutes(app, { fetch: base.extFetch });
 
   // Every /api route says who may call it; a route that doesn't is a bug, caught at start-up.
   app.addHook('onRoute', (route) => {
