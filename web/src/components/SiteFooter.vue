@@ -23,7 +23,7 @@ const user = useUserStore()
 const sections = computed(() =>
   FOOTER_SECTIONS.filter((s) => !s.optional || footer.isShown(s.id)).map((s) => ({
     ...s,
-    links: s.links.filter((l) => (!l.adminOnly || user.isAdmin) && (!l.loggedInOnly || user.loggedIn)),
+    links: s.links.filter((l) => (!l.adminOnly || user.isAdmin) && (!l.loggedInOnly || user.loggedIn) && (!l.loggedOutOnly || !user.loggedIn)),
   })),
 )
 </script>

@@ -15,6 +15,8 @@ export interface FooterLink {
   adminOnly?: boolean
   /** Only for logged-in players. */
   loggedInOnly?: boolean
+  /** Only while logged out. */
+  loggedOutOnly?: boolean
   /** A second link after it, in brackets: "(By Player)". */
   also?: { title: string; href: string }
   /** Shown as a badge drawn by the site, not as text (the Discord count). */
@@ -37,9 +39,9 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     title: 'Cassandra',
     optional: false,
     links: [
-      { title: 'Create an Account', href: '/password/request?new' },
-      { title: 'Forgot Password', href: '/password/request' },
-      { title: 'Change Password', href: '/password' },
+      { title: 'Create an Account', href: '/password/request?new', loggedOutOnly: true },
+      { title: 'Forgot Password', href: '/password/request', loggedOutOnly: true },
+      { title: 'Change Password', href: '/password', loggedInOnly: true },
       { title: 'Our Pledge', href: '/pledge', after: ' - Please Read' },
       // Always shown, so anyone can report a problem (Todd, 2026-12-25).
       { title: 'Report an Issue on GitHub', href: 'https://github.com/CassandraWerewolf/CassandraWeb/issues' },
@@ -74,8 +76,6 @@ export const FOOTER_SECTIONS: FooterSection[] = [
       { title: 'Player Picture Thread', href: 'https://boardgamegeek.com/thread/225928', also: { title: 'By Player', href: '/game/225928' } },
       { title: 'Player Timezone Chart', href: '/timezones' },
       { title: 'Find WW players Elsewhere', href: '/social/' },
-      // The site's history lives on GitHub (Todd, 2026-12-25; the old change log page is gone).
-      { title: 'Site History on GitHub', href: 'https://github.com/CassandraWerewolf/CassandraWeb/commits/main' },
     ],
   },
 ]
