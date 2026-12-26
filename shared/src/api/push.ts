@@ -6,6 +6,7 @@
 //   POST   /api/me/push/subscriptions       PushSubscriptionAdd → PushDevice
 //   GET    /api/me/push/subscriptions       → PushDevice[]
 //   PUT    /api/me/push/subscriptions/:id   PushDeviceSet → PushDevice
+//   PUT    /api/me/push/subscriptions/:id/label  PushDeviceRename → PushDevice
 //   DELETE /api/me/push/subscriptions/:id   → 204
 //   DELETE /api/me/push/subscriptions       PushDeviceForget → 204 ("this device stops")
 //   GET    /api/me/push/settings            → PushSettings
@@ -92,6 +93,18 @@ export const PushDeviceSet = z.object({ kinds: PushKinds });
 /** The body of PUT /api/me/push/subscriptions/:id. */
 export type PushDeviceSet = z.infer<typeof PushDeviceSet>;
 
+/** A device name may not hold these: it is plain text, never HTML. */
+export const PUSH_LABEL_REFUSED = /[<>]/;
+/**
+ * PUT /api/me/push/subscriptions/:id/label: your own name for a device ("Work phone"),
+ * trimmed, 1 to {@link PUSH_LABEL_MAX} characters, without < or > (plain text, never HTML).
+ * Unlike the switches, a name doesn't carry over to your next new device.
+ */
+export const PushDeviceRename = z.object({
+  label: z.string().trim().min(1).max(PUSH_LABEL_MAX).refine((t) => !PUSH_LABEL_REFUSED.test(t)),
+});
+/** The body of PUT /api/me/push/subscriptions/:id/label. */
+export type PushDeviceRename = z.infer<typeof PushDeviceRename>;
 /** DELETE /api/me/push/subscriptions: "this device stops", by its endpoint (in the body, never in the address). */
 export const PushDeviceForget = z.object({ endpoint: z.string().min(1).max(PUSH_ENDPOINT_MAX) });
 /** The body of DELETE /api/me/push/subscriptions. */

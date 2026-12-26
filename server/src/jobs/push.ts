@@ -227,9 +227,9 @@ function target(r: z.output<typeof Target>): PushTarget {
 
 /**
  * Where a click opens: a chat room, a thread, a game or the front page, in
- * the app the device belongs to. Desktop rooms open on the game page
- * (`?room=`, step 7.5 shows the chat there); the mobile app has its own
- * chat page under /m/.
+ * the app the device belongs to. Desktop rooms open on the game's chat page
+ * (`/game/<thread>/chat/<room>`, `?thread=` opening a thread beside it); the
+ * mobile app has its own chat page under /m/.
  * @param app - the device's app
  * @param place - the game's thread, and the room and thread if any
  */
@@ -240,7 +240,7 @@ export function pushPath(app: 'desktop' | 'mobile', place: { threadId?: number |
     return '/m/';
   }
   if (!place.threadId) return '/';
-  if (place.roomId) return `/game/${place.threadId}?room=${place.roomId}${thread ? `&${thread}` : ''}`;
+  if (place.roomId) return `/game/${place.threadId}/chat/${place.roomId}${thread ? `?${thread}` : ''}`;
   return `/game/${place.threadId}`;
 }
 

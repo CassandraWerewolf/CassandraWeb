@@ -27,6 +27,7 @@ import {
   wolvesOfTheWeek,
 } from '../client/players.ts';
 import { getPrefs } from '../client/prefs.ts';
+import { getPushDevices, getPushKey, getPushSettings } from '../client/push.ts';
 import { stat, stats } from '../client/stats.ts';
 import type { GameListType } from '../api/games.ts';
 import type { StatTop } from '../api/stats.ts';
@@ -49,6 +50,27 @@ export const prefsQuery = defineQueryOptions({
   query: () => getPrefs(),
   staleTime: 60_000,
   refetchOnWindowFocus: true,
+});
+
+/** The server's Web Push key (null: push is off on this server); it changes only with a new key pair. */
+export const pushKeyQuery = defineQueryOptions({
+  key: keys.push('key'),
+  query: () => getPushKey(),
+  staleTime: 60 * 60_000,
+});
+
+/** Your devices that get notifications (logged in only), each with its switches. */
+export const pushDevicesQuery = defineQueryOptions({
+  key: keys.push('devices'),
+  query: () => getPushDevices(),
+  staleTime: 60_000,
+});
+
+/** Your notification choices and muted games (logged in only). */
+export const pushSettingsQuery = defineQueryOptions({
+  key: keys.push('settings'),
+  query: () => getPushSettings(),
+  staleTime: 60_000,
 });
 
 /** The footer's Discord count (logged in only); the server reads Discord at most every 10 minutes. */

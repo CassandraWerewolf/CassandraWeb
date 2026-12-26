@@ -74,6 +74,7 @@ test.describe('the Content Security Policy', () => {
       ['/player/PnA/with/PnB', /PnA has played with/],
       ['/profile/PnA', 'Profile for PnA'],
       ['/password', 'Change Password'],
+      ['/notifications', 'Notifications'],
     ];
     for (const [path, heading] of pages) {
       await page.goto(DIST_URL + path);

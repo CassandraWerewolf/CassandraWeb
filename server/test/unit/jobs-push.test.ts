@@ -110,7 +110,7 @@ describe('what a notification says and where it opens', () => {
       expect(text).not.toMatch(/Wolf chat|kill the seer|Alpha Wolf/);
       expect(p.body).toContain('Moon Game');
     }
-    expect(messagePayload(messageRow() as never)).toEqual({ title: 'Cassandra', body: 'New messages in Moon Game', path: '/game/9034?room=12', tag: 'room-12' });
+    expect(messagePayload(messageRow() as never)).toEqual({ title: 'Cassandra', body: 'New messages in Moon Game', path: '/game/9034/chat/12', tag: 'room-12' });
     expect(messagePayload(messageRow({ notice: 'mention' }) as never).body).toBe('You were mentioned in Moon Game');
     expect(messagePayload(messageRow({ notice: 'thread', root_id: 99, app: 'mobile' }) as never)).toEqual({
       title: 'Cassandra', body: 'New thread replies in Moon Game', path: '/m/chat/12?thread=99', tag: 'thread-99',
@@ -120,7 +120,7 @@ describe('what a notification says and where it opens', () => {
   it('opens a path on our own site, in the device\'s app', () => {
     expect(pushPath('desktop')).toBe('/');
     expect(pushPath('desktop', { threadId: 5 })).toBe('/game/5');
-    expect(pushPath('desktop', { threadId: 5, roomId: 6, rootId: 7 })).toBe('/game/5?room=6&thread=7');
+    expect(pushPath('desktop', { threadId: 5, roomId: 6, rootId: 7 })).toBe('/game/5/chat/6?thread=7');
     expect(pushPath('desktop', { threadId: null, roomId: 6 })).toBe('/');
     expect(pushPath('mobile')).toBe('/m/');
     expect(pushPath('mobile', { threadId: 5 })).toBe('/m/');

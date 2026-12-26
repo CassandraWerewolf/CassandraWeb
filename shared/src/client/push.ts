@@ -42,6 +42,13 @@ export const getPushDevices = () => apiCall('GET', 'me/push/subscriptions', unde
 export const setPushDevice = (id: number, kinds: PushKinds) => apiCall('PUT', `me/push/subscriptions/${id}`, { kinds }, PushDevice);
 
 /**
+ * Gives one of your devices your own name ("Work phone").
+ * @param id - the device's id
+ * @param label - the name: 1 to 100 characters, without < or >
+ */
+export const renamePushDevice = (id: number, label: string) => apiCall('PUT', `me/push/subscriptions/${id}/label`, { label }, PushDevice);
+
+/**
  * Remove one of your devices from the list.
  * @param id - the device
  */

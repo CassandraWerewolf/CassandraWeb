@@ -12,6 +12,7 @@ import { ApiError, broadcastMessage, chatHide, chatMarkAllRead, chatMessages, ch
 import { chatPhasesQuery, chatRoomQuery, gameChatRoomsQuery, useChatStore } from 'cassy-shared/queries'
 import { computed, nextTick, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import PushMuteLink from '@/components/PushMuteLink.vue'
 import ChatLines from '@/components/chat/ChatLines.vue'
 import OrdersTab from '@/components/chat/OrdersTab.vue'
 import LoadState from '@/components/LoadState.vue'
@@ -73,8 +74,8 @@ const messages = computed(() => chat.messagesByRoom[roomId.value] ?? [])
 const rows = computed(() => chatRows(messages.value, phasesQ.data.value ?? [], readUpTo.value))
 /** The thread open beside the room (its first message's id), if any. */
 const threadRootId = ref<number | null>(null)
-/** A thread to open once the room it's in has opened (from Threads or Search). */
-let pendingThread: number | null = null
+/** A thread to open once the room it's in has opened (from Threads or Search, or `?thread=` from a notification). */
+let pendingThread: number | null = Number(route.query.thread) > 0 ? Number(route.query.thread) : null
 
 function markRead() {
   if (!room.value?.member || document.visibilityState !== 'visible') return
@@ -340,6 +341,7 @@ async function showVersions(m: ChatMessage) {
     <p class="mb-3">
       <router-link :to="`/game/${thread}`">Go to Game Page</router-link>
       <template v-if="editor && running"> · <router-link :to="`/game/${thread}/chat/setup`">Configure Game Communications</router-link></template>
+      <PushMuteLink v-if="gameId" :game-id="gameId" prefix=" · " />
     </p>
 
     <LoadState v-if="!roomsQ.data.value" :ready="false" :error="roomsQ.error.value" />

@@ -47,6 +47,7 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   not_found: { status: 404, message: "That message isn't in this room, or you can't see it." },
   empty_message: { status: 400, message: 'There is no message to send.' },
   bad_emoji: { status: 400, message: 'A reaction is one emoji.' },
+  bad_label: { status: 400, message: 'A device name is 1 to 100 characters, without < or >.' },
   bad_search: { status: 400, message: 'Search for 2 to 100 characters.' },
   bad_query: { status: 400, message: 'Search for 1 to 100 characters.' },
   bad_type: { status: 400, message: "That list doesn't exist." },

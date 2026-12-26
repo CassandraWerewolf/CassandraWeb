@@ -119,6 +119,30 @@ describe.runIf(withFixtures)('the Web Push API', () => {
     expect((await call('GET', '/me/push/subscriptions', U.out)).json()).toEqual([]);
   });
 
+  it('renames only your own devices, as plain text, without changing your next device\'s switches', async () => {
+    const add = await call('POST', '/me/push/subscriptions', U.out, { endpoint: endpoint('rename'), keys, app: 'mobile', label: 'Safari on iPhone' });
+    expect(add.statusCode, add.body).toBe(200);
+    const id = (add.json() as PushDevice).id;
+    const before = ((await call('GET', '/me/push/settings', U.out)).json() as PushSettings).updatedAt;
+
+    expect((await call('PUT', `/me/push/subscriptions/${id}/label`, U.mover, { label: 'Mine now' })).statusCode).toBe(404);
+    const ok = await call('PUT', `/me/push/subscriptions/${id}/label`, U.out, { label: '  Work phone  ' });
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect((ok.json() as PushDevice).label).toBe('Work phone');
+    expect(((await call('GET', '/me/push/settings', U.out)).json() as PushSettings).updatedAt).toBe(before);
+
+    for (const label of ['Work <b>phone</b>', 'a > b', '   ', 'x'.repeat(101)]) {
+      const r = await call('PUT', `/me/push/subscriptions/${id}/label`, U.out, { label });
+      expect(r.statusCode, label).toBe(400);
+    }
+    // The procedure refuses HTML by itself too, whatever Node sends.
+    await expect(rootQuery(`CALL push_subscription_rename(${U.out}, ${id}, 'Work <i>phone</i>')`)).rejects.toThrow(/bad_label/);
+    const [row] = (await rootQuery(`SELECT label FROM Push_subscriptions WHERE id = ${id}`)) as { label: string }[];
+    expect(row!.label).toBe('Work phone');
+
+    expect((await call('DELETE', `/me/push/subscriptions/${id}`, U.out)).statusCode).toBe(204);
+  });
+
   it('settings and mutes', async () => {
     const all = { messages: true, mentionsThreads: true, dusk: true, dawn: true };
     const saved = await call('PUT', '/me/push/settings', U.mover, { kinds: { ...all, dawn: false } });

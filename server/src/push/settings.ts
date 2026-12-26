@@ -139,6 +139,19 @@ export async function setDevice(auth: RequestAuth, id: number, kinds: PushKinds)
 }
 
 /**
+ * Give one of your devices your own name.
+ * @param auth - the request's login
+ * @param id - the device
+ * @param label - the name, already trimmed and checked (the procedure checks it again)
+ * @returns the device
+ * @throws ProcRefusal not_allowed (404) when it isn't yours, bad_label (400)
+ */
+export async function renameDevice(auth: RequestAuth, id: number, label: string): Promise<PushDevice> {
+  const [row] = await callProc(auth.account, 'push_subscription_rename', [userId(auth), id, label]);
+  return device(row);
+}
+
+/**
  * Remove one of your devices by its id.
  * @param auth - the request's login
  * @param id - the device

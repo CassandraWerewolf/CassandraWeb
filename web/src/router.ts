@@ -58,6 +58,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/player/:name/with/:other', component: () => import('@/views/PlayedWithPage.vue'), meta: { login: true } },
   { path: '/profile/:name', component: () => import('@/views/ProfilePage.vue'), meta: { login: true } },
   { path: '/password', component: () => import('@/views/PasswordPage.vue'), meta: { login: true } },
+  // Web Push on this browser and your other devices (step 7.5 part C).
+  { path: '/notifications', component: () => import('@/views/NotificationsPage.vue'), meta: { login: true } },
   // Asking for a password by GeekMail, new or forgotten: public, as the old signup.php.
   { path: '/password/request', component: () => import('@/views/PasswordRequestPage.vue') },
   // The old addresses used underscores.

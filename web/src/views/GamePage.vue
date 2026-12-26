@@ -19,6 +19,7 @@ import { computed, ref, watch } from 'vue'
 import ClassicTable from '@/components/ClassicTable.vue'
 import FieldEditor from '@/components/FieldEditor.vue'
 import LoadState from '@/components/LoadState.vue'
+import PushMuteLink from '@/components/PushMuteLink.vue'
 import GameDetails, { type Save } from '@/components/moderate/GameDetails.vue'
 import ModPanel from '@/components/moderate/ModPanel.vue'
 import SeatEditor from '@/components/moderate/SeatEditor.vue'
@@ -338,6 +339,7 @@ const archiveColumns: Column<{ id: number; name: string; messages: number | null
         <router-link :to="`/game/${thread}/voteviewer`">VoteViewer</router-link>
       </div>
       <div v-if="g.chatRooms && g.you.canUseChat"><a :href="`/game/${thread}/chat`">Cassandra Communication System</a></div>
+      <div><PushMuteLink :game-id="g.id" /></div>
     </div>
 
     <LoadState :ready="!!seatsQ.data.value" :error="seatsQ.error.value" />

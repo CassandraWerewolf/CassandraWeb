@@ -14,6 +14,7 @@
 //   ['notes', gameId]              your notes in one game
 //   ['search', kind, text]         the menu's searches
 //   ['lists', name, …]             other lists (games by type, active players, stats …)
+//   ['push', part]                 Web Push: the server's key, your devices, your settings
 
 /**
  * Builds the query keys every page and the live stream use.
@@ -33,7 +34,8 @@ export const keys = {
   notes: (gameId: number) => ['notes', gameId] as const,
   search: (kind: 'players' | 'games', text: string) => ['search', kind, text] as const,
   lists: (name: string, ...part: (string | number)[]) => ['lists', name, ...part] as const,
+  push: (part: 'key' | 'devices' | 'settings') => ['push', part] as const,
 };
 
 /** The first part of a key: what kind of data it is. */
-export type KeyKind = 'me' | 'front' | 'thread' | 'game' | 'player' | 'playerName' | 'chat' | 'prefs' | 'notes' | 'search' | 'lists';
+export type KeyKind = 'me' | 'front' | 'thread' | 'game' | 'player' | 'playerName' | 'chat' | 'prefs' | 'notes' | 'search' | 'lists' | 'push';

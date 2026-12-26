@@ -21710,6 +21710,177 @@
         }
       }
     },
+    "/api/me/push/subscriptions/{id}/label": {
+      "put": {
+        "operationId": "putMePushSubscriptionsByIdLabel",
+        "summary": "Give one of your devices your own name.",
+        "description": "PUT /api/me/push/subscriptions/:id/label PushDeviceRename → PushDevice\n\nAccess: login.",
+        "tags": [
+          "push"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_label, bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_label",
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "push_subscription_rename"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDeviceRenameInput"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/push/test": {
       "post": {
         "operationId": "postMePushTest",
@@ -32830,6 +33001,20 @@
           "endpoint"
         ],
         "description": "DELETE /api/me/push/subscriptions: \"this device stops\", by its endpoint (in the body, never in the address)."
+      },
+      "PushDeviceRenameInput": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "description": "PUT /api/me/push/subscriptions/:id/label: your own name for a device (\"Work phone\"), trimmed, 1 to PUSH_LABEL_MAX characters, without < or > (plain text, never HTML). Unlike the switches, a name doesn't carry over to your next new device."
       },
       "PushDeviceSetInput": {
         "type": "object",

@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import {
   PushDevice,
   PushDeviceForget,
+  PushDeviceRename,
   PushDeviceSet,
   PushKey,
   PushSettings,
@@ -17,7 +18,7 @@ import {
   PushTestAsked,
 } from 'cassy-shared/api';
 import { z } from 'zod';
-import { addDevice, askTest, BAD_SUBSCRIPTION, forgetDevice, getSettings, listDevices, removeDevice, saveSettings, setDevice, setMute } from '../../push/settings.ts';
+import { addDevice, askTest, BAD_SUBSCRIPTION, forgetDevice, getSettings, listDevices, removeDevice, renameDevice, saveSettings, setDevice, setMute } from '../../push/settings.ts';
 import { answer, body, idParam } from '../shapes.ts';
 
 const players = { config: { login: true } } as const;
@@ -41,6 +42,11 @@ export function pushRoutes(api: FastifyInstance, publicKey: string | null): void
   api.put('/me/push/subscriptions/:id', players, async (req) => {
     const b = body(req, PushDeviceSet, 'Send kinds: messages, mentionsThreads, dusk and dawn, each true or false.');
     return answer(PushDevice, await setDevice(req.auth, idParam(req, 'id'), b.kinds));
+  });
+
+  api.put('/me/push/subscriptions/:id/label', players, async (req) => {
+    const b = body(req, PushDeviceRename, 'Send label: a name of 1 to 100 characters, without < or >.');
+    return answer(PushDevice, await renameDevice(req.auth, idParam(req, 'id'), b.label));
   });
 
   api.delete('/me/push/subscriptions/:id', players, async (req, reply) => {

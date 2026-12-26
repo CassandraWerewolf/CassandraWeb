@@ -42,6 +42,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
       { title: 'Create an Account', href: '/password/request?new', loggedOutOnly: true },
       { title: 'Forgot Password', href: '/password/request', loggedOutOnly: true },
       { title: 'Change Password', href: '/password', loggedInOnly: true },
+      { title: 'Notifications', href: '/notifications', loggedInOnly: true },
       { title: 'Our Pledge', href: '/pledge', after: ' - Please Read' },
       // Always shown, so anyone can report a problem (Todd, 2026-12-25).
       { title: 'Report an Issue on GitHub', href: 'https://github.com/CassandraWerewolf/CassandraWeb/issues' },

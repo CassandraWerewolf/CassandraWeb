@@ -1,9 +1,10 @@
 import { useQuery, useQueryCache } from '@pinia/colada'
 import type { LoginRequest, Me } from 'cassy-shared/api'
-import { ApiError, login as apiLogin, logout as apiLogout, onLoginEnded } from 'cassy-shared/client'
+import { ApiError, forgetPushDevice, login as apiLogin, logout as apiLogout, onLoginEnded } from 'cassy-shared/client'
 import { LOGIN_TAB_CHANNEL, meQuery } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
 import { computed, nextTick, ref } from 'vue'
+import { browserPush, rememberDevice, thisDevice } from '@/lib/push'
 
 /** Who is logged in (GET /api/me): the shared query (cassy-shared/queries). */
 export const ME_QUERY = meQuery
@@ -98,6 +99,17 @@ export const useUserStore = defineStore('user', () => {
   }
 
   async function logout(): Promise<void> {
+    // Notifications on this device stop first: the next person here shouldn't get yours.
+    const me = id.value
+    if (thisDevice(me) !== null && me !== null) {
+      try {
+        const endpoint = await browserPush.unsubscribe()
+        if (endpoint) await forgetPushDevice(endpoint)
+      } catch {
+        // The browser or server refused; logging out still goes ahead.
+      }
+      rememberDevice(me, null)
+    }
     try {
       await apiLogout()
     } catch (err) {
