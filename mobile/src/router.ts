@@ -41,11 +41,6 @@ const router = createRouter({
       component: () => import('./views/ChatRoomView.vue'),
       // The composer replaces the tab bar; the room sets its own scroll position.
       meta: { hideNav: true, ownScroll: true },
-      // A notification about a thread reply links to /m/chat/<room>?thread=<first message>.
-      beforeEnter: (to) =>
-        typeof to.query.thread === 'string' && /^\d+$/.test(to.query.thread)
-          ? { name: 'thread', params: { roomId: to.params.roomId, rootId: to.query.thread } }
-          : true,
     },
     {
       path: '/chat/:roomId(\\d+)/thread/:rootId(\\d+)',
@@ -82,6 +77,13 @@ router.beforeEach(async (to, from) => {
     return { name: 'login', query: to.fullPath === '/' ? {} : { next: to.fullPath } }
   }
   if (session.status === 'in' && to.name === 'login') return { path: '/' }
+
+  // A notification about a thread reply links to /m/chat/<room>?thread=<first message>.
+  // Here rather than in the room's route, so it works from that same room too.
+  const thread = to.query.thread
+  if (to.name === 'room' && typeof thread === 'string' && /^\d+$/.test(thread)) {
+    return { name: 'thread', params: { roomId: to.params.roomId, rootId: thread } }
+  }
 })
 
 /** The app's router: plain addresses under /m/, the login guard, and each tab's scroll memory. */
