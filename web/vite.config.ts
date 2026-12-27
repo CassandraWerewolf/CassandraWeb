@@ -4,10 +4,9 @@ import { defineConfig, type ProxyOptions } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
 
-// The desktop site (served at cassandrawerewolf.com/). For now it runs only as a
-// mockup on `npm run dev`, reading a snapshot of real data from public/mock/
-// (see mock/export-front-page.php). Requests to /api go to the development API
-// (npm run dev:api in the repo root, port 3100), as nginx will send them in production.
+// The desktop site (served at cassandrawerewolf.com/). On `npm run dev`, requests to
+// /api and /ext go to the development API (npm run dev:api in the repo root,
+// port 3100); in production the API serves the site itself.
 /**
  * Ends the API's answer when the browser goes away. Over HTTP/2 (the https dev site)
  * Node marks a closed stream "finished", so Vite's own check misses it and a live

@@ -5,7 +5,6 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import LoginDialog from '@/components/LoginDialog.vue'
-import MockActionDialog from '@/components/MockActionDialog.vue'
 import PageGate from '@/components/PageGate.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import SiteMenu from '@/components/SiteMenu.vue'
@@ -14,7 +13,7 @@ import { useLiveStore } from '@/stores/live'
 import { usePrefsStore } from '@/stores/prefs'
 import { useUserStore } from '@/stores/user'
 
-// The old site remembers a closed announcement in a cookie for a year; the mockup keeps it on this device.
+// A closed banner stays closed on this device (localStorage).
 const HIDE_KEY = 'cassandra.hideMobileBanner'
 // Inside the mobile app's frame the banner would point people at the app they're already in.
 const showBanner = ref(!inAppFrame() && localStorage.getItem(HIDE_KEY) !== '1')
@@ -67,7 +66,6 @@ usePrefsStore()
       </v-sheet>
     </v-main>
     <SiteFooter />
-    <MockActionDialog />
     <LoginDialog />
     <v-snackbar v-model="noticeShown" timeout="8000">{{ user.notice }}</v-snackbar>
   </v-app>
