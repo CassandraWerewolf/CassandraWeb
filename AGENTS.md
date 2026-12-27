@@ -49,6 +49,7 @@ the task needs it.
 | Choosing or writing tests | [docs/dev/testing.md](docs/dev/testing.md) |
 | Writing doc comments, or regenerating the API spec or diagrams | [docs/dev/documentation.md](docs/dev/documentation.md) |
 | Looking at the data model | [docs/dev/erd/README.md](docs/dev/erd/README.md) |
+| Doing a common task (endpoint, migration, page, bug, review…) | [docs/prompts/README.md](docs/prompts/README.md) |
 | Running the site locally | [README.md](README.md), "Running it locally" |
 | Deploying or working on the server | [deploy/README.md](deploy/README.md) |
 | Reporting a security problem | [SECURITY.md](SECURITY.md) |

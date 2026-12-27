@@ -289,7 +289,8 @@ once per kind.)
 | `items` | `template` (a template key or null), `name`, `description`, `visibility`, `mobility`, `room`, `roomAlias`, `roomColor`, `location` (a location key, or null: nobody) |
 
 Descriptions, comments and travel text are HTML; Cassandra cleans them when
-they come in. `7daily` is Daily and `5daily` is Weekdays.
+they come in. To have an AI chat tool write a file for you, give it the prompt in
+[docs/prompts/player-physics-setup.md](../prompts/player-physics-setup.md). `7daily` is Daily and `5daily` is Weekdays.
 
 An import is refused, and nothing is added, if the file isn't this format
 and version, a key is used twice, a key names something the file doesn't

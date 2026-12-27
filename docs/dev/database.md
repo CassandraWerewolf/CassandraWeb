@@ -1,7 +1,7 @@
 # Stored procedures: layout and conventions
 
 The site reaches the database only through stored procedures. Node
-never builds SQL: `server/db/callProc` sends one prepared `CALL name(?, …)`
+never builds SQL: `server/src/db/callProc.ts` sends one prepared `CALL name(?, …)`
 per request, and the database accounts may run procedures but can't read or
 write any table directly.
 
