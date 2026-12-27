@@ -23,7 +23,7 @@ export const AREAS: readonly Area[] = [
     title: 'Games and seats',
     about: 'Games, their seats and who holds them, moderators, roles, phases and game orders.',
     color: '#dbe8f6',
-    tables: ['Games', 'Seats', 'Players', 'Moderators', 'Roles', 'Game_series', 'Game_day_log', 'Game_orders', 'Auto_dusk', 'Player_notes'],
+    tables: ['Games', 'Seats', 'Moderators', 'Roles', 'Game_series', 'Game_day_log', 'Game_orders', 'Players', 'Auto_dusk', 'Player_notes'],
   },
   {
     id: 'votes',

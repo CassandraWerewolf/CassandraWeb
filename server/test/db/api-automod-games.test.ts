@@ -1,4 +1,5 @@
-// Automod step 9: starting a game from a template, and the admin automod
+// Automod step 9: starting a game from a template (with step 10's start
+// limits), and the admin automod
 // page, through the real HTTP app, real logins and the real procedures, on
 // the test data (fixtures.sql: users 3000 AmOwner, 3001 AmOther, 3002
 // AmStaff, 3003 AmAdmin; templates 3005 Active (AmOwner's) and 3006 Test
@@ -187,7 +188,8 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
     const [g] = await rootQuery(
       `SELECT title, status, thread_id, description, swf, DATE(start_date) = CURDATE() AS today, aprox_length, max_players, complex, game_order,
               auto_vt, deadline_speed, lynch_time, na_deadline, day_length, automod_id, automod_state, automod_weekend,
-              automod_timestamp > NOW() - INTERVAL 1 MINUTE AS stamped
+              automod_timestamp > NOW() - INTERVAL 1 MINUTE AS stamped, automod_started_by,
+              automod_started_at > NOW() - INTERVAL 1 MINUTE AS started_now
          FROM Games WHERE id = ?`,
       [id],
     );
@@ -195,14 +197,15 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
       title: 'Auto-mod: Moonrise', status: 'Sign-up', thread_id: 93101, description: '<p>Start me.</p>', swf: 'Yes', today: 1,
       aprox_length: 7, max_players: 5, complex: 'Low', game_order: 'on', auto_vt: 'lhlv', deadline_speed: 'Standard',
       lynch_time: '16:01:00', na_deadline: '00:00:00', day_length: null, automod_id: 3005, automod_state: 'signup', automod_weekend: null, stamped: 1,
+      automod_started_by: U.owner, started_now: 1,
     });
     expect(await rootQuery('SELECT user_id FROM Moderators WHERE game_id = ?', [id])).toEqual([{ user_id: 306 }]);
     const rows = await outbox(id);
     expect(rows.map((r) => [r.kind, r.requested_by])).toEqual([['thread_text', U.owner], ['player_list', U.owner]]);
     const post = rows[0]!.body!;
-    expect(post).toMatch(/^Day kill at 4:00 PM, night at 11:59 PM, ties: longest held last vote\./);
+    expect(post).toMatch(/^Dusk is 4:00 PM BGG time\. Dawn is 11:59 PM BGG time\. Ties: longest held last vote\./);
     expect(post).toContain('Cassandra is moderating this game by herself.');
-    expect(post).toContain('[b]Important Information:[/b]\nTiebreaker: longest held last vote\nDusk: 4:00 PM\nDawn: 11:59 PM\nWeekend Policy: This game will not run over the weekend.\n}r');
+    expect(post).toContain('[b]Important Information:[/b]\nTiebreaker: longest held last vote\nDusk: 4:00 PM BGG time\nDawn: 11:59 PM BGG time\nWeekend Policy: This game will not run over the weekend.\n}r');
     expect(post).toContain('[b]This game will start when full.[/b]');
     expect(await rootQuery('SELECT step FROM AM_game_log WHERE game_id = ?', [id])).toEqual([{ step: 'created' }]);
     expect(refusal(await call(U.other, 'POST', '/automod/games', standard({ title: 'Again' })))).toBe('409 thread_in_use');
@@ -226,11 +229,53 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
     });
     const rows = await outbox(id);
     expect(rows.map((r) => [r.kind, r.subject])).toEqual([['thread_create', 'Auto-mod: Blitz']]);
-    expect(rows[0]!.body).toMatch(/^Rules 1 hour 30 minutes after Dawn/);
+    expect(rows[0]!.body).toMatch(/^Rules 1 hour 30 minutes after dawn/);
     expect(rows[0]!.body).toContain('This is a Fast game.\nDay length: 1 hour 30 minutes\nNight length: 30 minutes\nWeekend Policy: This game will run over the weekend.');
     expect(rows[0]!.body).toContain("[b]This game will not start until Mon. Mar 1, 2027 at 2:30 PM. If it isn't full by then, it will start as soon as it is full.[/b]");
     // An admin may start any Test template.
     await start(U.admin, standard({ templateId: 3006, threadId: 93102, title: 'Admin trial' }));
+  });
+
+  it("the start limits: two in Sign-up per player, 5 in 30 days (canceled ones too), 20 in Sign-up on the site; admins exempt", async () => {
+    // AmStaff (level 2) has the limits; threads 93110 on are free in the fake BGG.
+    // The games made here are deleted at the end, so the tests after see none of them.
+    const before = made.length;
+    let thread = 93110;
+    const next = (title: string) => standard({ title, threadId: thread++ });
+    const cancel = (ids: number[]) => rootQuery(`UPDATE Games SET status = 'Canceled' WHERE id IN (${ids.map(() => '?').join(',')})`, ids);
+    const first = [await start(U.staff, next('One')), await start(U.staff, next('Two'))];
+    expect(refusal(await call(U.staff, 'POST', '/automod/games', next('Three')))).toBe('409 am_limit_signup');
+    await cancel(first);
+    const second = [await start(U.staff, next('Three')), await start(U.staff, next('Four'))];
+    await cancel(second);
+    await cancel([await start(U.staff, next('Five'))]);
+    // Five started in 30 days, none in Sign-up now: the 30-day limit.
+    const refused = await call(U.staff, 'POST', '/automod/games', next('Six'));
+    expect(refusal(refused)).toBe('409 am_limit_started');
+    expect(refused.json().message).toBe("You've started 5 automod games in the last 30 days, the most allowed. Please try again later.");
+    // Older than 30 days no longer counts.
+    await rootQuery('UPDATE Games SET automod_started_at = NOW() - INTERVAL 31 DAY WHERE automod_started_by = ?', [U.staff]);
+    const sixth = await start(U.staff, next('Six'));
+    // The template's page links each game to its thread.
+    const t = (await call(U.staff, 'GET', '/automod/templates/3005')).json() as { games: { id: number; threadId: number | null }[] };
+    expect(t.games.find((g) => g.id === sixth)?.threadId).toBe(thread - 1);
+    // The site: fill Sign-up to 20 automod games with placeholder games.
+    const [{ n }] = await rootQuery<{ n: number }>("SELECT COUNT(*) AS n FROM Games WHERE automod_id IS NOT NULL AND status = 'Sign-up'");
+    for (let i = Number(n); i < 20; i++) {
+      const r = await rootQuery<{ id: number }>("INSERT INTO Games (title, status, automod_id, automod_state) VALUES ('Auto-mod: filler', 'Sign-up', 3005, 'signup') RETURNING id");
+      made.push(r[0]!.id);
+    }
+    expect(refusal(await call(U.other, 'POST', '/automod/games', next('Full site')))).toBe('409 am_limit_site');
+    // An admin is exempt from all three: past 20 on the site, and a third in Sign-up.
+    await start(U.admin, next('Admin one'));
+    await start(U.admin, next('Admin two'));
+    await start(U.admin, next('Admin three'));
+    expect(Number((await rootQuery<{ n: number }>("SELECT COUNT(*) AS n FROM Games WHERE automod_id IS NOT NULL AND status = 'Sign-up'"))[0]!.n)).toBeGreaterThan(20);
+    for (const id of made.splice(before)) {
+      await rootQuery("UPDATE Games SET status = 'Sign-up' WHERE id = ?", [id]); // game_delete takes only Sign-up games
+      await rootQuery('DELETE FROM Live_events WHERE game_id = ?', [id]);
+      await callProc('admin', 'game_delete', [U.admin, id]);
+    }
   });
 
   it('the admin page: level 1 only; the games still going, the post each waits for, the log', async () => {

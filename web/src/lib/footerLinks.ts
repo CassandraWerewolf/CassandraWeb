@@ -73,7 +73,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     title: 'More',
     optional: true,
     links: [
-      { title: 'Create your own Automod Template', href: '/automod/' },
+      { title: 'Create your own Automod Template', href: '/automod' },
       { title: 'Player Picture Thread', href: 'https://boardgamegeek.com/thread/225928', also: { title: 'By Player', href: '/game/225928' } },
       { title: 'Player Timezone Chart', href: '/timezones' },
       { title: 'Find WW players Elsewhere', href: '/social/' },

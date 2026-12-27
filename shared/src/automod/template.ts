@@ -3,6 +3,7 @@
 // owner works, and the server runs the same checks before a template leaves
 // Edit mode.
 import type { AmRole, AmTemplateDocument, AmTemplateInfo } from '../api/automod.ts';
+import { unknownPlaceholders } from './ruleset.ts';
 import {
   catalogRole,
   catalogRoleById,
@@ -69,6 +70,11 @@ export function templateProblems(t: TemplateForCheck): TemplateProblem[] {
     if (have < need) block('set_short', `Set ${i + 1} draws ${need} ${need === 1 ? 'role' : 'roles'} but has ${have}.`);
   });
   if (t.ruleset.trim() === '') block('no_ruleset', 'Write the rule set: it is the first post of each game.');
+  const unknown = unknownPlaceholders(t.ruleset);
+  if (unknown.length) {
+    const names = unknown.map((n) => `{{${n}}}`).join(', ');
+    block('unknown_placeholder', `${names} ${unknown.length === 1 ? "isn't a placeholder" : "aren't placeholders"}: use {{dusk}}, {{dawn}} or {{tiebreaker}}.`);
+  }
   if (!t.roles.some((r) => r.parity)) {
     block('no_parity', 'No role counts for parity, so the game would end at once. Tick Parity for the wolves.');
   }

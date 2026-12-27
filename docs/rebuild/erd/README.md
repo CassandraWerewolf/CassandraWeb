@@ -31,7 +31,7 @@ all in Node. elkjs is a dev-only package (license EPL-2.0 OR GPL-3.0-or-later); 
 
 Games, their seats and who holds them, moderators, roles, phases and game orders.
 
-`Games`, `Seats`, `Players`, `Moderators`, `Roles`, `Game_series`, `Game_day_log`, `Game_orders`, `Auto_dusk`, `Player_notes`
+`Games`, `Seats`, `Moderators`, `Roles`, `Game_series`, `Game_day_log`, `Game_orders`, `Players`, `Auto_dusk`, `Player_notes`
 
 ### [Posts and votes](votes.svg)
 

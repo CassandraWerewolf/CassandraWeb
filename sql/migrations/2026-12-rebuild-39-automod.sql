@@ -169,7 +169,7 @@ ALTER TABLE `AM_template`
     COMMENT 'none; choose (the priest views a dead player); daykill (gets the day kill victims'' views); all (also the night kill victims''); passive (roles are revealed while a priest lives)',
   MODIFY COLUMN `num_player_sets` varchar(50) NOT NULL DEFAULT '0' COMMENT 'How many roles are drawn from each player set, comma-separated ("7,1,1"); they add up to num_players',
   MODIFY COLUMN `mode` enum('Edit','Test','Active') NOT NULL DEFAULT 'Edit' COMMENT 'Edit: being changed; Test: its owner (and admins) may start games; Active: anyone may',
-  ADD COLUMN `ruleset` mediumtext NOT NULL DEFAULT '' COMMENT 'The rules post (BBCode) Cassandra puts at the head of each game; <daykill> (or <lynch>), <night> and <tiebreaker> are filled in' AFTER `description`,
+  ADD COLUMN `ruleset` mediumtext NOT NULL DEFAULT '' COMMENT 'The rules post (BBCode) Cassandra puts at the head of each game; {{dusk}}, {{dawn}} and {{tiebreaker}} are filled in' AFTER `description`,
   COMMENT = 'Automod templates: the rules Cassandra moderates a game by (rebuild migration 39)';
 
 -- ---------------------------------------------------------------- Games

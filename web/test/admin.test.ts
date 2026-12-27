@@ -101,7 +101,7 @@ describe('the admin pages', () => {
   it('the menu: admins get every link, staff only theirs, players nothing', async () => {
     adminApi()
     let wrapper = await mountAt('/admin')
-    expect(links(wrapper)).toEqual(['Add a BGG user and send them a password', 'Game IDs', 'Users and levels', 'Vote nicknames', 'Add Wolf of the Week'])
+    expect(links(wrapper)).toEqual(['Add a BGG user and send them a password', 'Game IDs', 'Users and levels', 'Vote nicknames', 'Automod games', 'Add Wolf of the Week'])
     wrapper.unmount()
 
     fakeApi({ me: { ...ADMIN, level: 2 } })

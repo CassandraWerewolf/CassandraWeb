@@ -245,7 +245,7 @@ export const AmTemplate = z.object({
   mode: AmMode,
   roles: z.array(AmRole.extend({ id, /** A game's seat had it: it can't be deleted. */ usedByGames: z.boolean() })),
   /** The games made from it, newest first. */
-  games: z.array(z.object({ id, number: z.number().int().nullable(), title: z.string(), status: z.string(), winner: AmSide.nullable() })),
+  games: z.array(z.object({ id, number: z.number().int().nullable(), title: z.string(), /** Its BGG thread (its page's address); null until Cassandra has made it. */ threadId: z.number().int().nullable(), status: z.string(), winner: AmSide.nullable() })),
   /** What you may do. */
   can: z.object({
     /** Change its settings, rule set and roles. */

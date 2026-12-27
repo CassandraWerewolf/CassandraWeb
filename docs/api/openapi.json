@@ -1680,7 +1680,7 @@
             }
           },
           "409": {
-            "description": "error: am_template_not_ready, automod_off, thread_in_use",
+            "description": "error: am_limit_signup, am_limit_site, am_limit_started, am_template_not_ready, automod_off, thread_in_use",
             "content": {
               "application/json": {
                 "schema": {
@@ -1693,6 +1693,9 @@
                       "properties": {
                         "error": {
                           "enum": [
+                            "am_limit_signup",
+                            "am_limit_site",
+                            "am_limit_started",
                             "am_template_not_ready",
                             "automod_off",
                             "thread_in_use"
@@ -28304,6 +28307,18 @@
                 "title": {
                   "type": "string"
                 },
+                "threadId": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "status": {
                   "type": "string"
                 },
@@ -28322,6 +28337,7 @@
                 "id",
                 "number",
                 "title",
+                "threadId",
                 "status",
                 "winner"
               ],

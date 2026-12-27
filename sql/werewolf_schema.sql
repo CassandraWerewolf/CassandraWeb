@@ -103,7 +103,7 @@ CREATE TABLE `AM_template` (
   `owner_id` int(10) unsigned NOT NULL,
   `name` varchar(80) NOT NULL,
   `description` mediumtext NOT NULL,
-  `ruleset` mediumtext NOT NULL DEFAULT '' COMMENT 'The rules post (BBCode) Cassandra puts at the head of each game; <daykill> (or <lynch>), <night> and <tiebreaker> are filled in',
+  `ruleset` mediumtext NOT NULL DEFAULT '' COMMENT 'The rules post (BBCode) Cassandra puts at the head of each game; {{dusk}}, {{dawn}} and {{tiebreaker}} are filled in',
   `num_players` int(2) NOT NULL,
   `num_player_sets` varchar(50) NOT NULL DEFAULT '0' COMMENT 'How many roles are drawn from each player set, comma-separated ("7,1,1"); they add up to num_players',
   `role_reveal` enum('yes','no') NOT NULL DEFAULT 'yes' COMMENT 'If changed edit "expand_role_reveal" in edit_functions.php',
@@ -599,6 +599,8 @@ CREATE TABLE `Games` (
   `automod_nextdeadline` datetime DEFAULT NULL COMMENT 'used by any game with auto dawn/dusk selected to indicate when the next one should be posted.',
   `automod_weekend` tinyint(1) DEFAULT NULL COMMENT 'Automod: 1 runs over weekends; NULL: no deadline falls on Saturday or Sunday (US Central)',
   `automod_timestamp` datetime DEFAULT NULL COMMENT 'Automod: when the game was made, then each dawn (activity checks, empty sign-ups)',
+  `automod_started_by` int(3) unsigned DEFAULT NULL COMMENT 'Automod: the player who started the game (the start limits); NULL: not an automod game, or started before rebuild migration 51',
+  `automod_started_at` datetime DEFAULT NULL COMMENT 'Automod: when the game was started (the 30-day start limit); NULL as automod_started_by',
   `phys_move_limit` tinyint(3) unsigned DEFAULT NULL,
   `phys_item_limit` tinyint(3) unsigned DEFAULT NULL,
   `phys_reset_moves` enum('none','dawn','dusk') NOT NULL DEFAULT 'none',
@@ -615,8 +617,10 @@ CREATE TABLE `Games` (
   KEY `fk_Games_parent_game_id` (`parent_game_id`),
   KEY `fk_Games_series_id` (`series_id`),
   KEY `fk_Games_automod_wait_action_id` (`automod_wait_action_id`),
+  KEY `fk_Games_automod_started_by` (`automod_started_by`,`automod_started_at`),
   CONSTRAINT `fk_Games_automod_id` FOREIGN KEY (`automod_id`) REFERENCES `AM_template` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Games_automod_wait_action_id` FOREIGN KEY (`automod_wait_action_id`) REFERENCES `Bgg_actions` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Games_automod_started_by` FOREIGN KEY (`automod_started_by`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Games_parent_game_id` FOREIGN KEY (`parent_game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_Games_series_id` FOREIGN KEY (`series_id`) REFERENCES `Game_series` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );

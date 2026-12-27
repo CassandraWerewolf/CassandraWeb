@@ -3,8 +3,7 @@
 // orders and automod templates. A port of safe_html() from werewolf/php/common.php.
 //
 // Allowed everywhere: b, i, u, br, font, color, hr, ul, ol, li, strike. A caller
-// may allow more tags, e.g. ['a'] for chat or ['lynch', 'night', 'tiebreaker']
-// for automod rules.
+// may allow more tags, e.g. ['a'] for chat.
 //
 // The text is read with parse5, a parser that follows the HTML standard as
 // browsers (and PHP's Dom\HTMLDocument) do, so tricks that fool pattern matching

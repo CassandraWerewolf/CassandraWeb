@@ -3,8 +3,11 @@
 // and filling a rule set's placeholders. BBCode, as BGG shows it.
 //
 // The starter is the old werewolf/automod/rulesets/template.txt (which no
-// code used), in Cassandra's words: "day kill" for "lynch", <daykill> for
-// <lynch>, spelling fixed. Owners' own rule sets are left as they wrote them.
+// code used), in Cassandra's words: "day kill" for "lynch", spelling fixed,
+// and Todd's deadline sentences (2026-12-26) with the {{dusk}}, {{dawn}} and
+// {{tiebreaker}} placeholders. Owners' old rule sets are converted to the same
+// placeholders when they are loaded (convertOldRuleset in rulesets.ts).
+import { fillRuleset, type RulesetValues } from 'cassy-shared/automod';
 
 /** The rule set a new template begins with: an example to change. */
 export const STARTER_RULESET = `Basic 9-Player Ruleset
@@ -36,9 +39,9 @@ export const STARTER_RULESET = `Basic 9-Player Ruleset
 
 [b]Day Kill Rules:[/b]
 
-Each day players vote for one player to be killed. The player receiving the most votes is killed. If there is a tie between two or more players, the tied player with the <tiebreaker> is killed.
+Each day players vote for one player to be killed. The player receiving the most votes is killed. If there is a tie between two or more players, the tied player with the {{tiebreaker}} is killed.
 
-The day kill is at <daykill> BGG time. Votes cast with this time-stamp are counted. Votes cast after this time are invalid. Votes made during the night phase are invalid.
+Dusk is at {{dusk}}. Votes cast with this time-stamp are counted. Votes cast after dusk are invalid. Votes made during the night phase are invalid.
 
 All votes must follow the Cassandra Vote Tally System rules (posted once the game starts). If all living players vote nightfall, dusk comes sooner.
 
@@ -47,7 +50,7 @@ Neither the player's role nor team is revealed when they are day killed.
 
 [b]Night Orders:[/b]
 
-Wolves, Seer, Sorcerer, and Priest must all submit their night orders by <night> BGG time. They do this with the Cassandra Game Order system in the Cassandra Chat System.
+Dawn is at {{dawn}}. Any night actions not set by dawn are forfeit. Wolves, Seer, Sorcerer, and Priest set their night orders with the Cassandra Game Order system in the Cassandra Chat System.
 
 The wolves' night kill choice is revealed with the DAWN post. The players' role and team are not revealed.
 
@@ -69,31 +72,8 @@ b{[b]Notice:[/b]
 Cassandra is moderating this game by herself. Questions go to the Cassandra thread on BGG: https://boardgamegeek.com/thread/168792}b
 `;
 
-/** What a rule set's placeholders become in a game's first post. */
-export interface RulesetValues {
-  /** The day kill deadline ("17:01", or "24 hours after Dawn" in a Fast game). */
-  daykill: string;
-  /** The night deadline. */
-  night: string;
-  /** "longest held vote" or "longest held last vote". */
-  tiebreaker: string;
-}
-
-/**
- * The rule set with its placeholders filled: <daykill> (or the old
- * <lynch>, which older rule sets use), <night> and <tiebreaker>, each
- * wherever it appears, in any case.
- *
- * @param text - the template's rule set (BBCode)
- * @param v - the game's words for each placeholder
- * @returns the rule set as the thread shows it
- */
-export function fillRuleset(text: string, v: RulesetValues): string {
-  return text
-    .replace(/<(?:daykill|lynch)>/gi, () => v.daykill)
-    .replace(/<night>/gi, () => v.night)
-    .replace(/<tiebreaker>/gi, () => v.tiebreaker);
-}
+// The placeholders are filled by fillRuleset in shared/ (the template page's preview uses it too).
+export { fillRuleset, type RulesetValues } from 'cassy-shared/automod';
 
 /**
  * The GeekMail to every player when a game starts (old automod.pl's "Auto-Mod Game Starting").
@@ -191,11 +171,11 @@ export function rulesPost(ruleset: string, g: GameSettingsText): string {
   const tiebreaker = tieBreakText(g.tieBreak);
   const values: RulesetValues =
     d.speed === 'Standard'
-      ? { daykill: clockText(d.dusk), night: clockText(d.dawn), tiebreaker }
-      : { daykill: `${lengthText(d.dayMinutes)} after Dawn`, night: `${lengthText(d.nightMinutes)} after Dusk`, tiebreaker };
+      ? { dusk: `${clockText(d.dusk)} BGG time`, dawn: `${clockText(d.dawn)} BGG time`, tiebreaker }
+      : { dusk: `${lengthText(d.dayMinutes)} after dawn`, dawn: `${lengthText(d.nightMinutes)} after dusk`, tiebreaker };
   const times =
     d.speed === 'Standard'
-      ? `Dusk: ${values.daykill}\nDawn: ${values.night}\n`
+      ? `Dusk: ${values.dusk}\nDawn: ${values.dawn}\n`
       : `This is a Fast game.\nDay length: ${lengthText(d.dayMinutes)}\nNight length: ${lengthText(d.nightMinutes)}\n`;
   const weekend = g.weekends ? 'This game will run over the weekend.' : 'This game will not run over the weekend.';
   let starts = '[b]This game will start when full.[/b]';

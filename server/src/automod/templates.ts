@@ -90,7 +90,7 @@ const TemplateRow = z.object({
   roles: json(z.array(RoleRow)),
   games: json(
     z.array(
-      z.object({ id: num, number: num.nullable(), title: z.string(), status: z.string(), winner: z.enum(['Good', 'Evil', 'Other']).nullable() }),
+      z.object({ id: num, number: num.nullable(), title: z.string(), threadId: num.nullable(), status: z.string(), winner: z.enum(['Good', 'Evil', 'Other']).nullable() }),
     ),
   ),
 });

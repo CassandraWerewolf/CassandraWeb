@@ -82,6 +82,11 @@ export const routes: RouteRecordRaw[] = [
   { path: '/admin/games', component: () => import('@/views/admin/AdminGamesPage.vue'), meta: { maxLevel: 1 } },
   { path: '/admin/users', component: () => import('@/views/admin/AdminUsersPage.vue'), meta: { maxLevel: 1 } },
   { path: '/admin/nicknames', component: () => import('@/views/admin/AdminNicknamesPage.vue'), meta: { maxLevel: 1 } },
+  // Automod (step 10): templates, one template, starting a game; the admins' games page.
+  { path: '/automod', component: () => import('@/views/automod/AutomodListPage.vue'), meta: { login: true } },
+  { path: '/automod/template/:id(\\d+)', component: () => import('@/views/automod/AutomodTemplatePage.vue'), meta: { login: true } },
+  { path: '/automod/new', component: () => import('@/views/automod/AutomodStartPage.vue'), meta: { login: true } },
+  { path: '/admin/automod', component: () => import('@/views/admin/AdminAutomodPage.vue'), meta: { maxLevel: 1 } },
 ]
 
 /** The site's router; tests pass a memory history and their own routes. */

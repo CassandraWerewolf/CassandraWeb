@@ -78,11 +78,10 @@ const right = computed(() => panelsOn('right'))
       </v-col>
       <v-col cols="12" md="7">
         <GamePanel v-for="p in right" :key="p.id" :panel="p" :rows="filtered(p)" />
-        <!-- No complexity legend: the filter bar's chips already show each badge with its name.
-             The automod link opens its pages once the automod port builds them. -->
+        <!-- No complexity legend: the filter bar's chips already show each badge with its name. -->
         <div class="d-flex flex-column">
           <router-link to="/games/new">Add a Game in Sign-up</router-link>
-          <a href="/automod/new.php">Add an Automod Game</a>
+          <router-link to="/automod/new">Add an Automod Game</router-link>
         </div>
       </v-col>
     </v-row>

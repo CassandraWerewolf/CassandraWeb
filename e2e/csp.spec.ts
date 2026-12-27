@@ -75,6 +75,9 @@ test.describe('the Content Security Policy', () => {
       ['/profile/PnA', 'Profile for PnA'],
       ['/password', 'Change Password'],
       ['/notifications', 'Notifications'],
+      ['/automod', 'Automod Templates'],
+      ['/automod/template/3005', 'Am Start'],
+      ['/automod/new', 'Start an Automod Game'],
     ];
     for (const [path, heading] of pages) {
       await page.goto(DIST_URL + path);
@@ -96,6 +99,7 @@ test.describe('the Content Security Policy', () => {
       ['/admin/games', 'Cassandra Game IDs'],
       ['/admin/users', 'Cassandra Users'],
       ['/admin/nicknames', 'Vote Nicknames'],
+      ['/admin/automod', 'Automod Games'],
     ];
     for (const [path, heading] of pages) {
       await page.goto(DIST_URL + path);

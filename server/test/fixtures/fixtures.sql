@@ -1273,7 +1273,7 @@ INSERT IGNORE INTO Roles (id, type) VALUES (3,'Seer'),(4,'Villager'),(5,'Hunter'
  (13,'Vigilante'),(14,'Witch'),(15,'Traitor'),(21,'Wolf Cub'),(22,'Cultist'),(23,'Martyr'),(24,'Aux Seer'),(25,'White Hat'),
  (26,'Random Role Seer'),(27,'Latent Seer');
 INSERT INTO AM_template (id, owner_id, name, description, ruleset, num_players, num_player_sets, role_reveal, random_n0, priest_type, mode) VALUES
- (3000,3000,'Am Basic','<p>Five players.</p>','[b]Rules[/b] <daykill>',5,'5','yes','no','none','Edit'),
+ (3000,3000,'Am Basic','<p>Five players.</p>','[b]Rules[/b] {{dusk}}',5,'5','yes','no','none','Edit'),
  (3001,3000,'Am Live','','Rules',5,'5','yes','no','none','Active'),
  (3002,3001,'Am Trial','','Rules',5,'4,1','no','yes','none','Test'),
  (3003,3001,'Am Draft','','',5,'4','yes','yes','none','Edit');
@@ -1338,8 +1338,8 @@ INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES
 -- a rule set that uses every placeholder. The test deletes the games it
 -- makes.
 INSERT INTO AM_template (id, owner_id, name, description, ruleset, num_players, num_player_sets, role_reveal, random_n0, priest_type, mode) VALUES
- (3005,3000,'Am Start','<p>Start me.</p>','Day kill at <daykill>, night at <night>, ties: <tiebreaker>.',5,'5','yes','no','none','Active'),
- (3006,3001,'Am Start Test','','Rules <lynch>',5,'5','yes','no','none','Test');
+ (3005,3000,'Am Start','<p>Start me.</p>','Dusk is {{dusk}}. Dawn is {{dawn}}. Ties: {{tiebreaker}}.',5,'5','yes','no','none','Active'),
+ (3006,3001,'Am Start Test','','Rules {{dusk}}',5,'5','yes','no','none','Test');
 INSERT INTO AM_roles (id, template_id, role_id, side, game_action, action_desc, group_name, n0_view_kind, view_hits_all, view_show,
                       reveal_kind, parity, require_role) VALUES
  (3050,3005,2,'Evil','alive','Kill','Wolves','none',0,NULL,'role',1,1),

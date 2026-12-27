@@ -158,6 +158,9 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   bad_automod_value: { status: 400, message: "One of those template values doesn't fit." },
   // Starting an automod game and the admin automod page (step 9).
   am_cannot_start: { status: 403, message: "You can't start a game from this template: it isn't Active, or it is in Test and isn't yours." },
+  am_limit_signup: { status: 409, message: 'You already have two automod games in Sign-up. You can start another once one of them begins.' },
+  am_limit_started: { status: 409, message: "You've started 5 automod games in the last 30 days, the most allowed. Please try again later." },
+  am_limit_site: { status: 409, message: 'There are already 20 automod games in Sign-up. Please try again once one of them begins.' },
   bad_automod_game: { status: 400, message: "One of those game settings doesn't fit." },
   am_not_stuck: { status: 409, message: "This game isn't stopped on a failed post." },
   bad_automod_post: { status: 400, message: 'Send a message of 1 to 10,000 characters.' },

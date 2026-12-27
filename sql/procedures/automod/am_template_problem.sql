@@ -7,7 +7,8 @@
 --   (inventory: werewolf/automod/change_mode.php: the sets add up, enough
 --   roles, a rule set; the rest are new in the rebuild, the engine's needs)
 -- Parameters: p_template_id (AM_template.id)
--- Returns: no_players, sets_total, set_short, no_ruleset, no_parity,
+-- Returns: no_players, sets_total, set_short, no_ruleset, unknown_placeholder
+--   (a {{…}} other than {{dusk}}, {{dawn}}, {{tiebreaker}}), no_parity,
 --   set_missing, kill_group, group_dead_chat, view_missing, action_targets,
 --   n0_random, n0_choice, n0_view, brutal_hidden; or NULL
 -- Errors: none
@@ -43,6 +44,9 @@ BEGIN
     RETURN 'set_short';
   END IF;
   IF v_ruleset NOT REGEXP '[^[:space:]]' THEN RETURN 'no_ruleset'; END IF;
+  IF REGEXP_REPLACE(v_ruleset, '(?i)\\{\\{\\s*(dusk|dawn|tiebreaker)\\s*\\}\\}', '') REGEXP '\\{\\{[^{}]*\\}\\}' THEN
+    RETURN 'unknown_placeholder';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM AM_roles r WHERE r.template_id = p_template_id AND r.parity = 1) THEN RETURN 'no_parity'; END IF;
   IF EXISTS (SELECT 1 FROM AM_roles r WHERE r.template_id = p_template_id AND r.require_role > v_count) THEN RETURN 'set_missing'; END IF;
   IF EXISTS (SELECT 1 FROM AM_roles r WHERE r.template_id = p_template_id AND r.action_desc = 'Kill' AND r.group_name IS NULL) THEN

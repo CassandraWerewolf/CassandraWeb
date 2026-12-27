@@ -175,7 +175,7 @@ describe.runIf(withFixtures)('automod templates (step 4)', () => {
     it('shows a template whole, roles by catalog key', async () => {
       const t = await get(3002, U.staff);
       expect(t).toMatchObject({ id: 3002, ownerName: 'AmOther', playerSets: [4, 1], roleReveal: false, randomN0: true, mode: 'Test' });
-      expect(t.games).toEqual([{ id: 3001, number: null, title: 'Am done', status: 'Finished', winner: 'Good' }]);
+      expect(t.games).toEqual([{ id: 3001, number: null, title: 'Am done', threadId: 93001, status: 'Finished', winner: 'Good' }]);
       expect(t.roles.map((r) => [r.id, r.role, r.usedByGames])).toEqual([
         [3020, 'werewolf', true],
         [3021, 'seer', false],
@@ -259,8 +259,8 @@ describe.runIf(withFixtures)('automod templates (step 4)', () => {
       await refused(U.other, 'POST', '/automod/templates', { players: 7 }, 400, 'bad_request');
       await ok(U.other, 'PUT', `/automod/templates/${id}/info`, { playerSets: [6, 1], priest: 'daykill', randomTinker: true });
       expect(await get(id, U.other)).toMatchObject({ playerSets: [6, 1], priest: 'daykill', randomTinker: true, randomWhiteHat: false });
-      await ok(U.other, 'PUT', `/automod/templates/${id}/ruleset`, { ruleset: '[b]New[/b] rules, <daykill> at <night>' });
-      expect((await get(id, U.other)).ruleset).toBe('[b]New[/b] rules, <daykill> at <night>');
+      await ok(U.other, 'PUT', `/automod/templates/${id}/ruleset`, { ruleset: '[b]New[/b] rules, {{dusk}} at {{dawn}}' });
+      expect((await get(id, U.other)).ruleset).toBe('[b]New[/b] rules, {{dusk}} at {{dawn}}');
       await ok(U.other, 'DELETE', `/automod/templates/${id}`);
       await refused(U.other, 'GET', `/automod/templates/${id}`, undefined, 404, 'am_template_not_found');
     });
@@ -394,6 +394,7 @@ describe.runIf(withFixtures)('automod templates (step 4)', () => {
       ['sets_total', { ...doc, players: 6 }],
       ['set_short', { ...doc, playerSets: [4, 1] }],
       ['no_ruleset', { ...doc, ruleset: ' \n ' }],
+      ['unknown_placeholder', { ...doc, ruleset: 'Dusk is {{ Dusk }}, dawn is {{dawns}}.' }],
       ['no_parity', { ...doc, roles: [{ ...roles[0]!, parity: false }, ...roles.slice(1)] }],
       ['set_missing', { ...doc, roles: [...roles, { ...newRole('villager'), set: 2 }] }],
       ['kill_group', { ...doc, roles: [{ ...roles[0]!, group: null }, ...roles.slice(1)] }],

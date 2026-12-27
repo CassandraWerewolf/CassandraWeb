@@ -12,7 +12,7 @@
 --   is_owner, is_admin (1 or 0), unfinished_games (games from it not
 --   Finished or Canceled), problem (am_template_problem), roles (a JSON
 --   array, by id: id, usedByGames, and am_role_write's fields), games (a
---   JSON array, newest first: id, number, title, status, winner)
+--   JSON array, newest first: id, number, title, threadId, status, winner)
 -- Errors: not_allowed (no logged-in user); am_template_not_found
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_get`(
     IN p_user_id int unsigned, IN p_template_id int unsigned)
@@ -36,7 +36,7 @@ BEGIN
          am_template_problem(t.id) AS problem,
          am_roles_json(t.id) AS roles,
          JSON_EXTRACT(COALESCE((
-           SELECT JSON_ARRAYAGG(JSON_OBJECT('id', g.id, 'number', g.number, 'title', g.title, 'status', g.status,
+           SELECT JSON_ARRAYAGG(JSON_OBJECT('id', g.id, 'number', g.number, 'title', g.title, 'threadId', g.thread_id, 'status', g.status,
                                             'winner', NULLIF(g.winner, '')) ORDER BY g.id DESC)
              FROM Games g WHERE g.automod_id = t.id), '[]'), '$') AS games
     FROM AM_template t

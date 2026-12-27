@@ -248,6 +248,7 @@ run $M/2026-12-rebuild-43-table-column-comments.sql && run $M/2026-12-rebuild-44
 run $M/2026-12-rebuild-46-password-breached.sql   # Users.password_breached_at (step 7.3)
 run $M/2026-12-rebuild-47-cleanup.sql   # the cleanup (cutover.md B5 step 4)
 run $M/2026-12-rebuild-48-tally-recount.sql && run $M/2026-12-rebuild-49-no-scheduled-games.sql
+run $M/2026-12-rebuild-51-automod-starter.sql   # who started each automod game (the start limits)
 docker exec "$db" mariadb -uroot -e "SELECT user, host FROM mysql.user ORDER BY 1"
 docker exec "$db" mariadb -uroot -N -e "SHOW TABLES LIKE 'Rebuild%'" werewolf; mark "B5 end"
 ```

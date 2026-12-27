@@ -330,7 +330,7 @@ const archiveColumns: Column<{ id: number; name: string; messages: number | null
         <a v-if="g.threadId" :href="`https://boardgamegeek.com/thread/${g.threadId}`">Go to Game Thread</a>
         <template v-if="!signUpOpen && g.lastArticle"> : <a :href="articleUrl(g.lastArticle)">Last retrieved post</a></template>
       </div>
-      <div v-if="g.automodId">Automod Template #{{ g.automodId }}</div>
+      <div v-if="g.automodId"><router-link :to="`/automod/template/${g.automodId}`">Automod Template #{{ g.automodId }}</router-link></div>
       <div v-if="g.autoVt !== 'No'">
         <router-link :to="`/game/${thread}/tally`">Vote Tally</router-link> :
         <router-link :to="{ path: `/game/${thread}/tally`, query: { by: 'voter' } }">Inverted Tally</router-link> :

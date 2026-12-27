@@ -10,7 +10,7 @@ function expectHarmless(input: string, tags: readonly string[] = []): void {
   if (!tags.includes('iframe')) expect(got).not.toMatch(/<\s*iframe/i);
 }
 
-const AUTOMOD = ['lynch', 'night', 'tiebreaker'];
+const EXTRA = ['mark', 'kbd'];
 const PROFILE = ['img', 'object', 'param', 'embed', 'a'];
 
 describe('ordinary text and formatting (unchanged)', () => {
@@ -40,8 +40,8 @@ describe('ordinary text and formatting (unchanged)', () => {
     expect(safeHtml(input, ['a'])).toBe(want);
   });
 
-  it('custom automod tags', () => {
-    expect(safeHtml('<lynch>Day</lynch> <night>N</night>', AUTOMOD)).toBe('<lynch>Day</lynch> <night>N</night>');
+  it('extra allowed tags', () => {
+    expect(safeHtml('<mark>Day</mark> <kbd>N</kbd>', EXTRA)).toBe('<mark>Day</mark> <kbd>N</kbd>');
   });
 
   it('allowed tags may be given in any case', () => {

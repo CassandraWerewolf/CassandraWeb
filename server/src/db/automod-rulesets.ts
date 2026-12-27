@@ -6,6 +6,14 @@
 //   npm run automod:rulesets -- --dir <folder>            load
 //   npm run automod:rulesets -- --dir <folder> --check    say what it would do, change nothing
 //   npm run automod:rulesets -- --dir <folder> --replace  also replace rule sets already there
+//   npm run automod:rulesets -- --dir <folder> --review <file>
+//                         write what the conversion changes (Markdown), no database
+//
+// Each file is converted as it is loaded (convertOldRuleset: the {{dusk}},
+// {{dawn}}, {{tiebreaker}} placeholders, "day kill" for "lynch", BBCode for
+// HTML; Todd, 2026-12-26). Todd reviewed the seed copies' changes in
+// docs/rebuild/automod-ruleset-review.md: at rollout, --review on production's
+// folder and a diff against that file shows anything edited since.
 //
 // Runs as the admin connection (CASSY_DB_*, as npm run db:procedures),
 // through the procedures am_rulesets_state and am_ruleset_load. A template
@@ -16,13 +24,13 @@
 //
 // --dir is read from server/ (npm runs the script there): give a full path.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import mysql, { type RowDataPacket } from 'mysql2/promise';
 import { adminConnectionOptions } from './admin-connection.ts';
-import { planLoad, rulesetText } from '../automod/rulesets.ts';
+import { convertOldRuleset, planLoad, rulesetFileTemplate, rulesetReview, rulesetText, ORPHAN_RULESETS } from '../automod/rulesets.ts';
 
-const USAGE = 'usage: npm run automod:rulesets -- --dir <folder> [--check] [--replace]';
+const USAGE = 'usage: npm run automod:rulesets -- --dir <folder> [--check] [--replace] [--review <file>]';
 
 /**
  * The first result set of a CALL.
@@ -45,11 +53,13 @@ async function main(argv: string[]): Promise<number> {
   let dir: string | null = null;
   let check = false;
   let replace = false;
+  let review: string | null = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dir' && argv[i + 1]) dir = argv[++i]!;
     else if (a === '--check') check = true;
     else if (a === '--replace') replace = true;
+    else if (a === '--review' && argv[i + 1]) review = argv[++i]!;
     else {
       console.error(USAGE);
       return 2;
@@ -65,6 +75,13 @@ async function main(argv: string[]): Promise<number> {
   } catch {
     console.error(`can't read the folder ${dir}`);
     return 2;
+  }
+  if (review !== null) {
+    const names = files.filter((n) => { const id = rulesetFileTemplate(n); return id !== null && !ORPHAN_RULESETS.includes(id); });
+    names.sort((a, b) => rulesetFileTemplate(a)! - rulesetFileTemplate(b)!);
+    writeFileSync(review, rulesetReview(names.map((name) => ({ name, text: rulesetText(readFileSync(join(dir, name))) }))));
+    console.log(`--review: ${names.length} rule sets read, the changes written to ${review}; nothing loaded`);
+    return 0;
   }
 
   const conn = await mysql.createConnection(adminConnectionOptions());
@@ -91,7 +108,7 @@ async function main(argv: string[]): Promise<number> {
         (results.empty ??= []).push(id);
         continue;
       }
-      const [rows] = await conn.query('CALL am_ruleset_load(?, ?, ?)', [id, rulesetText(readFileSync(join(dir, name))), replace ? 1 : 0]);
+      const [rows] = await conn.query('CALL am_ruleset_load(?, ?, ?)', [id, convertOldRuleset(rulesetText(readFileSync(join(dir, name)))), replace ? 1 : 0]);
       const result = String(firstSet(rows)[0]?.result);
       (results[result] ??= []).push(id);
     }
