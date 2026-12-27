@@ -83,12 +83,12 @@ what players posted since the cutover.
 - **To confirm:**
   - Does the jobs heartbeat reuse the old `cassy-scripts` heartbeat URL (`CASSY_HEARTBEAT_URL`),
     or get a new one?
-  - When does `CASSY_BGG_WRITE` go `on`? The stack file defaults it to off; while it's off,
-    nothing is posted to BGG: no tally posts, player lists or replacement replies, and no
-    password GeekMails, so "Create an account" and "Forgot your password?" wait too.
-    Recommended: on at go-live, with no `CASSY_BGG_WRITE_THREADS` or `CASSY_BGG_MAIL_TO`
-    limits. `CASSY_BGG_CREATE_THREADS` stays off until automod is switched on (C8); the BGG
-    thread-creation test passed on 2026-12-26.
+- **Decided (Todd, 2026-12-26): `CASSY_BGG_WRITE=on` at go-live**, with no
+  `CASSY_BGG_WRITE_THREADS` or `CASSY_BGG_MAIL_TO` limits. While it's off, nothing is posted
+  to BGG (no tally posts, player lists or replacement replies, and no password GeekMails, so
+  "Create an account" and "Forgot your password?" would wait too). `CASSY_BGG_CREATE_THREADS`
+  stays off until automod is switched on (C8); the BGG thread-creation test passed on
+  2026-12-26.
 - **Check:** `docker secret ls --format '{{.Name}}'` shows all 13 `cassy_*` names (names only).
 
 ### A3. The stack file, the deploy flow and Docker Hub
@@ -102,7 +102,7 @@ what players posted since the cutover.
     `CASSY_JOBS_IMAGE=cassandraproject/jobs:main`, `CLOUDFLARE_TUNNEL_TOKEN` and `BGG_USERNAME`
     copied from the old stack's variables, `CASSY_BGG_USER_AGENT` (the value BGG's Cloudflare
     rule lets through; Todd types it), `CASSY_HEARTBEAT_URL` (A2),
-    `CASSY_BGG_WRITE=off` until A2 decides, `CASSY_AUTOMOD=off`, **`CASSY_PHYSICS=on`**
+    **`CASSY_BGG_WRITE=on`** (A2, Todd 2026-12-26), `CASSY_AUTOMOD=off`, **`CASSY_PHYSICS=on`**
     (Required: physics games are running, and with it off their move and item orders stall;
     Todd, 2026-12-26), `CASSY_BGG_CREATE_THREADS=off`, and `CASSY_VAPID_PUBLIC_KEY` (printed
     in B6c).
