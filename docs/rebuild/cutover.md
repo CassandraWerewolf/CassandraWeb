@@ -23,12 +23,12 @@ Python and shell), `db` (MariaDB) and `cloudflared`.
 `mobile/` builds and avatars), `valkey` ×1, `jobs` ×1 (never more than one copy), and the same
 `db` and `cloudflared`. See the plan's "Architecture" and "Serving without nginx".
 
-**Who does what:**
-- **Todd:** everything on the server, in Portainer, in Better Stack, in GitHub's settings and
-  in the AWS console, and every secret. Claude never sees a secret.
-- **Claude, with Todd's OK:** Cloudflare changes (the `cf` CLI, one step at a time), commands
-  and files for Todd to run, and checks from outside (curl, and the read-only `cassy-audit`
-  reports).
+**Who does what (Todd, 2026-12-27: "My only contribution should be managing secrets"):**
+- **Todd:** every secret (typed at `cassy-stack secrets`' prompts and into the stack's
+  environment), creating Claude's temporary account (A10) and deleting it afterwards (C1),
+  GitHub's settings and the AWS console. Claude never sees a secret.
+- **Claude:** the steps on the server through its temporary account (A10), Better Stack
+  through its API, Cloudflare with the `cf` CLI (each change after Todd's OK), and the checks.
 
 **Each step has two parts:** what to do, and the check that it worked.
 
@@ -215,18 +215,31 @@ what players posted since the cutover.
   - how running physics and automod games are handled during the outage.
 - **Check:** the notice is posted.
 
+### A10. Claude's temporary account on production (Todd, 2026-12-27)
+- **Who:** Claude writes the commands; Todd runs them on the server and adds the public key.
+- **Do:** a `claude` account, key only (a new key pair on Todd's Mac, made for the day), in
+  the `docker` group with passwordless `sudo`, expiring by itself the day after the cutover
+  (`usermod --expiredate`). Reached through the same Cloudflare tunnel route as `cassy-audit`
+  (check whether that route needs any change: a Cloudflare change needs Todd's OK).
+  - docker access alone amounts to root, so the expiry and the deletion (C1) are the limits.
+- **Rehearsed:** run 2 on the VM uses the same split (Todd types only the secrets).
+- **Check:** `ssh` as `claude` runs `docker stack services` and `sudo -n true`.
+
 ## B. The day
 
 ### B1. Post the notice
 - **Who:** Todd.
 - **Check:** it's visible where players will see it.
 
-### B2. Pause monitoring
-- **Who:** Todd.
-- **Do:** pause the Better Stack home-page monitor ("BGG Werewolf Stats", 3-minute checks).
-  The `cassy-scripts` heartbeat (10-minute grace) goes quiet once `scripts` stops, so pause it
-  too. B10 resumes them.
-- **Check:** both show as paused. The status page stays green.
+### B2. Scheduled maintenance on the status page (Todd, 2026-12-27: say it's down, don't hide it)
+- **Who:** Claude, through Better Stack's API.
+- **Do:** a status report of type `maintenance` on the status page for the site, starting now
+  and ending 3 hours later (A5's estimate); the affected resources show "maintenance". If its
+  monitor still alerts during maintenance, pause the home-page monitor ("BGG Werewolf Stats")
+  and the `cassy-scripts` heartbeat as well (try on the day before, or check the docs).
+  Better Stack keeps maintenance time apart from downtime; whether it counts toward the
+  uptime percentage isn't stated.
+- **Check:** the status page shows the maintenance.
 
 ### B3. Stop the old site
 - **Who:** Todd.
@@ -425,10 +438,10 @@ what players posted since the cutover.
   - the Fun Statistics appear after `jobs`' first hourly refresh;
   - `cassy-audit containers` shows the new services.
 
-### B10. Resume monitoring
-- **Who:** Todd.
-- **Do:** resume the home-page monitor, and the heartbeats paused in B2, plus the new `jobs`
-  heartbeat if it is a new one.
+### B10. End the maintenance and resume monitoring
+- **Who:** Claude, through Better Stack's API.
+- **Do:** end the maintenance report now (its `ends_at`), and resume anything paused in B2,
+  plus the new `jobs` heartbeat if it is a new one.
 - **Check:** everything shows green.
 
 ### B11. Tell the players
