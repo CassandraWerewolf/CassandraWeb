@@ -1,20 +1,24 @@
 # server/
 
 The rebuilt site's server side, in TypeScript on Node: the API (`src/api/`),
-the database layer (`src/db/`) and, from phase 6, the jobs. The plan and the
-procedure rules: `docs/rebuild/procedures.md`.
+the database layer (`src/db/`) and the jobs (`src/jobs/`). The procedure
+rules: `docs/dev/database.md`; the rest of the developer guide: `docs/dev/`.
 
 All commands run from the repo root.
 
 ## Running the API in development
 
-The API runs on your Mac and uses the VM's database through an SSH tunnel.
+The API runs on your machine against a development database: the development stack's
+(`docker compose up -d`, see the root README) or another one you reach through an SSH
+tunnel.
 
-1. Once: set passwords for the four web accounts on the VM's database, and put
-   them in `server/.env` (copy `server/env.example`; `.env` is git-ignored).
-2. In one terminal window, open the tunnel and leave it open:
-   `ssh -N -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -L 3307:127.0.0.1:3306 todd@172.16.69.50`
-3. In another: `npm run dev:api`. It restarts on every change.
+1. Once: set passwords for the database's login accounts, and put them and the
+   database's address in `server/.env` (copy `server/env.example`; `.env` is git-ignored,
+   never commit it).
+2. If the database is on another machine, open a tunnel to it and leave it open, for example
+   `ssh -N -L <local port>:127.0.0.1:3306 <user>@<host>`, with `CASSY_DB_PORT` set to the
+   local port.
+3. Then: `npm run dev:api`. It restarts on every change.
 4. Check it: `curl http://127.0.0.1:3100/api/health`, or through the web dev
    server (`cd web && npm run dev`), which sends `/api` on to it:
    `curl http://localhost:5180/api/health` (the web dev server answers on
@@ -43,7 +47,7 @@ Trying it with `curl` (the cookie jar keeps the login cookie between commands):
 ```
 read -rs "PW?Password: "; echo
 curl -s -c /tmp/cassy-jar -H 'X-Cassy-Request: 1' -H 'Content-Type: application/json' \
-  --data "$(jq -n --arg p "$PW" '{name: "Beowulf", password: $p, remember: false}')" \
+  --data "$(jq -n --arg p "$PW" '{name: "YourName", password: $p, remember: false}')" \
   http://127.0.0.1:3100/api/login; unset PW; echo
 curl -s -b /tmp/cassy-jar http://127.0.0.1:3100/api/me; echo
 curl -s -b /tmp/cassy-jar -c /tmp/cassy-jar -X POST -H 'X-Cassy-Request: 1' -o /dev/null -w '%{http_code}\n' \
@@ -57,7 +61,7 @@ rm -f /tmp/cassy-jar
 |---|---|
 | `npm run typecheck` | TypeScript |
 | `npm test` | unit tests, no database |
-| `npm run test:db` | database tests on a throwaway database on the VM |
-| `npm run test:db -- --real` | read-only tests on the VM's real data |
+| `npm run test:db -- --local` | database tests on a throwaway database in Docker |
+| `npm run test:db` | the same on a shared test server over SSH (`CASSY_TEST_VM`) |
 
-More in `docs/rebuild/procedures.md`, "Tests".
+More in `docs/dev/database.md`, "Tests".

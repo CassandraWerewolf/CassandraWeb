@@ -1,4 +1,4 @@
-// The data model diagrams (docs/rebuild/erd/), made from the schema file:
+// The data model diagrams (docs/dev/erd/), made from the schema file:
 // one overview with every table grouped by area (src/erd/overview.ts), and
 // one diagram per area (src/erd/areas.ts) with each table's columns and
 // foreign keys. ELK (elkjs, a dev-only package: EPL-2.0 OR
@@ -18,7 +18,7 @@ import { parseSchema, type Table } from './schema.ts';
 /** The schema file the diagrams are drawn from. */
 export const SCHEMA_FILE = resolve(import.meta.dirname, '../../../sql/werewolf_schema.sql');
 /** Where the diagrams and their README go. */
-export const ERD_DIR = resolve(import.meta.dirname, '../../../docs/rebuild/erd');
+export const ERD_DIR = resolve(import.meta.dirname, '../../../docs/dev/erd');
 
 /**
  * Which area each table is in.
@@ -86,14 +86,14 @@ function readme(tables: readonly Table[]): string {
   return out.join('\n');
 }
 
-/** One file of docs/rebuild/erd/: its name and its contents. */
+/** One file of docs/dev/erd/: its name and its contents. */
 export interface ErdFile {
   name: string;
   content: string;
 }
 
 /**
- * Every file of docs/rebuild/erd/: overview.svg, one .svg per area, and README.md.
+ * Every file of docs/dev/erd/: overview.svg, one .svg per area, and README.md.
  * @param sql - The schema file's text; by default it is read from sql/werewolf_schema.sql.
  * @param only - When given, just these file names (for example `['games.svg']`).
  * @returns The files, in a fixed order.

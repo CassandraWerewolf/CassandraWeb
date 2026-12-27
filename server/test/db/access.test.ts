@@ -1,5 +1,5 @@
 // What each account may do, generated from the procedure files' Access lines
-// (docs/rebuild/procedures.md, "Accounts"). A new procedure is covered here
+// (docs/dev/database.md, "Accounts"). A new procedure is covered here
 // without writing a test.
 //
 // Refused calls and refused table access never run anything, so they are

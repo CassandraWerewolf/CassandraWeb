@@ -2,31 +2,21 @@
 
 The rebuilt desktop site: Vue 3, Vuetify 4, Pinia and Vue Router, in the classic look
 (the old site's colors, fonts and plain bordered tables), with every table a
-Vuetify data table players can sort and customize. Part of the main-site rebuild
-(phase 2: mockups).
+Vuetify data table players can sort and customize.
 
-## Run the mockup
+## Run it
 
-The mockup reads a snapshot of real data from the dev VM. The snapshot is real data,
-so it is git-ignored and stays on this Mac.
+From the repo root: `npm install` once, start the API (`npm run dev:api`, see
+[server/README.md](../server/README.md)), then:
 
 ```sh
 cd web
-npm install
-# Take the snapshot (re-run it for fresh data):
-ssh todd@172.16.69.50 'cd ~/cassy-test && docker compose exec -T web php' \
-  < mock/export-front-page.php > public/mock/front-page.json
-# A game's page, tally and vote log (any BGG thread id; 3526360 is game 3612):
-ssh todd@172.16.69.50 'cd ~/cassy-test && docker compose exec -T web php -- 3526360' \
-  < mock/export-game.php > public/mock/game-3526360.json
-# A player's stats, games played and games modded (the mockup lists xandryyte and Beowulf):
-for p in xandryyte Beowulf; do
-  ssh todd@172.16.69.50 "cd ~/cassy-test && docker compose exec -T web php -- $p" \
-    < mock/export-player.php > public/mock/player-$p.json
-done
-npm run dev          # http://localhost:5180, /game/3526360, /player/Beowulf
+npm run dev          # http://localhost:5180; /api is sent on to the API
 npm run typecheck
+npm test
 ```
+
+How pages are built: [docs/dev/ui.md](../docs/dev/ui.md).
 
 ## Vuetify first
 
@@ -37,7 +27,7 @@ Every piece is a Vuetify component, except these, which are hand-written on purp
   responsive image with wrappers; it doesn't sit inline beside text.
 - **The footer's Discord badge** is a plain `<img>` in its link, for the same reason:
   it sits in a line of text. (The "Powered by BGG" logo stands alone, so it is a `v-img`.)
-- **Action links** (`ActionLink`: sign up, replace a player, moderator tools) are a plain
+- **Action links** (sign up, replace a player, moderator tools) are a plain
   `<a href="#">` with a click handler, so they look like the classic links but send a
   request instead of opening an address (no action is a GET link, and no `javascript:`
   URLs, which the Content Security Policy blocks).
@@ -58,21 +48,3 @@ Every piece is a Vuetify component, except these, which are hand-written on purp
 Exact versions, the latest when added. TypeScript stays on 6.0.3 because `vue-tsc`
 3.4.4 can't run with TypeScript 7 (`ERR_PACKAGE_PATH_NOT_EXPORTED ./lib/tsc`), as in
 mobile/. Re-check when a new `vue-tsc` ships.
-
-## Mockup-only parts
-
-- The game page's "Mockup view" bar picks who is looking (`?as=player|mod|admin`) and
-  can show a finished game as if it were running (`?status=progress`) or in sign-up
-  (`?status=signup`), so the rules for hidden roles and the sign-up tools can be seen.
-  The Moderator Controls' "(mockup: show the tally as off)" link shows the form that
-  turns the auto tally on, since game 3612's tally is already on. On the real site the API sends each viewer only what they
-  may see.
-- The game page's editors (`FieldEditor`, `GameDetailsTable`, `SeatEditor`, "Edit all
-  seats", `ModControls`) change the loaded game until you reload, and a snackbar shows the request the
-  real site would send (`src/lib/gameEdits.ts`, `src/stores/mockSave.ts`). Nothing is sent.
-- Action links, and the comment pencils on the player pages, open "Not in the mockup",
-  saying what they would do.
-- The player pages' "Mockup view" bar shows them as the player themself or as someone
-  else (`?as=self|other`; without it, your own page is Beowulf's).
-- Player notes (the players table's Notes column) are kept in this browser
-  (localStorage `cassandra.notes`); the real site keeps them in `Player_notes`.

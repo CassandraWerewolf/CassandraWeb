@@ -18,6 +18,9 @@ site it replaces lives on in git history (the `main` branch before the rebuild w
 Until go-live its folders (`werewolf/`, `bin/`, `php/`, `psalm/`) are still in this branch for
 reference; the new site never runs them, and they go at go-live.
 
+**Working on the code?** Start with [AGENTS.md](AGENTS.md): the hard rules on one page, and which
+file in [docs/dev/](docs/dev/) covers each topic. How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## What's in this repo
 
 | Path | What it is |
@@ -30,7 +33,7 @@ reference; the new site never runs them, and they go at go-live.
 | `e2e/` | Browser tests (Playwright). |
 | `docker/` | The images (`Dockerfile`, targets `api` and `jobs`) and the development stack's database setup and secrets script (`dev/`). |
 | `deploy/` | The production scripts (`cassy-deploy`, `cassy-stack`, `cassy-backup`, `cassy-audit`, `cassy-migrate`, `new-server.sh`) and how deploys work. |
-| `docs/` | The rebuild's notes (`rebuild/`: procedures, API, cutover, inventory, data model diagrams), the API reference (`api/`), guides and security notes. |
+| `docs/` | The developer guide (`dev/`: architecture, database, API, UI, jobs, testing, doc comments, data model diagrams), the API reference (`api/`), guides, security notes, and the rebuild's working notes (`rebuild/`, removed after go-live). |
 | `bin/rebuild-inventory-check.mjs` | Checks that every page, script and database object of the old site has a row in `docs/rebuild/inventory.md`. |
 | `docker-compose.yml` | The development stack: the production stack's shape on your machine. |
 | `docker-compose.prod.yml` | The production stack. Portainer holds the copy production runs (see [deploy/README.md](deploy/README.md)). |
@@ -42,7 +45,7 @@ reference; the new site never runs them, and they go at go-live.
 | Language | TypeScript, run by Node 26 through `tsx` (no build step on the server) |
 | API | Fastify 5, three copies behind Docker Swarm's load balancing |
 | Jobs | One copy: the BGG post collector and vote counting, physics, automod, posts to BGG, Fun Statistics, Web Push, and the daily jobs (stale sign-ups, avatars) |
-| Database | MariaDB 12.3 in strict mode. The site calls only stored procedures. Each login account (`cassy_guest`, `cassy_player`, `cassy_staff`, `cassy_admin`, `cassy_jobs`, `cassy_live`) may run only the procedures its level needs, and has no table rights ([docs/rebuild/procedures.md](docs/rebuild/procedures.md)). |
+| Database | MariaDB 12.3 in strict mode. The site calls only stored procedures. Each login account (`cassy_guest`, `cassy_player`, `cassy_staff`, `cassy_admin`, `cassy_jobs`, `cassy_live`) may run only the procedures its level needs, and has no table rights ([docs/dev/database.md](docs/dev/database.md)). |
 | Cache and live updates | Valkey 9 |
 | Front ends | Vue 3, Vuetify 4 and Pinia, built with Vite |
 | Production | Docker Swarm on one server, managed in Portainer, reached only through a Cloudflare Tunnel |
@@ -84,7 +87,7 @@ top of `docker-compose.yml`.
 - **Stored procedures** live in `sql/procedures/`, one file per routine, with a header that
   names the accounts allowed to run it. `npm run db:procedures` installs what changed and sets
   each routine's grants to match its header; production does this on every deploy. The rules:
-  [docs/rebuild/procedures.md](docs/rebuild/procedures.md).
+  [docs/dev/database.md](docs/dev/database.md).
 - **Tables, views and triggers** change through a migration in `sql/migrations/`, with a
   rollback file, and `sql/werewolf_schema.sql` (or `werewolf_routines.sql`) updated to match,
   so a fresh database gets the change too. Existing databases (the dev VM, production) don't
@@ -103,11 +106,11 @@ Run these from the repo root.
 | `npm run e2e` | The browser tests: a throwaway database, the API and the site, then Playwright. The mobile app's tests run in Chromium and in WebKit (Safari's engine) at an iPhone's size. Needs Docker, and `npx playwright install chromium webkit` once. |
 | `node bin/rebuild-inventory-check.mjs` | Every part of the old site has a row in `docs/rebuild/inventory.md` |
 | `npm run openapi` | Regenerates the API reference (`docs/api/openapi.json`) after a route changes |
-| `npm run erd` | Regenerates the data model diagrams (`docs/rebuild/erd/`) after a schema change |
+| `npm run erd` | Regenerates the data model diagrams (`docs/dev/erd/`) after a schema change |
 
 Every `.ts` file and every SQL routine carries documentation comments (TSDoc blocks; SQL
 headers plus a `COMMENT`), so editors and DBeaver can show them. The rules:
-[docs/rebuild/documentation.md](docs/rebuild/documentation.md). Write in US English.
+[docs/dev/documentation.md](docs/dev/documentation.md). Write in US English.
 
 ## Contributing and deploying
 
@@ -123,4 +126,4 @@ headers plus a `COMMENT`), so editors and DBeaver can show them. The rules:
 
 How deploys, rollbacks, backups and the server work: [deploy/README.md](deploy/README.md).
 
-Found a bug or have an idea? [Open an issue](../../issues/new/choose).
+More in [CONTRIBUTING.md](CONTRIBUTING.md). Found a bug or have an idea? [Open an issue](../../issues/new/choose).

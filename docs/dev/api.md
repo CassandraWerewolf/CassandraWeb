@@ -1,6 +1,6 @@
 # API conventions
 
-How every endpoint of the rebuilt site works (rebuild phase 5). The desktop site and the mobile app use the same endpoints. Procedures have their own conventions in [procedures.md](procedures.md).
+How every endpoint works. The desktop site and the mobile app use the same endpoints. Procedures have their own conventions in [database.md](database.md).
 
 ## Where things go
 
@@ -33,11 +33,11 @@ Every error body is `{"error": "<code>", "message": "<a sentence for players>"}`
 | 400 | The request is badly shaped, or asks for something that can't be (a wrong action, target or emoji). |
 | 401 | `logged_out`, or `blocked` (the request logged a blocked user out). |
 | 403 | You can see it but may not do this: you can't post in the room (the code is the reason: `room_locked`, `window_closed`, …), it isn't yours, you hold no seat. |
-| 404 | It doesn't exist, **or you may not see it: the same answer** (Todd, 2026-12-24). Ids can't be tried one by one to learn that a room, message, thread or order log exists. |
+| 404 | It doesn't exist, **or you may not see it: the same answer**. Ids can't be tried one by one to learn that a room, message, thread or order log exists. |
 | 409 | The state refuses it now: too late to edit, locked, dead, hidden by the moderator; or a foreign key refused the change (`conflict`). |
 | 429 | Too many: `wait` (with `Retry-After`, in seconds), `too_many` (searches, with `Retry-After`), `too_many_streams`, `throttled`. |
 | 500 | A server bug; nothing about it is in the answer. A refusal code missing from `refusals.ts` ends up here and is logged. |
-| 502 | BGG couldn't be asked (`bgg_error`): the avatar refresh, checking a thread id (step 5.5a; a thread BGG says isn't there is 400 `bad_thread`), and checking a new player's name (step 5.5b; a name BGG doesn't know is 400 `no_bgg_user`). |
+| 502 | BGG couldn't be asked (`bgg_error`): the avatar refresh, checking a thread id (a thread BGG says isn't there is 400 `bad_thread`), and checking a new player's name (a name BGG doesn't know is 400 `no_bgg_user`). |
 
 **Procedure refusals** (`SIGNAL SQLSTATE '45000'`) answer as `refusals.ts` lists them; the code itself is the error code. A test reads every `SIGNAL` in `sql/procedures/` and fails if a code is missing from the table. A route may answer a code its own way where the thing is public anyway (`config.refusals`): a game's chat search and "mark all read" answer `not_allowed` with 403, since anyone may see that the game exists; hiding a message answers it with 403, since "no such message" and "not an editor" share that code, so 403 tells nothing either way.
 
@@ -47,7 +47,7 @@ Player-facing words say "Cassandra" (never "Cassy") and "day kill" (never "lynch
 
 - Ids are numbers; field names are camelCase.
 - Times are UTC, ISO 8601 (`callProc` converts the database's Central times).
-- A game is addressed by its id, never its BGG thread number (Todd, 2026-12-24): `Games.thread_id` can be empty and ids never change. The old `/game/N` address (a thread number) looks up the id once (step 5.3).
+- A game is addressed by its id, never its BGG thread number: `Games.thread_id` can be empty and ids never change. The `/game/N` page address (a thread number) looks up the id once.
 - Lists page by id: `before` (older than), `after` (newer than), `limit` (at most 100).
 - Data goes in a JSON body, never in the address, for every change (POST, PUT, DELETE). A choice that would otherwise be a path segment with odd characters (an emoji) goes in the body too.
 

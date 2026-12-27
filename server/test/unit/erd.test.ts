@@ -1,4 +1,4 @@
-// The data model diagrams (src/erd/, docs/rebuild/erd/).
+// The data model diagrams (src/erd/, docs/dev/erd/).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -39,7 +39,7 @@ function expectHops(d: Traced) {
   }
 }
 
-describe('docs/rebuild/erd', () => {
+describe('docs/dev/erd', () => {
   it('matches the schema file (run npm run erd after changing sql/werewolf_schema.sql)', async () => {
     const files = await buildErd(schema);
     const committed = readdirSync(ERD_DIR).sort();

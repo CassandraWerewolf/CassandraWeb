@@ -1,5 +1,5 @@
 // The only route from Node to the database: one prepared CALL per request,
-// as one of the per-level accounts (docs/rebuild/procedures.md).
+// as one of the per-level accounts (docs/dev/database.md).
 //
 //   configureDb({ host, port, database, passwords })   once, at start-up
 //   callProc('guest', 'games_signups')                  rows of the first result set

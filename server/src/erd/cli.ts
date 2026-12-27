@@ -1,5 +1,5 @@
 // npm run erd: writes the data model diagrams and their README to
-// docs/rebuild/erd/ (src/erd/diagram.ts), and removes diagrams of areas
+// docs/dev/erd/ (src/erd/diagram.ts), and removes diagrams of areas
 // that no longer exist. `npm run erd -- games.svg` writes just that file
 // and removes nothing.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';

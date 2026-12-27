@@ -1,5 +1,5 @@
 // Reads and checks the routine files in sql/procedures/, following the rules in
-// docs/rebuild/procedures.md. Touches no database.
+// docs/dev/database.md. Touches no database.
 
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -62,7 +62,7 @@ export function loadRoutineFiles(dir: string): LoadResult {
 const HEAD =
   /^CREATE\s+OR\s+REPLACE\s+DEFINER\s*=\s*`?cassy_owner`?@`?localhost`?\s+(PROCEDURE|FUNCTION)\s+`?([A-Za-z0-9_]+)`?\s*\(/i;
 
-/** Lines every routine file's header must have, besides `Access:` (docs/rebuild/procedures.md). */
+/** Lines every routine file's header must have, besides `Access:` (docs/dev/database.md). */
 const HEADER_LINES = ['Called by', 'Parameters', 'Returns', 'Errors'] as const;
 
 /** Checks one file's text; `path` is only used for the file-name rule. */
@@ -107,7 +107,7 @@ export function parseRoutineFile(path: string, text: string): { file: RoutineFil
     name = head[2] ?? '';
     const expected = basename(path, '.sql');
     if (name !== expected) errors.push(`defines ${name}, but the file is named ${expected}.sql`);
-    // The header's summary line names the routine (docs/rebuild/documentation.md).
+    // The header's summary line names the routine (docs/dev/documentation.md).
     const summary = header.find((l) => /^--\s*\S/.test(l)) ?? '';
     if (!summary.toLowerCase().startsWith(`-- ${name.toLowerCase()}:`)) errors.push(`the header must start with "-- ${name}: <what it does>"`);
   }

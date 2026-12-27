@@ -1,6 +1,6 @@
 # Stored procedures: layout and conventions
 
-The rebuilt site reaches the database only through stored procedures. Node
+The site reaches the database only through stored procedures. Node
 never builds SQL: `server/db/callProc` sends one prepared `CALL name(?, …)`
 per request, and the database accounts may run procedures but can't read or
 write any table directly.
@@ -8,16 +8,19 @@ write any table directly.
 ## Where they live
 
 - One routine per file: `sql/procedures/<group>/<name>.sql`, file name = routine name.
-- Groups follow the inventory: `admin`, `auth`, `automod`, `bgg` (`bgg_action_add`:
-  what BGG should be told, recorded for the jobs service), `chat`, `collector`,
-  `competition`, `game` (one game: page, settings, moderator tools), `games`
-  (lists across games), `perm` (the permission rules: helper functions that
-  every procedure applying a rule calls, and `perm_game`, `perm_chat_room`,
+- The groups: `admin`, `auth`, `automod`, `avatars`, `bgg` (`bgg_action_add`:
+  what BGG should be told, recorded for the jobs service), `chat`, `chatsetup`
+  (moderators' room setup), `collector`, `game` (one game: page, settings,
+  moderator tools), `games` (lists across games), `live` (the live-update
+  outbox), `notes`, `orders`, `perm` (the permission rules: helper functions
+  that every procedure applying a rule calls, and `perm_game`, `perm_chat_room`,
   `perm_record` for Node), `physics`, `players` (profiles, stats, ranks),
-  `push` (Web Push: your devices, switches and mutes for the API; who to
-  notify, and what was sent, for the jobs service's sender), `signups`, `social`, `stats` (the Fun Statistics: `stat_<id>` per stat,
-  worked out by `stats_refresh`), `system` (the API's and the jobs service's own needs,
-  such as `health_ping` and `job_daily_claim`), `votes` (votes and tally).
+  `prefs`, `push` (Web Push: your devices, switches and mutes for the API; who
+  to notify, and what was sent, for the jobs service's sender), `search`,
+  `signups`, `stats` (the Fun Statistics: `stat_<id>` per stat, worked out by
+  `stats_refresh`), `system` (the API's and the jobs service's own needs, such
+  as `health_ping` and `job_daily_claim`), `timezones`, `votes` (votes and
+  tally).
 - A helper function or procedure that several procedures share lives in the
   group that owns the rule (for example `games/game_stale_reason.sql`).
 
@@ -27,7 +30,7 @@ write any table directly.
 -- games_signups: the front page's sign-up lists.
 --
 -- Access: guest, player, staff, admin
--- Called by: GET /api/front (inventory: werewolf/src/Games/Games.php)
+-- Called by: GET /api/front
 -- Parameters: none
 -- Returns: one row per game; see the column list below.
 -- Errors: none
@@ -130,7 +133,7 @@ END
   nothing can change between the check and the write.
 - Deletes say what they remove: every child row is deleted (or its reference
   cleared) explicitly, children before parents. Nothing relies on the old
-  delete triggers, which stay only for the old site and hand edits.
+  delete triggers, which stay only for hand edits.
 - Helpers (`Access: none`) never start or end a transaction; their caller does.
 - A helper procedure that answers several values at once uses `OUT` parameters
   (`chat/chat_read_window`: readable, member, the read window), so every
@@ -176,11 +179,10 @@ dump runs that file too.
   data is refused. MariaDB can't refuse SQL outright: `SELECT 1+1` or
   `SELECT SLEEP(5)` still runs, which reads nothing and is cut off by the
   statement limit.
-- The login accounts start locked. Todd sets each password, which unlocks it:
+- The login accounts start locked. Setting each password unlocks it:
   `ALTER USER cassy_player@'%' IDENTIFIED BY '…' ACCOUNT UNLOCK;`
-- `root` (everything) and `dbuser` (the old site, until cutover) still run any
-  SQL. `cassy_owner` also has the `TRIGGER` right: the old triggers run as it
-  since rebuild migration 45, so `dbuser` can go at cutover. In the
+- `root` (everything) still runs any SQL. `cassy_owner` also has the `TRIGGER`
+  right: the old triggers run as it since rebuild migration 45. In the
   production stack, rebuild migration 44 narrows the login accounts' `%` to
   the stack's app network (`10.251.0.0/255.255.255.0`, pinned
   in `docker-compose.prod.yml`), drops `root@'%'`, and lets `root@localhost`
@@ -212,10 +214,8 @@ It runs as root for now, like the migrations.
    exactly the listed accounts, nothing else for anyone (grants added or
    removed by hand are put back). Re-creating a routine keeps its grants.
 4. **Orphans:** a routine running as `cassy_owner` with no file is listed and
-   kept; `--drop-orphans` drops it. Since rebuild migration 45 that includes
-   the old site's 4 functions (`Get_name`, `get_non_voters`,
-   `get_non_voters_count`, `Get_tally`), which the rebuild doesn't call: drop
-   them only with Todd's OK.
+   kept; `--drop-orphans` drops it. Read the list first: a drop can't be
+   undone.
 
 Options: `--check` reports what would change and changes nothing (exit 1 if
 anything would); `--dir <path>` reads another folder (tests). Exit codes:
@@ -238,7 +238,7 @@ output (`server/scripts/deploy-procedures-vm.sh`). `CASSY_TEST_VM` picks
 another host, `CASSY_VM_DB_CONTAINER` another container (default
 `cassandraweb-db-1`); the old-site copy (`cassy-old-*`) is refused.
 
-**Production (phase 9):** `deploy/cassy-deploy` runs it at every deploy, before
+**Production:** `deploy/cassy-deploy` runs it at every deploy, before
 the services update, in a one-off container of the new jobs image: as uid 0
 (which `unix_socket` maps to `root@localhost`), over the database's socket on
 the shared `db_socket` volume, with no network at all (`--network none`). No
@@ -287,5 +287,4 @@ test data or change data use `it.runIf(withFixtures)` / `describe.runIf(...)`.
 a database without the `Test_fixture_marker` table, and the real-data mode on one
 with it, so a test that changes data can't run on real data. The five login
 accounts get random passwords for the run (never printed) and are locked again
-with the `invalid` hash afterwards, as migration 19 left them. (Phase 4, when
-the API uses real passwords on the VM, changes this.)
+with the `invalid` hash afterwards, as migration 19 left them.

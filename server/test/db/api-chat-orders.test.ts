@@ -3,7 +3,7 @@
 // database account, and the real procedures, on the test data only.
 //
 // The permission matrix: every endpoint, called as each kind of viewer, gives
-// the status the rules say (docs/rebuild/api.md): 404 for anything you may not
+// the status the rules say (docs/dev/api.md): 404 for anything you may not
 // see, 403 for what you see but may not do, 401 logged out or blocked.
 // Test data: game 530, users 1010-1018, rooms 660-662 (fixtures.sql).
 import type { AddressInfo } from 'node:net';

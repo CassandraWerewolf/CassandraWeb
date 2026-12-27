@@ -1,7 +1,7 @@
 -- Rebuild migration 19: the six database accounts of the rebuilt site.
 --
 -- Todd, 2026-12-23: one account per user level, each limited to the stored
--- procedures its level may run (docs/rebuild/procedures.md, "Accounts").
+-- procedures its level may run (docs/dev/database.md, "Accounts").
 --
 --   cassy_owner@localhost  holds the table rights and is the DEFINER of every
 --                          procedure. It can never log in: locked, and its

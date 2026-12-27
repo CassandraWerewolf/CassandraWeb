@@ -1,5 +1,5 @@
 // Installs the routines in sql/procedures/ and brings their EXECUTE grants in
-// line with each file's Access line (docs/rebuild/procedures.md, "Deploying").
+// line with each file's Access line (docs/dev/database.md, "Deploying").
 //
 //   npm run db:procedures                  apply
 //   npm run db:procedures -- --check       only report; exit 1 if anything is out of date

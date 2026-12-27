@@ -1,6 +1,6 @@
 // ESLint for the rebuild. `npm run lint`; root `npm test` runs it first.
 //   1. Every exported function, class, interface, type alias, enum and const in
-//      a .ts file needs a TSDoc block (docs/rebuild/documentation.md).
+//      a .ts file needs a TSDoc block (docs/dev/documentation.md).
 //   2. No SQL in server/ outside server/src/db/: Node reaches the database only
 //      through callProc (stored procedures, src/db/callProc.ts), and only
 //      src/db/ may import mysql2 or hold SQL text (the procedure deploy's).

@@ -160,7 +160,7 @@ Source: `bin/automod.pl`, `bin/automod_sub.pl`, `bin/game_function_sub.pl`. It r
 ## 3. Template editor and starting a game
 
 ### Endpoints
-All follow `docs/rebuild/api.md`: ids are numbers, fields camelCase, every change has a JSON body, and anything you may not see answers 404.
+All follow `docs/dev/api.md`: ids are numbers, fields camelCase, every change has a JSON body, and anything you may not see answers 404.
 
 | Endpoint | Who | Procedure |
 |---|---|---|

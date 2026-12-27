@@ -17,7 +17,7 @@
 //   PUT  /api/games/:id/chat/read-all          → ReadAllAnswer
 //   GET  /api/games/:id/chat/search?…          ChatSearchQuery → ChatSearchResult[]
 //
-// Errors (docs/rebuild/api.md): 404 not_allowed for a room, thread or message
+// Errors (docs/dev/api.md): 404 not_allowed for a room, thread or message
 // you may not read (the same answer as one that doesn't exist); 403 with a
 // CannotPostReason as the code when you can't post; the rest as
 // server/src/api/refusals.ts lists them.

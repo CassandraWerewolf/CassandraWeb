@@ -1,4 +1,4 @@
-// The rules every endpoint follows (step 5.1, docs/rebuild/api.md), without a
+// The rules every endpoint follows (step 5.1, docs/dev/api.md), without a
 // database: every route declares who may call it; procedure refusals answer
 // as refusals.ts says, and every SIGNAL code in sql/procedures/ is listed
 // there; requests that don't fit their shape answer 400 before anything runs;

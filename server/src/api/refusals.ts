@@ -4,7 +4,7 @@
 // fails if a code is missing here (test/unit/refusals.test.ts); an unknown
 // code answers 500 and is logged.
 //
-// The statuses (docs/rebuild/api.md):
+// The statuses (docs/dev/api.md):
 //   400  the request asks for something that can't be (a wrong action, target, emoji)
 //   403  you can see it but may not do this (you can't post, it isn't yours)
 //   404  it doesn't exist, or you may not see it: the same answer, so ids can't

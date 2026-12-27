@@ -1,5 +1,5 @@
 -- The rebuilt site's database accounts (rebuild migration 19 created them on
--- existing databases; docs/rebuild/procedures.md, "Accounts", explains them).
+-- existing databases; docs/dev/database.md, "Accounts", explains them).
 -- A fresh database loads this first, before the schema, data and routines:
 -- the views, functions and triggers name cassy_owner as their definer (rebuild
 -- migration 45), and MariaDB refuses a view on another view whose definer

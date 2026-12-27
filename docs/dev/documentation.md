@@ -1,6 +1,6 @@
 # Documentation comments
 
-A standing rule for the rebuild (Todd, 2026-12-25): every new or changed
+Every new or changed
 `.ts` file and every new or changed SQL routine carries the comments below,
 in the same commit as the code. They are what VS Code's hover and
 autocomplete show, and what DBeaver shows for a routine.
@@ -81,7 +81,7 @@ BEGIN
 END
 ```
 
-The rest of the file layout is in [procedures.md](procedures.md). Changing a
+The rest of the file layout is in [database.md](database.md). Changing a
 `COMMENT` changes the statement's hash, so the routine is redeployed; nothing
 else needs doing.
 
@@ -89,7 +89,7 @@ else needs doing.
 
 Two documents are made from the code, and a unit test fails when one is out of date:
 
-- `npm run openapi` writes `docs/api/openapi.json`, the API description (see `docs/rebuild/api.md`).
-- `npm run erd` writes the data model diagrams in `docs/rebuild/erd/` from `sql/werewolf_schema.sql`:
+- `npm run openapi` writes `docs/api/openapi.json`, the API description (see `docs/dev/api.md`).
+- `npm run erd` writes the data model diagrams in `docs/dev/erd/` from `sql/werewolf_schema.sql`:
   an overview and one diagram per area. A new table needs a line in `server/src/erd/areas.ts`;
-  `docs/rebuild/erd/README.md` explains how to read them.
+  `docs/dev/erd/README.md` explains how to read them.
