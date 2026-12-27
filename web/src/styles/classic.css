@@ -83,3 +83,14 @@ a:hover { color: red; text-decoration: underline; }
 .v-label {
   font-size: 12px;
 }
+
+/* A disabled button reads as gray, never as a paler copy of the active one (Todd, 2026-12-27:
+   Vuetify only veils it in white, so a disabled blue button looked light blue and clickable). */
+.v-btn.v-btn--disabled.v-btn--variant-flat,
+.v-btn.v-btn--disabled.v-btn--variant-elevated {
+  background-color: #e4e4e4 !important;
+  color: #8c8c8c !important;
+}
+.v-btn.v-btn--disabled .v-btn__overlay {
+  opacity: 0 !important;
+}
