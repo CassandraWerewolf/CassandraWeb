@@ -90,6 +90,8 @@ export interface AppOptions {
   vapidPublicKey?: string | null;
   /** Automod is switched on (CASSY_AUTOMOD=on); off (the default): new automod games are refused. */
   automod?: boolean;
+  /** Physics is switched on (CASSY_PHYSICS=on); off (the default): "Process now" is refused. */
+  physics?: boolean;
 }
 
 /** What the app calls; tests replace parts. */
@@ -251,7 +253,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       adminRoutes(api);
       physicsRoutes(api);
       prefsRoutes(api);
-      physicsOrderRoutes(api);
+      physicsOrderRoutes(api, options.physics ?? false);
       discordRoutes(api, deps.discordOnline);
       pushRoutes(api, options.vapidPublicKey ?? null);
       automodRoutes(api, deps.checkThread, options.automod ?? false);

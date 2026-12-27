@@ -22,7 +22,7 @@
 # has no way out (its collector and avatar refresh fail quietly; its BGG token is a
 # placeholder), the api has no BGG token (its "Refresh from BGG" says so), and the
 # api's Discord badge is off. Settings you may want in a .env file next to this one
-# (git-ignored): CASSY_AUTOMOD=on, CASSY_VAPID_PUBLIC_KEY.
+# (git-ignored): CASSY_AUTOMOD=on, CASSY_PHYSICS=on, CASSY_VAPID_PUBLIC_KEY.
 
 x-app-env: &app-env
   CASSY_DB_HOST: db
@@ -34,6 +34,9 @@ x-app-env: &app-env
   # Automod: off (the default) refuses new automod games (api) and skips its round
   # (jobs). Switch both on together.
   CASSY_AUTOMOD: ${CASSY_AUTOMOD:-off}
+  # Physics: off (the default) carries out no physics orders (jobs) and refuses
+  # "Process now" (api). Switch both on together.
+  CASSY_PHYSICS: ${CASSY_PHYSICS:-off}
   CASSY_LOG_LEVEL: ${CASSY_LOG_LEVEL:-info}
 
 services:

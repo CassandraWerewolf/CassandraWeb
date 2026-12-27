@@ -1,8 +1,8 @@
 // The jobs service's loop (the `jobs` service, exactly one copy; replaces the
 // `scripts` loop in docker-compose.prod.yml and bin/run_collect_posts.sh).
 //
-// Every round: the round tasks marked 'start' (physics processing,
-// src/jobs/physics.ts, so a slow BGG fetch never delays it), the collector
+// Every round: the round tasks marked 'start' (physics processing when
+// CASSY_PHYSICS=on, src/jobs/physics.ts, so a slow BGG fetch never delays it), the collector
 // (src/jobs/collector.ts), the other round tasks (automod), the Better Stack
 // heartbeat, then, once an hour, the Fun Statistics (procedure
 // stats_refresh). Then a 60 s pause, as the old loop had; rounds never

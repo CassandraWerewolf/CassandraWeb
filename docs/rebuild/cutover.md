@@ -99,8 +99,10 @@ what players posted since the cutover.
     `CASSY_JOBS_IMAGE=cassandraproject/jobs:main`, `CLOUDFLARE_TUNNEL_TOKEN` and `BGG_USERNAME`
     copied from the old stack's variables, `CASSY_BGG_USER_AGENT` (the value BGG's Cloudflare
     rule lets through; Todd types it), `CASSY_HEARTBEAT_URL` (A2),
-    `CASSY_BGG_WRITE=off` until A2 decides, `CASSY_AUTOMOD=off`,
-    `CASSY_BGG_CREATE_THREADS=off`, and `CASSY_VAPID_PUBLIC_KEY` (printed in B6c).
+    `CASSY_BGG_WRITE=off` until A2 decides, `CASSY_AUTOMOD=off`, **`CASSY_PHYSICS=on`**
+    (Required: physics games are running, and with it off their move and item orders stall;
+    Todd, 2026-12-26), `CASSY_BGG_CREATE_THREADS=off`, and `CASSY_VAPID_PUBLIC_KEY` (printed
+    in B6c).
 - **Settled: the order on the day** (part B). The images exist only after the merge, so:
   1. merge to `main` (B6a). GitHub builds and publishes both images. Its deploy step then
      fails harmlessly: the server still has the old `cassy-deploy`, which can't find a

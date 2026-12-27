@@ -29,7 +29,8 @@
 #   CASSY_API_IMAGE, CASSY_JOBS_IMAGE, CLOUDFLARE_TUNNEL_TOKEN, BGG_USERNAME,
 #   CASSY_BGG_USER_AGENT (required: the value BGG's Cloudflare rule lets through),
 #   CASSY_VAPID_PUBLIC_KEY, CASSY_HEARTBEAT_URL, CASSY_BGG_WRITE (default off),
-#   CASSY_AUTOMOD (default off), and the optional CASSY_BGG_* limits.
+#   CASSY_AUTOMOD (default off), CASSY_PHYSICS (default off; set on), and the
+#   optional CASSY_BGG_* limits.
 #
 # Networks, each with a fixed range:
 #   tunnel 10.250.0.0/24  cloudflared ↔ api. The api trusts CF-Connecting-IP only
@@ -65,6 +66,9 @@ x-app-env: &app-env
   # Automod: off refuses new automod games (api) and skips its round (jobs).
   # Switch both on together, and only with Todd's go-ahead.
   CASSY_AUTOMOD: ${CASSY_AUTOMOD:-off}
+  # Physics: off carries out no physics orders (jobs) and refuses "Process now" (api);
+  # they wait. Production sets it on (games running with physics stall without it).
+  CASSY_PHYSICS: ${CASSY_PHYSICS:-off}
   CASSY_LOG_LEVEL: info
 
 services:

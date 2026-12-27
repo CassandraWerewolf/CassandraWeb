@@ -142,6 +142,7 @@ cd ~/cassy-rehearsal && (umask 077
   echo "CLOUDFLARE_TUNNEL_TOKEN="; echo "BGG_USERNAME="
   echo "CASSY_VAPID_PUBLIC_KEY="; echo "CASSY_HEARTBEAT_URL="
   echo "CASSY_BGG_WRITE=off"; echo "CASSY_BGG_CREATE_THREADS=off"; echo "CASSY_AUTOMOD=off"
+  echo "CASSY_PHYSICS=on"   # as on the day: physics writes only the database and chat
   echo "CASSY_DAILY_AT_UTC=10:00"; } > new.env)
 ```
 

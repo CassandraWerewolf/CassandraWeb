@@ -17,7 +17,8 @@
 //   web_assets sweep when CASSY_WEB_ASSETS_DIR is set)
 //   npm run jobs -- physics [<game>]
 //       carry out the physics orders whose time has come now (one physics
-//       round, src/jobs/physics.ts; <game>: that game's only)
+//       round, src/jobs/physics.ts; <game>: that game's only); only with
+//       CASSY_PHYSICS=on
 //   npm run jobs -- automod [<game>]
 //       one automod round now: each automod game (or that one) takes the
 //       step that is due (src/jobs/automod.ts)
@@ -62,6 +63,9 @@
 //                                 api copy has marked for 30 days are deleted (src/web/assets.ts)
 //   CASSY_AUTOMOD                 on: the service runs automod's round after the collector (run);
 //                                 anything else: it doesn't (the automod command still runs)
+//   CASSY_PHYSICS                 on: the service carries out physics orders at the start of each
+//                                 round (run), and the physics command works; anything else:
+//                                 neither, and orders wait (Todd, 2026-12-26)
 //   CASSY_VALKEY_URL              optional (run, physics): the live doorbell (redis://host:port),
 //                                 rung after each round's work; missing: the API's 2 s poll alone
 //   CASSY_VALKEY_USER             its ACL user (jobs)
@@ -90,7 +94,7 @@ import { automodRound } from './automod.ts';
 import { physicsRound } from './physics.ts';
 import { pushRound, VAPID_SUBJECT, webPushTransport, type VapidKeys } from './push.ts';
 import { P256DH_BYTES, pushKey } from '../push/subscription.ts';
-import { runService } from './service.ts';
+import { runService, type RoundTask } from './service.ts';
 import { sweepSharedAssets } from '../web/assets.ts';
 import { tallyPoster } from './tallyPost.ts';
 import { NEW_VOTE_SCAN, PERL_VOTE_SCAN, runVoteScan } from './votes.ts';
@@ -173,6 +177,20 @@ export function vapidFromEnv(env: NodeJS.ProcessEnv = process.env): { keys: Vapi
   if (!publicKey) throw new Error('CASSY_VAPID_PUBLIC_KEY must be a VAPID public key (65 bytes, base64url)');
   if (!privateKey) throw new Error('CASSY_VAPID_PRIVATE_KEY must be a VAPID private key (32 bytes, base64url)');
   return { keys: { publicKey, privateKey, subject: VAPID_SUBJECT }, why: 'Web Push is on' };
+}
+
+/**
+ * The tasks of each round besides the collector, by the switches that are on.
+ *
+ * @param env - the environment (CASSY_PHYSICS, CASSY_AUTOMOD)
+ * @param logLine - where the tasks log
+ * @returns physics processing (at the start) when CASSY_PHYSICS=on, then automod when CASSY_AUTOMOD=on
+ */
+export function roundTasks(env: NodeJS.ProcessEnv, logLine: (line: string) => void): RoundTask[] {
+  return [
+    ...(env.CASSY_PHYSICS === 'on' ? [{ name: 'physics', at: 'start' as const, run: () => physicsRound(logLine) }] : []),
+    ...(env.CASSY_AUTOMOD === 'on' ? [{ name: 'automod', run: () => automodRound(logLine) }] : []),
+  ];
 }
 
 /**
@@ -307,6 +325,7 @@ export async function main(argv: string[]): Promise<number> {
       process.once('SIGTERM', onSignal);
       process.once('SIGINT', onSignal);
       log(`[bgg] ${bgg.why}`);
+      log(`[physics] ${process.env.CASSY_PHYSICS === 'on' ? 'on' : 'off (CASSY_PHYSICS is not on): physics orders wait'}`);
       log(`[automod] ${process.env.CASSY_AUTOMOD === 'on' ? 'on' : 'off (CASSY_AUTOMOD is not on)'}`);
       const outbox = outboxSender({ writer: bgg.writer, why: bgg.why, firstArticle: bggFirstArticleFinder(bgg.token), log });
       const bell = openRinger();
@@ -319,10 +338,7 @@ export async function main(argv: string[]): Promise<number> {
         signal: stop.signal,
         heartbeatUrl: process.env.CASSY_HEARTBEAT_URL || null,
         outbox,
-        tasks: [
-          { name: 'physics', at: 'start', run: () => physicsRound(log) },
-          ...(process.env.CASSY_AUTOMOD === 'on' ? [{ name: 'automod', run: () => automodRound(log) }] : []),
-        ],
+        tasks: roundTasks(process.env, log),
         ...(bell ? { ring: () => bell.ring() } : {}),
         daily: dailyTasks(process.env, bgg.token),
         dailyDeps: { at },
@@ -355,6 +371,7 @@ export async function main(argv: string[]): Promise<number> {
     } else if (command === 'physics') {
       const only = game === undefined ? undefined : gameId(game);
       if (rest.length > 0) throw new UsageError(`unknown option ${rest[0]}`);
+      if (process.env.CASSY_PHYSICS !== 'on') throw new Error('physics is off (CASSY_PHYSICS is not on): nothing was carried out');
       configureDb(jobsDbConfig());
       const bell = openRinger();
       const round = await physicsRound(log, only === undefined ? {} : { gameId: only });

@@ -41,6 +41,9 @@
 //                             jobs service alone (src/jobs/cli.ts)
 //   CASSY_AUTOMOD             on: new automod games may be started (the jobs service
 //                             reads the same switch to run them); anything else: refused
+//   CASSY_PHYSICS             on: a moderator's "Process now" carries out physics orders (the
+//                             jobs service reads the same switch for its rounds); anything
+//                             else: refused, and orders wait (Todd, 2026-12-26)
 
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -93,6 +96,8 @@ export interface ApiConfig {
   vapidPublicKey: string | null;
   /** Automod is switched on (CASSY_AUTOMOD=on): new automod games may be started. */
   automod: boolean;
+  /** Physics is switched on (CASSY_PHYSICS=on): "Process now" carries out physics orders. */
+  physics: boolean;
 }
 
 /** How to reach the Valkey doorbell (CASSY_VALKEY_URL, _USER, _PASSWORD). */
@@ -229,6 +234,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     valkey,
     vapidPublicKey,
     automod: env.CASSY_AUTOMOD === 'on',
+    physics: env.CASSY_PHYSICS === 'on',
   };
 }
 

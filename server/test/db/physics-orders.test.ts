@@ -35,7 +35,7 @@ const EXIT = { gate: 202401, vault: 202402 } as const;
 const ITEM = { lamp: 202401, rock: 202402, note: 202403, statue: 202404, key: 202405, whisper: 202406, coin: 202407, ghost: 202408 } as const;
 const JS = { 'x-cassy-request': '1', 'sec-fetch-site': 'same-origin' };
 
-const app = buildApp({ logLevel: 'silent', trustProxy: false }, {
+const app = buildApp({ logLevel: 'silent', trustProxy: false, physics: true }, {
   live: null,
   refreshAvatar: async () => ({ result: 'unchanged', file: null }),
 });

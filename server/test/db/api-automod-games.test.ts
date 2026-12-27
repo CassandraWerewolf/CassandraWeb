@@ -260,8 +260,8 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
     const t = (await call(U.staff, 'GET', '/automod/templates/3005')).json() as { games: { id: number; threadId: number | null }[] };
     expect(t.games.find((g) => g.id === sixth)?.threadId).toBe(thread - 1);
     // The site: fill Sign-up to 20 automod games with placeholder games.
-    const [{ n }] = await rootQuery<{ n: number }>("SELECT COUNT(*) AS n FROM Games WHERE automod_id IS NOT NULL AND status = 'Sign-up'");
-    for (let i = Number(n); i < 20; i++) {
+    const n = Number((await rootQuery<{ n: number }>("SELECT COUNT(*) AS n FROM Games WHERE automod_id IS NOT NULL AND status = 'Sign-up'"))[0]!.n);
+    for (let i = n; i < 20; i++) {
       const r = await rootQuery<{ id: number }>("INSERT INTO Games (title, status, automod_id, automod_state) VALUES ('Auto-mod: filler', 'Sign-up', 3005, 'signup') RETURNING id");
       made.push(r[0]!.id);
     }
