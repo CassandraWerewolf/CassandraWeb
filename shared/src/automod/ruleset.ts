@@ -18,8 +18,12 @@ export interface RulesetValues {
 /** The placeholder names a rule set may use, each written {{name}}. */
 export const RULESET_PLACEHOLDERS = ['dusk', 'dawn', 'tiebreaker'] as const;
 
-/** Any {{…}} in a rule set, capturing its name (spaces around it allowed). */
-const PLACEHOLDER = /\{\{\s*([^{}]*?)\s*\}\}/g;
+/**
+ * Any {{…}} in a rule set, capturing what's inside; callers trim it (spaces around the
+ * name are allowed). No `\s*` around the capture: overlapping repeats made the match
+ * slow (polynomial) on a long run of spaces after "{{" with no closing braces.
+ */
+const PLACEHOLDER = /\{\{([^{}]*)\}\}/g;
 
 /**
  * Whether a {{…}} name is one of the placeholders.
@@ -40,7 +44,10 @@ const known = (name: string): name is keyof RulesetValues => (RULESET_PLACEHOLDE
  * @returns the rule set as the thread shows it
  */
 export function fillRuleset(text: string, v: RulesetValues): string {
-  return text.replace(PLACEHOLDER, (whole, name: string) => (known(name) ? v[name.toLowerCase() as keyof RulesetValues] : whole));
+  return text.replace(PLACEHOLDER, (whole, inside: string) => {
+    const name = inside.trim();
+    return known(name) ? v[name.toLowerCase() as keyof RulesetValues] : whole;
+  });
 }
 
 /**
@@ -52,5 +59,5 @@ export function fillRuleset(text: string, v: RulesetValues): string {
  * @returns the unknown names, in the order they first appear
  */
 export function unknownPlaceholders(text: string): string[] {
-  return [...new Set([...text.matchAll(PLACEHOLDER)].map((m) => m[1]!).filter((n) => !known(n)))];
+  return [...new Set([...text.matchAll(PLACEHOLDER)].map((m) => m[1]!.trim()).filter((n) => !known(n)))];
 }

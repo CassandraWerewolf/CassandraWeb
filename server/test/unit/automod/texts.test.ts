@@ -42,6 +42,16 @@ describe('the texts', () => {
     expect(unknownPlaceholders('{{dusk}} {{dusks}} {{ night }} {{dusks}} {{TieBreaker}} {single}')).toEqual(['dusks', 'night']);
     expect(unknownPlaceholders('{{}}')).toEqual(['']);
   });
+
+  it('stays fast on a long run of spaces after "{{" with no closing braces (CodeQL: polynomial regex)', () => {
+    const v = { dusk: '5:01 PM BGG time', dawn: '9:01 AM BGG time', tiebreaker: 'longest held vote' };
+    const slow = '{{{{' + '\t'.repeat(50_000);
+    const started = performance.now();
+    expect(fillRuleset(slow, v)).toBe(slow);
+    expect(unknownPlaceholders(slow)).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(fillRuleset('{{\t dusk \t}}', v)).toBe('5:01 PM BGG time');
+  });
 });
 
 describe('converting an old rule set', () => {

@@ -33,6 +33,17 @@ describe('markMentions', () => {
       names: ['Tom & Jerry', 'Bob'],
     });
   });
+
+  it('stays fast on a long run of "<" or "@" (CodeQL: polynomial regex)', () => {
+    const started = performance.now();
+    expect(markMentions('@' + '<'.repeat(50_000), ['Bob']).names).toEqual([]);
+    expect(markMentions('x'.repeat(50_000) + ' @'.repeat(20_000), ['Bob']).names).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  it('checks only the character next to the name', () => {
+    expect(markMentions('é@Bob @Bobé (@Bob)', ['Bob'])).toEqual({ html: `é@Bob @Bobé (${span('Bob')})`, names: ['Bob'] });
+  });
 });
 
 describe('isReactionEmoji', () => {

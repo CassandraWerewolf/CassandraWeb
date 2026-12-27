@@ -42,14 +42,20 @@ export function markMentions(html: string, names: readonly string[]): MarkedMent
   const found: string[] = [];
   if (candidates.length === 0 || !html.includes('@')) return { html, names: found };
 
-  const out = html.split(/(<[^>]*>)/).map((part, i) => {
+  // `[^<>]`, not `[^>]`: cleaned HTML has no "<" inside a tag, and a run of "<" with no ">"
+  // made the old pattern rescan to the end from each one (polynomial).
+  const out = html.split(/(<[^<>]*>)/).map((part, i) => {
     if (i % 2 === 1) return part; // a tag
     let result = '';
     let at = 0;
     for (let i2 = part.indexOf('@'); i2 !== -1; i2 = part.indexOf('@', i2 + 1)) {
-      if (i2 < at || WORD_BEFORE.test(part.slice(0, i2))) continue;
+      // Only the character before the "@" (two code units, for a letter outside the BMP).
+      if (i2 < at || WORD_BEFORE.test(part.slice(Math.max(0, i2 - 2), i2))) continue;
       const match = candidates.find(
-        (c) => part.startsWith(c.escaped, i2 + 1) && !WORD_AFTER.test(part.slice(i2 + 1 + c.escaped.length)),
+        (c) => {
+          const end = i2 + 1 + c.escaped.length;
+          return part.startsWith(c.escaped, i2 + 1) && !WORD_AFTER.test(part.slice(end, end + 2));
+        },
       );
       if (!match) continue;
       result += `${part.slice(at, i2)}<span class="mention">@${match.escaped}</span>`;
