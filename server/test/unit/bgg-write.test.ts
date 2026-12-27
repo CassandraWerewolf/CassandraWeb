@@ -14,6 +14,7 @@ import {
   LOGIN_RETRY_MS,
   postIdFromAnswer,
   sessionIdFrom,
+  loginCookies,
   threadIdFromAnswer,
 } from '../../src/bgg/write.ts';
 import { setBggUserAgent } from '../../src/bgg/client.ts';
@@ -55,7 +56,12 @@ function fakeBgg(script: { login?: Reply[]; article?: Reply[]; thread?: Reply[];
   return { seen, fetchImpl };
 }
 
-const loggedIn = () => new Response('{}', { status: 200, headers: { 'set-cookie': 'SessionID=abc123; Path=/; HttpOnly' } });
+const loggedIn = () => {
+  const headers = new Headers();
+  for (const c of ['bggusername=Cassandra; Path=/', 'bggpassword=hashed; Path=/', 'SessionID=abc123; Path=/; HttpOnly', 'old=deleted; expires=Thu, 01 Jan 1970'])
+    headers.append('set-cookie', c);
+  return new Response('{}', { status: 200, headers });
+};
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const writer = (fetchImpl: typeof fetch, extra: ConstructorParameters<typeof BggWriter>[1] = {}) =>
   new BggWriter(CREDS, { fetch: fetchImpl, gapMs: 0, ...extra });
@@ -197,6 +203,7 @@ describe('the BGG write client', () => {
     expect(postIdFromAnswer('not json')).toBeNull();
     expect(sessionIdFrom(['bggusername=x; Path=/', 'SessionID=ab-12_c; Path=/'])).toBe('ab-12_c');
     expect(sessionIdFrom(['SessionID=deleted; expires=Thu, 01 Jan 1970'])).toBeNull();
+    expect(loginCookies(['a=1; Path=/', ' SessionID=x; HttpOnly', 'b=deleted; expires=Thu, 01 Jan 1970', 'junk'])).toBe('a=1; SessionID=x');
   });
 });
 
@@ -208,7 +215,7 @@ describe('making a thread (the request BGG\'s own page sends; off by default)', 
     expect(bgg.seen).toHaveLength(0);
   });
 
-  it('sends the JSON body to /api/thread with the session as the SessionID cookie, and reads the thread id', async () => {
+  it('sends the JSON body to /api/thread with every login cookie, and reads the thread id', async () => {
     const answer = { type: 'thread', id: '3817355', href: '/thread/3817355/game-1-village' };
     const bgg = fakeBgg({ login: [loggedIn()], thread: [json(answer, 201)] });
     const w = writer(bgg.fetchImpl, { threadForum: 58 });
@@ -221,7 +228,7 @@ describe('making a thread (the request BGG\'s own page sends; off by default)', 
     expect(req.headers).toMatchObject({
       'User-Agent': TEST_BGG_USER_AGENT,
       'Content-Type': 'application/json',
-      Cookie: 'SessionID=abc123',
+      Cookie: 'bggusername=Cassandra; bggpassword=hashed; SessionID=abc123',
       Origin: 'https://boardgamegeek.com',
     });
     expect(req.headers.Authorization).toBeUndefined();
@@ -239,7 +246,7 @@ describe('making a thread (the request BGG\'s own page sends; off by default)', 
     });
     expect(await writer(bgg.fetchImpl, { threadForum: 58 }).createThread(58, 'S', 'B')).toMatchObject({ kind: 'sent', threadId: 42 });
     expect(bgg.seen.map((r) => r.url)).toEqual([BGG_LOGIN_URL, BGG_THREAD_URL, BGG_LOGIN_URL, BGG_THREAD_URL]);
-    expect(bgg.seen[3]!.headers.Cookie).toBe('SessionID=abc123');
+    expect(bgg.seen[3]!.headers.Cookie).toBe('bggusername=Cassandra; bggpassword=hashed; SessionID=abc123');
   });
 
   it('sends nothing to BGG while no User-Agent is set', async () => {

@@ -15,10 +15,10 @@
 //   GeekMail  POST https://boardgamegeek.com/geekmail_controller.php, a form
 //             (action=save, B1=Send, touser, subject, body[, savecopy=1])
 //   thread    POST https://boardgamegeek.com/api/thread, JSON (subject, body,
-//             forumuid as text, rollsEnabled false), the session as the
-//             SessionID cookie (not the GeekAuth header) with Origin set, as
-//             BGG's own page sends it (seen in Todd's browser test,
-//             2026-12-26); BGG answers 201 {"type":"thread","id":"<thread>",
+//             forumuid as text, rollsEnabled false), with every cookie the
+//             login set (not the GeekAuth header) and Origin set, as BGG's
+//             own page sends it (seen in Todd's browser test, 2026-12-26;
+//             Cassandra's test thread showed SessionID alone gets 403); BGG answers 201 {"type":"thread","id":"<thread>",
 //             "href":...}, with no post id (the first post is reached at
 //             /thread/<id>/new). Off unless CASSY_BGG_CREATE_THREADS=on, and
 //             only in the forum CASSY_BGG_FORUM_ID names.
@@ -174,7 +174,7 @@ interface SendOptions {
   referer?: string;
   /** The Origin header, when BGG's page sends one. */
   origin?: string;
-  /** Send the session as the SessionID cookie (boardgamegeek.com/api), not the GeekAuth header (api.geekdo.com). */
+  /** Send every cookie the login set (boardgamegeek.com/api), not the GeekAuth header (api.geekdo.com). */
   cookie?: boolean;
 }
 
@@ -185,6 +185,18 @@ export function sessionIdFrom(setCookies: readonly string[]): string | null {
     if (m && m[1] !== 'deleted') return m[1]!;
   }
   return null;
+}
+
+/**
+ * Every cookie BGG set at login, as one Cookie header ("a=1; b=2"); cleared ones left out.
+ * boardgamegeek.com/api/thread answers 403 to SessionID alone (Cassandra's test thread, 2026-12-26).
+ * @param setCookies - the login answer's Set-Cookie headers
+ */
+export function loginCookies(setCookies: readonly string[]): string {
+  return setCookies
+    .map((c) => c.split(';')[0]!.trim())
+    .filter((c) => /^[^=\s]+=/.test(c) && !c.endsWith('=deleted'))
+    .join('; ');
 }
 
 /** The result for a write to a thread this copy may not write to. */
@@ -210,6 +222,8 @@ export class BggWriter {
   readonly #now: () => number;
   readonly #sleep: (ms: number) => Promise<void>;
   #token: string | null = null;
+  /** Every cookie the login set, for boardgamegeek.com/api (see {@link loginCookies}). Never logged. */
+  #cookies = '';
   #loginRefusedAt = -Infinity;
   #lastWriteAt = -Infinity;
   #queue: Promise<unknown> = Promise.resolve();
@@ -345,6 +359,7 @@ export class BggWriter {
     const token = status >= 200 && status < 300 ? sessionIdFrom(setCookies) : null;
     if (token) {
       this.#token = token;
+      this.#cookies = loginCookies(setCookies);
       return null;
     }
     if ((status >= 200 && status < 300) || status === 400 || status === 401 || status === 403) {
@@ -360,7 +375,7 @@ export class BggWriter {
     const headers: Record<string, string> = { 'User-Agent': agent, 'Content-Type': type, Referer: opts.referer ?? 'https://boardgamegeek.com/' };
     if (opts.origin) headers.Origin = opts.origin;
     if (auth) {
-      if (opts.cookie) headers.Cookie = `SessionID=${auth}`;
+      if (opts.cookie) headers.Cookie = this.#cookies || `SessionID=${auth}`;
       else headers.Authorization = `GeekAuth ${auth}`;
     }
     let response: Response;
