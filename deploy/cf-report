@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""cf-report: read-only Cloudflare reports for cassandrawerewolf.com, for Claude.
+
+The Cloudflare half of the daily performance report (the server half is cassy-audit).
+It runs on Todd's Mac, not on the server:
+
+  deploy/cf-report          the last 24 hours
+  deploy/cf-report 3        the last 3 days (security events go back about a week)
+
+It prints:
+  - traffic at Cloudflare's edge: requests, page views, data sent, cache share,
+    status codes (5xx at the edge = the tunnel or the server failing), countries;
+  - security events: what Cloudflare blocked or challenged, by rule, path and country;
+  - the Cloudflare Tunnels: status and connections;
+  - Access sign-ins (SSH, Portainer, the site): counts by app, kind and outcome.
+
+Credentials, none of which this script prints:
+  - traffic and security events: a read-only API token (Zone · Analytics · Read on this
+    zone only) kept in the macOS Keychain, item "cassy-cf-analytics" (account "cassy").
+    The script reads it into memory and sends it only in the request header; it never goes
+    on a command line, into a file or into the output. See deploy/README.md, "Cloudflare
+    report".
+  - tunnels and Access sign-ins: the `cf` command line's own login (cf login).
+
+Everything it prints is meant to be shared, so it never asks Cloudflare for visitors' IP
+addresses, email addresses or user ids: the queries request counts, rule names, paths and
+countries only.
+"""
+import collections
+import datetime
+import json
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+ZONE_TAG = "f43d3ffb93953e9d1b10903af70e30ab"  # cassandrawerewolf.com (not a secret)
+KEYCHAIN_SERVICE = "cassy-cf-analytics"
+KEYCHAIN_ACCOUNT = "cassy"
+GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql"
+EVENT_LIMIT = 10000  # the most security events one query returns (per day here)
+MAX_DAYS = 7
+
+
+def section(title):
+    print("\n== " + title)
+
+
+def utc(t):
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def token():
+    try:
+        out = subprocess.run(
+            ["security", "find-generic-password", "-a", KEYCHAIN_ACCOUNT,
+             "-s", KEYCHAIN_SERVICE, "-w"],
+            capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out.stdout.strip() or None
+
+
+def graphql(tok, query, variables):
+    """Runs one Analytics API query; returns (data, error message)."""
+    body = json.dumps({"query": query, "variables": variables}).encode()
+    req = urllib.request.Request(GRAPHQL_URL, data=body, headers={
+        "Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            d = json.load(r)
+    except urllib.error.HTTPError as e:
+        return None, "HTTP %d from the Analytics API" % e.code
+    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        return None, "Analytics API unreachable (%s)" % type(e).__name__
+    if d.get("errors"):
+        return None, "; ".join(str(e.get("message", "?"))[:150] for e in d["errors"])
+    return d["data"]["viewer"]["zones"][0], None
+
+
+def cf_json(args):
+    """Runs a read-only `cf` command and parses its JSON (cf prints a result_info line first)."""
+    if not shutil.which("cf"):
+        return None, "the cf command line is not installed"
+    try:
+        out = subprocess.run(["cf"] + args, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, "cf failed (%s)" % type(e).__name__
+    text = "\n".join(l for l in out.stdout.splitlines() if not l.startswith("result_info"))
+    try:
+        return json.loads(text), None
+    except ValueError:
+        return None, "cf gave no JSON (logged out? try: cf login)"
+
+
+def mib(n):
+    return "%.1f MiB" % (n / 1048576)
+
+
+def pct(part, whole):
+    return "%.0f%%" % (100.0 * part / whole) if whole else "-"
+
+
+TRAFFIC_QUERY = """
+query($z: string, $a: Time, $b: Time) { viewer { zones(filter: {zoneTag: $z}) {
+  httpRequests1hGroups(limit: 200, filter: {datetime_geq: $a, datetime_lt: $b},
+                       orderBy: [datetime_ASC]) {
+    dimensions { datetime }
+    sum { requests cachedRequests bytes cachedBytes threats pageViews
+          responseStatusMap { edgeResponseStatus requests }
+          countryMap { clientCountryName requests threats } } } } } }"""
+
+# Grouped security events need a paid plan; on Free the single events are available
+# (about a week back) and are counted here. No clientIP, on purpose.
+EVENTS_QUERY = """
+query($z: string, $a: Time, $b: Time, $n: Int) { viewer { zones(filter: {zoneTag: $z}) {
+  firewallEventsAdaptive(limit: $n, filter: {datetime_geq: $a, datetime_lt: $b},
+                         orderBy: [datetime_ASC]) {
+    action source description clientRequestPath clientCountryName } } } }"""
+
+
+def report_traffic(tok, start, end, days):
+    section("Traffic at Cloudflare's edge, last %d day%s (%s to %s UTC)"
+            % (days, "" if days == 1 else "s", utc(start)[:16], utc(end)[:16]))
+    zone, err = graphql(tok, TRAFFIC_QUERY, {"z": ZONE_TAG, "a": utc(start), "b": utc(end)})
+    if err:
+        print("(not available: %s)" % err)
+        return
+    hours = zone["httpRequests1hGroups"]
+    t = collections.Counter()
+    status = collections.Counter()
+    countries = collections.Counter()
+    country_threats = collections.Counter()
+    per_day = collections.Counter()
+    for h in hours:
+        s = h["sum"]
+        for k in ("requests", "cachedRequests", "bytes", "cachedBytes", "threats", "pageViews"):
+            t[k] += s[k]
+        per_day[h["dimensions"]["datetime"][:10]] += s["requests"]
+        for x in s["responseStatusMap"]:
+            status[x["edgeResponseStatus"]] += x["requests"]
+        for x in s["countryMap"]:
+            countries[x["clientCountryName"]] += x["requests"]
+            country_threats[x["clientCountryName"]] += x["threats"]
+    print("Requests: %d   page views: %d   data sent: %s   threats: %d"
+          % (t["requests"], t["pageViews"], mib(t["bytes"]), t["threats"]))
+    print("Answered from Cloudflare's cache: %s of requests, %s of data"
+          % (pct(t["cachedRequests"], t["requests"]), pct(t["cachedBytes"], t["bytes"])))
+    if days > 1:
+        print("\n-- Per day (UTC)")
+        for day in sorted(per_day):
+            print("%s  %7d" % (day, per_day[day]))
+    print("\n-- Status codes at the edge (403 and 429 are mostly Cloudflare's own blocks;")
+    print("   5xx here means the tunnel or the server failed visitors)")
+    for code in sorted(status):
+        flag = "   <-- check" if code >= 500 else ""
+        print("%7d  %d%s" % (status[code], code, flag))
+    print("\n-- Top 10 countries (requests, threats)")
+    for name, n in countries.most_common(10):
+        print("%7d %6d  %s" % (n, country_threats[name], name))
+
+
+def report_security(tok, start, end):
+    section("Security events (what Cloudflare blocked or challenged)")
+    events = []
+    capped = False
+    a = start
+    while a < end:  # one query per day, each capped at EVENT_LIMIT
+        b = min(a + datetime.timedelta(days=1), end)
+        zone, err = graphql(tok, EVENTS_QUERY,
+                            {"z": ZONE_TAG, "a": utc(a), "b": utc(b), "n": EVENT_LIMIT})
+        if err:
+            print("(not available: %s)" % err)
+            return
+        got = zone["firewallEventsAdaptive"]
+        capped = capped or len(got) >= EVENT_LIMIT
+        events += got
+        a = b
+    # "skip" events are rules letting a request through (Portainer's skip of the flood
+    # limit: Todd's own use), and linkMaze is AI Labyrinth leading a crawler astray:
+    # neither is a block, so they are shown apart.
+    skips = [e for e in events if e["action"] == "skip"]
+    maze = [e for e in events if e["source"] == "linkMaze"]
+    acted = [e for e in events if e["action"] != "skip" and e["source"] != "linkMaze"]
+    print("Blocked or challenged: %d%s   AI Labyrinth: %d   allowed past a rule (skip): %d"
+          % (len(acted), " (at least: a day hit the query limit)" if capped else "",
+             len(maze), len(skips)))
+    print("\n-- By rule (count, action, source, rule)")
+    by_rule = collections.Counter(
+        (e["action"], e["source"], (e["description"] or "-")[:60]) for e in acted)
+    for (action, source, desc), n in by_rule.most_common(15):
+        print("%7d  %-18s %-15s %s" % (n, action, source, desc))
+    print("\n-- Top 10 blocked or challenged paths")
+    for path, n in collections.Counter(e["clientRequestPath"] for e in acted).most_common(10):
+        print("%7d  %s" % (n, path[:90]))
+    print("\n-- Top 5 countries of blocked or challenged requests")
+    for name, n in collections.Counter(e["clientCountryName"] for e in acted).most_common(5):
+        print("%7d  %s" % (n, name))
+
+
+def report_tunnels():
+    section("Cloudflare Tunnels")
+    tunnels, err = cf_json(["tunnels", "list", "--is-deleted", "false"])
+    if err:
+        print("(not available: %s)" % err)
+        return
+    for t in sorted(tunnels, key=lambda t: t["name"]):
+        colos = sorted({c.get("colo_name", "?") for c in t.get("connections", [])})
+        print("%-18s %-9s %d connections  %s"
+              % (t["name"], t["status"], len(t.get("connections", [])), " ".join(colos)))
+
+
+def report_access(start, end):
+    section("Access sign-ins (count, app, kind, outcome)")
+    logs, err = cf_json(["zero-trust", "access", "logs", "access-requests", "list",
+                         "--since", utc(start), "--until", utc(end), "--limit", "1000",
+                         "--fields", "app_domain,connection,allowed"])
+    if err:
+        print("(not available: %s)" % err)
+        return
+    counts = collections.Counter()
+    for r in logs:
+        app = (r.get("app_domain") or "?").split(".")[0]
+        kind = "service token" if r.get("connection") == "nonidentity" \
+            else "person (%s)" % (r.get("connection") or "?")
+        counts[(app, kind, "allowed" if r.get("allowed") else "DENIED")] += 1
+    if not counts:
+        print("(none)")
+    for (app, kind, outcome), n in sorted(counts.items()):
+        print("%7d  %-20s %-22s %s" % (n, app, kind, outcome))
+    if len(logs) >= 1000:
+        print("(at least: the list stops at 1000)")
+
+
+def main():
+    args = sys.argv[1:]
+    if len(args) > 1 or (args and not (args[0].isdigit() and 1 <= int(args[0]) <= MAX_DAYS)):
+        sys.exit("usage: cf-report [days, 1-%d; default 1]" % MAX_DAYS)
+    days = int(args[0]) if args else 1
+    end = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
+    start = end - datetime.timedelta(days=days)
+
+    tok = token()
+    if tok is None:
+        section("Traffic and security events")
+        print("(not available: no Keychain item %r; see deploy/README.md, \"Cloudflare report\")"
+              % KEYCHAIN_SERVICE)
+    else:
+        report_traffic(tok, start, end, days)
+        report_security(tok, start, end)
+    report_tunnels()
+    report_access(start, end)
+
+
+if __name__ == "__main__":
+    main()

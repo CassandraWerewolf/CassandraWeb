@@ -1374,6 +1374,7 @@ CREATE TABLE `Users` (
   `password` varchar(255) NOT NULL DEFAULT 'none' COMMENT 'The password hash; ''none'': no password yet',
   `password_breached_at` datetime DEFAULT NULL COMMENT 'When a login found the password in a data breach or on the common-password list; NULL: not found. A new password clears it',
   `level` tinyint(3) unsigned NOT NULL DEFAULT 3 COMMENT '1 admin, 2 staff, 3 player, 0 blocked (User_levels)',
+  `bgg_deleted_at` datetime DEFAULT NULL COMMENT 'When BGG first answered that this name has no account (deleted); the daily avatar job skips them. NULL: the account exists, as far as we know. A lookup that finds the name clears it',
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`),
   KEY `fk_Users_level` (`level`),

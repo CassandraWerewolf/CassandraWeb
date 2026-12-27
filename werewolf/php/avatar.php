@@ -60,22 +60,29 @@ function avatar_http_get(string $url, array $headers = [], ?int &$status = null)
 
 /**
  * The avatar link BGG has for this user: a URL, '' when they have none ("N/A"),
- * or null when BGG couldn't be asked (down, rate limit, no token, unknown user).
+ * false when BGG has no such user (the account was deleted: every name in Users
+ * came from a BGG account), or null when BGG couldn't be asked (down, rate limit,
+ * no token).
  */
-function avatar_bgg_link(string $bgg_name): ?string {
+function avatar_bgg_link(string $bgg_name): string|false|null {
   $token = getenv('BGG_API_TOKEN');
   if ( ! $token ) {
     return null;
   }
+  $status = 0;
   $xml = avatar_http_get('https://boardgamegeek.com/xmlapi2/user?name=' . rawurlencode($bgg_name),
-                         ['Authorization: Bearer ' . $token]);
+                         ['Authorization: Bearer ' . $token], $status);
   if ( $xml === null ) {
-    return null;
+    // BGG answers an unknown name with 404 (checked 2026-12-17); anything else is a failure.
+    return $status === 404 ? false : null;
   }
   $user = @simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET);
-  // An unknown name answers 404 (null above); older API versions sent 200 with an empty id.
-  if ( $user === false || (string) $user['id'] === '' ) {
+  if ( $user === false ) {
     return null;
+  }
+  // Older API behavior: an unknown name answered 200 with an empty id.
+  if ( (string) $user['id'] === '' ) {
+    return false;
   }
   $link = trim((string) $user->avatarlink['value']);
   return ( $link === '' || $link === 'N/A' ) ? '' : $link;
@@ -143,6 +150,8 @@ function avatar_store(int $user_id, ?string $file): bool {
  *   'updated'   a new picture was saved (the old file is deleted)
  *   'unchanged' BGG has the same picture we already keep
  *   'none'      the user has no avatar on BGG (any old one is removed)
+ *   'deleted'   BGG has no such user any more: Users.bgg_deleted_at is set (the first
+ *               time) and the last avatar we have is kept; the daily job skips them
  *   'error'     BGG couldn't be asked, or the picture couldn't be read; nothing changed
  */
 function avatar_refresh(int $user_id, string $bgg_name): string {
@@ -150,6 +159,13 @@ function avatar_refresh(int $user_id, string $bgg_name): string {
   if ( $link === null ) {
     return 'error';
   }
+  if ( $link === false ) {
+    db_query('update Users set bgg_deleted_at = now() where id = ? and bgg_deleted_at is null', [$user_id]);
+    return 'deleted';
+  }
+  // BGG knows the name (again): a player who re-created their account and pressed
+  // "Refresh from BGG" is no longer marked as deleted.
+  db_query('update Users set bgg_deleted_at = null where id = ? and bgg_deleted_at is not null', [$user_id]);
   $old = avatar_current($user_id);
 
   if ( $link === '' ) {

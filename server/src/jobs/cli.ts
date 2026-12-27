@@ -321,7 +321,10 @@ export async function main(argv: string[]): Promise<number> {
       const deps = collectDeps(process.env, bgg.writer);
       configureDb(jobsDbConfig());
       const stop = new AbortController();
-      const onSignal = () => stop.abort();
+      const onSignal = () => {
+        if (!stop.signal.aborted) log('[jobs] stopping: finishing the current round and any daily job still running');
+        stop.abort();
+      };
       process.once('SIGTERM', onSignal);
       process.once('SIGINT', onSignal);
       log(`[bgg] ${bgg.why}`);

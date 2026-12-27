@@ -132,7 +132,15 @@ function get_stat($id,$top) {
   $result = mysql_query($sql);
   $title = mysql_result($result,0,0);
   $sql = mysql_result($result,0,1);
+  // $top is the row count, from the page's ?limit= or the get_stat remote call,
+  // both player-controlled. It was concatenated into the SQL unchecked. Allow only
+  // the fixed choices the page offers; anything else (SQL text, or a huge number
+  // that would dump every row) falls back to the smallest page.
   if ( $top != "All" ) {
+    $top = (int) $top;
+    if ( ! in_array($top, array(10, 25, 50), true) ) {
+      $top = 10;
+    }
     $sql .= " Limit 0,".$top;
   }
   $result = mysql_query($sql);

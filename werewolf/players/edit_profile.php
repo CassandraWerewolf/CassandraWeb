@@ -37,6 +37,8 @@ if ( $_REQUEST['q'] == "avatar_refresh" ) {
     'updated' => "Your avatar was updated from BGG.",
     'unchanged' => "Your avatar already matches BGG.",
     'none' => "You don't have an avatar on BGG, so none is shown here.",
+    'deleted' => "BGG has no account with your name any more, so your avatar can't be refreshed. "
+               . "The last one stays.",
     'error' => "BGG couldn't be reached just now. Please try again later.",
     'wait' => "Please wait a minute before refreshing again.",
   );

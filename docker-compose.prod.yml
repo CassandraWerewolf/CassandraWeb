@@ -171,8 +171,12 @@ services:
       driver: journald
       options:
         tag: cassy-jobs
-    # On TERM it finishes the round in progress (the longest seen was 43 s), then stops.
-    stop_grace_period: 90s
+    # On TERM it finishes the round in progress (the longest seen was 43 s) and any daily
+    # job still running, then stops. The daily jobs claim their day when they start, so a
+    # job killed on a deploy would skip the rest of that day's work; the avatar job pauses
+    # 2 s per player and the stale-game job waits on BGG. Swarm waits only as long as the
+    # stop takes; the api is already updated by then, so a slow stop only delays jobs.
+    stop_grace_period: 15m
     deploy:
       # Exactly one: a second copy would post tallies and GeekMails twice. A deploy
       # stops the old copy before it starts the new one (stop-first).
