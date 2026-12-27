@@ -290,7 +290,7 @@ what players posted since the cutover.
        run "$f" || break
      done
      ```
-  3. A6's check, then migrations 43 to 50 in number order, the same way (`run <file>` for each).
+  3. A6's check, then migrations 43 to 52 in number order, the same way (`run <file>` for each).
      **Migration 44** moves the six login accounts to the app network
      (`10.251.0.0/255.255.255.0`), lets root in over the socket, and drops `root@'%'`
      (see C3 and C4). **Migration 45** moves the 20 views, functions and triggers off
@@ -303,6 +303,10 @@ what players posted since the cutover.
      **Migration 50** drops the old site's four tally functions (`Get_name`, `get_non_voters`,
      `get_non_voters_count`, `Get_tally`; Todd, 2026-12-25). The old Perl tally post used
      them, so only after the old stack has stopped (B3).
+     **Migration 51** adds `Games.automod_started_by` and `automod_started_at` (the automod
+     start limits). **Migration 52** gives `Users.bgg_deleted_at` its comment (main's PR #188
+     added the column on production on 2026-12-26; the migration adds it only where it's
+     missing).
   4. **Migration 47**, the cleanup (`2026-12-rebuild-47-cleanup.sql`; Todd OKed the list
      2026-12-25), drops what only the migrations' rollback files or the old site used, now
      that there is no rollback. Its last query lists anything left: expect nothing (the
@@ -323,8 +327,10 @@ what players posted since the cutover.
   5. The account passwords are not set here: `cassy-stack accounts` does it in B6d, after
      the secrets exist. Until then the accounts stay locked, and nothing needs them.
 - **Settled (part B):** six login accounts (`cassy_live` included), not five.
-- **Settled (rehearsal run 1, 2026-12-27):** production already has all 13 older migrations in
-  `sql/migrations/` (those without `rebuild` in the name, run by hand on `main`).
+- **Settled (rehearsal run 1, 2026-12-27):** production already has all 14 older migrations in
+  `sql/migrations/` (those without `rebuild` in the name, run by hand on `main`; the 14th,
+  `2026-12-users-bgg-deleted.sql`, came with the main merge of 2026-12-27, and run 1's copy
+  already had its column).
 - **Check:**
   - each migration ends without an error;
   - at the end, `SHOW CREATE TABLE` matches `sql/werewolf_schema.sql`, using A6's check, and

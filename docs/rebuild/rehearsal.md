@@ -254,6 +254,7 @@ run $M/2026-12-rebuild-47-cleanup.sql   # the cleanup (cutover.md B5 step 4)
 run $M/2026-12-rebuild-48-tally-recount.sql && run $M/2026-12-rebuild-49-no-scheduled-games.sql
 run $M/2026-12-rebuild-50-old-tally-functions.sql   # the old site's tally functions (after B3: the old Perl used them)
 run $M/2026-12-rebuild-51-automod-starter.sql   # who started each automod game (the start limits)
+run $M/2026-12-rebuild-52-users-bgg-deleted.sql   # Users.bgg_deleted_at's comment (main's PR #188)
 docker exec "$db" mariadb -uroot -e "SELECT user, host FROM mysql.user ORDER BY 1"
 docker exec "$db" mariadb -uroot -N -e "SHOW TABLES LIKE 'Rebuild%'" werewolf; mark "B5 end"
 ```
@@ -417,7 +418,7 @@ Also record:
   goes back to the previous image) behaved as `deploy/README.md` says.
 
 **Run 1 (2026-12-27, Claude ran B7 and B9's curl checks over SSH, Todd the rest):**
-- R1 step 4: production has all 13 older migrations.
+- R1 step 4: production has all 13 older migrations (14 since the main merge of 2026-12-27).
 - Errors and fixes: the old site's image from Docker Hub was built for Intel (`exec format
   error` on the VM: a local-only name `cassyreh/web`, R0c); both env files need a
   placeholder tunnel token (R0g); migration 47 missed migration 39's two rollback tables;

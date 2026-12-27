@@ -392,15 +392,18 @@ INSERT INTO Game_orders (id, user_id, seat_id, game_id, `desc`, target_id, targe
  (70004,987,52403,524,'Peek',985,0,'which one',1,1,'2026-01-02 11:00:00');
 
 -- Avatars (step 4.5e; test/db/avatars.test.ts): who the daily job checks.
--- 994 logged in lately, 995 only long ago, 996 lately but blocked; Cassandra
--- (306) is never checked. Players of game 524 (In Progress) count too.
+-- 994 logged in lately, 995 only long ago, 996 lately but blocked, 1146
+-- lately but their BGG account was found deleted; Cassandra (306) is never
+-- checked. Players of game 524 (In Progress) count too.
 INSERT INTO Users (id, name, level) VALUES (994,'AvatarRecent',3),(995,'AvatarIdle',3),(996,'AvatarBlocked',0);
+INSERT INTO Users (id, name, level, bgg_deleted_at) VALUES (1146,'AvatarGone',3,'2026-12-20 10:00:00');
 INSERT INTO Bio (user_id, avatar) VALUES (994,'994-5001.webp');
 INSERT INTO Remember_tokens (user_id, selector, validator_hash, persistent, expires, created) VALUES
  (994, UNHEX('a400000000000001'), UNHEX(REPEAT('11',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 2 DAY),
  (995, UNHEX('a400000000000002'), UNHEX(REPEAT('22',32)), 1, NOW() - INTERVAL 10 DAY, NOW() - INTERVAL 100 DAY),
  (996, UNHEX('a400000000000003'), UNHEX(REPEAT('33',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 1 DAY),
- (306, UNHEX('a400000000000004'), UNHEX(REPEAT('44',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 1 DAY);
+ (306, UNHEX('a400000000000004'), UNHEX(REPEAT('44',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 1 DAY),
+ (1146, UNHEX('a400000000000005'), UNHEX(REPEAT('55',32)), 1, NOW() + INTERVAL 30 DAY, NOW() - INTERVAL 1 DAY);
 
 -- ---------------------------------------------------------------------------
 -- The live layer (step 4.7; test/db/live.test.ts, live-stream.test.ts).

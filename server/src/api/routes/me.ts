@@ -8,7 +8,7 @@
 import type { FastifyInstance } from 'fastify';
 import { AvatarRefreshAnswer } from 'cassy-shared/api';
 import { avatarUrl } from '../../avatars/names.ts';
-import { avatarStore, refreshAvatar, type RefreshResult } from '../../avatars/refresh.ts';
+import { avatarBggDeleted, avatarStore, refreshAvatar, type RefreshResult } from '../../avatars/refresh.ts';
 import { apiError } from '../errors.ts';
 import type { RequestAuth } from '../session.ts';
 import { answer } from '../shapes.ts';
@@ -37,6 +37,7 @@ export function realAvatarRefresher(settings: AvatarSettings): AvatarRefresher {
         if (ok) stored = file;
         return ok;
       },
+      markDeleted: avatarBggDeleted(auth.account, user.id),
     });
     return { result, file: stored };
   };
@@ -46,6 +47,7 @@ const MESSAGES: Record<Exclude<RefreshResult, 'error'>, string> = {
   updated: 'Your avatar was updated from BGG.',
   unchanged: 'Your avatar already matches BGG.',
   none: "You don't have an avatar on BGG, so none is shown here.",
+  deleted: "BGG has no account with your name any more, so your avatar can't be refreshed. The last one stays.",
 };
 
 /** The least time between two avatar refreshes by one player, in ms. */

@@ -28928,9 +28928,10 @@
             "enum": [
               "updated",
               "unchanged",
-              "none"
+              "none",
+              "deleted"
             ],
-            "description": "updated: a new picture; unchanged: it already matched BGG; none: no avatar on BGG."
+            "description": "updated: a new picture; unchanged: it already matched BGG; none: no avatar on BGG; deleted: BGG has no account with your name any more (your last avatar stays)."
           },
           "avatar": {
             "type": [

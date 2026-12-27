@@ -322,13 +322,20 @@ describe('the avatar job', () => {
     const refresh = (async (id: number, name: string, current: string | null, opts: { bggToken: string }) => {
       seen.push([id, name, current, opts.bggToken]);
       if (id === 3) throw new Error('BGG broke');
-      return id === 1 ? 'unchanged' : 'updated';
+      return id === 1 ? 'unchanged' : id === 4 ? 'deleted' : 'updated';
     }) as never;
+    const list = answers.avatar_refresh_list!;
+    answers.avatar_refresh_list = (params) => [...list(params), { id: 4, name: 'D', avatar: null }];
     const r = await avatarsRun({ dir, bggToken: 't', log: (l) => log.push(l), apply: true, sleep: async (ms) => void sleeps.push(ms), refresh });
-    expect(seen).toEqual([[1, 'A', '1-100.webp', 't'], [2, 'B', null, 't'], [3, 'C', null, 't']]);
-    expect(sleeps).toEqual([2000, 2000]);
-    expect(r).toEqual({ players: 3, counts: { updated: 1, unchanged: 1, none: 0, error: 1 }, swept: 1 });
-    expect(log).toEqual(['[avatars] user 2: updated', '[avatars] user 3: BGG broke', '[avatars] user 3: error']);
+    expect(seen).toEqual([[1, 'A', '1-100.webp', 't'], [2, 'B', null, 't'], [3, 'C', null, 't'], [4, 'D', null, 't']]);
+    expect(sleeps).toEqual([2000, 2000, 2000]);
+    expect(r).toEqual({ players: 4, counts: { updated: 1, unchanged: 1, none: 0, deleted: 1, error: 1 }, swept: 1 });
+    expect(log).toEqual([
+      '[avatars] user 2: updated',
+      '[avatars] user 3: BGG broke',
+      '[avatars] user 3: error',
+      '[avatars] user 4: BGG account deleted; skipped from now on',
+    ]);
     expect((await readdir(dir)).sort()).toEqual(['1-100.webp', '2-200.webp', 'notes.txt']);
   });
 
@@ -340,7 +347,7 @@ describe('the avatar job', () => {
       return 'updated';
     }) as never;
     expect(await avatarsDaily({ dir, bggToken: null, log: (l) => log.push(l), refresh })).toBe(
-      '0 active players: 0 updated, 0 unchanged, 0 with no avatar, 0 errors; 1 unused files deleted',
+      '0 active players: 0 updated, 0 unchanged, 0 with no avatar, 0 BGG accounts deleted, 0 errors; 1 unused files deleted',
     );
     expect(refreshed).toBe(0);
     expect(log[0]).toMatch(/BGG_API_TOKEN is not set/);

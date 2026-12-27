@@ -131,11 +131,14 @@ interface Fake {
   deps: AvatarRefreshDeps;
   requests: { url: string; headers: Headers; redirect: RequestInit['redirect'] }[];
   stored: (string | null)[];
+  /** Each markDeleted call, in order. */
+  marks: boolean[];
 }
 
-function fakeBgg(answers: Record<string, () => Response | Promise<Response>>, storeOk = true): Fake {
+function fakeBgg(answers: Record<string, () => Response | Promise<Response>>, storeOk = true, markOk = true): Fake {
   const requests: Fake['requests'] = [];
   const stored: (string | null)[] = [];
+  const marks: boolean[] = [];
   const fetchFake = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     requests.push({ url, headers: new Headers(init?.headers), redirect: init?.redirect });
@@ -145,6 +148,7 @@ function fakeBgg(answers: Record<string, () => Response | Promise<Response>>, st
   return {
     requests,
     stored,
+    marks,
     deps: {
       dir,
       bggToken: 'test-token',
@@ -152,6 +156,10 @@ function fakeBgg(answers: Record<string, () => Response | Promise<Response>>, st
       store: async (file) => {
         stored.push(file);
         return storeOk;
+      },
+      markDeleted: async (deleted) => {
+        marks.push(deleted);
+        return markOk;
       },
     },
   };
@@ -184,6 +192,25 @@ describe('refreshAvatar', () => {
     expect(await refreshAvatar(200, 'Beowulf', '200-135556.webp', fake.deps)).toBe('unchanged');
     expect(fake.requests.map((r) => r.url)).toEqual([API]);
     expect(fake.stored).toEqual([]);
+    // BGG knows the name, so any earlier "deleted" mark is cleared.
+    expect(fake.marks).toEqual([false]);
+  });
+
+  it.each<[string, () => Response]>([
+    ['BGG answers 404', () => new Response('<error><message>User not found</message></error>', { status: 404 })],
+    ['an older answer: 200 with an empty id', () => new Response('<user id="" name=""><avatarlink value="N/A" /></user>')],
+  ])('deleted (%s): the user is marked and keeps their last avatar', async (_label, answer) => {
+    await writeFile(join(dir, '200-1.webp'), 'old');
+    const fake = fakeBgg({ [API]: answer });
+    expect(await refreshAvatar(200, 'Beowulf', '200-1.webp', fake.deps)).toBe('deleted');
+    expect(fake.marks).toEqual([true]);
+    expect(fake.stored).toEqual([]);
+    expect(await readdir(dir)).toEqual(['200-1.webp']);
+  });
+
+  it('deleted, but the mark could not be saved: an error', async () => {
+    const fake = fakeBgg({ [API]: () => new Response('gone', { status: 404 }) }, true, false);
+    expect(await refreshAvatar(200, 'Beowulf', null, fake.deps)).toBe('error');
   });
 
   it('the same name but the file is missing: downloads it again', async () => {
@@ -226,6 +253,7 @@ describe('refreshAvatar', () => {
     const fake = fakeBgg(answers);
     expect(await refreshAvatar(200, 'Beowulf', '200-1.webp', fake.deps)).toBe('error');
     expect(fake.stored).toEqual([]);
+    expect(fake.marks.filter((m) => m)).toEqual([]);
     expect(await readdir(dir)).toEqual(['200-1.webp']);
   });
 

@@ -6,7 +6,10 @@
 //      (src/avatars/refresh.ts): usually nothing changed and nothing is
 //      downloaded. One player at a time, 2 seconds apart, through the one BGG
 //      client (its exact User-Agent). Without BGG_API_TOKEN the refresh is
-//      skipped (BGG answers 401 without it), as the old job did.
+//      skipped (BGG answers 401 without it), as the old job did. A player
+//      whose BGG account is gone (BGG answers 404) is marked and left off the
+//      list from then on (Users.bgg_deleted_at; main's PR #188), so "errors"
+//      means BGG trouble only.
 //   2. Sweep: delete our files no Bio row names (sweepAvatars, avatar_names).
 //
 // A dry run (`npm run jobs -- avatars`) counts the players and the files it
@@ -14,7 +17,7 @@
 
 import { callProc } from '../db/callProc.ts';
 import type { BggGetOptions } from '../bgg/client.ts';
-import { avatarStore, refreshAvatar, sweepAvatars, type RefreshResult } from '../avatars/refresh.ts';
+import { avatarBggDeleted, avatarStore, refreshAvatar, sweepAvatars, type RefreshResult } from '../avatars/refresh.ts';
 
 /** Milliseconds to wait between two players' BGG lookups, so BGG sees a gentle, steady pace. */
 export const AVATAR_PAUSE_MS = 2_000;
@@ -43,7 +46,7 @@ export interface AvatarJobDeps {
 export interface AvatarJobResult {
   /** Players on the refresh list. */
   players: number;
-  /** How many refreshes ended each way (updated, unchanged, none, error). */
+  /** How many refreshes ended each way (updated, unchanged, none, deleted, error). */
   counts: Record<RefreshResult, number>;
   /** Files deleted by the sweep (or that would be, in a dry run). */
   swept: number;
@@ -60,7 +63,7 @@ const message = (err: unknown): string => (err instanceof Error ? err.message : 
  *   logged and counted as `error`; the run goes on.
  */
 export async function avatarsRun(deps: AvatarJobDeps): Promise<AvatarJobResult> {
-  const counts: Record<RefreshResult, number> = { updated: 0, unchanged: 0, none: 0, error: 0 };
+  const counts: Record<RefreshResult, number> = { updated: 0, unchanged: 0, none: 0, deleted: 0, error: 0 };
   const players = await callProc<{ id: number; name: string; avatar: string | null }>('jobs', 'avatar_refresh_list');
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const refresh = deps.refresh ?? refreshAvatar;
@@ -73,14 +76,15 @@ export async function avatarsRun(deps: AvatarJobDeps): Promise<AvatarJobResult> 
       const id = Number(p.id);
       let status: RefreshResult;
       try {
-        const opts = { dir: deps.dir, bggToken: deps.bggToken, store: avatarStore('jobs', id), ...(deps.fetch ? { fetch: deps.fetch } : {}) };
+        const opts = { dir: deps.dir, bggToken: deps.bggToken, store: avatarStore('jobs', id), markDeleted: avatarBggDeleted('jobs', id), ...(deps.fetch ? { fetch: deps.fetch } : {}) };
         status = await refresh(id, String(p.name), p.avatar === null ? null : String(p.avatar), opts);
       } catch (err) {
         deps.log(`[avatars] user ${id}: ${message(err)}`);
         status = 'error';
       }
       counts[status]++;
-      if (status === 'updated' || status === 'error') deps.log(`[avatars] user ${id}: ${status}`);
+      if (status === 'deleted') deps.log(`[avatars] user ${id}: BGG account deleted; skipped from now on`);
+      else if (status === 'updated' || status === 'error') deps.log(`[avatars] user ${id}: ${status}`);
     }
   }
   const named = new Set((await callProc<{ avatar: string }>('jobs', 'avatar_names')).map((r) => String(r.avatar)));
@@ -97,5 +101,5 @@ export async function avatarsRun(deps: AvatarJobDeps): Promise<AvatarJobResult> 
 export async function avatarsDaily(deps: Omit<AvatarJobDeps, 'apply'>): Promise<string> {
   const r = await avatarsRun({ ...deps, apply: true });
   const c = r.counts;
-  return `${r.players} active players: ${c.updated} updated, ${c.unchanged} unchanged, ${c.none} with no avatar, ${c.error} errors; ${r.swept} unused files deleted`;
+  return `${r.players} active players: ${c.updated} updated, ${c.unchanged} unchanged, ${c.none} with no avatar, ${c.deleted} BGG accounts deleted, ${c.error} errors; ${r.swept} unused files deleted`;
 }

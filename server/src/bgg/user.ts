@@ -3,15 +3,17 @@
 // (bin/bgg/check_bgg_user.pl; step 5.5b).
 
 import { XMLParser } from 'fast-xml-parser';
-import { bggFetch, bggGet, type BggGetOptions } from './client.ts';
+import { bggFetch, type BggGetOptions } from './client.ts';
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', processEntities: true });
 
 /**
  * The avatar link in a /xmlapi2/user answer: a URL, '' when the user has none
- * ("N/A"), or null when the answer isn't a known user.
+ * ("N/A"), false when BGG says there is no such user (older API versions
+ * answered an unknown name with 200 and an empty id), or null when the answer
+ * isn't a user at all.
  */
-export function avatarLinkFromXml(xml: string): string | null {
+export function avatarLinkFromXml(xml: string): string | false | null {
   let doc: unknown;
   try {
     doc = parser.parse(xml);
@@ -20,22 +22,26 @@ export function avatarLinkFromXml(xml: string): string | null {
   }
   const user = (doc as { user?: Record<string, unknown> } | null)?.user;
   if (!user || typeof user !== 'object') return null;
-  // An unknown name answers 404; older API versions sent 200 with an empty id.
   const id = String(user['@_id'] ?? '').trim();
-  if (id === '') return null;
+  if (id === '') return false;
   const avatar = user.avatarlink as Record<string, unknown> | undefined;
   const link = String(avatar?.['@_value'] ?? '').trim();
   return link === '' || link === 'N/A' ? '' : link;
 }
 
 /**
- * The avatar link BGG has for this user: a URL, '' when they have none, or
- * null when BGG couldn't be asked (down, rate limit, no token, unknown user).
+ * The avatar link BGG has for this user: a URL, '' when they have none, false
+ * when BGG has no such user (it answers 404: every name in Users came from a
+ * BGG account, so the account was deleted), or null when BGG couldn't be
+ * asked (down, rate limit, no token).
  */
-export async function bggAvatarLink(bggName: string, token: string | null, options: Omit<BggGetOptions, 'bearer'> = {}): Promise<string | null> {
+export async function bggAvatarLink(bggName: string, token: string | null, options: Omit<BggGetOptions, 'bearer'> = {}): Promise<string | false | null> {
   if (!token) return null;
-  const body = await bggGet(`https://boardgamegeek.com/xmlapi2/user?name=${encodeURIComponent(bggName)}`, { ...options, bearer: token });
-  return body === null ? null : avatarLinkFromXml(new TextDecoder().decode(body));
+  const answer = await bggFetch(`https://boardgamegeek.com/xmlapi2/user?name=${encodeURIComponent(bggName)}`, { ...options, bearer: token });
+  if (answer === null) return null;
+  if (answer.status === 404) return false;
+  if (answer.status !== 200 || answer.body === null) return null;
+  return avatarLinkFromXml(new TextDecoder().decode(answer.body));
 }
 
 /** found (with the name as BGG spells it), missing (BGG has no such user), or unknown (BGG couldn't be asked). */

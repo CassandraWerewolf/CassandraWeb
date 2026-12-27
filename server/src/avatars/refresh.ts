@@ -12,9 +12,9 @@ import { saveWebp } from './image.ts';
 import { AVATAR_NAME, avatarFileName, avatarLinkAllowed } from './names.ts';
 
 /**
- * A refresh's outcome: updated (a new picture), unchanged (it already matched BGG), none (no avatar on BGG) or error (BGG couldn't be asked, or the picture couldn't be read; nothing changed).
+ * A refresh's outcome: updated (a new picture), unchanged (it already matched BGG), none (no avatar on BGG), deleted (BGG has no such account any more; the user is marked and keeps their last avatar) or error (BGG couldn't be asked, or the picture couldn't be read; nothing changed).
  */
-export type RefreshResult = 'updated' | 'unchanged' | 'none' | 'error';
+export type RefreshResult = 'updated' | 'unchanged' | 'none' | 'deleted' | 'error';
 
 /** What {@link refreshAvatar} needs: the folder, BGG's token and how to store the result. */
 export interface AvatarRefreshDeps {
@@ -24,6 +24,8 @@ export interface AvatarRefreshDeps {
   bggToken: string | null;
   /** Stores the user's Bio.avatar (avatarStore); resolves false if it failed. */
   store: (file: string | null) => Promise<boolean>;
+  /** Marks (true) or unmarks (false) the user's BGG account as deleted (avatarBggDeleted); resolves false if it failed. */
+  markDeleted: (deleted: boolean) => Promise<boolean>;
   /** For tests: the fetch the BGG client uses. */
   fetch?: BggGetOptions['fetch'];
 }
@@ -33,6 +35,18 @@ export function avatarStore(account: DbAccount, userId: number): (file: string |
   return async (file) => {
     try {
       await callProc(account, 'avatar_set', [userId, file]);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+}
+
+/** Marks or unmarks a user's BGG account as deleted (Users.bgg_deleted_at) through procedure avatar_bgg_deleted_set, as `account`. */
+export function avatarBggDeleted(account: DbAccount, userId: number): (deleted: boolean) => Promise<boolean> {
+  return async (deleted) => {
+    try {
+      await callProc(account, 'avatar_bgg_deleted_set', [userId, deleted ? 1 : 0]);
       return true;
     } catch {
       return false;
@@ -59,12 +73,19 @@ async function deleteOurs(dir: string, file: string | null): Promise<void> {
  *   updated    a new picture was saved (the old file is deleted)
  *   unchanged  BGG has the picture we already keep: nothing downloaded
  *   none       the user has no avatar on BGG (any old one is removed)
+ *   deleted    BGG has no such account any more: the user is marked
+ *              (Users.bgg_deleted_at, so the daily job skips them) and their
+ *              last avatar is kept
  *   error      BGG couldn't be asked, or the picture couldn't be read; nothing changed
+ * A lookup that finds the account clears the mark (a re-created account).
  */
 export async function refreshAvatar(userId: number, bggName: string, current: string | null, deps: AvatarRefreshDeps): Promise<RefreshResult> {
   const via = deps.fetch ? { fetch: deps.fetch } : {};
   const link = await bggAvatarLink(bggName, deps.bggToken, via);
   if (link === null) return 'error';
+  if (link === false) return (await deps.markDeleted(true)) ? 'deleted' : 'error';
+  // BGG knows the name: a mark from earlier goes (a failure here is harmless; the next lookup tries again).
+  await deps.markDeleted(false);
 
   if (link === '') {
     if (current === null) return 'none';

@@ -92,7 +92,7 @@ describe('avatarLinkFromXml', () => {
     ['entities decoded', user('id="1"', '<avatarlink value="https://x/a.png?b=1&amp;c=2" />'), 'https://x/a.png?b=1&c=2'],
     ['N/A', user('id="1"', '<avatarlink value="N/A" />'), ''],
     ['no avatarlink', user('id="1"', '<firstname value="A" />'), ''],
-    ['an unknown user (empty id)', user('id="" name=""', '<avatarlink value="N/A" />'), null],
+    ['an unknown user (empty id)', user('id="" name=""', '<avatarlink value="N/A" />'), false],
     ['an error answer', '<error><message>Invalid username specified</message></error>', null],
     ['not XML', '<html><body>Cloudflare</body></html>', null],
     ['empty', '', null],

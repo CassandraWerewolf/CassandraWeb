@@ -1,10 +1,11 @@
 // Avatars in the database (sql/procedures/avatars/ and the login procedures):
 // storing a file name, the daily job's list, the sweep's names, and the
-// avatar carried by the login answer. Test data: users 994-996 (fixtures.sql).
+// avatar carried by the login answer, and the deleted-BGG-account mark.
+// Test data: users 994-996 and 1146 (fixtures.sql).
 import { describe, expect, it } from 'vitest';
 import { resolveSession } from '../../src/auth/login.ts';
 import { AUTH_COOKIE, newToken, selectorBytes, validatorHash } from '../../src/auth/tokens.ts';
-import { avatarStore } from '../../src/avatars/refresh.ts';
+import { avatarBggDeleted, avatarStore } from '../../src/avatars/refresh.ts';
 import { callProc, ProcRefusal } from '../../src/db/callProc.ts';
 import { rootQuery, useCallProc, withFixtures } from './helpers.ts';
 
@@ -43,6 +44,7 @@ describe.runIf(withFixtures)('the daily job’s lists', () => {
     expect(ids).not.toContain(995); // logged in 100 days ago
     expect(ids).not.toContain(996); // blocked
     expect(ids).not.toContain(306); // Cassandra
+    expect(ids).not.toContain(1146); // BGG account deleted
     expect(rows.find((r) => (r as { id: number }).id === RECENT)).toEqual({ id: RECENT, name: 'AvatarRecent', avatar: '994-5001.webp' });
   });
 
@@ -55,6 +57,27 @@ describe.runIf(withFixtures)('the daily job’s lists', () => {
   it('only the jobs account runs them', async () => {
     await expect(callProc('player', 'avatar_refresh_list', [])).rejects.toThrow();
     await expect(callProc('admin', 'avatar_names', [])).rejects.toThrow();
+  });
+});
+
+describe.runIf(withFixtures)('avatar_bgg_deleted_set', () => {
+  const markedAt = async (id: number) => ((await rootQuery('SELECT bgg_deleted_at AS at FROM Users WHERE id = ?', [id])) as { at: Date | null }[])[0]!.at;
+
+  it('marks once (keeping the first time), unmarks, and puts the player back on the daily list', async () => {
+    const first = await markedAt(1146);
+    expect(first).not.toBeNull();
+    expect(await avatarBggDeleted('jobs', 1146)(true)).toBe(true);
+    expect(await markedAt(1146)).toEqual(first);
+    expect(await avatarBggDeleted('player', 1146)(false)).toBe(true);
+    expect(await markedAt(1146)).toBeNull();
+    const ids = (await callProc('jobs', 'avatar_refresh_list', [])).map((r) => (r as { id: number }).id);
+    expect(ids).toContain(1146);
+    expect(await avatarBggDeleted('jobs', 1146)(true)).toBe(true);
+    expect(await markedAt(1146)).not.toBeNull();
+  });
+
+  it('is refused to guests', async () => {
+    await expect(callProc('guest', 'avatar_bgg_deleted_set', [1146, 0])).rejects.toThrow();
   });
 });
 

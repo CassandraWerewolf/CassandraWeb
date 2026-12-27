@@ -536,6 +536,12 @@ describe('POST /api/me/avatar/refresh', () => {
   it('none and errors', async () => {
     const none = app({ refreshAvatar: async () => ({ result: 'none', file: null }) });
     expect((await call(none, 'POST', '/api/me/avatar/refresh', 'player')).json()).toMatchObject({ status: 'none', avatar: null });
+    const gone = app({ refreshAvatar: async () => ({ result: 'deleted', file: '3-135556.webp' }) });
+    expect((await call(gone, 'POST', '/api/me/avatar/refresh', 'player')).json()).toEqual({
+      status: 'deleted',
+      avatar: '/avatars/3-135556.webp',
+      message: "BGG has no account with your name any more, so your avatar can't be refreshed. The last one stays.",
+    });
     const broken = app({ refreshAvatar: async () => ({ result: 'error', file: null }) });
     const res = await call(broken, 'POST', '/api/me/avatar/refresh', 'player');
     expect(res.statusCode).toBe(502);
