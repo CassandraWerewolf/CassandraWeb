@@ -2,6 +2,9 @@
 // devices and their switches, and your muted games. The Notifications screen and
 // a chat room's menu (mute the game) use it; logging out calls forgetThisPhone first.
 // The queries are the shared ones the desktop's Notifications page uses too.
+// After this phone is turned on or off the device list is read again from the
+// server, never edited here: an edited copy drifted on Android (the old row stayed,
+// and turning on again showed two).
 import { useQuery, useQueryCache } from '@pinia/colada'
 import type { PushDevice, PushKinds, PushSettings } from 'cassy-shared/api'
 import {
@@ -39,6 +42,8 @@ export const usePushStore = defineStore('push', () => {
   const thisId = ref<number | null>(null)
   /** True while turning this phone on or off. */
   const busy = ref(false)
+  /** Counts turning on and off, so a check that was under way then can't undo them. */
+  let changes = 0
 
   /** This phone's row in the device list, or null. */
   const thisDevice = computed<PushDevice | null>(() => devices.data.value?.find((d) => d.id === thisId.value) ?? null)
@@ -52,8 +57,10 @@ export const usePushStore = defineStore('push', () => {
    * subscription, and re-adds it (safe to repeat) so the list stays right.
    */
   async function check(): Promise<void> {
+    const started = changes
     support.value = pushBrowser().support()
     const sub = support.value === 'ready' ? await pushBrowser().current() : null
+    if (started !== changes) return
     if (!sub) {
       thisId.value = null
       localStorage.removeItem(DEVICE_KEY)
@@ -61,9 +68,10 @@ export const usePushStore = defineStore('push', () => {
     }
     thisId.value = savedId()
     const device = await addPushDevice(sub, 'mobile', pushBrowser().label())
+    if (started !== changes) return
     thisId.value = device.id
     localStorage.setItem(DEVICE_KEY, String(device.id))
-    void devices.refresh()
+    void devices.refetch()
   }
 
   /**
@@ -72,6 +80,7 @@ export const usePushStore = defineStore('push', () => {
    * @returns false when the player said no, or Web Push is off on the server
    */
   async function turnOn(): Promise<boolean> {
+    changes++
     busy.value = true
     try {
       const { publicKey } = await getPushKey()
@@ -82,7 +91,7 @@ export const usePushStore = defineStore('push', () => {
       const device = await addPushDevice(sub, 'mobile', pushBrowser().label())
       thisId.value = device.id
       localStorage.setItem(DEVICE_KEY, String(device.id))
-      cache.setQueryData(pushDevicesQuery.key, [device, ...otherDevices.value])
+      await devices.refetch()
       return true
     } finally {
       busy.value = false
@@ -102,10 +111,11 @@ export const usePushStore = defineStore('push', () => {
 
   /** Turns this phone off, from the screen's switch. */
   async function turnOff(): Promise<void> {
+    changes++
     busy.value = true
     try {
       await forgetThisPhone()
-      cache.setQueryData(pushDevicesQuery.key, otherDevices.value)
+      await devices.refetch()
     } finally {
       busy.value = false
     }
