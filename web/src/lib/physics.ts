@@ -1,5 +1,5 @@
 // Words and lookups for the physics setup page (step 7.6; the 5.7 API shapes).
-import type { PhysicsSetup } from 'cassy-shared/api'
+import type { ItemOutcome, MoveOutcome, PhysicsSetup } from 'cassy-shared/api'
 
 /** The whole setup, as GET /api/games/:id/physics answers it. */
 export type Setup = PhysicsSetup
@@ -139,3 +139,43 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
  * @returns true once it has a location, exit, template or item
  */
 export const physicsInUse = (s: Setup) => s.locations.length + s.exits.length + s.templates.length + s.items.length > 0
+
+/** How a move order ended, in words (the editors' Orders tab and the player's result). */
+export const MOVE_OUTCOME_TEXT: Record<MoveOutcome, string> = {
+  done: 'Done',
+  no_seat: 'No seat',
+  dead: 'Dead',
+  nowhere: 'Standing nowhere',
+  no_exit: "The exit doesn't lead from there",
+  no_key: 'No key for that exit',
+  too_heavy: 'Holding something heavy',
+  exhausted: 'No moves left',
+}
+/** How an item order ended, in words. */
+export const ITEM_OUTCOME_TEXT: Record<ItemOutcome, string> = {
+  done: 'Done',
+  no_seat: 'No seat',
+  dead: 'Dead',
+  nowhere: 'Standing nowhere',
+  not_here: "The item isn't there",
+  hidden: 'The item is hidden',
+  fixed: "The item can't be moved",
+  not_held: "The item isn't held",
+  target_gone: 'The player is gone',
+  apart: 'Not in the same place',
+  too_many: 'Holds too many items',
+}
+/** An order's state, in words. */
+export const ORDER_STATUS_TEXT = { active: 'Waiting', canceled: 'Canceled', processed: 'Carried out' } as const
+
+/**
+ * An item order in words: "Pick up Lantern", "Pass Letter to Ann", "Drop Brass key".
+ * @param kind - What the order does.
+ * @param item - The item's name.
+ * @param target - Whom it is passed to (pass only).
+ */
+export function itemOrderText(kind: 'pickup' | 'pass' | 'drop', item: string, target: string | null): string {
+  if (kind === 'pickup') return `Pick up ${item}`
+  if (kind === 'drop') return `Drop ${item}`
+  return `Pass ${item} to ${target ?? 'someone gone'}`
+}

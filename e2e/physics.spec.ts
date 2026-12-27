@@ -28,7 +28,7 @@ test('a moderator starts physics with a first location and its own room', async 
   await expect(page.getByRole('tab', { selected: true })).toHaveText('Locations (1)');
 
   await page.reload();
-  await expect(page.getByRole('tab')).toHaveText(['Players (1)', 'Locations (1)', 'Exits (0)', 'Items (0)', 'Templates (0)', 'Settings']);
+  await expect(page.getByRole('tab')).toHaveText(['Players (1)', 'Locations (1)', 'Exits (0)', 'Items (0)', 'Templates (0)', 'Orders', 'Settings']);
   await page.getByRole('tab', { name: 'Locations (1)' }).click();
   const row = page.getByRole('row', { name: /Harbor/ });
   // The server cleaned the description and made a room named after the place.

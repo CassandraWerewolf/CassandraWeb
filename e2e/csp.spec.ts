@@ -56,6 +56,14 @@ test.describe('the Content Security Policy', () => {
       await expect(page.getByText('Pn running').first()).toBeVisible();
       await page.waitForLoadState('networkidle');
     }
+    // Fixture game 744 (thread 1744) uses physics: the chat page's physics order form, and the setup page.
+    for (const path of ['/game/1744/chat', '/game/1744/physics']) {
+      await page.goto(DIST_URL + path);
+      await expect(page.getByText('Pn physics').first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+    }
+    await page.goto(DIST_URL + '/game/1744/chat');
+    await expect(page.getByText('You are in Pn hall.')).toBeVisible();
     expect(violations).toEqual([]);
   });
 

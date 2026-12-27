@@ -14,7 +14,15 @@ import {
   type SeatPhysicsInput,
   type TemplateInput,
 } from '../api/physics.ts';
-import { PhysicsRunResult, type PhysicsRunInput } from '../api/physicsOrders.ts';
+import {
+  ItemOrdersResult,
+  MoveOrderResult,
+  PhysicsMe,
+  PhysicsOrders,
+  PhysicsRunResult,
+  type ItemOrdersInput,
+  type PhysicsRunInput,
+} from '../api/physicsOrders.ts';
 import { apiCall } from './http.ts';
 
 const Ok = z.object({ ok: z.literal(true) });
@@ -70,3 +78,17 @@ export const copyPhysics = (game: number, fromGame: number) => apiCall('POST', `
 
 /** Carries out the game's waiting item or move orders now, as a scheduled run would (POST …/physics/run; the game's editors). */
 export const runPhysics = (game: number, kind: PhysicsRunInput['kind']) => apiCall('POST', `${base(game)}/run`, { kind }, PhysicsRunResult);
+
+/** Your physics order form for your seat: where it stands, its exits, items and active orders (GET …/physics/me). */
+export const physicsMe = (game: number) => apiCall('GET', `${base(game)}/me`, undefined, PhysicsMe);
+/** Orders your seat through an exit, replacing its move order (POST …/physics/orders/move). */
+export const physicsMove = (game: number, exit: number) => apiCall('POST', `${base(game)}/orders/move`, { exit }, MoveOrderResult);
+/** Cancels your seat's move order (DELETE …/physics/orders/move). */
+export const physicsMoveCancel = (game: number) => apiCall('DELETE', `${base(game)}/orders/move`, undefined, MoveOrderResult);
+/** Gives item orders, one per item: pick up, pass, drop, or keep to cancel (POST …/physics/orders/items). */
+export const physicsItemOrders = (game: number, orders: ItemOrdersInput['orders']) =>
+  apiCall('POST', `${base(game)}/orders/items`, { orders }, ItemOrdersResult);
+/** Cancels your seat's order for one item (DELETE …/physics/orders/items/:item). */
+export const physicsItemCancel = (game: number, item: number) => apiCall('DELETE', `${base(game)}/orders/items/${item}`, undefined, ItemOrdersResult);
+/** Every move and item order of the game, with what came of them (GET …/physics/orders; the game's editors). */
+export const physicsOrderList = (game: number) => apiCall('GET', `${base(game)}/orders`, undefined, PhysicsOrders);

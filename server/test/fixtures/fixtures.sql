@@ -23,7 +23,7 @@
 -- Users 1107-1118, games 620-628, rooms 711-720: chat room setup (test/db/api-chat-setup.test.ts).
 -- Users 1120-1125: the admin pages (test/db/api-admin.test.ts).
 -- Users 1130-1138, games 730-736, rooms 7360-7369: physics setup (test/db/api-physics.test.ts).
--- Users 1140-1145, games 740-743: saved choices and player notes (test/db/api-prefs.test.ts).
+-- Users 1140-1145, games 740-744, rooms 7401 and 7440-7441: saved choices and player notes (test/db/api-prefs.test.ts).
 -- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -974,6 +974,12 @@ INSERT INTO Items (id, template_id, game_id, name, loc_id) VALUES (7354,7352,735
 --   Sign-up (PnB 74301: the game is deleted).
 --   Room 7401 in 740 (step 7.5, the browser chat tests): PnA's and PnB's seats;
 --   PnA's seat 74001 has one action, view (living targets).
+--   Game 744 (step 5b, the browser physics order test e2e/physicsOrders.spec.ts):
+--   In Progress, physics with no schedule (orders wait for the moderator); PnA
+--   74401 and PnB 74402 stand in 7440 Pn hall, beside 7441 Pn yard through exit
+--   7440 Pn door; item 7440 Pn lamp (mobile) lies in the hall, PnA holds 7441
+--   Pn note (nonphys). Rooms 7440 and 7441: PnA's and PnB's mod chats (the chat
+--   page's Game Orders tab shows only beside a room; order lines go there).
 -- ---------------------------------------------------------------------------
 INSERT INTO Users (id, name, level) VALUES (1140,'PnA',3),(1141,'PnB',3),(1142,'PnMod',3),(1143,'PnAdmin',1),(1144,'PnBlocked',0),
  (1145,'PnRep',3);
@@ -991,6 +997,19 @@ INSERT INTO Chat_rooms (id, game_id, name) VALUES (7401,740,'Pn wolves');
 INSERT INTO Chat_users (room_id, seat_id) VALUES (7401,74001),(7401,74002);
 INSERT INTO Chat_users (room_id, user_id) VALUES (7401,1142);
 UPDATE Seats SET game_action = 'alive', ga_desc = 'view' WHERE id = 74001;
+INSERT INTO Games (id, number, title, status, winner, thread_id, deadline_speed, start_date, phase, day) VALUES
+ (744,9744,'Pn physics','In Progress','',1744,'Standard','2026-12-01 18:00:00','day',1);
+INSERT INTO Moderators (user_id, game_id) VALUES (1142,744);
+INSERT INTO Locations (id, game_id, name, description) VALUES (7440,744,'Pn hall','<p>A drafty hall.</p>'),(7441,744,'Pn yard',NULL);
+INSERT INTO Exits (id, game_id, name) VALUES (7440,744,'Pn door');
+INSERT INTO Loc_exits (loc_from_id, loc_to_id, exit_id) VALUES (7440,7441,7440),(7441,7440,7440);
+INSERT INTO Chat_rooms (id, game_id, name) VALUES (7440,744,'Mod chat - PnA'),(7441,744,'Mod chat - PnB');
+INSERT INTO Seats (id, game_id, role_id, alias_color, loc_id, modchat_id) VALUES (74401,744,1,'#000000',7440,7440),(74402,744,1,'#000000',7440,7441);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (74401,744,1140,1),(74402,744,1141,1);
+INSERT INTO Chat_users (room_id, seat_id) VALUES (7440,74401),(7441,74402);
+INSERT INTO Chat_users (room_id, user_id) VALUES (7440,1142),(7441,1142);
+INSERT INTO Items (id, game_id, name, visibility, mobility, loc_id, seat_id) VALUES
+ (7440,744,'Pn lamp','obvious','mobile',7440,NULL),(7441,744,'Pn note','obvious','nonphys',NULL,74401);
 
 -- ---------------------------------------------------------------------------
 -- The jobs branch (rebuild/jobs, phase 6): ids 2000-2999.

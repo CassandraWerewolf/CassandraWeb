@@ -15,6 +15,7 @@ import LoadState from '@/components/LoadState.vue'
 import ExitsTab from '@/components/physics/ExitsTab.vue'
 import ItemsTab from '@/components/physics/ItemsTab.vue'
 import LocationsTab from '@/components/physics/LocationsTab.vue'
+import OrdersListTab from '@/components/physics/OrdersListTab.vue'
 import PlayersTab from '@/components/physics/PlayersTab.vue'
 import SettingsTab from '@/components/physics/SettingsTab.vue'
 import TemplatesTab from '@/components/physics/TemplatesTab.vue'
@@ -29,8 +30,8 @@ const setupQ = useQuery(() => ({ key: setupKey.value, query: () => physicsSetup(
 const setup = computed(() => setupQ.data.value)
 const saver = useSaveAction(() => [setupKey.value])
 
-/** The old page's tabs, Players first (its default). */
-const TABS = ['Players', 'Locations', 'Exits', 'Items', 'Templates', 'Settings'] as const
+/** The old page's tabs, Players first (its default), and the players' orders. */
+const TABS = ['Players', 'Locations', 'Exits', 'Items', 'Templates', 'Orders', 'Settings'] as const
 type Tab = (typeof TABS)[number]
 /** The game uses physics once anything is set up. */
 const inUse = computed(() => !!setup.value && physicsInUse(setup.value))
@@ -82,6 +83,7 @@ const counts = computed(() => {
         <ExitsTab v-else-if="tab === 'Exits'" :setup="setup" :game="id" :run="saver.run" />
         <ItemsTab v-else-if="tab === 'Items'" :setup="setup" :game="id" :run="saver.run" />
         <TemplatesTab v-else-if="tab === 'Templates'" :setup="setup" :game="id" :run="saver.run" />
+        <OrdersListTab v-else-if="tab === 'Orders'" :game="id" />
         <SettingsTab v-else :setup="setup" :game="id" :run="saver.run" />
       </div>
       <p v-if="inUse" class="note mt-2">

@@ -103,7 +103,7 @@ describe('the physics setup page', () => {
     physicsApi(world())
     const wrapper = await mountPage()
     expect(wrapper.text()).toContain('Physics Setup for Lanterns of Millbrook')
-    expect(tabs()).toEqual(['Players (2)', 'Locations (1)', 'Exits (0)', 'Items (1)', 'Templates (1)', 'Settings'])
+    expect(tabs()).toEqual(['Players (2)', 'Locations (1)', 'Exits (0)', 'Items (1)', 'Templates (1)', 'Orders', 'Settings'])
     expect(wrapper.text()).toContain('Rowan')
     expect(wrapper.text()).toContain('Village Square')
     expect(wrapper.text()).toContain('Lantern')

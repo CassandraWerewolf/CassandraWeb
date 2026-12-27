@@ -2,7 +2,8 @@
      /api/games/:id/orders, step 4.5d): one line per action with its target (and note
      where the setup allows one), today's orders with Cancel for your seat's, the rooms an
      order is also posted to, and locking your orders for today. The server checks every
-     rule again and its refusal shows here word for word. -->
+     rule again and its refusal shows here word for word. Physics orders follow below
+     (PhysicsOrders.vue), for a seat that stands somewhere or holds an item. -->
 <script setup lang="ts">
 import { useQuery } from '@pinia/colada'
 import type { Order, OrderRequest } from 'cassy-shared/api'
@@ -10,6 +11,7 @@ import { ApiError, orderSetLock, orderSubmit } from 'cassy-shared/client'
 import { orderFormQuery } from 'cassy-shared/queries'
 import { computed, reactive, ref, watch } from 'vue'
 import { chatTime } from '@/lib/chat'
+import PhysicsOrders from './PhysicsOrders.vue'
 
 const props = defineProps<{ gameId: number }>()
 const form = useQuery(() => orderFormQuery(props.gameId))
@@ -106,6 +108,7 @@ function setLock(locked: boolean) {
     </p>
     <p v-if="message" :class="message.ok ? 'ok' : 'err'">{{ message.text }}</p>
   </template>
+  <PhysicsOrders :game-id="gameId" />
 </template>
 
 <style scoped>

@@ -150,8 +150,9 @@ For each seat you can set:
 
 ## What players can do
 
-A player gives orders from the physics order form in their game. It shows
-where their seat stands, the exits they can take, the items lying there
+A player gives orders on the chat page's **Game Orders** tab, under their
+game orders. The physics part shows only when their seat stands somewhere
+or holds an item. It shows where their seat stands, the exits they can take, the items lying there
 that they can see, what they hold, the other living seats, their orders
 waiting to be carried out, and when the next run is.
 
@@ -247,7 +248,8 @@ for the same item gets it; the second is told it is no longer there.
 While the game is In Progress, you can run the waiting item orders or move
 orders at any time, with **Process now** beside each schedule on the
 Settings tab. This doesn't change the schedule. The physics setup
-page also lists every order: who gave it, when, and how it ended.
+page's **Orders** tab lists every order: who gave it, when, and how it
+ended. Orders still waiting are in bold.
 
 ## Copying a world
 

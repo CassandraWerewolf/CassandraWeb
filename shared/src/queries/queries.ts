@@ -13,6 +13,7 @@ import { orderForm, orderHistory } from '../client/orders.ts';
 import { gameNotes } from '../client/notes.ts';
 import { gameEdit } from '../client/moderation.ts';
 import { orderLog, orderSetup } from '../client/orders.ts';
+import { physicsMe, physicsOrderList } from '../client/physics.ts';
 import { roleTypes } from '../client/seats.ts';
 import {
   playedTogether,
@@ -252,6 +253,27 @@ export const orderFormQuery = defineQueryOptions((gameId: number) => ({
   key: keys.game(gameId, 'orders'),
   query: () => orderForm(gameId),
   staleTime: 30_000,
+}));
+
+/**
+ * Your physics order form in a game: where your seat stands, its exits and items, and its active orders.
+ * @param gameId - The game's id.
+ * @remarks A scheduled run sends no live event, so it refreshes when you come back to the tab and after each order.
+ */
+export const physicsMeQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'physics', 'me'),
+  query: () => physicsMe(gameId),
+  staleTime: 10_000,
+}));
+
+/**
+ * Every move and item order of a game, with what came of them (the game's editors).
+ * @param gameId - The game's id.
+ */
+export const physicsOrdersQuery = defineQueryOptions((gameId: number) => ({
+  key: keys.game(gameId, 'physics', 'orders'),
+  query: () => physicsOrderList(gameId),
+  staleTime: 10_000,
 }));
 
 /**
