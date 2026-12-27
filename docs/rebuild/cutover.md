@@ -84,8 +84,11 @@ what players posted since the cutover.
   - Does the jobs heartbeat reuse the old `cassy-scripts` heartbeat URL (`CASSY_HEARTBEAT_URL`),
     or get a new one?
   - When does `CASSY_BGG_WRITE` go `on`? The stack file defaults it to off; while it's off,
-    nothing is posted to BGG. `CASSY_BGG_CREATE_THREADS` stays off until the BGG
-    thread-creation test is done.
+    nothing is posted to BGG: no tally posts, player lists or replacement replies, and no
+    password GeekMails, so "Create an account" and "Forgot your password?" wait too.
+    Recommended: on at go-live, with no `CASSY_BGG_WRITE_THREADS` or `CASSY_BGG_MAIL_TO`
+    limits. `CASSY_BGG_CREATE_THREADS` stays off until automod is switched on (C8); the BGG
+    thread-creation test passed on 2026-12-26.
 - **Check:** `docker secret ls --format '{{.Name}}'` shows all 13 `cassy_*` names (names only).
 
 ### A3. The stack file, the deploy flow and Docker Hub
@@ -371,12 +374,22 @@ what players posted since the cutover.
      ```
      then on the server: `sudo -u deploy /usr/local/bin/cassy-deploy $sha`. Run it a second
      time: the procedure step then reports `0 created, 0 granted, 0 revoked`.
+  3. **The automod rule sets**, from the old site's volume into the templates (automod stays
+     off; this only keeps the texts before C7 removes that volume). First `--check`, which
+     changes nothing, then the load. A second load keeps every rule set already there:
+
+     ```bash
+     docker run --rm --network none --user 0:0 -v cassandraweb_db_socket:/run/mysqld -v cassandraweb_automod_rulesets:/rulesets:ro -e CASSY_DB_SOCKET=/run/mysqld/mysqld.sock -e CASSY_DB_USER=root -e CASSY_DB_NAME=werewolf cassandraproject/jobs:$sha node --import tsx src/db/automod-rulesets.ts --dir /rulesets --check
+     docker run --rm --network none --user 0:0 -v cassandraweb_db_socket:/run/mysqld -v cassandraweb_automod_rulesets:/rulesets:ro -e CASSY_DB_SOCKET=/run/mysqld/mysqld.sock -e CASSY_DB_USER=root -e CASSY_DB_NAME=werewolf cassandraproject/jobs:$sha node --import tsx src/db/automod-rulesets.ts --dir /rulesets
+     ```
 - **Check:**
   - `docker stack services cassandraweb` shows `api` 3/3, `valkey` 1/1, `jobs` 1/1, `db` and
     `cloudflared`, and no `web` or `scripts`;
   - `cassy-deploy` ends with `deployed <sha>`;
   - `journalctl -t cassy-api --since -5min | tail` shows JSON request lines, and
-    `journalctl -t cassy-jobs --since -5min` shows `[jobs] started` and a finished round.
+    `journalctl -t cassy-jobs --since -5min` shows `[jobs] started` and a finished round;
+  - the rule set load ends with `loaded: N` (the VM's seed copies loaded 88 of 91 files;
+    4 files have no template and 3 are empty).
 
 ### B8. Switch the tunnel
 - **Who:** Claude with `cf`, after Todd's OK.
@@ -493,7 +506,8 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
 ### C7. Remove the old site's leftovers on the server
 - **Who:** Todd. Each removal needs his OK.
 - **Do:**
-  - the old site's volumes: `cassandraweb_automod_rulesets`, `cassandraweb_page_cache`,
+  - the old site's volumes: `cassandraweb_automod_rulesets` (only after B7 step 3 loaded
+    it), `cassandraweb_page_cache`,
     `cassandraweb_scripts-state` (names from the old stack file; check with
     `docker volume ls`);
   - the old origin-certificate secrets `cassy_origin_cert` and `cassy_origin_key` (the tunnel
@@ -502,3 +516,23 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
     later the Docker Hub repository `cassandraproject/web`;
   - the `cassy-scripts` heartbeat, if B10 replaced it.
 - **Check:** `docker system df` shows the space back. Nothing running uses them.
+
+### C8. Switching automod on
+- **Who:** Todd decides when; Claude walks through it. Automod stays off until Todd says so
+  (the VM trial passed on 2026-12-26: a Good win, an Evil win, a stuck post resumed, a
+  replacement request).
+- **Before:** the rule sets are loaded (B7 step 3), and `CASSY_BGG_WRITE=on` (A2), since
+  automod's games live on Cassandra's posts and GeekMails.
+- **Do:** in Portainer, set on the stack's variables and update the stack:
+  - `CASSY_AUTOMOD=on` (both the api and jobs services read it: the api lets players start
+    games, the jobs service runs them);
+  - `CASSY_BGG_CREATE_THREADS=on` and `CASSY_BGG_FORUM_ID=<the forum's id>`, so Cassandra makes
+    each new game's thread when the start form's thread box is left empty.
+- **Check:**
+  - `journalctl -t cassy-jobs --since -5min` shows the automod round running;
+  - start one game from a Test template as an admin, see its thread made on BGG and the game
+    on `/admin/automod`, then cancel it;
+  - after the first real game starts, look at `/admin/automod` for a stopped game.
+- **To switch it off again:** `CASSY_AUTOMOD=off` and update the stack. Games already
+  running wait where they are; nothing is lost.
+

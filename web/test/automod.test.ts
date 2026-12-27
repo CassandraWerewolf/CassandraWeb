@@ -65,7 +65,7 @@ const adminGames: AmAdminGames = [
     template: { id: 101, name: 'Basic 9' },
     wait: null,
     stuck: false,
-    log: [{ at: '2026-12-26T18:00:00.000Z', step: 'created', message: 'Made from template 101 by user 3.' }],
+    log: [{ at: '2026-12-26T18:00:00.000Z', step: 'created', message: 'Made from Lanterns by Mirefield.' }],
   },
 ]
 

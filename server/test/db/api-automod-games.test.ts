@@ -286,7 +286,7 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
     expect(game).toMatchObject({
       title: 'Auto-mod: Moonrise', threadId: 93101, status: 'Sign-up', state: 'signup', template: { id: 3005, name: 'Am Start' }, wait: null, stuck: false,
     });
-    expect(game.log).toEqual([{ at: expect.stringMatching(/Z$/), step: 'created', message: `Made from template 3005 by user ${U.owner}.` }]);
+    expect(game.log).toEqual([{ at: expect.stringMatching(/Z$/), step: 'created', message: 'Made from Am Start by AmOwner.' }]);
     // Newest first.
     expect(list.map((g) => g.id).filter((id) => made.includes(id))).toEqual([...made].reverse());
   });
@@ -315,7 +315,8 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
     expect(wb).toEqual({ result_post_id: 9301001, sent: 1, gave_up_at: null });
     const after = (await call(U.admin, 'GET', '/admin/automod-games')).json() as AmAdminGames;
     expect(after.filter((g) => g.id === a || g.id === b).map((g) => g.stuck)).toEqual([false, false]);
-    expect(after.find((g) => g.id === b)!.log[0]).toMatchObject({ step: 'admin', message: `Admin ${U.admin} found the post in the thread (article 9301001).` });
+    expect(after.find((g) => g.id === b)!.log[0]).toMatchObject({ step: 'admin', message: 'AmAdmin found the post in the thread (article 9301001).' });
+    expect(after.find((g) => g.id === a)!.log[0]).toMatchObject({ step: 'admin', message: 'AmAdmin had the post sent again.' });
     // Not stopped now, so nothing to resume; not an automod game at all.
     expect(refusal(await call(U.admin, 'POST', `/admin/automod-games/${a}/resume`, { postId: null }))).toBe('409 am_not_stuck');
     expect(refusal(await call(U.admin, 'POST', '/admin/automod-games/1/resume', { postId: null }))).toBe('404 game_not_found');
@@ -337,6 +338,8 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
     expect(sent.map((s) => s.game_id)).toEqual(expect.arrayContaining([moonrise, trial]));
     expect(sent.map((s) => s.game_id)).not.toContain(blitz);
     expect(new Set(sent.map((s) => s.body))).toEqual(new Set(['Maintenance tonight.']));
+    const [logged] = await rootQuery<{ message: string }>("SELECT message FROM AM_game_log WHERE game_id = ? AND step = 'admin' ORDER BY id DESC LIMIT 1", [moonrise]);
+    expect(logged!.message).toBe('AmAdmin posted a message to every automod game.');
     // Put the other files' games back as they were.
     const others = sent.map((s) => s.game_id).filter((g) => !made.includes(g));
     if (others.length > 0) {

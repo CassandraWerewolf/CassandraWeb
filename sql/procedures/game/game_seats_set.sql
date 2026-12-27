@@ -21,7 +21,8 @@
 -- list, so a seat added in between shifted every value; each item names its
 -- seat. Saving no longer clears a replacement request (the old single-seat
 -- form did, because it also put the replacement in): seat_replacement_set
--- and seat_handover do that. Aliases repeated in old games stay; only a seat
+-- and seat_handover do that, and a death given here ends it (a dead seat
+-- needs no replacement; the old site left it standing). Aliases repeated in old games stay; only a seat
 -- being given an alias is checked.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_seats_set`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_seats longtext)
@@ -84,7 +85,8 @@ BEGIN
          s.alias_color = IF(c.has_alias_color, c.alias_color, s.alias_color),
          s.death_phase = IF(c.has_death_phase, c.death_phase, s.death_phase),
          s.death_day = IF(c.has_death_day, c.death_day, s.death_day),
-         s.mod_comment = IF(c.has_mod_comment, c.mod_comment, s.mod_comment);
+         s.mod_comment = IF(c.has_mod_comment, c.mod_comment, s.mod_comment),
+         s.need_replace = IF(c.has_death_phase AND c.death_phase IS NOT NULL, NULL, s.need_replace);
 
   IF EXISTS (SELECT 1 FROM seat_changes c
                JOIN Seats a ON a.id = c.seat_id

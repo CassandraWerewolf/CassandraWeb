@@ -338,7 +338,7 @@ const archiveColumns: Column<{ id: number; name: string; messages: number | null
         <a :href="`/api/games/${g.id}/votes`">JSON</a> :
         <router-link :to="`/game/${thread}/voteviewer`">VoteViewer</router-link>
       </div>
-      <div v-if="g.chatRooms && g.you.canUseChat"><a :href="`/game/${thread}/chat`">Cassandra Communication System</a></div>
+      <div v-if="g.chatRooms && g.you.canUseChat"><router-link :to="`/game/${thread}/chat`">Cassandra Communication System</router-link></div>
       <div><PushMuteLink :game-id="g.id" /></div>
     </div>
 

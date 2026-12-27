@@ -60,12 +60,12 @@ BEGIN
      WHERE id = v_wait;
     SET v_new = v_wait;
     INSERT INTO AM_game_log (game_id, step, message)
-    VALUES (p_game_id, 'admin', CONCAT('Admin ', p_user_id, ' found the post in the thread (article ', p_post_id, ').'));
+    VALUES (p_game_id, 'admin', CONCAT((SELECT name FROM Users WHERE id = p_user_id), ' found the post in the thread (article ', p_post_id, ').'));
   ELSE
     CALL bgg_action_add_text('thread_text', p_game_id, NULL, NULL, v_subject, v_body, p_user_id, v_new);
     UPDATE Games SET automod_wait_action_id = v_new WHERE id = p_game_id;
     INSERT INTO AM_game_log (game_id, step, message)
-    VALUES (p_game_id, 'admin', CONCAT('Admin ', p_user_id, ' had the post sent again.'));
+    VALUES (p_game_id, 'admin', CONCAT((SELECT name FROM Users WHERE id = p_user_id), ' had the post sent again.'));
   END IF;
   CALL live_event_add('game', p_game_id, NULL, NULL, NULL, NULL, NULL, NULL);
   COMMIT;

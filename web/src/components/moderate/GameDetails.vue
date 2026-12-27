@@ -252,7 +252,7 @@ function removeSub() {
           </FieldEditor>
         </th>
         <td>
-          {{ g.status }} - {{ g.phase }} {{ g.day }}
+          {{ g.status }}<template v-if="g.status !== 'Sign-up'"> - {{ g.phase }} {{ g.day }}</template>
           <template v-if="g.parent">
             of <router-link v-if="g.parent.threadId" :to="`/game/${g.parent.threadId}`">{{ g.parent.title }}</router-link><template v-else>{{ g.parent.title }}</template>
           </template>

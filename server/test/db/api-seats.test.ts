@@ -215,6 +215,15 @@ describe.runIf(withFixtures)('the 5.5b moderator tools', () => {
       expect(await events(616)).toBe(before + 2);
     });
 
+    it("a death given here ends the seat's replacement request; other changes keep it", async () => {
+      await rootQuery('UPDATE Seats SET need_replace = 1 WHERE id = 61601');
+      await expectStatus(await call('mod', 'PUT', '/games/616/seats/61601', { roleName: 'Wolf' }), 200);
+      expect((await seat(61601))!.need_replace).toBe(1);
+      await expectStatus(await call('mod', 'PUT', '/games/616/seats/61601', { deathPhase: 'Day', deathDay: 1 }), 200);
+      expect(await seat(61601)).toMatchObject({ need_replace: null, death_phase: 'Day' });
+      await rootQuery('UPDATE Seats SET death_phase = NULL, death_day = NULL, role_name = NULL WHERE id = 61601');
+    });
+
     it('many seats at once, each named; an alias another seat has is refused and nothing changes', async () => {
       await expectStatus(
         await call('mod', 'PUT', '/games/616/seats', {

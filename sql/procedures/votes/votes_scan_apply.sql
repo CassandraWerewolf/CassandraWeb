@@ -26,7 +26,8 @@
 --
 -- A death, as the Perl did it: the seat the person holds (the one they hold
 -- now and still alive, if more than one) gets the death phase and day and
--- leaves its location. In new games the scan names the seat (the one the
+-- leaves its location; its replacement request, if any, ends (a dead seat
+-- needs no replacement; the old site left it standing). In new games the scan names the seat (the one the
 -- named player held when the kill was posted; if the person holds no such
 -- seat in this game, the rule above applies). If it was somewhere, the seat's
 -- items are left there (rebuild migration 36; the Perl left its first holder's),
@@ -147,7 +148,7 @@ BEGIN
                 (COALESCE(s.death_phase, '') IN ('', 'Alive')) DESC, p.seat_id
        LIMIT 1;
       IF v_seat IS NOT NULL THEN
-        UPDATE Seats SET death_phase = w_death_phase, death_day = w_death_day, loc_id = NULL WHERE id = v_seat;
+        UPDATE Seats SET death_phase = w_death_phase, death_day = w_death_day, loc_id = NULL, need_replace = NULL WHERE id = v_seat;
         IF v_loc IS NOT NULL THEN
           SELECT u.name INTO v_name FROM Users u WHERE u.id = w_votee;
           -- The dead seat's items drop where it stood (rebuild migration 36:

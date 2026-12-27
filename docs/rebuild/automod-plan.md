@@ -434,6 +434,8 @@ Roughly **9-11 working sessions**. About 30 procedures, 4-5k lines of TypeScript
 
 Automod stays off in production until step 11 passes and you say so.
 
+**Step 11 passed (2026-12-26)** on the VM's data: two games of "7 Up!" through the real outbox, rounds, post saving and vote scan, with a BGG stand-in and simulated time (a Good win; an Evil win with a stuck post resumed on `/admin/automod` and a replacement request). Fixes from it: the automod log names templates and people, not ids; a death ends the seat's replacement request. The switch-on checklist is `docs/rebuild/cutover.md` C8 (the rule sets load in B7 step 3).
+
 ---
 
 ## 10. What the jobs agent's code needs (so the branches merge cleanly)

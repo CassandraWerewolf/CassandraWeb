@@ -110,7 +110,7 @@ function goGame() {
 
     <v-spacer />
     <template v-if="user.loggedIn">
-      <strong>Welcome, <a :href="`/player/${encodeURIComponent(user.name)}`">{{ user.name }}</a></strong>
+      <strong>Welcome, <router-link :to="`/player/${encodeURIComponent(user.name)}`">{{ user.name }}</router-link></strong>
       <v-divider vertical class="mx-3" />
       <!-- An action, so a click handler that sends POST /api/logout, not a GET link. -->
       <a href="#" @click.prevent="user.logout()">Log Out</a>

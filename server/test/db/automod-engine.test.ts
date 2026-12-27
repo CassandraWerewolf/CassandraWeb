@@ -182,7 +182,9 @@ describe.runIf(withFixtures)('the automod engine', () => {
     expect(await state(G)).toMatchObject({ state: 'dawn_wait', phase: 'day', day: 1 });
     expect((await round(G, night0End)).steps.map((s) => s.step)).toEqual(['day']);
 
-    // Day 1: everyone else votes for the wolf; at the deadline, dusk.
+    // Day 1: everyone else votes for the wolf; at the deadline, dusk. The wolf
+    // asks for a replacement, which the day kill ends.
+    await rootQuery('UPDATE Seats SET need_replace = 1 WHERE id = ?', [wolf.id]);
     const wolfName = (await rootQuery<{ name: string }>('SELECT name FROM Users WHERE id = ?', [wolf.user_id]))[0]!.name;
     for (const s of seats) if (s.id !== wolf.id) await playerPost(G, s.user_id, `<b>[vote ${wolfName}]</b>`);
     await runVoteScan(G, { options: NEW_VOTE_SCAN });
@@ -195,8 +197,8 @@ describe.runIf(withFixtures)('the automod engine', () => {
     const posts = await outbox(G);
     expect(posts.at(-1)).toMatchObject({ kind: 'thread_text', body: `[b][Killed ${wolfName}][/b]\n${wolfName} was a Werewolf\n` });
     await sendAndScan(G);
-    const [dead] = await rootQuery<{ death_phase: string; death_day: number }>('SELECT death_phase, death_day FROM Seats WHERE id = ?', [wolf.id]);
-    expect(dead).toEqual({ death_phase: 'Day', death_day: 1 });
+    const [dead] = await rootQuery<{ death_phase: string; death_day: number }>('SELECT death_phase, death_day, need_replace FROM Seats WHERE id = ?', [wolf.id]);
+    expect(dead).toEqual({ death_phase: 'Day', death_day: 1, need_replace: null });
     // Read: Good wins.
     expect((await round(G, dayEnd)).steps.map((s) => s.step)).toEqual(['finish']);
     expect(await state(G)).toMatchObject({ state: 'finished', status: 'Finished', winner: 'Good' });

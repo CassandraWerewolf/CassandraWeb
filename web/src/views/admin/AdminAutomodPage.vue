@@ -124,7 +124,8 @@ async function postToAll() {
   <div class="box">
     <v-row density="compact">
       <v-col cols="12" md="6">
-        <v-textarea v-model="message" variant="outlined" density="compact" rows="5" auto-grow counter="10000" maxlength="10000" label="Message (BBCode), posted by Cassandra" />
+        <div class="note mb-1">Message (BBCode), posted by Cassandra</div>
+        <v-textarea v-model="message" variant="outlined" density="compact" rows="5" auto-grow counter="10000" maxlength="10000" aria-label="Message (BBCode), posted by Cassandra" />
       </v-col>
       <v-col cols="12" md="6">
         <div class="note mb-1">Preview</div>

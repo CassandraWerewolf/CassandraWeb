@@ -336,6 +336,7 @@ async function deleteTemplate() {
     <div class="box mb-4">
       <v-row density="compact">
         <v-col v-if="t.can.edit" cols="12" md="6">
+          <div class="preview-head">Rule set (BBCode)</div>
           <v-textarea v-model="draft" variant="outlined" density="compact" rows="16" auto-grow max-rows="30" hide-details class="ruleset" aria-label="The rule set, in BBCode" />
           <div class="d-flex ga-2 mt-2">
             <span class="note">

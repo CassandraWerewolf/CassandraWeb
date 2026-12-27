@@ -46,7 +46,7 @@ BEGIN
       LEAVE games;
     END IF;
     CALL bgg_action_add_text('thread_text', v_game, NULL, NULL, NULL, p_text, p_user_id, v_id);
-    INSERT INTO AM_game_log (game_id, step, message) VALUES (v_game, 'admin', CONCAT('Admin ', p_user_id, ' posted a message to every automod game.'));
+    INSERT INTO AM_game_log (game_id, step, message) VALUES (v_game, 'admin', CONCAT((SELECT name FROM Users WHERE id = p_user_id), ' posted a message to every automod game.'));
     SET v_count = v_count + 1;
   END LOOP;
   CLOSE c_games;

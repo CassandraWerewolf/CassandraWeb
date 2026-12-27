@@ -99,6 +99,18 @@ describe('the game pages', () => {
     wrapper.unmount()
   })
 
+  it('game page: the status shows the phase and day once started, plain Sign-up before', async () => {
+    gameApi()
+    let { wrapper } = await mountAt(`/game/${THREAD}`)
+    expect(wrapper.text()).toContain('In Progress - day 2')
+    wrapper.unmount()
+    gameApi({ status: 'Sign-up', effectiveStatus: 'Sign-up', phase: 'night', day: 0 })
+    ;({ wrapper } = await mountAt(`/game/${THREAD}`))
+    expect(wrapper.text()).toContain('Sign-up')
+    expect(wrapper.text()).not.toContain('night 0')
+    wrapper.unmount()
+  })
+
   it("an unknown thread shows the server's message", async () => {
     fakeApi({ me: PLAYER })
     const { wrapper } = await mountAt('/game/999')

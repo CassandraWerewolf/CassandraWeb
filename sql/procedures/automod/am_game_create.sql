@@ -123,7 +123,8 @@ BEGIN
     CALL bgg_action_add_text('thread_create', v_game, NULL, NULL, v_title, p_post, p_user_id, v_action);
   END IF;
   INSERT INTO AM_game_log (game_id, step, message)
-  VALUES (v_game, 'created', CONCAT('Made from template ', p_template_id, ' by user ', p_user_id,
+  VALUES (v_game, 'created', CONCAT('Made from ', (SELECT name FROM AM_template WHERE id = p_template_id),
+                                    ' by ', (SELECT name FROM Users WHERE id = p_user_id),
                                     IF(p_thread_id IS NULL, '; Cassandra will make the thread.', '.')));
   CALL live_event_add('game', v_game, NULL, NULL, NULL, NULL, NULL, NULL);
   COMMIT;
