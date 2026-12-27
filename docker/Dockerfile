@@ -26,6 +26,7 @@ COPY package.json package-lock.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY web/package.json web/
+COPY mobile/package.json mobile/
 RUN npm ci --no-audit --no-fund
 
 # ---- 2. The desktop site: web/dist.
@@ -36,15 +37,15 @@ COPY web/ web/
 COPY docs/guides/ docs/guides/
 RUN npm run build --workspace web
 
-# ---- 3. The mobile app: mobile/dist. Its own package lock, as before (php/Dockerfile).
-FROM node:26.15.1-trixie-slim AS mobile
-WORKDIR /build
-COPY mobile/package.json mobile/package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY mobile/ ./
+# ---- 3. The mobile app: mobile/dist. A workspace of the root package lock, like web.
+FROM deps AS mobile
+COPY shared/ shared/
+COPY mobile/ mobile/
+# The desktop push worker, which the app's own worker loads (fingerprinted in mobile/vite.config.ts).
+COPY web/public/push/ web/public/push/
 # The commit, shown as the version in the app's Settings drawer (deploy.yml passes it).
 ARG CASSY_VERSION=dev
-RUN npm run build
+RUN npm run build --workspace mobile
 
 # ---- 4. The server's run-time packages (tsx included; no vitest). The lock file
 # also brings the shared workspace's optional peers (vue, pinia, typescript for
@@ -102,7 +103,7 @@ CMD ["node", "--import", "tsx", "src/jobs/cli.ts", "run"]
 # ---- 6b. The api image (the last stage, so a plain `docker build` makes it).
 FROM runtime AS api
 COPY --from=web /src/web/dist /app/web/dist
-COPY --from=mobile /build/dist /app/mobile/dist
+COPY --from=mobile /src/mobile/dist /app/mobile/dist
 ENV CASSY_API_HOST=0.0.0.0 \
     CASSY_API_PORT=3100 \
     CASSY_WEB_DIST=/app/web/dist \
