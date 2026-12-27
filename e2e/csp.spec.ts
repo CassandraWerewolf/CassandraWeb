@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { DIST_URL, logIn, USERS } from './helpers';
 
 // Public pages; the pages that need a login are checked below, after logging in.
-const PAGES = ['/', '/active', '/ranks', '/pledge', '/help/moderators', '/password/request'];
+const PAGES = ['/', '/active', '/ranks', '/pledge', '/help/moderators', '/help/physics', '/password/request'];
 
 test.describe('the Content Security Policy', () => {
   for (const path of PAGES) {

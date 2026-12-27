@@ -156,7 +156,8 @@ watchEffect(() => (document.title = "Cassandra Moderator's Guide"))
       </li>
       <li><b>Random Selector Tool:</b> pick players at random from the ones you tick. Nothing is saved or posted.</li>
       <li>
-        <b>Physics</b> and <b>Game Communications</b> (chat rooms) have their own setup pages.
+        <b>Physics</b> and <b>Game Communications</b> (chat rooms) have their own setup pages; the
+        <router-link to="/help/physics">Physics Guide</router-link> explains physics.
       </li>
     </ul>
 

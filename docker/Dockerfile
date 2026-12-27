@@ -32,6 +32,8 @@ RUN npm ci --no-audit --no-fund
 FROM deps AS web
 COPY shared/ shared/
 COPY web/ web/
+# Guides the site shows as Help pages (web/markdown.ts).
+COPY docs/guides/ docs/guides/
 RUN npm run build --workspace web
 
 # ---- 3. The mobile app: mobile/dist. Its own package lock, as before (php/Dockerfile).

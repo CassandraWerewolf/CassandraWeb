@@ -5,10 +5,11 @@ exits from one place to another, and pick up, pass and drop items. Cassandra
 carries out their orders on a schedule you choose, and opens and closes chat
 rooms as they go: a place can have its own room, and so can an item.
 
-This guide explains how to build a world on the physics setup page, what
-players can do in it, and how their orders are carried out. The setup page
-itself is still being built, so the guide describes what it does, not where
-each button sits.
+This guide explains how to build a world on the game's Physics page, what
+players can do in it, and how their orders are carried out. Open the Physics
+page from **Activate/Configure Physics System** in the game page's Moderator
+Controls. It has a tab for each part: Players, Locations, Exits, Items,
+Templates and Settings.
 
 ## Who can set it up, and when
 
@@ -133,9 +134,9 @@ For each seat you can set:
   that seat;
 - its **mod chat**: the room where Cassandra tells the seat what happens
   (where it is, why an order failed, item descriptions) and where the
-  player's orders show up. The chat setup page can make a "Physics Chat"
-  room for every seat at once. A seat with no mod chat gets no physics
-  messages.
+  player's orders show up. **Mod chat for each player** on the game's chat
+  setup page makes one for every seat at once. A seat with no mod chat gets
+  no physics messages.
 
 ### Settings
 
@@ -204,7 +205,7 @@ notices and sub-thread.
 
 When a seat dies (a day kill or a night kill), it leaves its location. If
 it stood somewhere, the items it held are left lying there, along with its
-corpse (a heavy item named "<player>'s corpse").
+corpse (a heavy item named after the player, such as "Ann's corpse").
 
 ## How orders are carried out
 
@@ -244,15 +245,18 @@ for the same item gets it; the second is told it is no longer there.
 ### Running orders yourself
 
 While the game is In Progress, you can run the waiting item orders or move
-orders at any time. This doesn't change the schedule. The physics setup
+orders at any time, with **Process now** beside each schedule on the
+Settings tab. This doesn't change the schedule. The physics setup
 page also lists every order: who gave it, when, and how it ended.
 
 ## Copying a world
 
-- **Copy** brings another game's whole world into this one. You must be
-  able to edit that other game too.
-- **Export** saves this game's world as a JSON file.
-- **Import** adds a world from such a file (at most 1 MB).
+All three are on the Settings tab:
+
+- **Copy from another game** brings another game's whole world into this
+  one. You must be able to edit that other game too.
+- **Download as a JSON file** saves this game's world.
+- **Import a JSON file** adds a world from such a file (at most 1 MB).
 
 Copy and import **add** to what this game already has; nothing already there
 is changed or removed. The file's settings and schedule, when it has them,

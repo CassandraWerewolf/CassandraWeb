@@ -77,6 +77,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/pledge', component: PledgePage },
   // The moderators' guide (step 7.4; the old editgame_userguide.html). Public, as before.
   { path: '/help/moderators', component: () => import('@/views/ModeratorGuidePage.vue') },
+  // The physics guide, made from docs/guides/physics.md when the site is built. Public, as the moderators' guide.
+  { path: '/help/physics', component: () => import('@/views/PhysicsGuidePage.vue') },
   // The admin pages (step 7.7): the menu for levels 1-2, its own pages for level 1.
   { path: '/admin', component: () => import('@/views/admin/AdminPage.vue'), meta: { maxLevel: 2 } },
   { path: '/admin/games', component: () => import('@/views/admin/AdminGamesPage.vue'), meta: { maxLevel: 1 } },

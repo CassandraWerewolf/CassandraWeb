@@ -57,7 +57,8 @@ const counts = computed(() => {
     <p class="mb-3">
       <router-link :to="`/game/${thread}`">Go to Game Page</router-link> ·
       <router-link :to="`/game/${thread}/chat`">Go to Chat Page</router-link> ·
-      <router-link :to="`/game/${thread}/chat/setup`">Chat Setup</router-link>
+      <router-link :to="`/game/${thread}/chat/setup`">Chat Setup</router-link> ·
+      <router-link to="/help/physics">Physics Guide</router-link>
     </p>
 
     <LoadState v-if="!setup" :ready="false" :error="setupQ.error.value" />

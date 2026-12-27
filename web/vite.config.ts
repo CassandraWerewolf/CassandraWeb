@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, type ProxyOptions } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
+import { markdownPages } from './markdown'
 
 // The desktop site (served at cassandrawerewolf.com/). On `npm run dev`, requests to
 // /api and /ext go to the development API (npm run dev:api in the repo root,
@@ -26,6 +27,8 @@ export default defineConfig({
     vue(),
     // Imports only the Vuetify components the app actually uses.
     vuetify({ autoImport: true }),
+    // Guides kept in docs/ as Markdown become Help pages (markdown.ts).
+    markdownPages(),
   ],
   // The browser tests' copy keeps its own dependency cache (CASSY_VITE_CACHE), so it
   // can run beside the development server without the two rewriting one cache.
