@@ -162,6 +162,34 @@ END
   API response.
 - No dynamic SQL (`PREPARE`/`EXECUTE`).
 
+## Views and triggers
+
+MariaDB keeps no description for a view or a trigger, so they are described here (a
+unit test in `server/test/unit/erd.test.ts` fails when one in `sql/werewolf_schema.sql`
+or `sql/werewolf_routines.sql` is missing from these tables). Every trigger does nothing
+while its session has `SET @skip_triggers = 1` (migrations).
+
+| View | What it gives | Read by |
+|---|---|---|
+| `Players_all` | Each person in each game they held a seat in: `player`, `replacement` or `replaced`, the seat's first player, its alias and color | `perm_is_player_of`, the player pages and several stats |
+| `Players_r` | Each seat's current holder in each game, with the seat's death and alias | `player_game_lists` |
+| `Users_game_totals` | Games played per person (In Progress and Finished games with a number) | `Users_game_ranks`, stats 19 and 20 |
+| `Users_game_ranks` | `Users_game_totals` with each person's rank | `ranks_played`, `player_summary`, stats 6 and 28 |
+| `Users_modded_totals` | Games moderated per person (In Progress and Finished, Cassandra left out) | `Users_modded_ranks` |
+| `Users_modded_ranks` | `Users_modded_totals` with each person's rank | `ranks_moderated`, `player_summary`, stat 7 |
+| `Users_series_result` | Each player's side and the winner in Finished games of a series | nothing yet: kept for the planned game-series feature |
+
+| Trigger | What it does | Relied on by |
+|---|---|---|
+| `Chat_rooms_bu` | A room's post limit changed: its remaining posts move by the same amount (or become the new limit when either is NULL). Its remaining posts changed: it locks (`On`) at 0 and unlocks above 0, unless it is `Secure` | the post countdown in `chat_post`, the limits and resets of chat setup, `Games_bu`'s dawn reset |
+| `Chat_rooms_bd` | Before a room is deleted, deletes its thread pointers, earlier versions, reactions, mentions, read pointers, places and messages | hand edits only: `chat_rooms_delete` deletes them itself |
+| `Chat_users_bi` | A new place for user 0 (Cassandra) gets the color `#0000CC` | Cassandra's notices |
+| `Chat_users_bu` | The same limit and lock rule as `Chat_rooms_bu`, for one place; keeps Cassandra's color | as `Chat_rooms_bu` |
+| `Games_bu` | Sign-up to In Progress: the game gets the next number (if it has none) and its start date. In Progress to Finished: its end date. Night to day: every seat's order lock (`Seats.ga_lock`) is cleared, and with `dawn_chat_reset = 'Yes'` the game's rooms and places that aren't `Secure` get their posts back and unlock | `game_set_status`, `game_close`, `votes_scan_apply` (dusk and dawn), `am_step_apply` (an automod game's start and end) |
+| `Games_bd` | Before a game is deleted, deletes its moderators, votes, tally, posts, chat rooms, holders and seats | hand edits only: `game_delete_rows` deletes them itself |
+| `Moderators_ai` | A new moderator gets a place in every room of the game they don't have one in, open from the room's creation | `game_set_moderators`, `game_create`, `game_subthread_add`, `am_game_create` |
+| `Votes_bi` | A valid vote or unvote updates `Tally`: a vote opens the voter's tally line (closing their open one, unless it was marked nightfall), a `nightfall` vote marks the open line, an unvote closes it; then sets `Games.updated_tally` | `votes_scan_apply` |
+
 ## Accounts
 
 Created by rebuild migration 19 (`cassy_live`: migration 24) (and `sql/werewolf_accounts.sql` in a fresh

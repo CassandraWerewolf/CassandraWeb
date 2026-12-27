@@ -63,6 +63,12 @@ function commentOf(line: string): string | null {
   return m ? unquote(m[1]!) : null;
 }
 
+/** Sets a column's nullability and description from its whole definition. */
+function setColumn(c: Column, definition: string): void {
+  c.nullable = !definition.split(" COMMENT '")[0]!.includes('NOT NULL');
+  c.comment = commentOf(definition);
+}
+
 /**
  * Reads every CREATE TABLE of a schema dump.
  * @param sql - The text of sql/werewolf_schema.sql.
@@ -72,6 +78,7 @@ function commentOf(line: string): string | null {
 export function parseSchema(sql: string): Table[] {
   const tables: Table[] = [];
   let table: Table | null = null;
+  let column = ''; // the definition so far of the table's last column, while it may go on
   for (const line of sql.split('\n')) {
     const start = /^CREATE TABLE `([^`]+)` \($/.exec(line);
     if (start) {
@@ -86,20 +93,24 @@ export function parseSchema(sql: string): Table[] {
       table = null;
       continue;
     }
-    const column = /^ {2}`([^`]+)` (.*)$/.exec(line);
-    if (column) {
-      const rest = column[2]!;
-      const fullType = readType(rest);
-      const before = rest.split(" COMMENT '")[0]!;
-      table.columns.push({
-        name: column[1]!,
-        fullType,
-        type: fullType.startsWith('enum(') ? 'enum(…)' : fullType,
-        nullable: !before.includes('NOT NULL'),
-        comment: commentOf(rest),
-      });
+    // A column's definition may go on over lines indented further (a long enum, a
+    // generated column): its NOT NULL and COMMENT can be on those lines.
+    const more = /^ {4,}(\S.*)$/.exec(line);
+    if (more && table.columns.length > 0 && column !== '') {
+      column += ` ${more[1]!}`;
+      setColumn(table.columns[table.columns.length - 1]!, column);
       continue;
     }
+    const col = /^ {2}`([^`]+)` (.*)$/.exec(line);
+    if (col) {
+      column = col[2]!;
+      const fullType = readType(column);
+      const added: Column = { name: col[1]!, fullType, type: fullType.startsWith('enum(') ? 'enum(…)' : fullType, nullable: true, comment: null };
+      setColumn(added, column);
+      table.columns.push(added);
+      continue;
+    }
+    column = '';
     const pk = /^ {2}PRIMARY KEY \((.*)\)/.exec(line);
     if (pk) {
       table.primaryKey = names(pk[1]!);

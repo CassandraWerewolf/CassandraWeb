@@ -48,8 +48,26 @@ describe('docs/dev/erd', () => {
   });
 });
 
+describe('views and triggers are described in docs/dev/database.md', () => {
+  it('every view and every trigger has a row', () => {
+    const doc = readFileSync(join(import.meta.dirname, '../../../docs/dev/database.md'), 'utf8');
+    const routines = readFileSync(join(import.meta.dirname, '../../../sql/werewolf_routines.sql'), 'utf8');
+    const names = [...schema.matchAll(/VIEW `([^`]+)` AS/g), ...routines.matchAll(/TRIGGER `([^`]+)`/g)].map((m) => m[1]!);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((n) => !doc.includes(`| \`${n}\` |`))).toEqual([]);
+  });
+});
+
 describe('parseSchema', () => {
   const tables = parseSchema(schema);
+
+  it('every table and every column has a description (docs/dev/documentation.md)', () => {
+    const missing = tables.flatMap((t) => [
+      ...(t.comment ? [] : [t.name]),
+      ...t.columns.filter((c) => !c.comment).map((c) => `${t.name}.${c.name}`),
+    ]);
+    expect(missing).toEqual([]);
+  });
 
   it('reads every table, column, primary key and foreign key of the schema file', () => {
     expect(tables.length).toBe((schema.match(/^CREATE TABLE /gm) ?? []).length);
@@ -64,6 +82,14 @@ describe('parseSchema', () => {
       table: 'Seats',
       refColumns: ['id', 'game_id'],
     });
+  });
+
+  it('reads NOT NULL and the comment from a column definition that goes on over lines', () => {
+    const [t] = parseSchema(
+      "CREATE TABLE `A` (\n  `id` int(5) unsigned NOT NULL COMMENT 'Row id',\n  `kind` enum('a',\n              'b') NOT NULL\n    COMMENT 'Which one',\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB COMMENT='A';\n",
+    );
+    expect(t!.columns[1]).toMatchObject({ name: 'kind', nullable: false, comment: 'Which one' });
+    expect(t!.primaryKey).toEqual(['id']);
   });
 
   it('reads a quoted comment with an apostrophe, and leaves the views out', () => {
