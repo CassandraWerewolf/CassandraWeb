@@ -1,4 +1,4 @@
-// "Open the full site" (the Settings drawer, the login screen, the Games tab)
+// "Open the full site" (the login screen, the Games tab)
 // goes to the app's own Full site tab, so the player stays in the installed app:
 // showSite (src/lib/siteFrame.ts) and the tab's route, open to the logged out.
 import { createPinia, setActivePinia } from 'pinia'

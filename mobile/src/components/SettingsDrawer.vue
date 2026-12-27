@@ -1,10 +1,11 @@
 <!-- Settings, from the ☰ in the page header: comes in from the right, full height.
      Swipe it right, tap outside it or tap ✕ to close (useSheetSwipe). Theme, how times
-     are shown (BGG time or the phone's, 12- or 24-hour), the full site and Log out.
+     are shown (BGG time or the phone's, 12- or 24-hour), and Log out. No full site row:
+     the pill's 🌐 already opens it (Todd, 2026-12-26).
      Choices take effect at once and are kept on this device (lib/settings.ts).
      Notifications opens its own screen (views/NotificationsView.vue). -->
 <script setup lang="ts">
-import { mdiBellOutline, mdiChevronRight, mdiShieldAlertOutline, mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiThemeLightDark, mdiWeatherNight, mdiWeb, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiBellOutline, mdiChevronRight, mdiShieldAlertOutline, mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiThemeLightDark, mdiWeatherNight, mdiWhiteBalanceSunny } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { saveTheme, settingsOpen, type ThemeMode } from '@/lib/settings'
@@ -74,12 +75,6 @@ async function logOut() {
 function changePassword() {
   settingsOpen.value = false
   void showSite(router, '/password')
-}
-
-/** The full site, in the app's own tab (the player stays in the installed app). */
-function openFullSite() {
-  settingsOpen.value = false
-  void showSite(router)
 }
 
 function openNotifications() {
@@ -202,15 +197,6 @@ function openNotifications() {
         title="Notifications"
         :subtitle="push.support === 'home-screen' ? 'Only in the Home Screen app' : push.thisId ? 'On for this phone' : 'Off for this phone'"
         @click="openNotifications"
-      >
-        <template #append><v-icon :icon="mdiChevronRight" size="20" class="end" /></template>
-      </v-list-item>
-
-      <v-list-item
-        class="row link"
-        :prepend-icon="mdiWeb"
-        title="Open the full site"
-        @click="openFullSite"
       >
         <template #append><v-icon :icon="mdiChevronRight" size="20" class="end" /></template>
       </v-list-item>
