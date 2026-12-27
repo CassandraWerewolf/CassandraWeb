@@ -23,8 +23,9 @@ import { LocalDoorbell, ValkeyDoorbell } from '../live/doorbell.ts';
 import { liveRoutes, type LiveRouteOptions } from '../live/routes.ts';
 import { LiveService } from '../live/service.ts';
 import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
-import { realThreadChecker, type ThreadChecker } from '../bgg/thread.ts';
+import { bggFirstArticleFinder, realThreadChecker, type ThreadChecker } from '../bgg/thread.ts';
 import { realUserChecker, type UserChecker } from '../bgg/user.ts';
+import { type BggAsUser, type BggWriteSettings, realBggAsUser } from '../bgg/asUser.ts';
 import { PermissionDenied } from '../permissions.ts';
 import type { LogLevel, ValkeyConfig } from './config.ts';
 import { apiError } from './errors.ts';
@@ -44,6 +45,7 @@ import { discordRoutes } from './routes/discord.ts';
 import { pushRoutes } from './routes/push.ts';
 import { discordOnline, type DiscordOnline } from '../discord/online.ts';
 import { automodRoutes } from './routes/automod.ts';
+import { bggSendRoutes } from './routes/bggSend.ts';
 import { gamePageRoutes } from './routes/game.ts';
 import { playerRoutes } from './routes/players.ts';
 import { statRoutes } from './routes/stats.ts';
@@ -92,6 +94,10 @@ export interface AppOptions {
   automod?: boolean;
   /** Physics is switched on (CASSY_PHYSICS=on); off (the default): "Process now" is refused. */
   physics?: boolean;
+  /** Writing to BGG as yourself (CASSY_BGG_WRITE and its limits); null or unset: off. */
+  bggWrite?: BggWriteSettings | null;
+  /** The "Remember BGG password" key (CASSY_COOKIE_KEY), or null: nothing is saved. */
+  bggCookieKey?: Buffer | null;
 }
 
 /** What the app calls; tests replace parts. */
@@ -110,6 +116,8 @@ export interface AppDeps {
   discordOnline: DiscordOnline;
   /** The fetch for outside pictures (/ext/); tests give a fake. */
   extFetch: ExtFetch;
+  /** Writing to BGG as yourself (the sign-up reply, a moderator's GeekMail); tests give a fake. */
+  bggAsUser: BggAsUser;
 }
 
 declare module 'fastify' {
@@ -137,6 +145,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
     checkUser: realUserChecker(options.bggToken ?? null),
     discordOnline: options.discordWidget === false ? async () => null : discordOnline(),
     extFetch: fetch,
+    bggAsUser: realBggAsUser(options.bggWrite ?? { on: false, threads: null, mailTo: null }, bggFirstArticleFinder(options.bggToken ?? null)),
     ...overrides,
   };
   const app = Fastify({
@@ -258,6 +267,7 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
       pushRoutes(api, options.vapidPublicKey ?? null);
       automodRoutes(api, deps.checkThread, options.automod ?? false);
       passwordRequestRoutes(api, deps.checkUser);
+      bggSendRoutes(api, deps.bggAsUser, options.bggCookieKey ?? null);
 
       // Health check for Docker, the deploy smoke test and uptime monitoring:
       // the API is up and its database answers.

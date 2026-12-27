@@ -44,3 +44,20 @@ test('a player gets no moderator tools', async ({ page }) => {
   await expect(page.getByText('Moderator Controls')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Change the title' })).toHaveCount(0);
 });
+
+// Writing to BGG as yourself (Todd, 2026-12-27): the test API has CASSY_BGG_WRITE
+// off, so the real server refuses to send and says so in the form, which stays open.
+test("a moderator's GeekMail form lists the players and shows the server's answer", async ({ page }) => {
+  await page.goto('/');
+  await logIn(page, USERS.mod);
+  await page.goto('/game/1740');
+  await page.getByText('GeekMail players', { exact: true }).click();
+  const form = openEditor(page);
+  await expect(form.getByText('PnA, PnB')).toBeVisible();
+  await form.getByLabel('Subject', { exact: true }).fill('Day 2');
+  await form.getByLabel('Message', { exact: true }).fill('Votes are in.');
+  await form.getByLabel('BGG password', { exact: true }).fill('not-a-real-password');
+  await form.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(form.getByText("Cassandra isn't sending anything to BGG right now, so nothing was sent.")).toBeVisible();
+  await expect(form.getByLabel('Message', { exact: true })).toHaveValue('Votes are in.');
+});

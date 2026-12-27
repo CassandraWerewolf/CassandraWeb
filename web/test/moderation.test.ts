@@ -263,3 +263,77 @@ describe('Add a New Game', () => {
     wrapper.unmount()
   })
 })
+
+describe('writing to BGG as yourself (Todd, 2026-12-27)', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  /** A text area of an open form by its label. */
+  function area(wrapper: VueWrapper, label: string) {
+    const box = wrapper.findAllComponents({ name: 'VTextarea' }).find((c) => c.props('label') === label)
+    expect(box, `no text area "${label}"`).toBeDefined()
+    return box!.find('textarea')
+  }
+  /** The open form's own Send button (not some other "Send" on the page). */
+  async function send(wrapper: VueWrapper) {
+    const button = wrapper.findAllComponents({ name: 'VBtn' }).filter((b) => b.text() === 'Send').at(-1)
+    expect(button, 'no Send button').toBeDefined()
+    await button!.trigger('click')
+    await settle()
+  }
+
+  it('a moderator GeekMails the players: the list comes from the server, living only when ticked', async () => {
+    const api = gameApi()
+    api.answers['GET me/bgg-password'] = { saved: false }
+    api.answers[`GET games/${GAME}/geekmail/recipients?alive=0`] = { names: ['Alder Fenwick', 'Briar Holt', 'Newcomer'] }
+    api.answers[`GET games/${GAME}/geekmail/recipients?alive=1`] = { names: ['Alder Fenwick', 'Newcomer'] }
+    api.answers[`POST games/${GAME}/geekmail`] = { sentTo: 2 }
+    const { wrapper } = await mountAt(`/game/${THREAD}`)
+    await clickLink('GeekMail players')
+    expect(document.body.textContent).toContain('Alder Fenwick, Briar Holt, Newcomer')
+    const alive = wrapper.findAllComponents({ name: 'VCheckbox' }).find((c) => c.props('label') === 'Only living players')
+    await alive!.find('input').setValue(true)
+    await settle()
+    expect(document.body.textContent).toContain('Alder Fenwick, Newcomer')
+    await field(wrapper, 'Subject').setValue('Day 2')
+    await area(wrapper, 'Message').setValue('Votes are in.')
+    await field(wrapper, 'BGG password').setValue('pw')
+    await send(wrapper)
+    expect(sent(api, 'POST', `games/${GAME}/geekmail`)[0]?.body).toEqual({
+      subject: 'Day 2', message: 'Votes are in.', aliveOnly: true, bggPassword: 'pw', remember: false,
+    })
+    expect(document.body.textContent).toContain('Your GeekMail went to 2 people on BGG.')
+    wrapper.unmount()
+  })
+
+  it("BGG's refusal shows in the form, which stays open with what you wrote", async () => {
+    const api = gameApi()
+    api.answers['GET me/bgg-password'] = { saved: false }
+    api.answers[`GET games/${GAME}/geekmail/recipients?alive=0`] = { names: ['Alder Fenwick'] }
+    api.answers[`POST games/${GAME}/geekmail`] = () => json(400, { error: 'bgg_login', message: "BGG didn't accept that password, so nothing was sent." })
+    const { wrapper } = await mountAt(`/game/${THREAD}`)
+    await clickLink('GeekMail players')
+    await field(wrapper, 'Subject').setValue('Day 2')
+    await area(wrapper, 'Message').setValue('Votes are in.')
+    await field(wrapper, 'BGG password').setValue('wrong')
+    await send(wrapper)
+    expect(document.body.textContent).toContain("BGG didn't accept that password, so nothing was sent.")
+    expect((area(wrapper, 'Message').element as HTMLTextAreaElement).value).toBe('Votes are in.')
+    wrapper.unmount()
+  })
+
+  it('a player signed up posts in the sign-up thread with the password saved in the browser', async () => {
+    const api = gameApi(PLAYER, { status: 'Sign-up', you: { ...editorYou, canEdit: false, hasSeat: true } })
+    api.answers['GET me/bgg-password'] = { saved: true }
+    api.answers[`POST games/${GAME}/signup/post`] = { ok: true }
+    const { wrapper } = await mountAt(`/game/${THREAD}`)
+    expect(wrapper.text()).not.toContain('GeekMail players')
+    await clickLink('Post in the sign-up thread')
+    expect((area(wrapper, 'Your reply in the thread').element as HTMLTextAreaElement).value).toBe('I just signed up on Cassandra.')
+    await send(wrapper)
+    expect(sent(api, 'POST', `games/${GAME}/signup/post`)[0]?.body).toEqual({ message: 'I just signed up on Cassandra.', remember: false })
+    expect(document.body.textContent).toContain('Your reply is posted in the sign-up thread.')
+    wrapper.unmount()
+  })
+})

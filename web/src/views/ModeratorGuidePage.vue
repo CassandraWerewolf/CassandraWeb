@@ -154,6 +154,11 @@ watchEffect(() => (document.title = "Cassandra Moderator's Guide"))
         <b>Dawn Chat Reset:</b> when on, every chat room's post limits start over at each dawn, and rooms locked by their
         limit unlock (rooms you locked yourself stay locked).
       </li>
+      <li>
+        <b>GeekMail players:</b> one GeekMail, sent on BGG as you, to the players (tick <i>Only living players</i> to leave
+        out the dead) and the game's other moderators. A "Cc:" line at the top names everyone it went to. It needs your
+        BGG password, which is used only to send it.
+      </li>
       <li><b>Random Selector Tool:</b> pick players at random from the ones you tick. Nothing is saved or posted.</li>
       <li>
         <b>Physics</b> and <b>Game Communications</b> (chat rooms) have their own setup pages; the

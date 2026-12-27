@@ -1375,3 +1375,30 @@ INSERT INTO AM_roles (id, template_id, role_id, side, game_action, action_desc, 
  (3063,3006,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1),
  (3064,3006,4,'Good','none',NULL,NULL,'none',0,NULL,'role',0,1);
 INSERT INTO AM_role_lists (am_role_id, list, role_id) VALUES (3051,'view_hits',2),(3061,'view_hits',2);
+
+-- ---------------------------------------------------------------------------
+-- Writing to BGG as yourself (Todd, 2026-12-27; test/db/api-bgg-send.test.ts):
+-- the "I signed up" reply and a moderator's GeekMail to the players.
+--   Users 1150 GmMod and 1151 GmCoMod moderate games 750-753 (Cassandra 306
+--   moderates 750 too, and never gets mail); 1152 GmA; 1153 GmB; 1154 GmRep
+--   (replaced in 750); 1155 GmC (GmRep's replacement); 1156 GmTwo (two seats
+--   in 750: one dead, one alive); 1157 GmOut; 1158 GmAdmin (level 1).
+--   Game 750 In Progress: 75001 GmA alive, 75002 GmB dead, 75003 GmRep then
+--   GmC, alive, 75004 GmTwo dead, 75005 GmTwo alive. 751 Sign-up (thread
+--   1751): 75101 GmA. 752 Sign-up with no thread yet: 75201 GmA. 753
+--   Canceled: 75301 GmA.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1150,'GmMod',3),(1151,'GmCoMod',3),(1152,'GmA',3),(1153,'GmB',3),(1154,'GmRep',3),
+ (1155,'GmC',3),(1156,'GmTwo',3),(1157,'GmOut',3),(1158,'GmAdmin',1);
+INSERT INTO Games (id, number, title, status, winner, thread_id, deadline_speed, start_date, phase, day) VALUES
+ (750,9750,'Gm running','In Progress','',1750,'Standard','2026-12-01 18:00:00','day',2),
+ (751,NULL,'Gm signup','Sign-up','',1751,'Standard','2027-03-01 18:00:00','night',0),
+ (752,NULL,'Gm no thread','Sign-up','',NULL,'Standard','2027-03-01 18:00:00','night',0),
+ (753,NULL,'Gm canceled','Canceled','',1753,'Standard','2027-03-01 18:00:00','night',0);
+INSERT INTO Moderators (user_id, game_id) VALUES (1150,750),(1151,750),(306,750),(1150,751),(1151,751),(1150,752),(1150,753);
+INSERT INTO Seats (id, game_id, role_id, alias_color, death_phase, death_day) VALUES
+ (75001,750,1,'#000000',NULL,NULL),(75002,750,1,'#000000','Night',1),(75003,750,1,'#000000','Alive',NULL),
+ (75004,750,1,'#000000','Day',1),(75005,750,1,'#000000','',NULL),
+ (75101,751,1,'#000000',NULL,NULL),(75201,752,1,'#000000',NULL,NULL),(75301,753,1,'#000000',NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (75001,750,1152,1),(75002,750,1153,1),(75003,750,1154,1),
+ (75003,750,1155,2),(75004,750,1156,1),(75005,750,1156,1),(75101,751,1152,1),(75201,752,1152,1),(75301,753,1152,1);

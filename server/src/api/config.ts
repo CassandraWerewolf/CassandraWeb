@@ -44,10 +44,17 @@
 //   CASSY_PHYSICS             on: a moderator's "Process now" carries out physics orders (the
 //                             jobs service reads the same switch for its rounds); anything
 //                             else: refused, and orders wait (Todd, 2026-12-26)
+//   CASSY_BGG_WRITE           on: players may post "I signed up" and moderators may GeekMail
+//                             their players, as themselves with their own BGG password (the
+//                             jobs service reads the same switch for Cassandra's writes);
+//                             anything else: refused, nothing sent
+//   CASSY_BGG_WRITE_THREADS   optional: only these thread ids get replies (comma-separated)
+//   CASSY_BGG_MAIL_TO         optional: GeekMail only to these BGG names (comma-separated)
 
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { parseCookieKey } from '../auth/bggCookie.ts';
+import { type BggWriteSettings, bggWriteSettingsFromEnv } from '../bgg/asUser.ts';
 import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
 import { P256DH_BYTES, pushKey } from '../push/subscription.ts';
 import type { DbAccount, DbConfig } from '../db/callProc.ts';
@@ -98,6 +105,8 @@ export interface ApiConfig {
   automod: boolean;
   /** Physics is switched on (CASSY_PHYSICS=on): "Process now" carries out physics orders. */
   physics: boolean;
+  /** Writing to BGG as yourself (CASSY_BGG_WRITE=on, limited by CASSY_BGG_WRITE_THREADS and CASSY_BGG_MAIL_TO). */
+  bggWrite: BggWriteSettings;
 }
 
 /** How to reach the Valkey doorbell (CASSY_VALKEY_URL, _USER, _PASSWORD). */
@@ -187,6 +196,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     }
   }
 
+  const bggWrite = bggWriteSettingsFromEnv(env);
+  if ('problem' in bggWrite) problems.push(bggWrite.problem);
+
   let vapidPublicKey: string | null = null;
   if (env.CASSY_VAPID_PUBLIC_KEY) {
     vapidPublicKey = pushKey(env.CASSY_VAPID_PUBLIC_KEY.trim(), P256DH_BYTES);
@@ -235,6 +247,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     vapidPublicKey,
     automod: env.CASSY_AUTOMOD === 'on',
     physics: env.CASSY_PHYSICS === 'on',
+    bggWrite: 'problem' in bggWrite ? { on: false, threads: null, mailTo: null } : bggWrite,
   };
 }
 

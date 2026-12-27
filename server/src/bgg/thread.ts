@@ -3,7 +3,8 @@
 // the thread as Cassandra; this only reads, through the XML API.
 
 import { XMLParser } from 'fast-xml-parser';
-import { bggFetch, type BggGetOptions } from './client.ts';
+import { parseThread } from '../jobs/thread.ts';
+import { bggFetch, bggGet, type BggGetOptions } from './client.ts';
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', processEntities: true });
 
@@ -43,3 +44,25 @@ export async function bggThreadExists(threadId: number, token: string | null, op
  * @param token - BGG's XML API token, or null (then BGG can't be asked: unknown).
  */
 export const realThreadChecker = (token: string | null): ThreadChecker => (threadId) => bggThreadExists(threadId, token);
+
+/** Finds the post a reply in a thread answers: its first post, or null when BGG didn't say. */
+export type FirstPostFinder = (threadId: number) => Promise<number | null>;
+
+/**
+ * A thread's first post through the XML API (one article, with the token), as
+ * the old reply_thread did through the article API: the post a reply answers.
+ * Null when BGG didn't say. Used by the jobs' replies and a person's own
+ * "I signed up" reply.
+ * @param token - BGG's XML API token, or null (then BGG can't be asked: null).
+ * @param fetchImpl - For tests: BGG's stand-in.
+ */
+export function bggFirstArticleFinder(token: string | null, fetchImpl?: typeof fetch): FirstPostFinder {
+  return async (threadId) => {
+    if (!token) return null;
+    const options: Parameters<typeof bggGet>[1] = { bearer: token };
+    if (fetchImpl) options.fetch = fetchImpl;
+    const body = await bggGet(`https://boardgamegeek.com/xmlapi2/thread?id=${threadId}&count=1`, options);
+    const thread = body === null ? null : parseThread(new TextDecoder().decode(body));
+    return thread?.articles[0]?.articleId ?? null;
+  };
+}

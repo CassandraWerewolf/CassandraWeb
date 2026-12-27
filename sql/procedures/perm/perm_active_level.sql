@@ -12,8 +12,8 @@
 --   perm_can_read_chat_room, perm_can_use_game_chat, perm_is_current_player,
 --   perm_is_participant, push_mute_set, push_reminder_targets,
 --   push_settings_set, push_subscription_add, push_subscription_rename,
---   push_subscription_set, push_test_ask, seat_handover, seat_replacement_set
---   and signup_lock_game (inventory: werewolf/php/permissions.php,
+--   push_subscription_set, push_test_ask, seat_handover, seat_replacement_set,
+--   signup_lock_game and signup_post_thread (inventory: werewolf/php/permissions.php,
 --   perm_logged_in)
 -- Parameters: p_user_id: the logged-in user (NULL: logged out)
 -- Returns: 1, 2, 3 or NULL

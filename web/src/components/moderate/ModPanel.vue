@@ -8,10 +8,11 @@
 <script setup lang="ts">
 import { useQuery } from '@pinia/colada'
 import type { GameEdit, GameSeat, GameSettings, GameSummary, OrderTargetType, SeatOrderSetup, VoteCounter } from 'cassy-shared/api'
-import { assignRoles, cancelGame, closeGame, deleteGame, orderSetupSave, recountVotes, setGameSettings, setVoteCounter } from 'cassy-shared/client'
+import { ApiError, assignRoles, cancelGame, closeGame, deleteGame, geekMailRecipients, orderSetupSave, recountVotes, sendGeekMail, setGameSettings, setVoteCounter } from 'cassy-shared/client'
 import { orderSetupQuery } from 'cassy-shared/queries'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import BggSendMenu from '@/components/BggSendMenu.vue'
 import FieldEditor from '@/components/FieldEditor.vue'
 import OrderLogDialog from '@/components/moderate/OrderLogDialog.vue'
 import type { Save } from '@/components/moderate/GameDetails.vue'
@@ -22,6 +23,8 @@ const props = defineProps<{
   edit: GameEdit | null
   seats: GameSeat[]
   save: Save
+  /** Shows a sentence in the page's message (a GeekMail sent). */
+  notify: (text: string) => void
 }>()
 const router = useRouter()
 const id = computed(() => props.g.id)
@@ -127,6 +130,36 @@ const CELL_INPUTS = {
   VSelect: { variant: 'underlined', density: 'compact', singleLine: true, hideDetails: true },
 }
 const logOpen = ref(false)
+
+// ---------------------------------------------------------------------------
+// GeekMail players (the old "PM Players"): one mail, sent on BGG as you, to the players
+// (or only the living ones) and the game's other moderators. The server decides who.
+
+const mailSubject = ref('')
+const mailMessage = ref('')
+const mailAliveOnly = ref(false)
+const mailTo = ref<string[] | null>(null)
+const mailToError = ref<string | null>(null)
+async function loadRecipients() {
+  mailTo.value = null
+  mailToError.value = null
+  try {
+    mailTo.value = (await geekMailRecipients(id.value, mailAliveOnly.value)).names
+  } catch (e) {
+    mailToError.value = e instanceof ApiError ? e.message : "The list couldn't be loaded; try again."
+  }
+}
+function mailOpened(open: boolean) {
+  if (open) void loadRecipients()
+}
+watch(mailAliveOnly, () => void loadRecipients())
+const mailReady = computed(() => mailSubject.value.trim() !== '' && mailMessage.value.trim() !== '' && (mailTo.value?.length ?? 0) > 0)
+async function sendMail(password: { bggPassword?: string; remember: boolean }) {
+  const r = await sendGeekMail(id.value, { subject: mailSubject.value, message: mailMessage.value, aliveOnly: mailAliveOnly.value, ...password })
+  mailSubject.value = ''
+  mailMessage.value = ''
+  return `Your GeekMail went to ${r.sentTo} ${r.sentTo === 1 ? 'person' : 'people'} on BGG.`
+}
 
 // ---------------------------------------------------------------------------
 // The Random Selector Tool: picks happen in the browser and send nothing, as before.
@@ -319,6 +352,22 @@ function pick() {
                   </p>
                 </template>
               </FieldEditor>
+            </div>
+
+            <div v-if="moderator">
+              <BggSendMenu link-text="GeekMail players" title="GeekMail players" width="480" location="start" :ready="mailReady" :send="sendMail" @sent="notify" @update:open="mailOpened">
+                <v-checkbox v-if="!signUp" v-model="mailAliveOnly" label="Only living players" />
+                <p class="text-caption mb-2">
+                  <b>To:</b>
+                  <template v-if="mailToError">{{ mailToError }}</template>
+                  <template v-else-if="mailTo === null">…</template>
+                  <template v-else-if="mailTo.length">{{ mailTo.join(', ') }}</template>
+                  <template v-else>nobody</template>
+                  <br />One GeekMail to everyone listed (the game's other moderators too), with a "Cc:" line naming them all at the top.
+                </p>
+                <v-text-field v-model="mailSubject" label="Subject" maxlength="100" />
+                <v-textarea v-model="mailMessage" label="Message" rows="6" auto-grow max-rows="14" counter="10000" maxlength="10000" />
+              </BggSendMenu>
             </div>
 
             <div>

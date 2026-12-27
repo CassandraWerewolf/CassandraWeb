@@ -98,6 +98,10 @@ const ENDPOINTS: [string, string][] = [
   ['POST', '/api/games/5/signup'],
   ['PUT', '/api/games/5/signup/confirm'],
   ['DELETE', '/api/games/5/signup'],
+  ['POST', '/api/games/5/signup/post'],
+  ['GET', '/api/games/5/geekmail/recipients'],
+  ['POST', '/api/games/5/geekmail'],
+  ['GET', '/api/me/bgg-password'],
   ['POST', '/api/games/5/seats'],
   ['DELETE', '/api/games/5/seats/7'],
   ['PUT', '/api/games/5/seats/7'],
@@ -425,6 +429,18 @@ describe('requests and answers', () => {
     ['PUT', '/api/me/push/settings', {}],
     ['DELETE', '/api/me/push/subscriptions', {}],
     ['POST', '/api/me/push/test', { id: 'all' }],
+    // Writing to BGG as yourself: the text and the password fields.
+    ['POST', '/api/games/5/signup/post', {}],
+    ['POST', '/api/games/5/signup/post', { message: '   ' }],
+    ['POST', '/api/games/5/signup/post', { message: 'x'.repeat(5001) }],
+    ['POST', '/api/games/5/signup/post', { message: 'hi', bggPassword: '' }],
+    ['POST', '/api/games/5/signup/post', { message: 'hi', extra: 1 }],
+    ['GET', '/api/games/5/geekmail/recipients?alive=yes', undefined],
+    ['POST', '/api/games/5/geekmail', { subject: 'Hi', message: 'Day 2' }],
+    ['POST', '/api/games/5/geekmail', { subject: '', message: 'Day 2', aliveOnly: false }],
+    ['POST', '/api/games/5/geekmail', { subject: 'x'.repeat(101), message: 'Day 2', aliveOnly: false }],
+    ['POST', '/api/games/5/geekmail', { subject: 'Hi', message: 'x'.repeat(10001), aliveOnly: false }],
+    ['POST', '/api/games/5/geekmail', { subject: 'Hi', message: 'Day 2', aliveOnly: false, to: ['Someone'] }],
   ])('%s %s %j: 400 before anything is asked of the database', async (method, url, payload) => {
     const res = await call(app(), method, url, 'player', payload);
     expect(res.statusCode).toBe(400);

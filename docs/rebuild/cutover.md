@@ -86,7 +86,9 @@ what players posted since the cutover.
 - **Decided (Todd, 2026-12-26): `CASSY_BGG_WRITE=on` at go-live**, with no
   `CASSY_BGG_WRITE_THREADS` or `CASSY_BGG_MAIL_TO` limits. While it's off, nothing is posted
   to BGG (no tally posts, player lists or replacement replies, and no password GeekMails, so
-  "Create an account" and "Forgot your password?" would wait too). `CASSY_BGG_CREATE_THREADS`
+  "Create an account" and "Forgot your password?" would wait too), and the API refuses the two
+  writes people make as themselves (a player's "I signed up" reply, a moderator's GeekMail to
+  the players; Todd, 2026-12-27). `CASSY_BGG_CREATE_THREADS`
   stays off until automod is switched on (C8); the BGG thread-creation test passed on
   2026-12-26.
 - **Check:** `docker secret ls --format '{{.Name}}'` shows all 13 `cassy_*` names (names only).

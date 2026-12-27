@@ -13,9 +13,10 @@ import { mdiTableEdit } from '@mdi/js'
 import { useMutation, useQuery, useQueryCache } from '@pinia/colada'
 import type { Person } from 'cassy-shared/api'
 import { ApiError } from 'cassy-shared/client'
-import { addSeat, askReplacement, confirmSignup, leaveSignup, replaceInSeat, saveGameComment, setGameDetails, setSeats, signUp, withdrawReplacement } from 'cassy-shared/client'
+import { addSeat, askReplacement, confirmSignup, leaveSignup, postSignup, replaceInSeat, saveGameComment, setGameDetails, setSeats, signUp, withdrawReplacement } from 'cassy-shared/client'
 import { gameChatRoomsQuery, gameEditQuery, gameSeatsQuery, gameTimezonesQuery, keys, roleTypesQuery } from 'cassy-shared/queries'
 import { computed, ref, watch } from 'vue'
+import BggSendMenu from '@/components/BggSendMenu.vue'
 import ClassicTable from '@/components/ClassicTable.vue'
 import FieldEditor from '@/components/FieldEditor.vue'
 import LoadState from '@/components/LoadState.vue'
@@ -189,6 +190,12 @@ const full = computed(() => !!game.value?.maxPlayers && rows.value.length >= gam
 function join() {
   doNow(() => signUp(id.value), "You're signed up.")
 }
+// The old page's "Post a message in the sign-up thread": a reply on BGG as you.
+const signupMessage = ref('I just signed up on Cassandra.')
+async function postInThread(password: { bggPassword?: string; remember: boolean }) {
+  await postSignup(id.value, { message: signupMessage.value, ...password })
+  return 'Your reply is posted in the sign-up thread.'
+}
 function confirmComing() {
   doNow(() => confirmSignup(id.value), "Thanks: you've confirmed you're coming.")
 }
@@ -278,7 +285,7 @@ const archiveColumns: Column<{ id: number; name: string; messages: number | null
       </v-col>
 
       <v-col cols="12" md="5">
-        <ModPanel :g="g" :edit="edit" :seats="seatList" :save="save" />
+        <ModPanel :g="g" :edit="edit" :seats="seatList" :save="save" :notify="(text: string) => (notice = { text, error: false })" />
 
         <!-- Sign-up (the old "Sign Me UP!!!", "Confirm" and "Remove me" links). -->
         <v-table v-if="signUpOpen && (g.you.hasSeat || !g.you.canEdit)" class="mb-4">
@@ -289,6 +296,11 @@ const archiveColumns: Column<{ id: number; name: string; messages: number | null
                 <template v-if="g.you.hasSeat">
                   You're signed up for this game.
                   <div v-if="g.you.needToConfirm"><a href="#" @click.prevent="confirmComing">Confirm</a> you're still coming.</div>
+                  <div v-if="g.threadId">
+                    <BggSendMenu link-text="Post in the sign-up thread" title="Post in the sign-up thread" location="bottom end" :ready="signupMessage.trim() !== ''" :send="postInThread" @sent="(text: string) => (notice = { text, error: false })">
+                      <v-textarea v-model="signupMessage" label="Your reply in the thread" rows="3" auto-grow max-rows="10" counter="5000" maxlength="5000" />
+                    </BggSendMenu>
+                  </div>
                   <div><a href="#" @click.prevent="leave">Remove me</a></div>
                 </template>
                 <a v-else-if="!full" href="#" class="sign-up" @click.prevent="join">Sign Me UP!!!</a>

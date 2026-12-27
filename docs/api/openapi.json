@@ -28,6 +28,10 @@
       "description": "Automod templates (shapes and the list: cassy-shared/api automod.ts). Every one needs a login; anyone logged in may read, make, copy and import templates. Who may change one, and when, is decided in SQL (the owner or a level 1 admin, in Edit mode). Templates are public to anyone logged in, so \"you may not\" answers 403 here.\n\nStep 9: starting a game (anyone logged in, from a template they may start; a thread id is looked up on BGG first, as the game editor does: no such thread answers 400 bad_thread, BGG not answering 502 bgg_error) and the admin automod page (level 1)."
     },
     {
+      "name": "bggSend",
+      "description": "Writing to BGG as yourself (Todd, 2026-12-27; shapes and the list: cassy-shared/api bggSend.ts): a player's \"I signed up\" reply and a moderator's GeekMail to their game's players, with the person's own BGG password, used for the one request and never stored. Who may is decided in SQL; src/games/bggAsUser.ts finds the password and reads BGG's answer.\n\nAt most 5 tries in 10 minutes per person (both writes together), so the form can't be used to guess a BGG password or to flood BGG."
+    },
+    {
       "name": "chat",
       "description": "The chat endpoints (step 5.1; shapes and the list: cassy-shared/api chat.ts). Every one needs a login; who may read and post is decided in SQL, as the logged-in user (src/chat/rules.ts). A refusal answers as src/api/refusals.ts says: a room, thread or message you may not read is 404, like one that doesn't exist."
     },
@@ -11526,6 +11530,441 @@
         ]
       }
     },
+    "/api/games/{id}/geekmail": {
+      "post": {
+        "operationId": "postGamesByIdGeekmail",
+        "summary": "Sends one GeekMail from a game's moderator, as themselves, to its players (or only the living) and its other moderators (game_mail_recipients), with \"Cc: &lt;everyone>\" as its first line.",
+        "description": "One GeekMail from a moderator, as themselves, to the game's players and its other moderators.\n\nGeekMailSend → GeekMailSent the game's moderators: one GeekMail to the players\n\nAccess: login.",
+        "tags": [
+          "bggSend"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeekMailSent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_request, bgg_login, bgg_password_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_request",
+                            "bgg_login",
+                            "bgg_password_needed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden, moderators_only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden",
+                            "moderators_only"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: game_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "game_not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: bgg_not_allowed, bgg_off, game_canceled, no_recipients",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bgg_not_allowed",
+                            "bgg_off",
+                            "game_canceled",
+                            "no_recipients"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "error: too_many",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "too_many"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "error: bgg_error, bgg_unknown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bgg_error",
+                            "bgg_unknown"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "game_mail_recipients"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeekMailSendInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{id}/geekmail/recipients": {
+      "get": {
+        "operationId": "getGamesByIdGeekmailRecipients",
+        "summary": "Who a moderator's GeekMail to the game's players goes to, by BGG name (game_mail_recipients).",
+        "description": "Who a moderator's GeekMail to the game's players goes to (?alive=1: the living only).\n\n→ GeekMailRecipients the game's moderators: who a mail goes to\n\nAccess: login.",
+        "tags": [
+          "bggSend"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          {
+            "name": "alive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeekMailRecipients"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_request"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: moderators_only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "moderators_only"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: game_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "game_not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: game_canceled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "game_canceled"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "game_mail_recipients"
+        ]
+      }
+    },
     "/api/games/{id}/moderator-comment": {
       "put": {
         "operationId": "putGamesByIdModeratorComment",
@@ -21289,6 +21728,256 @@
         ]
       }
     },
+    "/api/games/{id}/signup/post": {
+      "post": {
+        "operationId": "postGamesByIdSignupPost",
+        "summary": "Posts your \"I signed up\" reply in the game's sign-up thread, on BGG as you: only while the game is in Sign-up and you hold a seat in it (signup_post_thread), with your own BGG password.",
+        "description": "Your \"I signed up\" reply in the game's sign-up thread, posted on BGG as you.\n\nSignupPost → {ok} a player in Sign-up: reply in the sign-up thread\n\nAccess: login.",
+        "tags": [
+          "bggSend"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/postGamesByIdSignupPostAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_request, bgg_login, bgg_password_needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_request",
+                            "bgg_login",
+                            "bgg_password_needed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden, not_allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden",
+                            "not_allowed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: game_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "game_not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: bgg_not_allowed, bgg_off, no_thread, not_in_signup, not_signed_up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bgg_not_allowed",
+                            "bgg_off",
+                            "no_thread",
+                            "not_in_signup",
+                            "not_signed_up"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "error: too_many",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "too_many"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "error: bgg_error, bgg_unknown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bgg_error",
+                            "bgg_unknown"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "signup_post_thread"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupPostInput"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/games/{id}/status": {
       "put": {
         "operationId": "putGamesByIdStatus",
@@ -23686,6 +24375,70 @@
                       }
                     }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/bgg-password": {
+      "get": {
+        "operationId": "getMeBggPassword",
+        "summary": "Whether this browser holds a BGG password saved for you (the forms' \"saved\" hint).",
+        "description": "→ BggPasswordSaved is a BGG password saved in this browser?\n\nAccess: login.",
+        "tags": [
+          "bggSend"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BggPasswordSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -30009,6 +30762,20 @@
         "additionalProperties": false,
         "description": "The answer of POST /api/me/avatar/refresh: what happened to your avatar after asking BGG again."
       },
+      "BggPasswordSaved": {
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "boolean",
+            "description": "The answer of GET /api/me/bgg-password: whether a BGG password is saved in this browser for you."
+          }
+        },
+        "required": [
+          "saved"
+        ],
+        "additionalProperties": false,
+        "description": "The answer of GET /api/me/bgg-password: whether a BGG password is saved in this browser for you."
+      },
       "BroadcastInput": {
         "type": "object",
         "properties": {
@@ -33849,6 +34616,71 @@
         ],
         "additionalProperties": false,
         "description": "The answer of GET /api/players/:id/games-played: the result counts, overall and by team, and every game."
+      },
+      "GeekMailRecipients": {
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The answer of GET /api/games/:id/geekmail/recipients: the BGG names a mail would go to, A to Z."
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "additionalProperties": false,
+        "description": "The answer of GET /api/games/:id/geekmail/recipients: the BGG names a mail would go to, A to Z."
+      },
+      "GeekMailSendInput": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "The subject (1 to 100 characters)."
+          },
+          "message": {
+            "type": "string",
+            "description": "The message, in BGG markup (1 to 10,000 characters); \"Cc: …\" is put in front of it."
+          },
+          "aliveOnly": {
+            "type": "boolean",
+            "description": "Only the players whose seats are still alive."
+          },
+          "bggPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "remember": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subject",
+          "message",
+          "aliveOnly"
+        ],
+        "additionalProperties": false,
+        "description": "The body of POST /api/games/:id/geekmail: one GeekMail from you to the game's players and its other moderators."
+      },
+      "GeekMailSent": {
+        "type": "object",
+        "properties": {
+          "sentTo": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The answer of POST /api/games/:id/geekmail: how many people it went to."
+          }
+        },
+        "required": [
+          "sentTo"
+        ],
+        "additionalProperties": false,
+        "description": "The answer of POST /api/games/:id/geekmail: how many people it went to."
       },
       "Handover": {
         "type": "object",
@@ -40309,6 +41141,28 @@
         "additionalProperties": false,
         "description": "A game in Sign-up (GET /api/signups), with what the sign-up list shows."
       },
+      "SignupPostInput": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The reply's text, in BGG markup (1 to 5,000 characters)."
+          },
+          "bggPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "remember": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false,
+        "description": "The body of POST /api/games/:id/signup/post: your reply in the game's sign-up thread, posted on BGG as you."
+      },
       "Speed": {
         "type": "string",
         "enum": [
@@ -41680,6 +42534,19 @@
         "additionalProperties": false
       },
       "postGamesByIdRolesAssignAnswer": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "postGamesByIdSignupPostAnswer": {
         "type": "object",
         "properties": {
           "ok": {

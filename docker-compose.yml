@@ -58,6 +58,8 @@ services:
       CASSY_VALKEY_USER: api
       CASSY_VALKEY_PASSWORD_FILE: /run/secrets/cassy_valkey_api
       CASSY_COOKIE_KEY_FILE: /run/secrets/cassy_cookie_key
+      # Nothing goes to BGG from a local stack (players' and moderators' own writes).
+      CASSY_BGG_WRITE: 'off'
       # Any site name (localhost); no tunnel in front.
       CASSY_ALLOWED_HOSTS: '*'
       CASSY_DISCORD_WIDGET: 'off'

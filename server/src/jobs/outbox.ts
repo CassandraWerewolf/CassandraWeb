@@ -21,11 +21,9 @@
 
 import { randomBytes } from 'node:crypto';
 import { hashPassword } from '../auth/passwords.ts';
-import { bggGet } from '../bgg/client.ts';
 import type { BggWriter, WriteResult } from '../bgg/write.ts';
 import { callProc } from '../db/callProc.ts';
 import { bggWriteFor, type ClaimedAction, passwordMail } from './bggTexts.ts';
-import { parseThread } from './thread.ts';
 
 /** How often the jobs service sends the BGG outbox, in ms. */
 export const OUTBOX_MS = 15_000;
@@ -107,22 +105,6 @@ export function claimedAction(row: Record<string, unknown>): ClaimedAction {
     list_post_unknown: Number(row.list_post_unknown) === 1,
     subject: str(row.subject),
     body: str(row.body),
-  };
-}
-
-/**
- * A thread's first post through the XML API (one article, with the token), as
- * the old reply_thread did through the article API: the post a reply answers.
- * Null when BGG didn't say.
- */
-export function bggFirstArticleFinder(token: string | null, fetchImpl?: typeof fetch): OutboxDeps['firstArticle'] {
-  return async (threadId) => {
-    if (!token) return null;
-    const options: Parameters<typeof bggGet>[1] = { bearer: token };
-    if (fetchImpl) options.fetch = fetchImpl;
-    const body = await bggGet(`https://boardgamegeek.com/xmlapi2/thread?id=${threadId}&count=1`, options);
-    const thread = body === null ? null : parseThread(new TextDecoder().decode(body));
-    return thread?.articles[0]?.articleId ?? null;
   };
 }
 

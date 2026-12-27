@@ -102,6 +102,7 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   already_signed_up: { status: 409, message: "You're already signed up for this game." },
   game_full: { status: 409, message: 'This game is full.' },
   not_signed_up: { status: 409, message: "You aren't signed up for this game." },
+  no_thread: { status: 409, message: "This game has no BGG thread yet." },
   seat_not_found: { status: 404, message: "That isn't one of this game's seats." },
   seat_has_history: { status: 409, message: 'That seat already has chat lines or orders, so it stays: replace its player instead.' },
   seat_game_started: { status: 409, message: "The game has started, so players can't be removed: replace them instead." },

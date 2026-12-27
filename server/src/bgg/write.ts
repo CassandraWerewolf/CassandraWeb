@@ -1,9 +1,10 @@
 // Writing to BGG as Cassandra: logging in, replying in a thread, editing a
 // post, and GeekMail (inventory: bin/bgg/authenticate.pl, reply_thread.pl,
 // edit_article.pl, send_geekmail.pl, bin/post_thread_pipe.pl,
-// create_thread.pl and the BGG class in werewolf/php/bgg.php). Used only by
-// the jobs service (phase 6, step 6): the tally posts and the BGG outbox
-// (Bgg_actions).
+// create_thread.pl and the BGG class in werewolf/php/bgg.php). Used by the
+// jobs service (phase 6, step 6): the tally posts and the BGG outbox
+// (Bgg_actions); and by the API for the two writes a person makes as
+// themselves, with their own BGG password (src/bgg/asUser.ts).
 //
 // The same requests the Perl made:
 //   log in    POST https://boardgamegeek.com/login/api/v1, JSON credentials;
@@ -58,7 +59,7 @@ export const WRITE_GAP_MS = 2_000;
 export const LOGIN_RETRY_MS = 15 * 60_000;
 const ANSWER_MAX_BYTES = 1_000_000;
 
-/** Cassandra's BGG login. Kept in memory only; never logged. */
+/** A BGG login (Cassandra's, or a person's own for one request). Kept in memory only; never logged. */
 export interface BggCredentials {
   username: string;
   password: string;
@@ -208,8 +209,8 @@ const threadNotAllowed = (threadId: number): WriteResult => ({
 const form = (fields: Record<string, string>): string => new URLSearchParams(fields).toString();
 
 /**
- * Writes to BGG as Cassandra: replies, edits, new threads and GeekMail, one at a time, logging in as needed.
- * @see bggWriterFromEnv, the only way the jobs service makes one.
+ * Writes to BGG as one account (Cassandra, or a person sending as themselves): replies, edits, new threads and GeekMail, one at a time, logging in as needed.
+ * @see bggWriterFromEnv, the only way the jobs service makes one; src/bgg/asUser.ts, the API's.
  */
 export class BggWriter {
   readonly #credentials: BggCredentials;
@@ -261,7 +262,7 @@ export class BggWriter {
   }
 
   /**
-   * Replies in a thread as Cassandra.
+   * Replies in a thread as this account.
    * @param threadId - The BGG thread.
    * @param replyToId - The post replied to, or null.
    * @param body - The post's text, in BGG markup.
@@ -302,7 +303,7 @@ export class BggWriter {
     return this.#write((auth) => this.#send(`${BGG_ARTICLE_URL}/${articleId}`, 'PATCH', auth, 'application/json', json), 'none');
   }
 
-  /** GeekMail from Cassandra to one or more BGG names. */
+  /** GeekMail from this account to one or more BGG names (one mail; BGG has no cc). saveCopy: keep a copy in the sender's sent mail. */
   geekmail(to: readonly string[], subject: string, body: string, saveCopy = false): Promise<WriteResult> {
     if (!this.allowsMail(to)) return Promise.resolve({ kind: 'failed', reason: "a recipient isn't allowed here (CASSY_BGG_MAIL_TO)", notAllowed: true });
     const fields: Record<string, string> = { action: 'save', B1: 'Send', touser: to.join(', '), subject, body };
@@ -412,6 +413,25 @@ function listSetting(value: string | undefined): string[] | null {
   return items.length > 0 ? items : null;
 }
 
+/** Where writing to BGG may go, from CASSY_BGG_WRITE_THREADS and CASSY_BGG_MAIL_TO (null: anywhere). */
+export interface BggWriteLimits {
+  threads: ReadonlySet<number> | null;
+  mailTo: ReadonlySet<string> | null;
+}
+
+/**
+ * CASSY_BGG_WRITE_THREADS and CASSY_BGG_MAIL_TO, read the same way for the
+ * jobs service and the API.
+ * @param env - The settings.
+ * @returns The limits, or the problem with them (never a value).
+ */
+export function bggWriteLimitsFromEnv(env: NodeJS.ProcessEnv): BggWriteLimits | { problem: string } {
+  const threads = listSetting(env.CASSY_BGG_WRITE_THREADS);
+  if (threads && threads.some((t) => !/^[1-9]\d*$/.test(t))) return { problem: 'CASSY_BGG_WRITE_THREADS must be thread ids, comma-separated' };
+  const mailTo = listSetting(env.CASSY_BGG_MAIL_TO);
+  return { threads: threads ? new Set(threads.map(Number)) : null, mailTo: mailTo ? new Set(mailTo) : null };
+}
+
 /**
  * The writer the jobs service uses, from its settings: null (with why) unless
  * CASSY_BGG_WRITE=on and Cassandra's BGG name and password are set.
@@ -435,25 +455,20 @@ export function bggWriterFromEnv(
   const username = (env.BGG_USERNAME ?? '').trim();
   const password = readSecret('BGG_PASSWORD');
   if (!username || !password) return { writer: null, why: 'CASSY_BGG_WRITE is on, but BGG_USERNAME or BGG_PASSWORD (or BGG_PASSWORD_FILE) is missing' };
-  const threads = listSetting(env.CASSY_BGG_WRITE_THREADS);
-  if (threads && threads.some((t) => !/^[1-9]\d*$/.test(t))) return { writer: null, why: 'CASSY_BGG_WRITE_THREADS must be thread ids, comma-separated' };
-  const mailTo = listSetting(env.CASSY_BGG_MAIL_TO);
+  const limits = bggWriteLimitsFromEnv(env);
+  if ('problem' in limits) return { writer: null, why: limits.problem };
+  const { threads, mailTo } = limits;
   let threadForum: number | null = null;
   if (env.CASSY_BGG_CREATE_THREADS === 'on') {
     const forum = (env.CASSY_BGG_FORUM_ID ?? '').trim();
     if (!/^[1-9]\d*$/.test(forum)) return { writer: null, why: 'CASSY_BGG_CREATE_THREADS is on, but CASSY_BGG_FORUM_ID is not a forum id' };
     threadForum = Number(forum);
   }
-  const writer = new BggWriter({ username, password }, {
-    ...options,
-    threads: threads ? new Set(threads.map(Number)) : null,
-    mailTo: mailTo ? new Set(mailTo) : null,
-    threadForum,
-  });
-  const limits = [
-    threads ? `threads ${threads.join(', ')} only` : '',
-    mailTo ? `GeekMail to ${mailTo.length} names only` : '',
+  const writer = new BggWriter({ username, password }, { ...options, threads, mailTo, threadForum });
+  const notes = [
+    threads ? `threads ${[...threads].join(', ')} only` : '',
+    mailTo ? `GeekMail to ${mailTo.size} names only` : '',
     threadForum !== null ? `new threads in forum ${threadForum}` : '',
   ].filter(Boolean);
-  return { writer, why: `writing to BGG is on${limits.length ? ` (${limits.join('; ')})` : ''}` };
+  return { writer, why: `writing to BGG is on${notes.length ? ` (${notes.join('; ')})` : ''}` };
 }

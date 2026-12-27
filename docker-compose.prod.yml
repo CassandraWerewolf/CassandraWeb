@@ -84,6 +84,11 @@ services:
       CASSY_VALKEY_USER: api
       CASSY_VALKEY_PASSWORD_FILE: /run/secrets/cassy_valkey_api
       CASSY_COOKIE_KEY_FILE: /run/secrets/cassy_cookie_key
+      # Players' "I signed up" replies and moderators' GeekMail, sent as themselves
+      # with their own BGG password: the same switch and test limits as the jobs service.
+      CASSY_BGG_WRITE: ${CASSY_BGG_WRITE:-off}
+      CASSY_BGG_WRITE_THREADS: ${CASSY_BGG_WRITE_THREADS:-}
+      CASSY_BGG_MAIL_TO: ${CASSY_BGG_MAIL_TO:-}
       # The visitor's address comes from CF-Connecting-IP only when the request
       # arrives from cloudflared's network.
       CASSY_TRUST_PROXY: 10.250.0.0/24
