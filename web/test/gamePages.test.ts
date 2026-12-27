@@ -111,6 +111,21 @@ describe('the game pages', () => {
     wrapper.unmount()
   })
 
+  it('game page: the sign-up box always says something, full or not', async () => {
+    const signup = { status: 'Sign-up', effectiveStatus: 'Sign-up', phase: 'night', day: 0 } as const
+    const outsider = { ...you, hasSeat: false, isCurrentPlayer: false, isParticipant: false }
+    const box = async (over: Partial<GameSummary>) => {
+      gameApi({ ...signup, ...over })
+      const { wrapper } = await mountAt(`/game/${THREAD}`)
+      const text = wrapper.text()
+      wrapper.unmount()
+      return text
+    }
+    expect(await box({ maxPlayers: 2 })).toContain("You're signed up for this game.")
+    expect(await box({ maxPlayers: 2, you: outsider })).toContain('This game is full.')
+    expect(await box({ maxPlayers: 3, you: outsider })).toContain('Sign Me UP!!!')
+  })
+
   it("an unknown thread shows the server's message", async () => {
     fakeApi({ me: PLAYER })
     const { wrapper } = await mountAt('/game/999')
