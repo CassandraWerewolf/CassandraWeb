@@ -290,7 +290,7 @@ what players posted since the cutover.
        run "$f" || break
      done
      ```
-  3. A6's check, then migrations 43 to 52 in number order, the same way (`run <file>` for each).
+  3. A6's check, then migrations 43 to 53 in number order, the same way (`run <file>` for each).
      **Migration 44** moves the six login accounts to the app network
      (`10.251.0.0/255.255.255.0`), lets root in over the socket, and drops `root@'%'`
      (see C3 and C4). **Migration 45** moves the 20 views, functions and triggers off
@@ -306,7 +306,9 @@ what players posted since the cutover.
      **Migration 51** adds `Games.automod_started_by` and `automod_started_at` (the automod
      start limits). **Migration 52** gives `Users.bgg_deleted_at` its comment (main's PR #188
      added the column on production on 2026-12-26; the migration adds it only where it's
-     missing).
+     missing). **Migration 53** finishes the descriptions migration 43 left out (`Games`,
+     `Seats`, the automod, jobs and Web Push tables; under a second on the rehearsal copy,
+     descriptions only).
   4. **Migration 47**, the cleanup (`2026-12-rebuild-47-cleanup.sql`; Todd OKed the list
      2026-12-25), drops what only the migrations' rollback files or the old site used, now
      that there is no rollback. Its last query lists anything left: expect nothing (the

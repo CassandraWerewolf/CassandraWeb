@@ -255,6 +255,7 @@ run $M/2026-12-rebuild-48-tally-recount.sql && run $M/2026-12-rebuild-49-no-sche
 run $M/2026-12-rebuild-50-old-tally-functions.sql   # the old site's tally functions (after B3: the old Perl used them)
 run $M/2026-12-rebuild-51-automod-starter.sql   # who started each automod game (the start limits)
 run $M/2026-12-rebuild-52-users-bgg-deleted.sql   # Users.bgg_deleted_at's comment (main's PR #188)
+run $M/2026-12-rebuild-53-more-comments.sql   # the descriptions migration 43 left out
 docker exec "$db" mariadb -uroot -e "SELECT user, host FROM mysql.user ORDER BY 1"
 docker exec "$db" mariadb -uroot -N -e "SHOW TABLES LIKE 'Rebuild%'" werewolf; mark "B5 end"
 ```
