@@ -4,8 +4,9 @@
 //   /            web/dist: the desktop site. Hashed files under /assets/ are
 //                kept a year; other files (favicon, images) a day.
 //   /m/          mobile/dist: the mobile app. /m/assets/ and workbox's hashed
-//                runtime a year; sw.js and the manifest are checked on every
-//                visit (a cached sw.js would keep phones on an old version).
+//                runtime a year; sw.js, the scripts it imports (sw-takeover.js,
+//                /push/sw.js) and the manifest are checked on every visit (a
+//                cached copy would keep phones on an old version).
 //   /avatars/    CASSY_AVATAR_DIR: only names like 123-456789.webp (never a
 //                .tmp file or a listing), kept a year (a new picture gets a
 //                new name).
@@ -103,13 +104,20 @@ export function pageFor(method: string, path: string, accept: string | undefined
  * The Cache-Control for a file the static server sends.
  *
  * @param rel - the file's path relative to its root, with `/` separators
- * @returns {@link IMMUTABLE} for versioned files, {@link NO_CACHE} for sw.js and the manifest, else {@link ONE_DAY}
+ * @returns {@link IMMUTABLE} for versioned files, {@link NO_CACHE} for the service workers, their imported scripts and the manifest, else {@link ONE_DAY}
  */
 export function cacheControlFor(rel: string): string {
   if (isVersioned(rel)) return IMMUTABLE;
-  if (rel === 'sw.js' || rel === 'manifest.webmanifest') return NO_CACHE;
+  if (WORKER_FILES.has(rel) || rel === 'manifest.webmanifest') return NO_CACHE;
   return ONE_DAY;
 }
+
+/**
+ * The service workers and the scripts they import: checked on every use. A browser
+ * may take an imported script from its own cache when the worker updates, so a day's
+ * caching would leave installed apps on old push code (the tap handling) for a day.
+ */
+const WORKER_FILES = new Set(['sw.js', 'sw-takeover.js', 'push/sw.js']);
 
 /**
  * A file's path relative to whichever of the roots holds it.

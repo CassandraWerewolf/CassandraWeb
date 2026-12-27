@@ -278,5 +278,23 @@ describe('the push worker', () => {
     await fire(w.handlers.notificationclick!, { notification: { close, data: { path: '//evil.example/x' } } })
     expect(w.scope.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/`)
   })
+
+  it("a click on the app's notification leaves its path for the app; the site's leaves none", async () => {
+    const notes = new Map<string, Response>()
+    const open = vi.fn(async () => ({ put: async (key: string, value: Response) => void notes.set(key, value) }))
+    vi.stubGlobal('caches', { open })
+    try {
+      const app = { url: `${ORIGIN}/m/`, postMessage: vi.fn(), focus: vi.fn(async () => null) }
+      const w = loadWorker([app])
+      await fire(w.handlers.notificationclick!, { notification: { close: vi.fn(), data: { path: '/game/5/chat/6' } } })
+      expect(open).not.toHaveBeenCalled()
+      await fire(w.handlers.notificationclick!, { notification: { close: vi.fn(), data: { path: '/m/chat/6' } } })
+      expect(open).toHaveBeenCalledWith('cassandra-push-open')
+      expect(await notes.get('/pending')!.json()).toEqual({ path: '/m/chat/6', at: expect.any(Number) })
+      expect(app.postMessage).toHaveBeenCalledWith({ type: 'cassy-push-open', path: '/m/chat/6' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, type ProxyOptions } from 'vite'
@@ -33,6 +34,21 @@ const closeWithBrowser: ProxyOptions['configure'] = (proxy) => {
       if (!proxyRes.complete) proxyRes.destroy()
     })
   })
+}
+
+/**
+ * An imported worker script's address with a fingerprint of its contents, e.g.
+ * sw-takeover.js?v=1a2b3c4d. A changed file gets a new address, so no phone reuses an
+ * old copy from its own cache, and the app's sw.js changes with it, so phones notice
+ * the update (Safari may not check imported scripts for changes by themselves).
+ *
+ * @param address - the address the worker imports
+ * @param file - the file's path, relative to this folder
+ * @returns the address with ?v=<first 8 hex digits of its SHA-256>
+ */
+function fingerprinted(address: string, file: string): string {
+  const hash = createHash('sha256').update(readFileSync(fileURLToPath(new URL(file, import.meta.url)))).digest('hex')
+  return `${address}?v=${hash.slice(0, 8)}`
 }
 
 export default defineConfig(({ mode }) => ({
@@ -85,7 +101,7 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: true,
         // The site's push worker (web/public/push/sw.js): shows each notification and
         // opens its place on a tap, here and on the desktop alike.
-        importScripts: ['sw-takeover.js', '/push/sw.js'],
+        importScripts: [fingerprinted('sw-takeover.js', './public/sw-takeover.js'), fingerprinted('/push/sw.js', '../web/public/push/sw.js')],
         // No precached page to fall back on (vite-plugin-pwa would add index.html).
         navigateFallback: null,
         // The page from the network first (a fresh nonce); the last one fetched only

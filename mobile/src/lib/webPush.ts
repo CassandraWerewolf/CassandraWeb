@@ -99,7 +99,9 @@ const realBrowser: PushBrowser = {
   label() {
     const ua = navigator.userAgent
     const browser = /CriOS|Chrome/.test(ua) ? 'Chrome' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : 'Browser'
-    const device = /iPad/.test(ua) || (ua.includes('Mac') && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'this device'
+    // iPhone first: an iPhone also says "like Mac OS X" and has a touch screen, which is
+    // how an iPad (that reports itself as a Mac) is recognized.
+    const device = /iPhone|iPod/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (ua.includes('Mac') && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'this device'
     return `${browser} on ${device}`
   },
 }

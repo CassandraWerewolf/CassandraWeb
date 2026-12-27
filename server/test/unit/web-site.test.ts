@@ -126,6 +126,8 @@ describe('cache rules by file', () => {
     ['assets/fonts/x.woff2', IMMUTABLE],
     ['workbox-1a2b3c4d.js', IMMUTABLE],
     ['sw.js', NO_CACHE],
+    ['sw-takeover.js', NO_CACHE],
+    ['push/sw.js', NO_CACHE],
     ['manifest.webmanifest', NO_CACHE],
     ['favicon.ico', ONE_DAY],
     ['images/High_small.png', ONE_DAY],
