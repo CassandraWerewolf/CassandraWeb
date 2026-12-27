@@ -492,10 +492,14 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
     "Require code scanning results", tool CodeQL, alerts "Errors"). Without it, CodeQL reports
     findings but doesn't block a PR;
   - after A8's PHP removal: the repository variable `CASSY_NO_PHP_CHECK=on` (Settings →
-    Secrets and variables → Actions → Variables), then make `no-php` a required check.
+    Secrets and variables → Actions → Variables), then make `no-php` a required check;
+  - GitHub Pages (Todd, 2026-12-27): Settings → Pages → Source "Deploy from a branch" →
+    branch `main`, folder `/docs` → Save. It publishes `docs/index.html` (the API reference
+    and the data model diagrams) and updates on every push to `main` by itself.
 - **Settled (part B):** Dependabot already has the root npm workspace (`/`), `/docker` for the
   new Dockerfile, and Valkey in the compose files; Composer is gone.
-- **Check:** a test PR shows the right required checks.
+- **Check:** a test PR shows the right required checks; https://cassandrawerewolf.github.io/CassandraWeb/
+  shows the front page, and its API reference and diagrams open.
 
 ### C6. Cloudflare cleanup
 - **Who:** Claude with `cf`, after Todd's OK.

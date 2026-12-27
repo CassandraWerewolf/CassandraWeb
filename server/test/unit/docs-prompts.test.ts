@@ -1,4 +1,4 @@
-// The developer docs and prompts stay true to the repo (docs/prompts/README.md):
+// The developer docs, prompts and the Pages front page stay true to the repo:
 // every file path they name exists, and each player prompt's example imports
 // cleanly with the site's own import shape.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -13,6 +13,8 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 const DOCS = [
   'AGENTS.md',
   'CONTRIBUTING.md',
+  'docs/README.md',
+  'docs/index.html',
   ...['docs/dev', 'docs/prompts'].flatMap((dir) =>
     readdirSync(join(ROOT, dir))
       .filter((f) => f.endsWith('.md'))
@@ -24,13 +26,14 @@ const DOCS = [
 const TOP = /^(server|web|mobile|shared|sql|docs|e2e|deploy|docker|bin|\.github)\//;
 
 /**
- * The repo paths a Markdown file names: relative links, and backticked paths
- * under a top folder (skipping patterns such as `<group>`, `{a,b}` and `*`).
+ * The repo paths a Markdown or HTML file names: relative links (Markdown and
+ * `href`), and backticked paths under a top folder (skipping patterns such
+ * as `<group>`, `{a,b}` and `*`).
  */
 function namedPaths(file: string): string[] {
   const text = readFileSync(join(ROOT, file), 'utf8');
   const out: string[] = [];
-  for (const [, target] of text.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)) {
+  for (const [, target] of [...text.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g), ...text.matchAll(/href="([^"#]+)"/g)]) {
     if (/^(https?:|mailto:)/.test(target) || target.startsWith('../../issues')) continue;
     out.push(join(dirname(file), target));
   }

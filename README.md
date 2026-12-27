@@ -33,7 +33,7 @@ file in [docs/dev/](docs/dev/) covers each topic. How to send a change: [CONTRIB
 | `e2e/` | Browser tests (Playwright). |
 | `docker/` | The images (`Dockerfile`, targets `api` and `jobs`) and the development stack's database setup and secrets script (`dev/`). |
 | `deploy/` | The production scripts (`cassy-deploy`, `cassy-stack`, `cassy-backup`, `cassy-audit`, `cassy-migrate`, `new-server.sh`) and how deploys work. |
-| `docs/` | The developer guide (`dev/`: architecture, database, API, UI, jobs, testing, doc comments, data model diagrams), the API reference (`api/`), guides, security notes, and the rebuild's working notes (`rebuild/`, removed after go-live). |
+| `docs/` | Every document, listed by audience in [docs/README.md](docs/README.md). The developer guide (`dev/`: architecture, database, API, UI, jobs, testing, doc comments, data model diagrams), the API reference (`api/`), guides, security notes, and the rebuild's working notes (`rebuild/`, removed after go-live). |
 | `bin/rebuild-inventory-check.mjs` | Checks that every page, script and database object of the old site has a row in `docs/rebuild/inventory.md`. |
 | `docker-compose.yml` | The development stack: the production stack's shape on your machine. |
 | `docker-compose.prod.yml` | The production stack. Portainer holds the copy production runs (see [deploy/README.md](deploy/README.md)). |
