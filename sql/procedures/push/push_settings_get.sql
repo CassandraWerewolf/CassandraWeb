@@ -11,7 +11,7 @@
 --   choose), mutes (a JSON array of {id, title, thread_id}, newest first)
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_settings_get`(IN p_user_id int unsigned)
-  COMMENT 'Your notification choices for new devices, and the games you muted on every device'
+  COMMENT 'Your notification choices for new devices, and the games you muted on every device.'
   READS SQL DATA
   SQL SECURITY DEFINER
 BEGIN

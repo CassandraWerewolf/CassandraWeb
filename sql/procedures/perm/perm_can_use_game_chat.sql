@@ -2,7 +2,9 @@
 -- participants while the game runs, anyone logged in once it is Finished.
 --
 -- Access: none
--- Called by: perm_game (inventory: werewolf/php/permissions.php, can_use_game_chat)
+-- Called by: chat_mark_all_read, chat_read_window, chat_rooms_view,
+--   game_summary and perm_game (inventory: werewolf/php/permissions.php,
+--   can_use_game_chat)
 -- Parameters: p_user_id (NULL: logged out), p_game_id
 -- Returns: 1 or 0
 -- Errors: none

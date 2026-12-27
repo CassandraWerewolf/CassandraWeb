@@ -5,7 +5,7 @@
 -- names, which told everyone who each private alias was).
 --
 -- Access: none
--- Called by: game_votes, game_non_voters; the tally (phase 6)
+-- Called by: game_non_voters, game_votes, tally_game and tally_rows
 --   (inventory: function Get_name)
 -- Parameters: p_game_id, p_user_id
 -- Returns: the alias or the name; NULL for an unknown user
@@ -19,7 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `game_vote_name`(
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'The name a person''s votes go by in a game: the alias of their seat when the game votes by alias, else their user name.'
+  COMMENT 'The name a person''s votes go by in a game: the alias of their seat when the game votes by alias, else their user name. Cassandra''s tally post on BGG always used it; the web tally and vote log do too since the rebuild (Todd, 2026-12-24, 5.3 decision a: the old pages showed real names, which told everyone who each private alias was).'
 BEGIN
   DECLARE v_alias varchar(100) DEFAULT NULL;
   DECLARE v_name varchar(100) DEFAULT NULL;

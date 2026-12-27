@@ -5,8 +5,8 @@
 -- and admins get no exception.
 --
 -- Access: none
--- Called by: perm_game, perm_can_use_game_chat
---   (inventory: werewolf/php/permissions.php, is_game_participant)
+-- Called by: game_summary, perm_can_use_game_chat and perm_game (inventory:
+--   werewolf/php/permissions.php, is_game_participant)
 -- Parameters: p_user_id (NULL: logged out), p_game_id
 -- Returns: 1 or 0
 -- Errors: none
@@ -16,7 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_is_particip
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'A participant in the game: one of its moderators, or a player, a replacement, or a player who was replaced (they keep reading the rooms they were in).'
+  COMMENT 'A participant in the game: one of its moderators, or a player, a replacement, or a player who was replaced (they keep reading the rooms they were in). A sub-thread counts its parent''s moderators and players. Posting in the game''s thread doesn''t make someone a participant, and admins get no exception.'
 BEGIN
   DECLARE v_parent_id int unsigned DEFAULT NULL;
   DECLARE v_found boolean DEFAULT 0;

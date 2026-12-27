@@ -7,7 +7,7 @@
 -- Returns: nothing
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_sent`(IN p_id int unsigned)
-  COMMENT 'Record that a push service took a notification for a device'
+  COMMENT 'Record that a push service took a notification for a device.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

@@ -5,7 +5,7 @@
 -- replaced kinds before).
 --
 -- Access: none
--- Called by: perm_is_participant, perm_is_current_player
+-- Called by: game_seat_add, perm_is_current_player and perm_is_participant
 --   (inventory: werewolf/php/permissions.php, perm_is_player_of)
 -- Parameters: p_user_id; p_game_id; p_with_parent: also the game's parent
 --   (a sub-thread's players are those of the main game); p_with_replaced:
@@ -23,7 +23,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `perm_is_player_o
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Whether a user holds (or held) a seat in a game or its parent.'
+  COMMENT 'Whether a user holds (or held) a seat in a game or its parent. Holding means being the seat''s current player: its first player with no replacement yet, or its latest replacement (Players, rebuild migration 21; the same answer as Players_all''s player, replacement and replaced kinds before).'
 BEGIN
   RETURN EXISTS (
     SELECT 1

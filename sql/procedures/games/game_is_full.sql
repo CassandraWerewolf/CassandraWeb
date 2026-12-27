@@ -1,9 +1,9 @@
 -- game_is_full: whether a game has as many players as its limit.
 --
 -- Access: none
--- Called by: game_stale_reason; later the sign-up procedures, which set
---   Games.full_since when a join fills the game (inventory:
---   werewolf/php/stale.php stale_full_sql, werewolf/php/bgg.php)
+-- Called by: game_full_since_update, game_stale_reason, signup_join,
+--   stale_games_list and stale_games_tidy (inventory: werewolf/php/stale.php
+--   stale_full_sql, werewolf/php/bgg.php)
 -- Parameters: p_game_id
 -- Returns: 1 or 0 (0 when no limit is set, or the game doesn't exist)
 -- Errors: none

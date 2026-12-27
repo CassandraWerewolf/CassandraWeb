@@ -11,7 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_subscription_set`(
     IN p_user_id int unsigned, IN p_id int unsigned,
     IN p_messages tinyint, IN p_mentions_threads tinyint, IN p_dusk tinyint, IN p_dawn tinyint)
-  COMMENT 'Set one of your devices'' kind switches'
+  COMMENT 'Set one of your devices'' kind switches; they also become the switches your next new device starts with (Push_settings).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

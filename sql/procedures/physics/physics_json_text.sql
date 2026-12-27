@@ -1,7 +1,8 @@
 -- physics_json_text: a text field of a physics edit, from its JSON.
 --
 -- Access: none
--- Called by: the physics_*_save procedures
+-- Called by: physics_exit_save, physics_import, physics_item_fields and
+--   physics_location_save
 -- Parameters: p_json (an object), p_path ('$.name')
 -- Returns: the text; NULL when the field is missing or JSON null
 -- Errors: bad_physics_value (the field isn't a string)

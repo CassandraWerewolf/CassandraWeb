@@ -11,7 +11,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `am_room_id`(p_ga
   RETURNS int unsigned
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'The chat room an automod change names (mod:<seat> or name:<room>)'
+  COMMENT 'The chat room an automod change names.'
 BEGIN
   IF p_key LIKE 'mod:%' THEN
     RETURN (SELECT s.modchat_id FROM Seats s WHERE s.game_id = p_game_id AND s.id = CAST(SUBSTRING(p_key, 5) AS UNSIGNED));

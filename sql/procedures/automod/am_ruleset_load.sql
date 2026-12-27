@@ -14,7 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_ruleset_load
     IN p_template_id int unsigned, IN p_ruleset mediumtext, IN p_replace tinyint)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Load a rule set file''s text into its template unless it has one'
+  COMMENT 'Put a rule set file''s text into its template, unless the template already has one (p_replace: replace it anyway).'
 BEGIN
   DECLARE v_old mediumtext DEFAULT NULL;
   DECLARE v_result varchar(20) DEFAULT 'no_template';

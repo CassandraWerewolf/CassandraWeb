@@ -2,8 +2,9 @@
 -- they may.
 --
 -- Access: none
--- Called by: chat_post, chat_rooms_view (inventory: werewolf/php/chat_rules.php,
---   chat_post_refusal)
+-- Called by: chat_edit, chat_post, chat_react, chat_rooms_view,
+--   live_typing_name, order_rooms and order_submit (inventory:
+--   werewolf/php/chat_rules.php, chat_post_refusal)
 -- Parameters: p_user_id, p_room_id
 -- Returns: NULL, or one of (in this order of checks):
 --   not_member        no place in the room

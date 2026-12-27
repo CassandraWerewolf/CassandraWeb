@@ -16,7 +16,7 @@
 -- The 2-minute wait is the event's age (Live_events.created_at): a message
 -- read within 2 minutes, in an open tab, never makes a notification.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_events_due`(IN p_name varchar(40))
-  COMMENT 'The new chat messages the push sender may look at now: ''message'' live events at least 2 minutes old, after its saved place'
+  COMMENT 'The new chat messages the push sender may look at now: ''message'' live events at least 2 minutes old, after its saved place.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 body: BEGIN

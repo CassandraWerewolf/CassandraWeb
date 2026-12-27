@@ -1,8 +1,10 @@
 -- chat_setup_room: lock one room of the game for a change.
 --
 -- Access: none
--- Called by: the step 5.5c procedures that change one room, after
---   chat_setup_lock (inventory: configure_chat.php require_record_in_game)
+-- Called by: chat_place_add, chat_place_lock, chat_place_remove,
+--   chat_place_reset, chat_place_set, chat_place_window, chat_room_lock,
+--   chat_room_reset and chat_room_set, after chat_setup_lock (inventory:
+--   configure_chat.php require_record_in_game)
 -- Parameters: p_game_id, p_room_id
 -- Returns: nothing
 -- Errors: room_not_found (no such room, or it belongs to another game)

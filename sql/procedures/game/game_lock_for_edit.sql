@@ -2,7 +2,12 @@
 -- locked game row, so nothing changes between the check and the change.
 --
 -- Access: none
--- Called by: the step 5.5 procedures that change a game, inside their
+-- Called by: chat_setup_lock, game_assign_roles, game_seat_add,
+--   game_seat_remove, game_seats_set, game_set_dates, game_set_deadlines,
+--   game_set_details, game_set_moderators, game_set_settings, game_set_status,
+--   game_set_vote_counter, game_set_winner, game_subthread_add,
+--   game_subthread_delete, game_vote_tally_recount, physics_run_now,
+--   physics_setup_lock, seat_handover and seat_handover_undo, inside their
 --   transactions (inventory: werewolf/edit_game.php's opening checks)
 -- Parameters: p_user_id (the logged-in user), p_game_id; p_moderators_only:
 --   1 for the tools the old pages gave the game's moderators only (open

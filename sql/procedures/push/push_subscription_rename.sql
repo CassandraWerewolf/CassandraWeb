@@ -12,7 +12,7 @@
 --   a name is plain text, never HTML)
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_subscription_rename`(
     IN p_user_id int unsigned, IN p_id int unsigned, IN p_label varchar(200))
-  COMMENT 'Give one of your devices your own name (plain text)'
+  COMMENT 'Give one of your devices your own name ("Work phone"). Unlike the switches, a name doesn''t carry over to your next device.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

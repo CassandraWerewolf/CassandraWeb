@@ -3,7 +3,7 @@
 -- already (Todd, 2026-12-25: built, fixed; the old code swapped the two ids).
 --
 -- Access: none
--- Called by: physics_seat_place, physics_location_set (inventory:
+-- Called by: physics_location_sync and physics_seat_place (inventory:
 --   werewolf/configure_physics_functions.php add_player_to_loc)
 -- Parameters: p_seat_id (the seat in the main game); p_subgame_id
 -- Returns: nothing

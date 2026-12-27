@@ -8,7 +8,7 @@
 -- Returns: one row per device: id, user_id, endpoint, p256dh, auth, app
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_tests_due`()
-  COMMENT 'Take the test notifications players asked for (push_test_ask), each once'
+  COMMENT 'Take the test notifications players asked for (push_test_ask), each once.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

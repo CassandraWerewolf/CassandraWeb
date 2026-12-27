@@ -7,7 +7,7 @@
 -- Returns: push_subscription_row's rows, newest first (never an endpoint)
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_subscriptions_list`(IN p_user_id int unsigned)
-  COMMENT 'Your devices that get notifications'
+  COMMENT 'Your devices that get notifications.'
   READS SQL DATA
   SQL SECURITY DEFINER
 BEGIN

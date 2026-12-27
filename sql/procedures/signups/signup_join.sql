@@ -16,7 +16,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `signup_join`(IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Sign yourself up for a game in Sign-up'
+  COMMENT 'Sign yourself up for a game in Sign-up.'
 BEGIN
   DECLARE v_seat int unsigned;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

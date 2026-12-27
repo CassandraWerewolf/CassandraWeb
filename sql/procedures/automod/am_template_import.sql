@@ -15,7 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_import`(IN p_user_id int unsigned, IN p_document longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Create a template of yours in Edit mode from an exported JSON file'
+  COMMENT 'A new template of yours, in Edit mode, from a JSON file (export''s format, with each role in the database''s form: Node turns the file''s role keys into Cassandra role ids).'
 BEGIN
   DECLARE v_id, v_role int unsigned;
   DECLARE v_i, v_n int DEFAULT 0;

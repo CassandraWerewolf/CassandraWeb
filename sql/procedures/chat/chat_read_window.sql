@@ -1,7 +1,10 @@
 -- chat_read_window: may a user read a chat room, and through which window?
 --
 -- Access: none
--- Called by: chat_rooms_view, chat_members, chat_messages, chat_post
+-- Called by: chat_edit, chat_mark_read, chat_members, chat_message_room,
+--   chat_message_versions, chat_messages, chat_post, chat_react,
+--   chat_rooms_view, chat_search, chat_thread_mark_read, chat_thread_messages,
+--   chat_threads, game_phase_log, live_message and push_message_targets
 --   (inventory: werewolf/api/_chat.php, chat_room_access;
 --   werewolf/php/chat_rules.php, chat_read_window)
 -- Parameters: p_user_id, p_room_id; OUT:

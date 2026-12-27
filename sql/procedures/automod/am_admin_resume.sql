@@ -19,7 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_admin_resume
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_post_id int)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Start an automod game again that stopped on a failed post: mark it posted, or post it again'
+  COMMENT 'Start an automod game again that stopped on a post BGG refused for good, or whose result is unknown.'
 BEGIN
   DECLARE v_state varchar(20);
   DECLARE v_wait, v_new int unsigned;

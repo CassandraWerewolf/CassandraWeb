@@ -12,7 +12,7 @@
 -- what would have reached you.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_mute_set`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_muted tinyint)
-  COMMENT 'Mute or unmute a game, so nothing from it (or its sub-threads) reaches any of your devices'
+  COMMENT 'Mute or unmute a game, so nothing from it (or its sub-threads) reaches any of your devices.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

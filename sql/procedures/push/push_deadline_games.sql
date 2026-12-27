@@ -14,7 +14,7 @@
 --   games_for_player gives them
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_deadline_games`()
-  COMMENT 'The running games whose deadline the push sender watches: those with a living player who has a device with that phase''s reminder on'
+  COMMENT 'The running games whose deadline the push sender watches: those with a living player who has a device with that phase''s reminder on.'
   READS SQL DATA
   SQL SECURITY DEFINER
 BEGIN

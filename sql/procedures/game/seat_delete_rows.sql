@@ -2,10 +2,10 @@
 -- holders and its chat places.
 --
 -- Access: none
--- Called by: signup_leave, game_seat_remove, physics_seat_place (leaving a
---   sub-game location), inside their transactions
---   (inventory: werewolf/sign_me_up.php remove, werewolf/edit_game.php
---   d_player: "delete from Players where user_id=? and game_id=?")
+-- Called by: am_step_apply, game_seat_remove, physics_subgame_leave and
+--   signup_leave, inside their transactions (inventory: werewolf/sign_me_up.php
+--   remove, werewolf/edit_game.php d_player: "delete from Players where
+--   user_id=? and game_id=?")
 -- Parameters: p_seat_id
 -- Returns: nothing
 -- Errors: seat_has_history (the seat has chat lines, reactions, mentions or

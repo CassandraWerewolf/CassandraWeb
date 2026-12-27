@@ -57,17 +57,33 @@ what it does`), then `Access:`, `Called by:`, `Parameters:`, `Returns:` and
 itself (`SIGNAL … MESSAGE_TEXT = 'code'`). Write `none` rather than leaving
 a line out.
 
+- **Summary:** the first paragraph, up to the first empty `--` line. Notes
+  that don't belong in the summary go below the header lines.
+- **`Called by:`** names every routine that calls this one (a pattern such
+  as `stat_<id>` may stand for a numbered family), and for a routine the
+  server calls, the endpoint or job. A file named there is a path from the
+  repository root (`server/src/api/routes/chat.ts`); old-site files go in
+  `(inventory: …)`.
+- **`Errors:`** lists the codes the routine raises itself. Codes a helper
+  raises may be mentioned too, in words.
+
 The `CREATE` statement repeats the summary as MariaDB's `COMMENT`
-characteristic, next to `SQL SECURITY DEFINER` (double any `'`).
+characteristic, next to `SQL SECURITY DEFINER`: the same text on one line,
+its first letter as a capital, any `'` doubled.
+
+The unit tests in `server/test/unit/procedure-files.test.ts` check the
+`COMMENT`, that `Called by:` names every calling routine, that the files it
+names exist, and that `Errors:` names every code the routine raises itself.
 
 ```sql
 -- game_vote_name: the name a person's votes go by in a game: the alias of
 -- their seat when the game votes by alias, else their user name.
 --
 -- Access: none
--- Called by: votes_tally, vote_cast
--- Parameters: p_game_id the game; p_user_id the voter.
--- Returns: the name, or NULL when they hold no seat.
+-- Called by: game_non_voters, game_votes, tally_game and tally_rows
+--   (inventory: function Get_name)
+-- Parameters: p_game_id, p_user_id
+-- Returns: the alias or the name; NULL for an unknown user
 -- Errors: none
 
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `game_vote_name`(

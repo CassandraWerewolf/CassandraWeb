@@ -1,8 +1,8 @@
 -- stat_header: record a Fun Statistic's title and columns.
 --
 -- Access: none
--- Called by: each stat_<id>, first thing (inside stats_refresh's transaction
---   for that stat)
+-- Called by: each stat_<id> (stat_1 to stat_41), first thing, inside
+--   stats_refresh's transaction for that stat
 -- Parameters: p_stat_id, p_title, p_columns (a JSON array of {key, label,
 --   kind}; kind is player, game, int, decimal, percent, date or text)
 -- Returns: nothing

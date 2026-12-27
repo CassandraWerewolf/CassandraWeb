@@ -19,7 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_vote_ids_h
 )
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Whether the vote log and tally must leave out user ids for this viewer: a game voting by alias with aliases not public, unless the viewer edits it or it is Finished.'
+  COMMENT 'Whether the vote log and tally must leave out the players'' user ids for this viewer. A game that votes by alias shows the aliases there; the user id beside an alias would say who is behind it. So the ids are left out unless the aliases are public, the viewer edits the game (its moderators; admins once Finished), or the game (a sub-thread: its main game) is Finished. Found 2026-12-25 by the mobile step 8.1; the procedures keep the ids for the jobs service''s tally post.'
 BEGIN
   SELECT CASE
            WHEN g.id IS NULL THEN 0

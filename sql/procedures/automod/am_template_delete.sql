@@ -14,7 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_del
     IN p_user_id int unsigned, IN p_template_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Remove a template with its roles (owner or admin, Edit mode, no games)'
+  COMMENT 'Remove a template, its roles and their lists. Its owner or a level 1 admin, in Edit mode, and only while no game was made from it (games keep their template: copy it instead).'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

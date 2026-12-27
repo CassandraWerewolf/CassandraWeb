@@ -43,7 +43,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_game_create`
     IN p_post mediumtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Start an automod game from a template: a new game in Sign-up that Cassandra moderates'
+  COMMENT 'Start an automod game from a template: a new game in Sign-up that Cassandra moderates.'
 BEGIN
   DECLARE v_level tinyint unsigned;
   DECLARE v_mode varchar(10);

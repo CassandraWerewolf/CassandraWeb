@@ -2,8 +2,9 @@
 -- check a new place needs.
 --
 -- Access: none
--- Called by: chat_room_create, chat_place_add, chat_mod_chats,
---   chat_pair_chats, inside their transactions (inventory:
+-- Called by: am_room_moderators, am_step_apply, chat_mod_chats,
+--   chat_pair_chats, chat_place_add, chat_room_create, physics_import and
+--   physics_room_check, inside their transactions (inventory:
 --   werewolf/configure_chat_functions.php insert_chat_user, get_profile_color)
 -- Parameters: p_game_id, p_room_id; p_seat_id or p_member_user_id (exactly
 --   one: a seat of this game, or one of its moderators); p_color (#rrggbb,

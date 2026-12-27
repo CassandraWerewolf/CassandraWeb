@@ -1,7 +1,7 @@
 // The file rules of the procedure deploy step (src/db/procedure-files.ts).
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { loadRoutineFiles, maskCommentsAndStrings, parseRoutineFile } from '../../src/db/procedure-files.ts';
 
@@ -19,7 +19,7 @@ function routine(
   opts: { kind?: string; access?: string | null; extra?: string; definer?: string; security?: string; header?: string; summary?: string; comment?: string | null } = {},
 ): string {
   const access = opts.access === null ? '' : `-- Access: ${opts.access ?? 'guest'}\n`;
-  const comment = opts.comment === null ? '' : `  COMMENT ${opts.comment ?? "'A test routine''s summary.'"}\n`;
+  const comment = opts.comment === null ? '' : `  COMMENT ${opts.comment ?? "'A test routine.'"}\n`;
   return `${opts.summary ?? `-- ${name}: a test routine.`}\n--\n${access}${opts.header ?? HEADER}\nCREATE OR REPLACE DEFINER = ${opts.definer ?? '`cassy_owner`@`localhost`'} ${opts.kind ?? 'PROCEDURE'} \`${name}\`()\n  READS SQL DATA\n  SQL SECURITY ${opts.security ?? 'DEFINER'}\n${comment}BEGIN\n  ${opts.extra ?? ''}\n  SELECT 1;\nEND\n`;
 }
 
@@ -33,6 +33,109 @@ describe('the real procedure files', () => {
     const { files, errors } = loadRoutineFiles(PROCEDURES);
     expect(errors).toEqual([]);
     expect(files.length).toBeGreaterThan(0);
+  });
+});
+
+/** A routine file's name, header and code, for the cross-file checks. */
+interface Doc {
+  file: string;
+  name: string;
+  calledBy: string;
+  errors: string;
+  code: string;
+}
+
+/**
+ * One header section's text: from `-- <label>:` to the next label or empty `--` line.
+ *
+ * @param header - the header text
+ * @param label - the section's label, e.g. "Called by"
+ * @returns the section's text on one line ('' when missing)
+ */
+function section(header: string, label: string): string {
+  const lines = header.split('\n');
+  const start = lines.findIndex((l) => l.startsWith(`-- ${label}:`));
+  if (start < 0) return '';
+  const out = [lines[start]!.slice(label.length + 4)];
+  for (const l of lines.slice(start + 1)) {
+    if (/^-- [A-Z][A-Za-z ]+:/.test(l) || !/^--\s+\S/.test(l)) break;
+    out.push(l.replace(/^--\s*/, ''));
+  }
+  return out.join(' ').trim();
+}
+
+/** Every real routine file, read once. */
+function readDocs(): Doc[] {
+  return readdirSync(PROCEDURES, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.sql'))
+    .map((file) => {
+      const text = readFileSync(join(PROCEDURES, file), 'utf8');
+      const at = text.indexOf('\nCREATE ');
+      const header = text.slice(0, at);
+      return { file, name: basename(file, '.sql'), calledBy: section(header, 'Called by'), errors: section(header, 'Errors'), code: maskCommentsAndStrings(text.slice(at)) };
+    });
+}
+
+/**
+ * Whether a Called by text names a caller: by name, or by a pattern such as
+ * `stat_<id>` for stat_1, stat_2 and so on.
+ *
+ * @param calledBy - the Called by section
+ * @param caller - the calling routine's name
+ */
+function namesCaller(calledBy: string, caller: string): boolean {
+  if (new RegExp(`\\b${caller}\\b`).test(calledBy)) return true;
+  return [...calledBy.matchAll(/\b([a-z_]+)_<id>/g)].some((m) => new RegExp(`^${m[1]}_\\d+$`).test(caller));
+}
+
+/**
+ * The text of a Called by section outside its "(inventory: …)" notes, which
+ * name old-site files that no longer exist.
+ *
+ * @param calledBy - the Called by section
+ */
+function withoutInventory(calledBy: string): string {
+  let out = '';
+  let depth = 0;
+  for (let i = 0; i < calledBy.length; i++) {
+    if (depth === 0 && calledBy.startsWith('(inventory:', i)) depth = 1;
+    else if (depth > 0 && calledBy[i] === '(') depth++;
+    else if (depth > 0 && calledBy[i] === ')') depth--;
+    else if (depth === 0) out += calledBy[i];
+  }
+  return out;
+}
+
+describe('the procedure headers tell the truth (docs/dev/database.md)', () => {
+  const docs = readDocs();
+
+  it('Called by names every routine that calls it', () => {
+    const missing = docs.flatMap((callee) =>
+      docs
+        .filter((d) => d !== callee && new RegExp(`\\b${callee.name}\\s*\\(`).test(d.code) && !namesCaller(callee.calledBy, d.name))
+        .map((d) => `${callee.file}: ${d.name}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('files named in Called by exist', () => {
+    const root = resolve(PROCEDURES, '../..');
+    const gone = docs.flatMap((d) =>
+      [...withoutInventory(d.calledBy).matchAll(/\b[\w-]+(?:\/[\w.-]+)+\.\w+\b/g)].map((m) => m[0]).filter((f) => !existsSync(join(root, f))).map((f) => `${d.file}: ${f}`),
+    );
+    expect(gone).toEqual([]);
+  });
+
+  it('Errors names every code the routine raises itself', () => {
+    const missing = docs.flatMap((d) =>
+      [...d.code.matchAll(/MESSAGE_TEXT\s*=\s*'/g)].length === 0
+        ? []
+        : [...readFileSync(join(PROCEDURES, d.file), 'utf8').matchAll(/MESSAGE_TEXT\s*=\s*'([a-z_]+)'/g)]
+            .map((m) => m[1]!)
+            .filter((c) => !new RegExp(`\\b${c}\\b`).test(d.errors))
+            .map((c) => `${d.file}: ${c}`),
+    );
+    expect(missing).toEqual([]);
   });
 });
 
@@ -93,6 +196,12 @@ describe('a good file', () => {
     expect(sha(routine('t_a', { extra: 'SELECT 2;' }))).not.toBe(base);
   });
 
+  it('the COMMENT may repeat a summary of several lines, with a capital or as written', () => {
+    const summary = "-- t_a: the routine's summary,\n--   on two lines.";
+    expect(errorsOf('g/t_a.sql', routine('t_a', { summary, comment: "'The routine''s summary, on two lines.'" }))).toEqual([]);
+    expect(errorsOf('g/t_a.sql', routine('t_a', { summary, comment: "'the routine''s summary, on two lines.'" }))).toEqual([]);
+  });
+
   it('keywords inside comments, quoted text and quoted names are allowed', () => {
     const extra = "-- grants EXECUTE; PREPARE in a comment\n  /* EXECUTE here too */ SELECT 'EXECUTE it', `prepare` FROM t;\n  CREATE TEMPORARY TABLE tt (a int); DROP TEMPORARY TABLE tt;";
     expect(errorsOf('g/t_a.sql', routine('t_a', { extra }))).toEqual([]);
@@ -122,6 +231,7 @@ describe('a bad file is refused', () => {
     ['no Errors line', routine('t_a', { header: HEADER.replace(/^-- Errors.*\n/m, '') }), 'no "-- Errors:" line'],
     ['no COMMENT', routine('t_a', { comment: null }), "missing COMMENT '<summary>'"],
     ['an empty COMMENT', routine('t_a', { comment: "''" }), "missing COMMENT '<summary>'"],
+    ['a COMMENT unlike the summary', routine('t_a', { comment: "'Something else.'" }), "the COMMENT must repeat the header's summary: 'a test routine.'"],
     ['COMMENT only in the body', routine('t_a', { comment: null, extra: "SELECT 1 AS x; -- COMMENT 'no'" }), "missing COMMENT '<summary>'"],
   ];
   it.each(cases)('%s', (_label, text, message) => {

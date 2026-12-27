@@ -15,7 +15,7 @@
 --     warn    stale with no warning yet (stale_games_warn)
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stale_games_list`()
-  COMMENT 'What the stale-game job would do now, game by game (bin/stale_games.php), for its run and for a dry run'
+  COMMENT 'What the stale-game job would do now, game by game (bin/stale_games.php), for its run and for a dry run.'
   READS SQL DATA
   SQL SECURITY DEFINER
 BEGIN

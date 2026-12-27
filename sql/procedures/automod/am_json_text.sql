@@ -14,7 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `am_json_text`(
   DETERMINISTIC
   CONTAINS SQL
   SQL SECURITY DEFINER
-  COMMENT 'A checked JSON string field (length, not blank, nullable); NULL when it fails'
+  COMMENT 'A JSON string field, checked: 1 to p_max characters (not just spaces), or JSON null when p_nullable. Anything else (missing, the wrong type, too long) refuses.'
 BEGIN
   DECLARE v longtext DEFAULT JSON_EXTRACT(p_json, p_path);
   IF v IS NOT NULL AND JSON_TYPE(v) = 'NULL' AND p_nullable = 1 THEN

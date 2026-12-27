@@ -65,9 +65,9 @@ END
   | `none` | a helper: only other procedures call it |
 
   A higher level isn't implied: list every account that may call it.
-- **`COMMENT '…'`**: the header's summary line, so DBeaver and
-  `information_schema.ROUTINES` show it (double any `'`). See
-  [documentation.md](documentation.md).
+- **`COMMENT '…'`**: the header's summary, so DBeaver and
+  `information_schema.ROUTINES` show it (double any `'`). The header rules,
+  `Called by:` included, are in [documentation.md](documentation.md).
 - The file holds nothing but the header and the one `CREATE` statement (no
   `DELIMITER`; the deploy step sends the statement as it is).
 
@@ -102,7 +102,7 @@ END
 - An expected refusal is `SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '<code>'`,
   where the code is short `snake_case` (`game_not_found`, `not_allowed`,
   `game_started`). Node turns each code into an HTTP status and a message;
-  the header's `Errors:` line lists the codes a procedure can raise.
+  the header's `Errors:` line lists the codes the procedure raises itself.
 - A foreign-key refusal (MariaDB errors 1451 and 1452) means a procedure missed
   a related row; Node answers 409 and logs it as a bug.
 

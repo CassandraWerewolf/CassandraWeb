@@ -2,8 +2,8 @@
 -- item's): its place there is made, or opened again from now.
 --
 -- Access: none
--- Called by: physics_seat_place, physics_item_give, physics_location_set,
---   physics_item_set (inventory: werewolf/configure_physics_functions.php
+-- Called by: physics_item_give, physics_item_resync, physics_location_sync and
+--   physics_seat_place (inventory: werewolf/configure_physics_functions.php
 --   add_player_to_loc and on_item_change_owner, their chat part)
 -- Parameters: p_game_id, p_seat_id, p_room_id; p_alias, p_color: an item's
 --   room alias and color (NULL: the seat's physics alias, when the game

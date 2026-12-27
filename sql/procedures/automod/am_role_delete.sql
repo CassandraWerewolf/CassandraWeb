@@ -14,7 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_role_delete`
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_role_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Remove a template role and its lists (owner or admin, Edit mode, unused by games)'
+  COMMENT 'Remove a role from a template, with its lists. Its owner or a level 1 admin, in Edit mode; not a role a game''s seat was given (copy the template instead).'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

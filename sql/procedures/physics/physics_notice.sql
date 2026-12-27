@@ -2,8 +2,9 @@
 -- live event.
 --
 -- Access: none
--- Called by: physics_room_open, physics_room_close, physics_seat_place,
---   physics_item_give (inventory: werewolf/configure_physics_functions.php
+-- Called by: am_step_apply, physics_item_apply, physics_item_give,
+--   physics_move_apply, physics_room_close, physics_room_open and
+--   physics_seat_place (inventory: werewolf/configure_physics_functions.php
 --   sys_message_to_chat, sys_message_to_modchat)
 -- Parameters: p_game_id; p_room_id (NULL: nothing is posted); p_html: the
 --   line, already safe HTML

@@ -34,7 +34,7 @@
 -- even when an earlier one is unread.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_message_targets`(
     IN p_name varchar(40), IN p_event_id bigint unsigned, IN p_message_id int unsigned)
-  COMMENT 'Who gets a notification about one chat message, on which device and of which kind'
+  COMMENT 'Who gets a notification about one chat message, on which device and of which kind; records it, and moves the sender''s place past the message in the same transaction (so a restart neither repeats nor skips it).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 body: BEGIN

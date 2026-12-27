@@ -9,7 +9,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_templates_list`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Every automod template, for the templates page'
+  COMMENT 'Every automod template, for the templates page.'
 BEGIN
   IF perm_active_level(p_user_id) IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_allowed';

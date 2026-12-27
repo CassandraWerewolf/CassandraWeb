@@ -24,7 +24,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `admin_user_leve
   IN p_user_id int unsigned,
   IN p_level int
 )
-  COMMENT 'Change a player''s level (block, unblock, staff, admin), and record the change'
+  COMMENT 'Change a player''s level (block, unblock, staff, admin), and record the change.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
   COMMENT 'Change a player''s level (block, unblock, staff, admin), and record the change.'

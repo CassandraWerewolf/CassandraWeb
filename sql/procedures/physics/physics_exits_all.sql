@@ -16,7 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_exits_a
     IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'The "all exits" button: for each location, an exit named after it that leads there from every other location.'
+  COMMENT 'The "all exits" button: for each location, an exit named after it that leads there from every other location. A location that already has an exit of its name leading to it is skipped, so the button can be pressed again after adding places.'
 BEGIN
   DECLARE v_dest int unsigned;
   DECLARE v_name varchar(60);

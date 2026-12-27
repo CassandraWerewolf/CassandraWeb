@@ -13,7 +13,7 @@
 --   minute ago)
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_test_ask`(
     IN p_user_id int unsigned, IN p_id int unsigned)
-  COMMENT 'Ask for a test notification ("Notifications are on for this device.") on one of your devices, or on all of them'
+  COMMENT 'Ask for a test notification ("Notifications are on for this device.") on one of your devices, or on all of them; the jobs service sends it within 15 seconds (push_tests_due), since only it holds the signing key.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

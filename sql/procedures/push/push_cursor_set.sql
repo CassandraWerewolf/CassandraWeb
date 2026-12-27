@@ -8,7 +8,7 @@
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_cursor_set`(
     IN p_name varchar(40), IN p_position bigint unsigned)
-  COMMENT 'Move a reader''s place in the live events forward (never back)'
+  COMMENT 'Move a reader''s place in the live events forward (never back).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

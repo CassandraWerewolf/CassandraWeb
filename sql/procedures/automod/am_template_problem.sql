@@ -3,9 +3,9 @@
 -- shared/src/automod/template.ts, which the editor shows; the codes match.
 --
 -- Access: none
--- Called by: am_template_set_mode, am_template_get
---   (inventory: werewolf/automod/change_mode.php: the sets add up, enough
---   roles, a rule set; the rest are new in the rebuild, the engine's needs)
+-- Called by: am_game_create, am_template_get and am_template_set_mode
+--   (inventory: werewolf/automod/change_mode.php: the sets add up, enough roles,
+--   a rule set; the rest are new in the rebuild, the engine's needs)
 -- Parameters: p_template_id (AM_template.id)
 -- Returns: no_players, sets_total, set_short, no_ruleset, unknown_placeholder
 --   (a {{…}} other than {{dusk}}, {{dawn}}, {{tiebreaker}}), no_parity,
@@ -17,7 +17,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `am_template_prob
   NOT DETERMINISTIC
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Why a template can''t leave Edit mode, or NULL'
+  COMMENT 'Why a template can''t leave Edit mode, or NULL when nothing stops it. The same "block" checks as templateProblems in shared/src/automod/template.ts, which the editor shows; the codes match.'
 BEGIN
   DECLARE v_players int;
   DECLARE v_sets varchar(100);

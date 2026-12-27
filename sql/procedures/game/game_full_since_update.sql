@@ -2,8 +2,8 @@
 -- stale-game rule (game_stale_reason: a game full for 30 days is stale).
 --
 -- Access: none
--- Called by: game_set_details (a new player limit); the sign-up and seat
---   procedures from step 5.5b (inventory: werewolf/php/bgg.php
+-- Called by: am_step_apply, game_seat_add, game_seat_remove, game_set_details,
+--   signup_join and signup_leave (inventory: werewolf/php/bgg.php
 --   edit_playerlist_post, which did this on every join, leave and moderator
 --   change)
 -- Parameters: p_game_id

@@ -14,7 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_role_save`(
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_role_id int unsigned, IN p_data longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Add or replace a template role from JSON (owner or admin, Edit mode)'
+  COMMENT 'Add a role to a template, or replace one. Its owner or a level 1 admin, in Edit mode.'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE v_id int unsigned;

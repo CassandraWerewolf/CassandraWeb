@@ -4,6 +4,7 @@
 --
 -- Access: none
 -- Called by: chat_messages (the main flow), chat_thread_messages (a thread)
+--   and live_message (one message for the live stream)
 -- Parameters: p_user_id (the reader), p_room_id; p_root_id: NULL for the
 --   main flow, else the thread's first message (returned first, then its
 --   replies); p_from, p_until: the reader's window (chat_read_window; NULL:

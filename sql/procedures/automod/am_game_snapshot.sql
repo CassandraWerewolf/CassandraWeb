@@ -32,7 +32,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_game_snapshot`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'An automod game as the engine reads it: game, template, seats, orders, rooms, awaited post'
+  COMMENT 'An automod game as the engine reads it, in one row (docs/rebuild/automod-plan.md, section 2).'
 BEGIN
   SELECT g.id, g.title, g.thread_id, g.status, g.phase, g.day, g.automod_state AS state, g.max_players,
          g.deadline_speed, g.lynch_time, g.na_deadline, g.day_length, g.night_length,

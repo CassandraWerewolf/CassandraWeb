@@ -4,8 +4,8 @@
 -- location's room, or another item's), or its place is closed already.
 --
 -- Access: none
--- Called by: physics_seat_place, physics_item_give, physics_location_set,
---   physics_item_set (inventory: werewolf/configure_physics_functions.php
+-- Called by: physics_item_give, physics_item_resync, physics_location_sync and
+--   physics_seat_place (inventory: werewolf/configure_physics_functions.php
 --   remove_player_from_loc and on_item_change_owner, their chat part)
 -- Parameters: p_game_id, p_seat_id, p_room_id; p_html: the notice ("X has
 --   left <place>"), already safe HTML
@@ -19,7 +19,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_room_cl
     IN p_game_id int unsigned, IN p_seat_id int unsigned, IN p_room_id int unsigned, IN p_html mediumtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'A seat loses a physics room (it left the location, or gave up the item): its place is closed from now and locked On, with Cassandra''s notice.'
+  COMMENT 'A seat loses a physics room (it left the location, or gave up the item): its place is closed from now and locked On, with Cassandra''s notice. Nothing happens when the seat still has a way in (its location''s room, or another item''s), or its place is closed already.'
 BEGIN
   DECLARE v_place int unsigned DEFAULT NULL;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_place = NULL;

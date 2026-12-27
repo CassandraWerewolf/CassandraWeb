@@ -2,7 +2,9 @@
 -- limit), from its JSON.
 --
 -- Access: none
--- Called by: the physics_*_save procedures, physics_seat_set
+-- Called by: physics_exit_save, physics_import, physics_item_orders,
+--   physics_item_save, physics_location_save, physics_room_check and
+--   physics_seat_set
 -- Parameters: p_json (an object), p_path ('$.room')
 -- Returns: the number; NULL when the field is missing or JSON null
 -- Errors: bad_physics_value (not a whole number from 0 to 4294967295)

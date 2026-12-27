@@ -14,7 +14,7 @@
 -- had no success for 60 days (counted from when it was added if never).
 -- A device that is never sent anything is never deleted for that.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_failed`(IN p_id int unsigned, IN p_gone tinyint)
-  COMMENT 'Record a failed send to a device, and delete the device when it is gone or keeps failing'
+  COMMENT 'Record a failed send to a device, and delete the device when it is gone or keeps failing.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

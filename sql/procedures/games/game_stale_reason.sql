@@ -2,8 +2,9 @@
 -- NULL when it isn't stale (or isn't in Sign-up, or doesn't exist).
 --
 -- Access: none
--- Called by: games_signups; later the stale-game job and the mobile sign-ups
---   (inventory: werewolf/php/stale.php, which this replaces)
+-- Called by: game_cancel_stale, games_signups, signups_list, stale_games_list,
+--   stale_games_tidy and stale_games_warn (inventory: werewolf/php/stale.php,
+--   which this replaces)
 -- Parameters: p_game_id
 -- Returns: 'date', 'full', 'open' or NULL
 -- Errors: none

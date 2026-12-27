@@ -21,7 +21,7 @@
 -- game wasn't stale at a daily run, so a join and a leave on alternate days
 -- kept a game from ever being canceled.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stale_games_tidy`()
-  COMMENT 'The stale-game job''s first steps (bin/stale_games.php steps 0 and 1), before it cancels and warns'
+  COMMENT 'The stale-game job''s first steps (bin/stale_games.php steps 0 and 1), before it cancels and warns.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

@@ -1,7 +1,8 @@
 -- physics_room_check: the chat room a physics record names, made or checked.
 --
 -- Access: none
--- Called by: the physics_*_save procedures, inside their transactions
+-- Called by: physics_item_fields, physics_location_save and physics_seat_set,
+--   inside their transactions
 -- Parameters: p_game_id; p_json, p_path: the field ('$.room'): a room id,
 --   null (no room) or, when p_allow_new, "new" (a room named p_name with
 --   every moderator of the game in it, as chat_room_create; inventory:

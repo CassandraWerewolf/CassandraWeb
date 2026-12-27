@@ -4,8 +4,12 @@
 -- its main game) is in Sign-up or In Progress, as chat setup (5.5c).
 --
 -- Access: none
--- Called by: the physics_* setup procedures, inside their transactions
---   (inventory: werewolf/configure_physics.php require_game_editor)
+-- Called by: physics_exit_delete, physics_exit_save, physics_exits_all,
+--   physics_import, physics_item_delete, physics_item_save,
+--   physics_location_delete, physics_location_save, physics_schedule_set,
+--   physics_seat_set, physics_settings_set, physics_template_delete and
+--   physics_template_save, inside their transactions (inventory:
+--   werewolf/configure_physics.php require_game_editor)
 -- Parameters: p_user_id (the logged-in user), p_game_id
 -- Returns: nothing
 -- Errors: game_not_found; game_canceled; not_editor; physics_setup_closed

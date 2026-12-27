@@ -11,7 +11,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_cop
     IN p_user_id int unsigned, IN p_template_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Copy any template as a new one of yours in Edit mode'
+  COMMENT 'Copy any template, its roles, lists and rule set, as a new template of yours in Edit mode, named "<name> (copy)".'
 BEGIN
   DECLARE v_id, v_old, v_new int unsigned;
   DECLARE v_done tinyint DEFAULT 0;

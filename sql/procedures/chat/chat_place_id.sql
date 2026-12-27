@@ -4,7 +4,10 @@
 -- moderators added). A replaced player no longer has their seat's place.
 --
 -- Access: none
--- Called by: the chat routines and perm_can_read_chat_room
+-- Called by: chat_edit, chat_mark_all_read, chat_members, chat_post,
+--   chat_post_refusal, chat_react, chat_read_window, chat_rooms_view,
+--   front_markers, game_chat_rooms, live_typing_name, order_submit and
+--   perm_can_read_chat_room
 -- Parameters: p_user_id, p_room_id
 -- Returns: Chat_users.id, or NULL (no place)
 -- Errors: none

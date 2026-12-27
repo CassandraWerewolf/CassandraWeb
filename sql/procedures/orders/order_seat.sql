@@ -3,8 +3,9 @@
 -- seat in it now, or a game not In Progress.
 --
 -- Access: none
--- Called by: the order_* procedures (inventory: werewolf/php/game_orders.php,
---   game_order_seat)
+-- Called by: order_current, order_history, order_rooms, order_set_lock,
+--   order_status, order_submit, order_targets and order_view (inventory:
+--   werewolf/php/game_orders.php, game_order_seat)
 -- Parameters: p_user_id, p_game_id; OUT:
 --   p_seat_id      the seat (order_seat_id)
 --   p_day, p_phase the game's day and phase ('day' or 'night')
@@ -24,7 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `order_seat`(
     OUT p_note boolean, OUT p_actions longtext)
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'The seat a player gives game orders from in a game, with its order settings and the game''s day and phase.'
+  COMMENT 'The seat a player gives game orders from in a game, with its order settings and the game''s day and phase. Refuses anyone who holds no seat in it now, or a game not In Progress.'
 BEGIN
   SET p_seat_id = NULL;
   IF perm_is_current_player(p_user_id, p_game_id) AND perm_effective_status(p_game_id) <=> 'In Progress' THEN

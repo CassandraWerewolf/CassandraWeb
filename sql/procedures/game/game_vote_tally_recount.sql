@@ -23,7 +23,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_vote_tally
     IN p_user_id int unsigned, IN p_game_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'A moderator asks Cassandra to read the game''s thread now and post the vote tally there.'
+  COMMENT 'A moderator asks Cassandra to read the game''s thread now and post the vote tally there ("Force vote tally post").'
 BEGIN
   DECLARE v_status varchar(20);
   DECLARE v_mode varchar(4);

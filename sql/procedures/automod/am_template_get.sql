@@ -18,7 +18,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_get
     IN p_user_id int unsigned, IN p_template_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'One automod template whole, with roles, games and what the asker may do'
+  COMMENT 'One automod template whole: its settings, rule set, roles with their lists, the games made from it, and what the asker may do (the facts; Node works out the flags: server/src/automod/templates.ts).'
 BEGIN
   DECLARE v_level tinyint unsigned DEFAULT perm_active_level(p_user_id);
   IF v_level IS NULL THEN

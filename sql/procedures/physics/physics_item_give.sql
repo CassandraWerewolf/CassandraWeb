@@ -5,10 +5,9 @@
 -- it has one), and the item's description sent to the new holder's mod chat.
 --
 -- Access: none
--- Called by: physics_item_add, physics_item_set, physics_item_delete,
---   physics_template_delete (and phase 6's item processing)
---   (inventory: werewolf/configure_physics_functions.php on_item_change_owner,
---   give_item_to_player, give_item_to_loc)
+-- Called by: physics_item_apply, physics_item_delete, physics_item_save and
+--   physics_template_delete (inventory: werewolf/configure_physics_functions.php
+--   on_item_change_owner, give_item_to_player, give_item_to_loc)
 -- Parameters: p_game_id; p_item_id (an item of the game); the new owner:
 --   at most one of p_seat_id, p_user_id, p_loc_id (all NULL: nobody). The
 --   caller has checked them.

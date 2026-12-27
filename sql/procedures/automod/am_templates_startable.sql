@@ -15,7 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_templates_startable`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'The automod templates you may start a game from'
+  COMMENT 'The automod templates you may start a game from, for the new-game form.'
 BEGIN
   DECLARE v_level tinyint unsigned;
   SET v_level = perm_active_level(p_user_id);

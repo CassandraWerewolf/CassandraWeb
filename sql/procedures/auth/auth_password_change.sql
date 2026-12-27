@@ -25,7 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_password_c
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Change your own password, whose current password Node has checked, and log out every other browser and device.'
+  COMMENT 'Change your own password, whose current password Node has checked, and log out every other browser and device. This one gets a new token, kept the way it was ("Permanent Login" or not). All or nothing.'
 BEGIN
   DECLARE v_password varchar(255);
   DECLARE v_level tinyint unsigned;

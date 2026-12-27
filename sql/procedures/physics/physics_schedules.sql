@@ -13,7 +13,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `physics_schedules`()
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'The scheduled physics runs the jobs service looks at each round: those of games (a sub-thread: its main game) In Progress, not ''immediate'' (those run in the request).'
+  COMMENT 'The scheduled physics runs the jobs service looks at each round: those of games (a sub-thread: its main game) In Progress, not ''immediate'' (those run in the request). Items come before moves in each game (Todd, 2026-12-25).'
 BEGIN
   SELECT pp.game_id, pp.type, pp.frequency, pp.minute, pp.hour,
          DATE_FORMAT(pp.last_run, '%Y-%m-%d %H:%i:%s') AS last_run

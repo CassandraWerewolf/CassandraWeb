@@ -13,7 +13,7 @@
 -- changes), so a game that goes stale again gets a fresh warning and 14 days.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_dates`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_start datetime, IN p_end datetime, IN p_swf tinyint)
-  COMMENT 'Change when a game starts and ends, and whether it starts when full'
+  COMMENT 'Change when a game starts and ends, and whether it starts when full.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

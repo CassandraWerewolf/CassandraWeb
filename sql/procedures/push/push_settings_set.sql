@@ -10,7 +10,7 @@
 -- Errors: not_allowed (not logged in, or blocked)
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_settings_set`(
     IN p_user_id int unsigned, IN p_messages tinyint, IN p_mentions_threads tinyint, IN p_dusk tinyint, IN p_dawn tinyint)
-  COMMENT 'Set the kind switches your next new device starts with'
+  COMMENT 'Set the kind switches your next new device starts with; the devices you have keep their own (push_subscription_set).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

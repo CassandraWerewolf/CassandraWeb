@@ -11,7 +11,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_games_due`(IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'The automod games the jobs round looks at (or one game)'
+  COMMENT 'The automod games the jobs service looks at this round.'
 BEGIN
   SELECT g.id, g.automod_state AS state
     FROM Games g

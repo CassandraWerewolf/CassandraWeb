@@ -11,7 +11,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_role_list_wr
     IN p_am_role_id int unsigned, IN p_list varchar(20), IN p_items longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Replace one of a template role''s role-id lists'
+  COMMENT 'Replace one of a template role''s role lists.'
 BEGIN
   DECLARE v_bad int DEFAULT 0;
   IF p_items IS NULL OR JSON_TYPE(p_items) <> 'ARRAY' OR JSON_LENGTH(p_items) > 18 THEN

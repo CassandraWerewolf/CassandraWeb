@@ -2,8 +2,8 @@
 -- say whether it is a moderator's.
 --
 -- Access: none
--- Called by: the step 5.5c procedures that change one place, after
---   chat_setup_room
+-- Called by: chat_place_lock, chat_place_remove, chat_place_reset,
+--   chat_place_set and chat_place_window, after chat_setup_room
 -- Parameters: p_game_id, p_room_id, p_place_id (Chat_users.id); p_for: 'any',
 --   or 'limits' for a change a moderator's place can't take (removing,
 --   locking, a post limit, a read window, hiding, a reset)

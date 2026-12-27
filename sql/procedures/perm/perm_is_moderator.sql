@@ -2,7 +2,10 @@
 -- parent or its sub-threads).
 --
 -- Access: none
--- Called by: the perm_* rules (inventory: werewolf/php/permissions.php)
+-- Called by: chat_post, game_cancel, game_edit_view, game_lock_for_edit,
+--   perm_can_edit_game, perm_is_participant, physics_setup_view, seat_handover,
+--   seat_replacement_set and signup_join (inventory:
+--   werewolf/php/permissions.php)
 -- Parameters: p_user_id, p_game_id
 -- Returns: 1 or 0
 -- Errors: none

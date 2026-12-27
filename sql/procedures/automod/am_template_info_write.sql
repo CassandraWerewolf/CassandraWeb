@@ -15,7 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_inf
     IN p_template_id int unsigned, IN p_data longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Apply checked template settings from JSON (helper; no permission check)'
+  COMMENT 'Apply a template''s settings from JSON. Only the fields given change; each is checked.'
 BEGIN
   DECLARE v longtext;
   DECLARE v_bad int DEFAULT 0;

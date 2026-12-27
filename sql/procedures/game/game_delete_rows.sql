@@ -2,9 +2,9 @@
 -- every row that belongs to them.
 --
 -- Access: none
--- Called by: game_delete, inside its transaction. The caller fills the
---   temporary table games_to_delete (id, depth: 0 for the game, 1 for its
---   sub-threads, 2 for theirs) and drops it afterward.
+-- Called by: game_delete and game_subthread_delete, inside their transactions.
+--   The caller fills the temporary table games_to_delete (id, depth: 0 for the
+--   game, 1 for its sub-threads, 2 for theirs) and drops it afterward.
 -- Parameters: none (the set comes from games_to_delete)
 -- Returns: nothing
 -- Errors: none of its own; a foreign-key refusal (1451) if a row of another
@@ -22,7 +22,7 @@
 -- table twice in one statement.
 
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_delete_rows`()
-  COMMENT 'Delete a set of games (a game and its sub-threads) and every row that belongs to them'
+  COMMENT 'Delete a set of games (a game and its sub-threads) and every row that belongs to them.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
   COMMENT 'Delete the games in games_to_delete and every row that belongs to them'

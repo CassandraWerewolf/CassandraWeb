@@ -14,7 +14,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_role_copy`(
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_role_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Copy a template role, lists and all, into the same template (owner, Edit mode)'
+  COMMENT 'Add a copy of one of a template''s roles, lists and all, to the same template. Its owner only (as on the old site), in Edit mode.'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE v_id int unsigned;

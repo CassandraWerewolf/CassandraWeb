@@ -3,7 +3,18 @@
 -- (level 0).
 --
 -- Access: none
--- Called by: the perm_* rules (inventory: werewolf/php/permissions.php, perm_logged_in)
+-- Called by: admin_user_level_set, am_admin_games, am_admin_notice,
+--   am_admin_resume, am_game_create, am_template_copy, am_template_create,
+--   am_template_get, am_template_import, am_template_lock, am_template_set_mode,
+--   am_templates_list, am_templates_startable, game_cancel, game_close,
+--   game_create, game_edit_view, game_lock_for_edit, game_seat_add,
+--   order_status, perm_can_close_game, perm_can_edit_game,
+--   perm_can_read_chat_room, perm_can_use_game_chat, perm_is_current_player,
+--   perm_is_participant, push_mute_set, push_reminder_targets,
+--   push_settings_set, push_subscription_add, push_subscription_rename,
+--   push_subscription_set, push_test_ask, seat_handover, seat_replacement_set
+--   and signup_lock_game (inventory: werewolf/php/permissions.php,
+--   perm_logged_in)
 -- Parameters: p_user_id: the logged-in user (NULL: logged out)
 -- Returns: 1, 2, 3 or NULL
 -- Errors: none

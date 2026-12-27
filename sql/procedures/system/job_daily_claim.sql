@@ -10,7 +10,7 @@
 --   a later one)
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `job_daily_claim`(IN p_name varchar(40), IN p_day date)
-  COMMENT 'Claim a daily job''s run for a day, so it runs at most once that day, whatever restarts or second copies there are (rebuild migration 41)'
+  COMMENT 'Claim a daily job''s run for a day, so it runs at most once that day, whatever restarts or second copies there are (rebuild migration 41).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

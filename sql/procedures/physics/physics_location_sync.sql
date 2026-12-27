@@ -3,7 +3,7 @@
 -- if they had walked out and back in.
 --
 -- Access: none
--- Called by: physics_location_save, physics_location_delete
+-- Called by: physics_location_save
 -- Parameters: p_game_id, p_loc_id; p_old_room, p_old_sub (before the
 --   change); the location row already holds the new values (or, for a
 --   delete, the seats have already been told to leave: none are there)

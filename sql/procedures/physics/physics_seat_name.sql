@@ -3,8 +3,10 @@
 -- one, else its holder now.
 --
 -- Access: none
--- Called by: physics_room_open, physics_room_close, physics_item_give
---   (inventory: werewolf/configure_physics_functions.php get_alias)
+-- Called by: physics_item_give, physics_item_orders, physics_item_resync,
+--   physics_location_sync, physics_me, physics_orders_view and
+--   physics_seat_place (inventory: werewolf/configure_physics_functions.php
+--   get_alias)
 -- Parameters: p_seat_id
 -- Returns: the name (plain text)
 -- Errors: none

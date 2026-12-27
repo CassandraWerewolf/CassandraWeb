@@ -14,7 +14,7 @@
 --   nothing and answers deleted 0.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_subscription_delete`(
     IN p_user_id int unsigned, IN p_id int unsigned, IN p_endpoint varchar(1000))
-  COMMENT 'Remove one of your devices, by its id (the device list) or by its endpoint (this device stops)'
+  COMMENT 'Remove one of your devices, by its id (the device list) or by its endpoint ("this device stops"; the endpoint comes in the request body, so the address never reaches a log).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

@@ -9,7 +9,7 @@
 --   more, or was warned meanwhile, is left alone.
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `stale_games_warn`(IN p_ids longtext)
-  COMMENT 'The stale-game job warns the moderators of newly stale games: each gets stale_notice_at now (bin/stale_games.php step 3), and is canceled if it is still stale 14 days later (game_cancel_stale)'
+  COMMENT 'The stale-game job warns the moderators of newly stale games: each gets stale_notice_at now (bin/stale_games.php step 3), and is canceled if it is still stale 14 days later (game_cancel_stale).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

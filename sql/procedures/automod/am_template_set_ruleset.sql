@@ -15,7 +15,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_set
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_ruleset mediumtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Replace a template''s rule set (owner or admin, Edit mode)'
+  COMMENT 'Replace a template''s rule set, the BBCode post Cassandra puts at the head of each game''s thread. Its owner or a level 1 admin, in Edit mode.'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

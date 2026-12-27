@@ -21,7 +21,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_set
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_mode varchar(10))
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Move a template between Edit, Test and Active by the editor''s rules'
+  COMMENT 'Move a template between Edit, Test and Active. Its owner or a level 1 admin, by the editor''s rules (Decision I, 2026-12-25): Edit → Test: a level 1 admin only, and the template must be ready (am_template_problem); Edit → Active: never (through Test); Test ↔ Active: the owner or an admin; back to Edit: only while no unfinished game uses it. The same mode again changes nothing.'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

@@ -4,8 +4,8 @@
 -- else held it before them.
 --
 -- Access: none
--- Called by: physics_seat_place, physics_location_set, physics_location_delete
---   (inventory: werewolf/configure_physics_functions.php remove_player_from_loc)
+-- Called by: physics_location_sync and physics_seat_place (inventory:
+--   werewolf/configure_physics_functions.php remove_player_from_loc)
 -- Parameters: p_seat_id (the seat in the main game); p_subgame_id
 -- Returns: nothing
 -- Errors: none

@@ -1,8 +1,8 @@
 -- perm_record_game: the game a chat room or physics record belongs to.
 --
 -- Access: none
--- Called by: perm_record, perm_chat_room, perm_can_read_chat_room
---   (inventory: werewolf/php/permissions.php, record_game_id)
+-- Called by: chat_read_window, perm_can_read_chat_room, perm_chat_room and
+--   perm_record (inventory: werewolf/php/permissions.php, record_game_id)
 -- Parameters: p_table: Chat_rooms, Locations, Exits, Items or Item_templates;
 --   p_id
 -- Returns: the game id, or 0 (another table, or no such record)

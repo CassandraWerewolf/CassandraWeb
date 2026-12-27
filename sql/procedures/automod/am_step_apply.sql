@@ -45,7 +45,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_step_apply`(
     IN p_game_id int unsigned, IN p_state varchar(20), IN p_day int, IN p_wait_id int unsigned, IN p_changes longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Save one automod step: a JSON list of changes, in one transaction'
+  COMMENT 'Save one automod step, in one transaction (docs/rebuild/automod-plan.md, section 2: "How it saves").'
 BEGIN
   DECLARE v_state varchar(20);
   DECLARE v_day int;

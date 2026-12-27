@@ -2,8 +2,12 @@
 -- the live outbox (kind 'room', one row per person, for their own tabs only).
 --
 -- Access: none
--- Called by: every step 5.5c change, inside its transaction, after the change
---   (before it, for a place that is removed or a room that is deleted)
+-- Called by: chat_mod_chats, chat_pair_chats, chat_place_add, chat_place_lock,
+--   chat_place_remove, chat_place_reset, chat_place_set, chat_place_window,
+--   chat_room_create, chat_room_lock, chat_room_reset, chat_room_set,
+--   chat_rooms_delete, physics_import, physics_room_check, physics_room_close
+--   and physics_room_open, inside their transactions, after the change (before
+--   it, for a place that is removed or a room that is deleted)
 -- Parameters: p_game_id, p_room_id; p_place_id: one place (its holder now, or
 --   its person), or NULL for every place of the room; p_keep_room: 0 to leave
 --   the room id out of the rows (a room about to be deleted: the outbox's key

@@ -123,8 +123,16 @@ export function parseRoutineFile(path: string, text: string): { file: RoutineFil
   // The COMMENT characteristic, before the body: the header's summary, for DBeaver and information_schema.
   const body = /\b(BEGIN|RETURN)\b/i.exec(code);
   const comment = /\bCOMMENT\s+'/i.exec(body ? code.slice(0, body.index) : code);
-  if (!comment || !/^COMMENT\s+'(?:[^'\\]|'')+'/i.test(statement.slice(comment.index))) {
+  const commentText = comment ? /^COMMENT\s+'((?:[^'\\]|'')+)'/i.exec(statement.slice(comment.index)) : null;
+  if (!commentText) {
     errors.push("missing COMMENT '<summary>' (before BEGIN, with SQL SECURITY DEFINER)");
+  } else if (name !== '') {
+    // The COMMENT repeats the summary paragraph, its first letter may be a capital.
+    const summary = headerSummary(header, name);
+    const said = (commentText[1] ?? '').replaceAll("''", "'");
+    if (said !== summary && said !== summary.charAt(0).toUpperCase() + summary.slice(1)) {
+      errors.push(`the COMMENT must repeat the header's summary: '${summary.replaceAll("'", "''")}'`);
+    }
   }
   const dynamic = /\b(PREPARE|EXECUTE|DEALLOCATE)\b/i.exec(code);
   if (dynamic) errors.push(`dynamic SQL is not allowed (${dynamic[1]?.toUpperCase()})`);
@@ -139,6 +147,24 @@ export function parseRoutineFile(path: string, text: string): { file: RoutineFil
   return {
     file: { path, name, kind, access, statement, sha256: createHash('sha256').update(statement, 'utf8').digest() },
   };
+}
+
+/**
+ * The header's summary paragraph without the routine's name: the lines from
+ * `-- name:` to the first empty `--` line, joined with single spaces.
+ *
+ * @param header - the file's header lines
+ * @param name - the routine's name
+ * @returns the summary text
+ */
+export function headerSummary(header: string[], name: string): string {
+  const start = header.findIndex((l) => /^--\s*\S/.test(l));
+  const words: string[] = [];
+  for (const line of header.slice(start < 0 ? header.length : start)) {
+    if (!/^--\s*\S/.test(line)) break;
+    words.push(line.replace(/^--\s*/, '').trim());
+  }
+  return words.join(' ').slice(name.length + 1).trim();
 }
 
 /**

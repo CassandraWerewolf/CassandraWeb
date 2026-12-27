@@ -19,7 +19,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_admin_games`(IN p_user_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'The automod games still going, with their awaited post and recent log, for admins'
+  COMMENT 'The automod games still going (Sign-up or In Progress), for the admin automod page: where each is, the post it waits for and its recent log.'
 BEGIN
   IF perm_active_level(p_user_id) IS NULL OR perm_active_level(p_user_id) <> 1 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_allowed';

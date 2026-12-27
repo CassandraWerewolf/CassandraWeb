@@ -3,8 +3,9 @@
 -- the game's editors may; once the game is Finished, anyone logged in may.
 --
 -- Access: none
--- Called by: perm_chat_room; the chat procedures (phase 5)
---   (inventory: werewolf/php/permissions.php, can_read_chat_room)
+-- Called by: chat_mark_all_read, chat_read_window, chat_rooms_view,
+--   game_chat_rooms and perm_chat_room (inventory: werewolf/php/permissions.php,
+--   can_read_chat_room)
 -- Parameters: p_user_id (NULL: logged out), p_room_id
 -- Returns: 1 or 0
 -- Errors: none

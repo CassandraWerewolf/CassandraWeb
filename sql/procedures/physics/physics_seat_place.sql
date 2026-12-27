@@ -5,9 +5,9 @@
 -- seat for a location tied to one.
 --
 -- Access: none
--- Called by: physics_seat_set (and phase 6's move processing)
---   (inventory: werewolf/configure_physics_functions.php
---   remove_player_from_loc, add_player_to_loc, travel_through_exit)
+-- Called by: physics_move_apply and physics_seat_set (inventory:
+--   werewolf/configure_physics_functions.php remove_player_from_loc,
+--   add_player_to_loc, travel_through_exit)
 -- Parameters: p_game_id; p_seat_id (a seat of the game); p_loc_id (a
 --   location of the game, or NULL: nowhere). The caller has checked both.
 -- Returns: nothing

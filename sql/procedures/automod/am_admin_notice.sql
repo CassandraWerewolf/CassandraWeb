@@ -15,7 +15,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_admin_notice`(IN p_user_id int unsigned, IN p_text mediumtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'An admin message posted by Cassandra in every automod game still going'
+  COMMENT 'An admin''s message, posted by Cassandra in the thread of every automod game still going (Decision J: through the outbox, so no BGG password is needed).'
 BEGIN
   DECLARE v_game, v_id int unsigned;
   DECLARE v_count int unsigned DEFAULT 0;

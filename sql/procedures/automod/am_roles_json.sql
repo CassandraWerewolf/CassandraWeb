@@ -10,7 +10,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` FUNCTION `am_roles_json`(p
   RETURNS longtext
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'A template''s roles as a JSON array, as the editor and the engine read them'
+  COMMENT 'A template''s roles, as the editor and the engine read them.'
 BEGIN
   DECLARE v_roles longtext;
   -- Into a variable: MariaDB refuses JSON_ARRAYAGG in a function's RETURN

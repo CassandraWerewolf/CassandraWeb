@@ -6,8 +6,8 @@
 -- read-only (Todd, 2026-12-25).
 --
 -- Access: player, staff, admin
--- Called by: PUT /api/games/:id/notes/:seat (server/src/api/routes/notes.ts)
---   (inventory: new in the rebuild)
+-- Called by: PUT /api/games/:id/notes/:seat (server/src/api/routes/prefs.ts,
+--   through server/src/prefs/prefs.ts) (inventory: new in the rebuild)
 -- Parameters: p_user_id: the logged-in player; p_game_id; p_seat_id: must
 --   be a seat of that game; p_note: trimmed here
 -- Returns: one row: saved (1 stored, 0 removed or nothing to remove)
@@ -22,7 +22,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `note_set`(
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Write, change or remove your private note on one of a game''s seats: only a seat holder now, only while the game is In Progress. Plain text, at most 1,000 characters; blank removes it.'
+  COMMENT 'Write, change or remove your private note on one of a game''s seats. Plain text, at most 1,000 characters; blank removes it. Only a player holding a seat in the game now (alive or dead; not one who was replaced, not a moderator), and only while it is In Progress (a sub-thread: its main game). Once the game is Finished the notes are read-only (Todd, 2026-12-25).'
 BEGIN
   DECLARE v_note text DEFAULT REGEXP_REPLACE(COALESCE(p_note, ''), '^[[:space:]]+|[[:space:]]+$', '');
 

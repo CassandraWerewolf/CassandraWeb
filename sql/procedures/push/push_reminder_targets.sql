@@ -18,7 +18,7 @@
 -- night action; only devices with that phase's switch on, games not muted.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_reminder_targets`(
     IN p_game_id int unsigned, IN p_day int, IN p_phase varchar(5))
-  COMMENT 'The devices to remind that a game''s phase ends in an hour, recording each player''s reminder so it goes once per game, day and phase (a moved deadline or a clock change never sends a second)'
+  COMMENT 'The devices to remind that a game''s phase ends in an hour, recording each player''s reminder so it goes once per game, day and phase (a moved deadline or a clock change never sends a second).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 body: BEGIN

@@ -2,7 +2,7 @@
 -- comma-separated setup, each part trimmed, blank parts left out.
 --
 -- Access: none
--- Called by: order_seat, order_status, order_setup_set
+-- Called by: order_seat and order_setup_set
 -- Parameters: p_desc (Seats.ga_desc)
 -- Returns: a JSON array of strings, in the setup's order ([] for none)
 -- Errors: none

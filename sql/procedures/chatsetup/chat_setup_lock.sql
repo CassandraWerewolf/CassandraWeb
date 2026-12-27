@@ -2,9 +2,11 @@
 -- locked game row, so nothing changes between the check and the change.
 --
 -- Access: none
--- Called by: the step 5.5c procedures that change a game's chat rooms, inside
---   their transactions (inventory: werewolf/configure_chat.php's opening
---   checks)
+-- Called by: chat_broadcast, chat_mod_chats, chat_pair_chats, chat_place_add,
+--   chat_place_lock, chat_place_remove, chat_place_reset, chat_place_set,
+--   chat_place_window, chat_room_create, chat_room_lock, chat_room_reset,
+--   chat_room_set and chat_rooms_delete, inside their transactions (inventory:
+--   werewolf/configure_chat.php's opening checks)
 -- Parameters: p_user_id (the logged-in user), p_game_id
 -- Returns: nothing
 -- Errors: game_not_found; game_canceled; not_editor (game_lock_for_edit);

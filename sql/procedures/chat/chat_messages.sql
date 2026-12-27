@@ -2,7 +2,7 @@
 -- chat_thread_messages) that the logged-in user may read, oldest first.
 --
 -- Access: player, staff, admin
--- Called by: GET /api/chat/rooms/:room/messages (routes/chat.ts), the live stream (
+-- Called by: GET /api/chat/rooms/:room/messages (server/src/api/routes/chat.ts), the live stream (
 --   step 4.7) (inventory: werewolf/php/chat_rules.php chat_window_messages,
 --   werewolf/api/_chat.php chat_api_message, werewolf/api/chat_messages.php)
 -- Parameters: p_user_id, p_room_id; p_after_id: only messages with a higher

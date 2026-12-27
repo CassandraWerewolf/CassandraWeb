@@ -2,9 +2,11 @@
 -- GeekMail), for the jobs service to send (rebuild migration 30).
 --
 -- Access: none
--- Called by: game_create, game_set_details, game_cancel,
---   game_cancel_stale, game_set_vote_counter (inside their transactions);
---   the sign-up and replacement procedures from step 5.5b; password_request
+-- Called by: am_game_create, am_step_apply, bgg_action_thread_made,
+--   game_cancel, game_cancel_stale, game_create, game_seat_add,
+--   game_seat_remove, game_set_details, game_set_vote_counter, password_request,
+--   seat_handover, seat_replacement_set, signup_join and signup_leave, inside
+--   their transactions
 -- Parameters: p_kind (Bgg_actions.kind); p_game_id, p_seat_id, p_user_id: the
 --   ids it is about (NULL when not); p_requested_by: who caused it (NULL: the
 --   jobs service)

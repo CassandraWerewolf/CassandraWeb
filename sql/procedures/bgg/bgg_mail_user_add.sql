@@ -9,7 +9,7 @@
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `bgg_mail_user_add`(
     IN p_user_id int unsigned, IN p_subject varchar(250), IN p_body mediumtext)
-  COMMENT 'Queue a GeekMail from Cassandra to one person, with its text, for the outbox to send (kind mail_user_text, rebuild migration 40)'
+  COMMENT 'Queue a GeekMail from Cassandra to one person, with its text, for the outbox to send (kind mail_user_text, rebuild migration 40).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

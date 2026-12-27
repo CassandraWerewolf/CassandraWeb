@@ -3,9 +3,13 @@
 -- game: canceling is final.
 --
 -- Access: none
--- Called by: perm_game, perm_record, perm_can_read_chat_room; procedures that
---   change a game, and read procedures that show its secrets
---   (inventory: werewolf/php/permissions.php, can_edit_game)
+-- Called by: chat_hide, chat_message_versions, chat_messages, chat_search,
+--   chat_setup_check, chat_thread_messages, chat_threads, game_chat_rooms,
+--   game_edit_view, game_lock_for_edit, game_seats, game_summary,
+--   game_vote_ids_hidden, live_message, live_order_for, order_log,
+--   order_setup_get, order_setup_set, perm_can_read_chat_room, perm_game,
+--   perm_record, physics_export, physics_orders_view, physics_setup_view and
+--   player_games_played (inventory: werewolf/php/permissions.php, can_edit_game)
 -- Parameters: p_user_id (NULL: logged out), p_game_id
 -- Returns: 1 or 0
 -- Errors: none

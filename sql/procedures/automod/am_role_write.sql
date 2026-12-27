@@ -25,7 +25,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_role_write`(
     IN p_template_id int unsigned, IN p_role_id int unsigned, IN p_data longtext, OUT p_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Write a template role from checked JSON (helper; no permission check)'
+  COMMENT 'Add a template role, or replace one, from JSON (the database''s form: shared/src/automod/template.ts AmRoleRow). Every field is needed; each is checked, and so is how they fit together.'
 BEGIN
   DECLARE v_role_id, v_show_role, v_set bigint;
   DECLARE v_side, v_action, v_desc, v_n0, v_show, v_reveal, v_attribute, v_promo varchar(20);

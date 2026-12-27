@@ -20,7 +20,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `auth_password_b
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Record what a login''s password check found: in a data breach or on the common-password list, or not.'
+  COMMENT 'Record what a login''s password check found (step 7.3, "Ask at login"): the password is in a data breach or on the common-password list (the site then asks the player to change it), or it isn''t (the notice goes away).'
 BEGIN
   UPDATE Users
      SET password_breached_at = CASE WHEN p_breached THEN COALESCE(password_breached_at, NOW()) END

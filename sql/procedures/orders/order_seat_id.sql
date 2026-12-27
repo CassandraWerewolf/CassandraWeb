@@ -2,7 +2,7 @@
 -- in the game (no later holder), the living one first, then the lowest id.
 --
 -- Access: none
--- Called by: order_seat, order_status
+-- Called by: live_order_for, order_seat and physics_player_seat
 -- Parameters: p_user_id, p_game_id
 -- Returns: the seat's id, or NULL when they hold none
 -- Errors: none

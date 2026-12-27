@@ -1,7 +1,8 @@
 -- push_subscription_row: one device as its owner sees it in the device list.
 --
 -- Access: none
--- Called by: push_subscription_add, push_subscription_set, push_subscriptions_list
+-- Called by: push_subscription_add, push_subscription_rename,
+--   push_subscription_set and push_subscriptions_list
 -- Parameters: p_user_id (the owner), p_id (one device; NULL: all of p_user_id's)
 -- Returns: id, app, label, messages, mentions_threads, dusk, dawn (1 or 0),
 --   created_at, last_ok_at (database time, text); newest first. Never the
@@ -9,7 +10,7 @@
 -- Errors: none
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_subscription_row`(
     IN p_user_id int unsigned, IN p_id int unsigned)
-  COMMENT 'One device as its owner sees it in the device list'
+  COMMENT 'One device as its owner sees it in the device list.'
   READS SQL DATA
   SQL SECURITY DEFINER
 BEGIN

@@ -21,7 +21,7 @@
 -- room are told on the live stream before it goes.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_rooms_delete`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_rooms longtext)
-  COMMENT 'A moderator deletes chat rooms of the game, with everything in them'
+  COMMENT 'A moderator deletes chat rooms of the game, with everything in them.'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
   COMMENT 'A moderator deletes chat rooms of the game, with everything in them.'

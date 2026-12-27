@@ -9,7 +9,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_room_moderators`(IN p_game_id int unsigned, IN p_room_id int unsigned)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Give every moderator of the game a place in a room'
+  COMMENT 'Every moderator of the game gets a place in a room (their profile colors), as chat_room_create gives them.'
 BEGIN
   DECLARE v_moderator, v_place int unsigned;
   DECLARE v_done tinyint DEFAULT 0;

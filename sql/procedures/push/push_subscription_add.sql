@@ -24,7 +24,7 @@
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `push_subscription_add`(
     IN p_user_id int unsigned, IN p_endpoint varchar(1000), IN p_p256dh varchar(100),
     IN p_auth varchar(40), IN p_app varchar(10), IN p_label varchar(100))
-  COMMENT 'Add this browser''s Web Push subscription to your devices, or move it to you (another player logged in on the same browser takes it over)'
+  COMMENT 'Add this browser''s Web Push subscription to your devices, or move it to you (another player logged in on the same browser takes it over).'
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
 BEGIN

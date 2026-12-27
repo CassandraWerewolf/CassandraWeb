@@ -4,7 +4,8 @@
 -- asked for (automod's dawn post names who was killed then).
 --
 -- Access: none
--- Called by: automod's step (phase 6), inside its transaction
+-- Called by: am_admin_notice, am_admin_resume, am_game_create, am_step_apply
+--   and bgg_mail_user_add, inside their transactions
 -- Parameters: p_kind: 'thread_text' (a reply in the game's thread),
 --   'mail_players_text' (GeekMail to the game's current seat holders),
 --   'mail_user_text' (GeekMail to p_user_id) or 'thread_create' (a new

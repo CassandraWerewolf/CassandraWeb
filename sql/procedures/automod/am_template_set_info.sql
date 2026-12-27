@@ -13,7 +13,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `am_template_set
     IN p_user_id int unsigned, IN p_template_id int unsigned, IN p_data longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Change a template''s settings (owner or admin, Edit mode)'
+  COMMENT 'Change a template''s settings (only the fields given). Its owner or a level 1 admin, in Edit mode.'
 BEGIN
   DECLARE v_mode varchar(10);
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
