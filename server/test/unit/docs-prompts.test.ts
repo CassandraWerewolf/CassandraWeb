@@ -33,11 +33,12 @@ const TOP = /^(server|web|mobile|shared|sql|docs|e2e|deploy|docker|bin|\.github)
 function namedPaths(file: string): string[] {
   const text = readFileSync(join(ROOT, file), 'utf8');
   const out: string[] = [];
-  for (const [, target] of [...text.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g), ...text.matchAll(/href="([^"#]+)"/g)]) {
+  const group = (m: RegExpMatchArray): string => m[1] ?? '';
+  for (const target of [...text.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g), ...text.matchAll(/href="([^"#]+)"/g)].map(group)) {
     if (/^(https?:|mailto:)/.test(target) || target.startsWith('../../issues')) continue;
     out.push(join(dirname(file), target));
   }
-  for (const [, code] of text.matchAll(/`([^`\s]+)`/g)) {
+  for (const code of [...text.matchAll(/`([^`\s]+)`/g)].map(group)) {
     if (TOP.test(code) && !/[<>{}*]/.test(code)) out.push(code.replace(/[.,:;)]+$/, ''));
   }
   return out;
@@ -46,7 +47,7 @@ function namedPaths(file: string): string[] {
 /** The ```json blocks of a Markdown file, parsed. */
 function jsonBlocks(file: string): unknown[] {
   const text = readFileSync(join(ROOT, file), 'utf8');
-  return [...text.matchAll(/```json\n([\s\S]*?)```/g)].map(([, body]) => JSON.parse(body));
+  return [...text.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1] ?? '') as unknown);
 }
 
 describe('docs and prompts', () => {
