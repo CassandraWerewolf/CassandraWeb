@@ -75,7 +75,8 @@ type GameInput = z.output<typeof AmGameCreate>;
  * @param auth - the request's login
  * @param g - the new game's settings
  * @returns the new game's id
- * @throws ProcRefusal am_template_not_found, am_cannot_start, am_template_not_ready, thread_in_use, bad_automod_game
+ * @throws ProcRefusal not_allowed, am_template_not_found, am_cannot_start, am_template_not_ready, bad_title,
+ *   bad_automod_game, thread_in_use, am_limit_signup, am_limit_started, am_limit_site
  * @throws PermissionDenied when no one is logged in
  */
 export async function createAutomodGame(auth: RequestAuth, g: GameInput): Promise<{ gameId: number }> {

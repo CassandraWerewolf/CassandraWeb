@@ -16,7 +16,7 @@ import {
   TimezoneChart,
 } from 'cassy-shared/api';
 import { z } from 'zod';
-import { gameByThread, gameChatRooms, gamePosts, gameSeats, gameSummary, gameVotes, timezoneChart } from '../../games/page.ts';
+import { gameByThread, gameChatRooms, gamePosts, gameSeats, gameSummary, gameTimezoneChart, gameVotes, timezoneChart } from '../../games/page.ts';
 import { gameTally } from '../../games/tally.ts';
 import { answer, idParam, query } from '../shapes.ts';
 
@@ -47,9 +47,9 @@ export function gamePageRoutes(api: FastifyInstance): void {
     return answer(GamePosts, await gamePosts(req.auth, game, q));
   });
 
-  api.get('/games/:id/timezones', login, async (req) => answer(TimezoneChart, await timezoneChart(req.auth, idParam(req, 'id'))));
+  api.get('/games/:id/timezones', login, async (req) => answer(TimezoneChart, await gameTimezoneChart(req.auth, idParam(req, 'id'))));
 
-  api.get('/timezones', login, async (req) => answer(TimezoneChart, await timezoneChart(req.auth, null)));
+  api.get('/timezones', login, async (req) => answer(TimezoneChart, await timezoneChart(req.auth)));
 
   api.get('/games/:id/chat/rooms', login, async (req) =>
     answer(z.array(GameChatRoom), await gameChatRooms(req.auth, idParam(req, 'id'))),

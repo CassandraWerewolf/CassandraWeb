@@ -23,7 +23,7 @@ export const DAILY_CHECK_MS = 60_000;
 
 /** One daily job: its Job_runs name and the work. */
 export interface DailyTask {
-  /** Job_runs.name: 'stale_games', 'avatars', 'live_events_trim'. */
+  /** Job_runs.name: 'stale_games', 'avatars', 'live_events_trim', 'web_assets'. */
   name: string;
   /** Does the job; resolves to a line of counts for the log and Job_runs.result. */
   run: () => Promise<string>;

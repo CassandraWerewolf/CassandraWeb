@@ -222,7 +222,7 @@ export const ActivePeople = z.object({ players: z.array(Person), moderators: z.a
 export type ActivePeople = z.infer<typeof ActivePeople>;
 
 /**
- * The query of GET /api/search/games: text found anywhere in the title (1-100 characters; spaces around it don't matter).
+ * The query of GET /api/search/games: text found anywhere in the title, or a game's number (1-100 characters; spaces around it don't matter).
  */
 export const SearchQuery = z.object({ q: z.string().trim().min(1).max(100) });
 /**

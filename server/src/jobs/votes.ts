@@ -147,7 +147,10 @@ export interface RunVoteScanOptions {
   account?: DbAccount;
 }
 
-/** Old (Perl) rule: no death phase and no death day; 0 counts as none ('' compared as a number). */
+/**
+ * Whether a seat counts as living: no death phase (or 'Alive' too, with `aliveIsLiving`) and no
+ * death day (0 counts as none: the Perl compared '' as a number).
+ */
 export function isLiving(deathPhase: string | null, deathDay: number | null, aliveIsLiving: boolean): boolean {
   const phase = deathPhase ?? '';
   return (phase === '' || (aliveIsLiving && phase === 'Alive')) && (deathDay === null || deathDay === 0);

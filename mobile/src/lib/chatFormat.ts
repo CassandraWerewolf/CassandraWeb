@@ -31,7 +31,7 @@ const PROTECTED = /(<[^>]*>|\b(?:https?:\/\/|www\.)[^\s<]+|(?<!\S)[!-/:;=-@[-`{-
 
 const MARKER: Record<FormatStyle, string> = { bold: '**', italic: '*', underline: '__', strike: '~~' }
 
-/** How many times `ch` repeats just before index `at` (backwards) or from it (forwards). */
+/** How many copies of `ch` run backwards from just before index `at` in `s`. */
 function runBefore(s: string, at: number, ch: string): number {
   let n = 0
   while (at - n - 1 >= 0 && s[at - n - 1] === ch) n++

@@ -117,6 +117,7 @@ export async function addVoteNickname(auth: RequestAuth, userId: number, nicknam
 
 /**
  * Deletes a vote nickname (DELETE /api/admin/vote-nicknames/:id). Level 1 only.
+ * @param auth - The request's login (a level 1 admin).
  * @param id - The nickname's id.
  * @throws PermissionDenied unless the user is level 1.
  */

@@ -121,7 +121,7 @@ export const PhysicsMe = z.object({
   itemLimit: z.number().nullable(),
   /** The exits leading from where the seat stands. */
   exits: z.array(z.object({ id: z.number(), name: z.string() })),
-  /** Items lying where the seat stands that it can see. */
+  /** Items lying where the seat stands that can be picked up: obvious or concealed, not fixed. */
   itemsHere: z.array(z.object({ id: z.number(), name: z.string(), mobility: ItemMobility })),
   /** Items the seat holds. */
   myItems: z.array(z.object({ id: z.number(), name: z.string(), mobility: ItemMobility, description: z.string().nullable() })),

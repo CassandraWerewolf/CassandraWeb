@@ -15,7 +15,7 @@ import {
 } from '../api/games.ts';
 import { apiCall } from './http.ts';
 
-/** The front page: counts and its six panels (the same for everyone). */
+/** The front page: its six panels (the same for everyone). */
 export const frontPage = () => apiCall('GET', 'front', undefined, Front);
 
 /** Your markers on the front page's games (logged in). */

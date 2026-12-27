@@ -56,8 +56,9 @@ const SLIDE_MS = 220
 /** v-drag's default cancel list, plus the sign-up strip. */
 const CANCEL = 'input, textarea, select, [contenteditable="true"], .v-slide-group'
 
-/** Vuetify's transition classes for the room leaving to the right. */
+/** The room's usual transition: a fade. */
 const FADE = { name: 'fade' }
+/** Vuetify's transition classes for the room leaving to the right (swiped away). */
 const ROOM_OUT = {
   enterFromClass: 'slide-x-transition-enter-from',
   enterActiveClass: 'slide-x-transition-enter-active',
@@ -209,8 +210,8 @@ export function usePageSwipe(area: Ref<HTMLElement | undefined>) {
     )
   }
 
-  /** The holder's transition finished, or was cut short (App.vue @transitionend and
-   *  @transitioncancel): either way the swap goes ahead. */
+  /** The holder's transition finished, or was cut short (App.vue `@transitionend` and
+   *  `@transitioncancel`): either way the swap goes ahead. */
   function settled(e: TransitionEvent) {
     if (e.target !== e.currentTarget || e.propertyName !== 'translate') return
     if (pending) finishSlide()

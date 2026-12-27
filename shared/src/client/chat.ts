@@ -29,7 +29,7 @@ function search(values: { [key: string]: string | number | undefined }): string 
   return s === '' ? '' : `?${s}`;
 }
 
-/** Your chat list: your rooms in running games, and every room of the games you moderate. */
+/** Your chat list: your rooms in running games, and every room of the running games you moderate. */
 export const chatRooms = () => apiCall('GET', 'chat/rooms', undefined, z.array(ChatRoom));
 
 /** One room as you see it, with the members you're shown. */

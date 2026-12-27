@@ -14,6 +14,7 @@ const cache = new Map<string, { find: RegExp; remove: RegExp }>();
 
 /**
  * The find and remove patterns for one action word (cached).
+ * @param word - The action word, such as "vote".
  * @param unicode - Read text as Unicode (else as bytes, as the Perl did).
  */
 function patterns(word: string, unicode: boolean): { find: RegExp; remove: RegExp } {

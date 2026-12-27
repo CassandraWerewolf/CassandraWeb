@@ -104,6 +104,9 @@ export async function setSeats(auth: RequestAuth, gameId: number, changes: Seats
 
 /**
  * Hands out roles to the seats at random (game_assign_roles).
+ * @param auth - The request's login (the game's editor).
+ * @param gameId - The game.
+ * @param r - The roles to hand out, one per seat.
  * @param pick - For tests: a random whole number below `max`.
  */
 export async function assignRoles(auth: RequestAuth, gameId: number, r: RolesInput, pick?: (max: number) => number): Promise<Ok> {

@@ -191,22 +191,72 @@ function commentAbove(s: Source, pos: number): string {
   return cleanComment(taken.join('\n'));
 }
 
-/** Comment text without its marks, TSDoc tags or `{@link}` braces. */
+/**
+ * Comment text as Markdown, without its marks, TSDoc tags or `{@link}` braces.
+ * Wrapped lines join into paragraphs; a `- ` line, and an indented line that
+ * doesn't continue one (an endpoint list, a table of events), is a list item.
+ */
 function cleanComment(raw: string): string {
   const lines = raw
     .split('\n')
     .map((l) => l.trim().replace(/^\/\*\*?|\*\/$/g, '').replace(/^\/\/ ?|^\* ?|^\*$/, '').trimEnd());
-  const kept: string[] = [];
+  const out: string[] = [];
+  let text: string[] = []; // the paragraph or list item being read
+  let item = false; // the text is a list item
+  let bulletIndent = -1; // a `- ` item's indent, while deeper lines continue it
+  const flush = () => {
+    if (text.length > 0) {
+      if (!item && out.length > 0 && out[out.length - 1] !== '') out.push(''); // a paragraph after a list
+      out.push((item ? '- ' : '') + text.join(' '));
+    }
+    text = [];
+  };
   for (const l of lines) {
     if (/^\s*@/.test(l)) break; // the tags end the description
-    kept.push(l.trim());
+    const indent = l.length - l.trimStart().length;
+    const words = l.trim();
+    if (words === '') {
+      flush();
+      item = false;
+      bulletIndent = -1;
+      if (out.length > 0 && out[out.length - 1] !== '') out.push('');
+    } else if (/^[-*] /.test(words)) {
+      flush();
+      item = true;
+      bulletIndent = indent;
+      text.push(words.slice(2));
+    } else if (bulletIndent >= 0 && indent > bulletIndent) {
+      text.push(words);
+    } else if (indent >= 2) {
+      flush();
+      item = true;
+      bulletIndent = -1;
+      text.push(words);
+    } else {
+      if (item) flush();
+      item = false;
+      bulletIndent = -1;
+      text.push(words);
+    }
   }
-  return kept
+  flush();
+  return out
     .join('\n')
     .replace(/\{@link\s+([^}]+)\}/g, '$1')
-    .replace(/[ \t]*\n[ \t]*(?!\n)/g, (m) => (m.includes('\n\n') ? m : ' '))
     .replace(/ {2,}/g, ' ')
     .trim();
+}
+
+/**
+ * Every `description` and `summary` text in the document with `<` written as
+ * `&lt;`: Swagger UI reads them as Markdown, where `<code>` would start HTML.
+ */
+function escapeAngles(value: Json): Json {
+  if (Array.isArray(value)) return value.map(escapeAngles);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [k, (k === 'description' || k === 'summary') && typeof v === 'string' ? v.replaceAll('<', '&lt;') : escapeAngles(v)]),
+  );
 }
 
 /** The first sentence of a text. */
@@ -279,6 +329,10 @@ function shapeDocs(): Map<string, { doc: string; fields: Map<string, string> }> 
 interface RulesInfo {
   doc: string;
   procedures: Set<string>;
+  /** Refusal codes the TypeScript throws itself (`new ProcRefusal(procedure, 'code')`). */
+  codes: Set<string>;
+  /** It can throw PermissionDenied (403 forbidden). */
+  forbidden: boolean;
   /** The handler answers with its result (the call is inside answer()). */
   answered?: boolean;
 }
@@ -301,31 +355,76 @@ function moduleFunctions(s: Source): Map<string, { fn: Node; holder: Node }> {
   return out;
 }
 
-/** The TSDoc of a module function and the procedures it (or a function of its module it calls) calls. */
+/** The relative imports of a module: each local name's module path and the name it has there. */
+function relativeImports(s: Source): Map<string, { path: string; name: string }> {
+  const out = new Map<string, { path: string; name: string }>();
+  for (const st of (s.ast.body as Node[]) ?? []) {
+    if (st.type !== 'ImportDeclaration' || st.importKind === 'type') continue;
+    const spec = literal(st.source);
+    if (!spec?.startsWith('.')) continue;
+    for (const sp of (st.specifiers as Node[]) ?? []) {
+      const local = identifier(sp.local);
+      if (sp.type !== 'ImportSpecifier' || sp.importKind === 'type' || !local) continue;
+      out.set(local, { path: resolve(dirname(s.path), spec), name: identifier(sp.imported) ?? literal(sp.imported) ?? local });
+    }
+  }
+  return out;
+}
+
+/** Every routine name in sql/procedures (read once). */
+let procedureNames: Set<string> | null = null;
+
+/**
+ * The TSDoc of a module function and the procedures it calls: through
+ * callProc, through a helper given the procedure's name, or through the
+ * functions it calls in its own module and in modules it imports.
+ */
 function rulesInfo(modulePath: string, name: string): RulesInfo | null {
   const s = source(modulePath);
-  const fns = moduleFunctions(s);
-  const found = fns.get(name);
+  const found = moduleFunctions(s).get(name);
   if (!found) return null;
+  procedureNames ??= new Set(procedurePaths().keys());
+  const known = procedureNames;
   const procedures = new Set<string>();
-  const seen = new Set<string>();
-  const follow = (f: Node) => {
+  const codes = new Set<string>();
+  let forbidden = false;
+  const seen = new Set<string>([`${modulePath}#${name}`]);
+  const follow = (f: Node, from: Source) => {
+    const fns = moduleFunctions(from);
+    const imports = relativeImports(from);
     walk(f, (n) => {
+      // `if (!auth.user) throw …`: the login guard. The auth hook answers 401 first on
+      // every route that needs a login, so it never answers by itself.
+      if (n.type === 'IfStatement' && isNode(n.test) && textOf(from, n.test).replace(/\s/g, '') === '!auth.user') return false;
+      if (n.type === 'NewExpression') {
+        const made = identifier(n.callee);
+        const code = literal((n.arguments as Node[])[1]);
+        if (made === 'ProcRefusal' && code) codes.add(code);
+        if (made === 'PermissionDenied') forbidden = true;
+        return;
+      }
       if (n.type !== 'CallExpression') return;
       const callee = identifier(n.callee);
-      const args = n.arguments as Node[];
-      if (callee === 'callProc') {
-        const proc = literal(args[1]);
-        if (proc) procedures.add(proc);
-      } else if (callee && fns.has(callee) && !seen.has(callee)) {
-        seen.add(callee);
-        follow(fns.get(callee)!.fn);
+      for (const arg of n.arguments as Node[]) {
+        const text = literal(arg);
+        if (text && known.has(text)) procedures.add(text);
       }
+      if (!callee || callee === 'callProc') return;
+      const target = fns.has(callee) ? { path: from.path, name: callee } : imports.get(callee);
+      if (!target || seen.has(`${target.path}#${target.name}`)) return;
+      seen.add(`${target.path}#${target.name}`);
+      let next: Source;
+      try {
+        next = target.path === from.path ? from : source(target.path);
+      } catch {
+        return; // not a source file this scan reads
+      }
+      const fn = moduleFunctions(next).get(target.name);
+      if (fn) follow(fn.fn, next);
     });
   };
-  seen.add(name);
-  follow(found.fn);
-  return { doc: commentAbove(s, found.holder.range[0]), procedures };
+  follow(found.fn, s);
+  return { doc: commentAbove(s, found.holder.range[0]), procedures, codes, forbidden };
 }
 
 /** Each procedure file's path, by routine name. */
@@ -698,7 +797,7 @@ export async function buildOpenApi(): Promise<OpenApiResult> {
     const rules = h?.rules.filter((r) => r.doc && r.procedures.size > 0) ?? [];
     const rulesDoc = (rules.find((r) => r.answered) ?? rules[rules.length - 1])?.doc ?? '';
     const line = lines.get(key);
-    const listed = line ? `${route.method} ${route.url} ${line}` : '';
+    const listed = line ?? '';
     const summary = rulesDoc ? firstSentence(rulesDoc) : h?.comment ? firstSentence(h.comment) : listed || key;
     const description = [h?.comment !== summary ? h?.comment : '', rulesDoc !== summary ? rulesDoc : '', listed !== summary ? listed : '', `Access: ${route.access}.`]
       .filter(Boolean)
@@ -736,7 +835,8 @@ export async function buildOpenApi(): Promise<OpenApiResult> {
 
     // Answers: success, then each error status with its codes.
     const responses: Record<string, Json> = {};
-    const answers = h?.answers ?? [];
+    // A shape answered from several places (one per branch) is listed once.
+    const answers = [...new Set(h?.answers ?? [])];
     const success = [...(h?.own.keys() ?? [])].filter((c) => c < 300);
     if (answers.length > 0) {
       const schemas = answers.map((a, i) => ref(a, 'out', `${opId}Answer${answers.length > 1 ? i + 1 : ''}`));
@@ -770,7 +870,14 @@ export async function buildOpenApi(): Promise<OpenApiResult> {
       for (const code of codes) add(status, code);
     }
     const procedures = new Set<string>();
-    for (const r of h?.rules ?? []) for (const p of r.procedures) procedures.add(p);
+    for (const r of h?.rules ?? []) {
+      for (const p of r.procedures) procedures.add(p);
+      if (r.forbidden) add(403, 'forbidden');
+      for (const code of r.codes) {
+        const a = refusalAnswer(code, route.refusals);
+        if (a && a.status < 500) add(a.status, code);
+      }
+    }
     for (const p of procedures) {
       const path = procs.get(p);
       if (!path) continue;
@@ -807,7 +914,7 @@ export async function buildOpenApi(): Promise<OpenApiResult> {
       responses,
     };
     if (procedures.size > 0) operation['x-procedures'] = [...procedures].sort();
-    const bodies = h?.bodies ?? [];
+    const bodies = [...new Set(h?.bodies ?? [])];
     if (bodies.length > 0) {
       const schemas = bodies.map((b, i) => ref(b, 'in', `${opId}Body${bodies.length > 1 ? i + 1 : ''}`));
       operation.requestBody = { required: true, content: { 'application/json': { schema: schemas.length === 1 ? schemas[0]! : { oneOf: schemas } } } };
@@ -864,6 +971,7 @@ export async function buildOpenApi(): Promise<OpenApiResult> {
     info: {
       title: 'Cassandra API',
       version: pkg.version,
+      license: { name: 'GNU Affero General Public License v3.0', url: 'https://github.com/CassandraWerewolf/CassandraWeb/blob/main/LICENSE' },
       description:
         "The rebuilt Cassandra site's JSON API, shared by the web site and the mobile app. Every answer is JSON and never cached; " +
         'every error is {error, message}. Logged-in routes read the login cookie; every request that changes something sends ' +
@@ -878,5 +986,5 @@ export async function buildOpenApi(): Promise<OpenApiResult> {
       schemas: schemas as Json,
     },
   };
-  return { document, warnings };
+  return { document: escapeAngles(document) as JsonObject, warnings };
 }

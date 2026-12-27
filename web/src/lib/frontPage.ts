@@ -7,7 +7,7 @@ import type { Complexity as ApiComplexity, Front, FrontMarker } from 'cassy-shar
 /** A game's complexity, as its badge shows it. */
 export type Complexity = ApiComplexity
 
-/** The complexities a player can filter by, easiest first (Kima is automod's own). */
+/** The complexities a player can filter by, easiest first (Kima, past Extreme, was never offered on the old forms; it sorts last). */
 export const COMPLEXITIES: Complexity[] = ['Newbie', 'Low', 'Medium', 'High', 'Extreme']
 
 /**

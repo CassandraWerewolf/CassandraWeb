@@ -1,6 +1,8 @@
 // ESLint for the rebuild. `npm run lint`; root `npm test` runs it first.
 //   1. Every exported function, class, interface, type alias, enum and const in
-//      a .ts file needs a TSDoc block (docs/dev/documentation.md).
+//      a .ts file needs a TSDoc block (docs/dev/documentation.md), and every block
+//      is well-formed TSDoc: `@param name - text` naming real parameters in order,
+//      no `{type}`, only known tags.
 //   2. No SQL in server/ outside server/src/db/: Node reaches the database only
 //      through callProc (stored procedures, src/db/callProc.ts), and only
 //      src/db/ may import mysql2 or hold SQL text (the procedure deploy's).
@@ -28,7 +30,19 @@ export default [
     plugins: { jsdoc },
     // Other tools' disable comments (no-control-regex) stay quiet.
     linterOptions: { reportUnusedDisableDirectives: 'off' },
+    settings: { jsdoc: { mode: 'typescript' } },
     rules: {
+      'jsdoc/check-param-names': ['error', { checkDestructured: false }],
+      'jsdoc/check-tag-names': ['error', { definedTags: ['remarks', 'defaultValue', 'typeParam', 'privateRemarks', 'packageDocumentation', 'link'] }],
+      'jsdoc/no-types': 'error',
+      'jsdoc/require-hyphen-before-param-description': ['error', 'always'],
+      'jsdoc/check-alignment': 'error',
+      'jsdoc/no-multi-asterisks': 'error',
+      'jsdoc/no-bad-blocks': 'error',
+      'jsdoc/empty-tags': 'error',
+      'jsdoc/no-blank-blocks': 'error',
+      'jsdoc/require-param-name': 'error',
+      'jsdoc/require-returns-check': 'error',
       'jsdoc/require-jsdoc': [
         'error',
         {

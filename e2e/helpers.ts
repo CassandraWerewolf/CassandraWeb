@@ -6,7 +6,7 @@ import { expect, type Page } from '@playwright/test';
 export const PASSWORD = process.env.E2E_PASSWORD ?? '';
 /** The built site, served by the API as in production (e2e/run.sh starts it with CASSY_WEB_DIST). */
 export const DIST_URL = process.env.E2E_DIST_URL ?? 'http://localhost:3199';
-/** The two test users' names. */
+/** The test users' names: two players and a moderator. */
 export const USERS = { a: 'PnA', b: 'PnB', mod: 'PnMod' } as const;
 
 /**

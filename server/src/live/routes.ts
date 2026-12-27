@@ -88,7 +88,7 @@ export function liveRoutes(api: FastifyInstance, live: LiveService | null, auth:
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-store, no-transform',
       Connection: 'keep-alive',
-      // nginx: send each event at once, don't collect them.
+      // Any proxy that buffers: send each event at once, don't collect them.
       'X-Accel-Buffering': 'no',
     });
     res.write('retry: 3000\n\n');

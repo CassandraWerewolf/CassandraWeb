@@ -331,6 +331,8 @@ const PostRow = z.object({
 
 /**
  * One page of a game's collected posts, cleaned for showing (game_posts).
+ * @param auth - The request's login.
+ * @param gameId - The game.
  * @param q - Whose posts (all, players, or a user id), after which article, and how many.
  */
 export async function gamePosts(
@@ -362,10 +364,20 @@ export async function gamePosts(
 const ZoneRow = z.object({ zone: z.string(), gmt: z.number(), description: z.string() });
 const PersonZoneRow = z.object({ id: z.number(), name: z.string(), zone: z.string() });
 
-/** The time zone chart: of one game's people, or of everyone with a zone (gameId null). */
-export async function timezoneChart(auth: RequestAuth, gameId: number | null): Promise<TimezoneChart> {
-  if (gameId === null) requireUser(auth);
-  else await requireGame(auth, gameId);
+/** The time zone chart of everyone with a zone (GET /api/timezones). */
+export async function timezoneChart(auth: RequestAuth): Promise<TimezoneChart> {
+  requireUser(auth);
+  return zoneChart(auth, null);
+}
+
+/** The time zone chart of one game's people (GET /api/games/:id/timezones). */
+export async function gameTimezoneChart(auth: RequestAuth, gameId: number): Promise<TimezoneChart> {
+  await requireGame(auth, gameId);
+  return zoneChart(auth, gameId);
+}
+
+/** The zones, and the people with a zone: one game's (gameId), or everyone's (null). */
+async function zoneChart(auth: RequestAuth, gameId: number | null): Promise<TimezoneChart> {
   const [zones, people] = await Promise.all([
     callProc(auth.account, 'timezones_list', []),
     callProc(auth.account, 'timezone_people', [gameId]),

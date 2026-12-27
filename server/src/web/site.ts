@@ -56,13 +56,13 @@ export const NO_CACHE = 'no-cache';
 const NOT_PAGES = ['/api/', '/assets/', '/m/assets/', '/avatars/'];
 
 /**
- * The Content Security Policy for the mobile app's page and service worker.
+ * The Content Security Policy for the mobile app's page.
  *
  * @param nonce - this request's nonce when the page carries the placeholder, else null
  * @returns the policy
- * @remarks Until the app reads the nonce (phase 8), Vuetify's theme needs inline
- *   styles: the policy it had under Apache, with frame-ancestors 'none'. Scripts
- *   are never inline either way.
+ * @remarks The app's page carries the placeholder, and Vuetify's theme style tag
+ *   gets the nonce. A page without it falls back to inline styles. Scripts are
+ *   never inline either way.
  */
 export function mobilePolicy(nonce: string | null): string {
   return [
@@ -104,7 +104,7 @@ export function pageFor(method: string, path: string, accept: string | undefined
  * The Cache-Control for a file the static server sends.
  *
  * @param rel - the file's path relative to its root, with `/` separators
- * @returns {@link IMMUTABLE} for versioned files, {@link NO_CACHE} for the service workers, their imported scripts and the manifest, else {@link ONE_DAY}
+ * @returns the {@link IMMUTABLE} value for versioned files, {@link NO_CACHE} for the service workers, their imported scripts and the manifest, else {@link ONE_DAY}
  */
 export function cacheControlFor(rel: string): string {
   if (isVersioned(rel)) return IMMUTABLE;

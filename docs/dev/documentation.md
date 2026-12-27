@@ -11,7 +11,9 @@ behavior). Player-facing words say "Cassandra" and "day kill".
 The checks enforce the minimum: `npm run lint` (ESLint with
 eslint-plugin-jsdoc, `eslint.config.js`; root `npm test` runs it first) fails
 on an exported function, class, interface, type alias, enum or const with no
-TSDoc block, and the procedure file check (`server/src/db/procedure-files.ts`,
+TSDoc block, and on a block that isn't well-formed TSDoc (a `@param` that
+names no parameter or skips one, a missing ` - `, a `{type}`, an unknown tag),
+and the procedure file check (`server/src/db/procedure-files.ts`,
 used by the deploy step and its unit test) refuses a routine without the full
 header or the `COMMENT` characteristic.
 
@@ -100,6 +102,14 @@ END
 The rest of the file layout is in [database.md](database.md). Changing a
 `COMMENT` changes the statement's hash, so the routine is redeployed; nothing
 else needs doing.
+
+## SQL: tables, columns, views and triggers
+
+Every table and every column in `sql/werewolf_schema.sql` has a `COMMENT`; a
+migration that adds one writes its `COMMENT` too, in the same words as the schema
+file. Views and triggers can't hold one, so each has a row in the "Views and
+triggers" tables of [database.md](database.md). `server/test/unit/erd.test.ts`
+checks both.
 
 ## Generated documents
 

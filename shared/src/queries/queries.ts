@@ -218,7 +218,7 @@ export const signupsQuery = defineQueryOptions({
   staleTime: 5 * 60_000,
 });
 
-/** Your chat list: your rooms in running games, and every room of the games you moderate (logged in only). */
+/** Your chat list: your rooms in running games, and every room of the running games you moderate (logged in only). */
 export const chatRoomsQuery = defineQueryOptions({
   key: keys.lists('chatRooms'),
   query: () => chatRooms(),

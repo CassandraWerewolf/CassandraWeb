@@ -79,7 +79,10 @@ const PersonRow = z.object({
   profile_color: z.string().nullable(),
 });
 
-/** Every room of the game with its places, and who can be added (the game's editors). */
+/**
+ * Every room of the game with its places, and who can be added (the game's seats, with
+ * their holders now, and its moderators). Only the game's moderators, in Sign-up or In Progress.
+ */
 export async function chatSetup(auth: RequestAuth, gameId: number): Promise<ChatSetup> {
   const user = requireUser(auth);
   const [rooms, places, people] = await Promise.all([

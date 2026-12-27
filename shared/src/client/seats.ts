@@ -27,7 +27,7 @@ export const confirmSignup = (game: number) => apiCall('PUT', `games/${game}/sig
 /** Leaves a game in Sign-up (DELETE /api/games/:id/signup). */
 export const leaveSignup = (game: number) => apiCall('DELETE', `games/${game}/signup`, undefined, Ok);
 
-/** Add a player: an account by id, or a BGG name that has no account yet. */
+/** Add a player: an account by id, or by name (a name with no account yet is checked on BGG). */
 export const addSeat = (game: number, player: SeatAdd) => apiCall('POST', `games/${game}/seats`, player, NewSeat);
 
 /** Removes a seat before the game starts (DELETE /api/games/:id/seats/:seat; editors). */
