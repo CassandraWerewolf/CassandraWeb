@@ -1,4 +1,4 @@
-# Cutover rehearsal on the dev VM (December 28 and 29)
+# Cutover rehearsal on the dev VM (run 1 December 27, run 2 December 28)
 
 The runbook for `docs/rebuild/cutover.md`, step A5: on the dev VM, a fresh production dump goes
 through the cutover's steps B3 to B9, timed. It is run twice, the second time with the next
@@ -6,15 +6,18 @@ night's dump, and the VM's copy is reset in between. There is no rollback test: 
 has no rollback (`cutover.md`, "Emergency only"). The times and answers go back into `cutover.md`
 (A5's "Times", and each "To confirm" the rehearsal settles).
 
-This file is a plan. Nothing in it has been run yet.
+Run 1 was on 2026-12-27 (its results are under "What to time and record"); run 2 follows the
+same steps.
 
-**Who does what:**
-- **Todd** types the steps that stand for his server steps on the day, in his own VM shell, so
-  the commands are rehearsed by the person who will run them. He downloads the dumps from S3
-  and types the BGG token and BGG's User-Agent.
-- **Claude**, with Todd's OK for each session: the setup (copying code, building images,
-  making the rehearsal copies of the tools), the read-only checks (A6's schema comparison, the
-  older-migrations check, reading logs), and filling in the times afterwards.
+**Who does what (run 2 rehearses the day's split, `cutover.md` A10: Todd types only the
+secrets):**
+- **Todd:** the secrets (`cassy-stack secrets`' two prompts, the `CASSY_BGG_USER_AGENT` line in
+  `new.env`) and B6's `sudo` lines, which need his password on the VM (on the day, Claude's
+  account has passwordless `sudo`).
+- **Claude**, with Todd's OK for each session: everything else: the setup (copying code,
+  building images, the rehearsal copies of the tools), the dump from S3, the timed steps, the
+  read-only checks (A6's schema comparison, the older-migrations check, reading logs), and
+  filling in the times afterwards.
 
 **The VM shell.** From the Mac:
 
@@ -66,17 +69,15 @@ app updating itself. It needs Todd's OK for the Cloudflare change at the time.
 ## R0. Setup, before the first run (about 1.5 to 2 hours, mostly image builds)
 
 **a. Room on the VM.** The new stack's limits add up to about 3.4 GB (api 3 × 384 MB, jobs
-512 MB, db 1.5 GB, Valkey, cloudflared), and the VM has 4 GB with `~/cassy-test`,
-`~/cassy-old` and `cassy-valkey` running.
-- **Recommended:** give the VM 8 GB for the two days, if the host allows.
-- **Otherwise:** stop `~/cassy-old` for the rehearsal (`cd ~/cassy-old && docker compose stop`,
-  and `docker compose start` at the teardown). Stopping changes none of its data.
+512 MB, db 1.5 GB, Valkey, cloudflared), but run 1 used 2.2 GB of the VM's 3.9 GB during B7
+(1.7 GB available, swap unchanged) with `~/cassy-test`, `~/cassy-old` and `cassy-valkey`
+running, so nothing needs stopping.
 - **Recommended:** a VM snapshot before starting (one snapshot only: delete the old one first).
 - Check: `free -m`, and `df -h /` shows at least 25 GB free (the database is about 4.6 GB,
   migration 16 rebuilds `Posts`, and the images take about 2 GB).
 
-**b. The code.** From the Mac: the commit to rehearse from `rebuild/classic` (with the infra
-branch's migration 45 and tools merged), and `main` for the old site:
+**b. The code.** From the Mac: the commit to rehearse from `rebuild/classic`, and `main` for
+the old site:
 
 ```bash
 cd ~/Projects/CassandraWeb-rebuild && git rev-parse rebuild/classic && git archive rebuild/classic | ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 todd@172.16.69.50 'rm -rf ~/cassy-rehearsal/new && mkdir -p ~/cassy-rehearsal/new && tar -x -C ~/cassy-rehearsal/new'
@@ -182,11 +183,13 @@ Use Chrome or Firefox: they accept the login cookie (marked `Secure`) on `http:/
 
 ## R1. The starting point: the old site on a fresh production dump
 
-1. **The dump.** Todd downloads the newest nightly dump from the S3 console (bucket
-   `cassandrawerewolf-db-backups`, folder `werewolf/`), then from the Mac:
+1. **The dump.** Claude streams the newest nightly dump from S3 to the VM (bucket
+   `cassandrawerewolf-db-backups`, folder `werewolf/`; the `claude-cassy-admin` profile's
+   read-only policy `read-db-dumps`), never keeping a copy on the Mac:
 
    ```bash
-   cd ~/Downloads && scp -o ServerAliveInterval=30 -o ServerAliveCountMax=4 werewolf-<time>.sql.gz todd@172.16.69.50:cassy-rehearsal/prod.sql.gz && rm werewolf-<time>.sql.gz
+   cd ~/Projects/CassandraWeb && aws --profile claude-cassy-admin s3 ls s3://cassandrawerewolf-db-backups/werewolf/ | tail -n 1
+   aws --profile claude-cassy-admin s3 cp s3://cassandrawerewolf-db-backups/werewolf/werewolf-<time>.sql.gz - | ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 todd@172.16.69.50 'umask 077; cat > cassy-rehearsal/prod.sql.gz'
    ```
    On the VM: `ls -l prod.sql.gz && zcat prod.sql.gz | tail -n 1` (about 590 MB, ending
    "-- Dump completed").
@@ -282,7 +285,8 @@ sudo ~/cassy-rehearsal/bin/cassy-stack secrets
 - Add the real `CASSY_BGG_USER_AGENT=` line to `new.env` by hand (the value BGG's Cloudflare
   rule lets through; the new stack won't deploy without it, and BGG refuses any other value).
 - For Cassandra's BGG password: a placeholder such as `rehearsal-none`.
-- Put the printed `CASSY_VAPID_PUBLIC_KEY` into `new.env`.
+- Put the printed `CASSY_VAPID_PUBLIC_KEY` into `new.env`, replacing the line there (each run
+  makes a new key pair).
 
 ```bash
 sudo ~/cassy-rehearsal/bin/cassy-stack accounts
@@ -328,7 +332,8 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8090/m/               
 In the browser at `http://localhost:8090`: the front page and a game page load; a login works
 and lands back on the same page; a chat message shows up in a second tab (the live stream);
 `/m/` loads. The installed-app update and the `jobs` heartbeat are left for option B and the
-day. The Fun Statistics appear within an hour of `jobs` starting. `mark "B9 end"`: the outage
+day. The Fun Statistics appear after `jobs`' first round (its log says `[stats] N Fun Statistics
+worked out`). `mark "B9 end"`: the outage
 ends here.
 
 ## R3. Resetting the VM between runs, and the teardown
@@ -374,8 +379,7 @@ loaded again, adding someone to a chat room or a physics room fails.
    docker exec cassandraweb-db-1 sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction --quick --routines --triggers --events --hex-blob werewolf' | gzip -6 > ~/cassy-test-before-47.sql.gz
    ls -l ~/cassy-test-before-47.sql.gz && zcat ~/cassy-test-before-47.sql.gz | tail -n 1   # "-- Dump completed"
    ```
-2. **Migration 47**, from the Mac, in the `rebuild/classic` checkout (after migration 46 is
-   on that database):
+2. **Migration 47**, from the Mac, in the `rebuild/classic` checkout:
 
    ```bash
    cd ~/Projects/CassandraWeb-rebuild && ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 todd@172.16.69.50 'docker exec -i cassandraweb-db-1 sh -c '"'"'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot werewolf'"'"'' < sql/migrations/2026-12-rebuild-47-cleanup.sql
@@ -386,10 +390,8 @@ loaded again, adding someone to a chat room or a physics room fails.
 3. **Right after, the procedures**, from the same checkout: `npm run db:procedures -- --vm`.
    It loads the two changed procedures. Check: running 47's last query again (or
    `npm run db:procedures -- --vm --check`) lists nothing.
-4. **Retire the vote-scanner parity script** in the same step (Todd, 2026-12-25): delete
-   `server/scripts/votes-parity/` on `rebuild/classic` and commit (git history keeps it). It
-   compared the TypeScript scanner with the old Perl and reads `Rebuild21_replacements`,
-   which migration 47 drops.
+4. ~~Retire the vote-scanner parity script~~: done in bd113a7 (2026-12-27). It read
+   `Rebuild21_replacements`, which migration 47 drops.
 
 ## What to time and record
 
@@ -402,7 +404,7 @@ For each run, `times-run1.txt` and `times-run2.txt` hold the marks; from them, f
 | B4 local dump | 1.5 | | 589 MB gzipped (production took about 3.5 minutes in December) |
 | B5 migrations 01 to 42 | 26.6 | | run 1: 02 15.2, 16 7.9 (73 foreign keys, 44 indexes), 21 2.5, 10 0.4, 22 0.2; all others under 11 s |
 | A6 check | about 15 | | rehearsal only. Run 1: only the later migrations' columns, plus `Users.bgg_deleted_at` (main's #188, not yet in the rebuild) |
-| B5 migrations 43 to 51 | under 0.1 | | run 1: 47 left `Rebuild39_am_roles` and `Rebuild39_games` (fixed: added to 47) |
+| B5 migrations 43 to 53 | under 0.1 | | run 1 ran 43 to 51 (52 and 53 came after); 47 left `Rebuild39_am_roles` and `Rebuild39_games` (fixed: added to 47) |
 | B6 secrets, accounts, avatars | 5.1 | | run 1 includes a fix: `cassy-stack secrets` stopped at the VAPID keys (fixed, then run again) |
 | B7 stack update until api 3/3 | 3.8 | | run 1: api 3/3 only after the first `cassy-deploy`; 0 restarts (the copies waited in "Starting", failing their health check) |
 | B7 `cassy-deploy`, first and second run | 2.3, 1.0 | | run 1: 358 created, 612 granted; then 0, 0, 0 |

@@ -1,8 +1,8 @@
-# Cutover checklist (first draft)
+# Cutover checklist
 
 How the rebuilt site replaces the old PHP site on production: one planned outage, whose length
-doesn't matter. This is a draft. Steps marked **To confirm** need an answer before the first
-rehearsal; the rehearsal runbook is `docs/rebuild/rehearsal.md`.
+doesn't matter. Steps marked **To confirm** still need an answer before the day; the
+rehearsal runbook is `docs/rebuild/rehearsal.md`.
 
 **There is no rollback to the old site** (Todd, 2026-12-25): once the cutover starts, the way is
 forward. If something breaks, it is fixed in the new site. The one exception is the emergency
@@ -51,12 +51,10 @@ what players posted since the cutover.
 ### A1. Everything is built and merged into `rebuild/classic`
 - **Who:** Claude; Todd approves each merge.
 - **Do:** finish phases 6 to 9.
-  - Merge `rebuild/automod`, which brings migration 39 (Web Push, migration 42, is already on
-    `rebuild/classic`).
-  - ~~Merge the infra agent's phase 9 part B~~: done 2026-12-25 (`af75a1f`):
-    `docker/Dockerfile`, both compose files, `cassy-deploy`, `cassy-stack`, `deploy.yml`,
-    `new-server.sh`, the CI checks and migration 44.
-  - Merge the mobile app (phase 8).
+  - Done: `rebuild/automod` (93e3ace, migration 39), the infra agent's phase 9 part B
+    (`af75a1f`: `docker/Dockerfile`, both compose files, `cassy-deploy`, `cassy-stack`,
+    `deploy.yml`, `new-server.sh`, the CI checks and migration 44) and the mobile app
+    (phase 8).
 - **Check:**
   - every inventory row is `built` or `dropped`, and `node bin/rebuild-inventory-check.mjs`
     passes;
@@ -145,15 +143,16 @@ what players posted since the cutover.
 - **Check:** the new ingress is reviewed. Nothing is applied before step B8.
 
 ### A5. Rehearsals on the VM: two timed runs
-- **Who:** Claude runs them on the VM with Todd's OK. Todd downloads a fresh dump from the S3
-  bucket `cassandrawerewolf-db-backups` (the upload key can't read it).
+- **Who:** Claude runs them on the VM with Todd's OK, streaming a fresh dump from the S3 bucket
+  `cassandrawerewolf-db-backups` (the `claude-cassy-admin` profile's read-only policy
+  `read-db-dumps`, 2026-12-27; the upload key can't read it).
 - **Do:** load the dump into a throwaway copy on the VM. Never use `~/cassy-old`, which stays
   frozen for old-versus-new comparisons.
   - Run steps B3 to B9 against it.
   - Time each step and write the times here.
   - Do it twice, the second time with a newer dump, resetting the VM's copy in between.
   - Once, at the rehearsal: migration 47 on the VM's working database, the procedure reload
-    right after, and the retirement of `server/scripts/votes-parity/` (rehearsal.md, R4).
+    right after (rehearsal.md, R4); `server/scripts/votes-parity/` was retired in bd113a7.
 - **Check:** both runs end with every smoke test (B9) passing.
 - **Times:**
   - from the VM so far: migration 16 took about 8 minutes (Posts rebuild); a dump took about
@@ -193,7 +192,11 @@ what players posted since the cutover.
   - the Perl, Python and shell in `bin/`, and the 12 `bin/test_*.php` (once ported to
     Vitest);
   - the Psalm config, `check_sql_taint.php` and the Composer files;
-  - the inventory and its check.
+  - the inventory, its check and `rebuild.yml`'s `inventory` job;
+  - the rebuild's working papers: `docs/rebuild/automod-plan.md`, `mobile-plan.md` and
+    `automod-ruleset-review.md` (`cutover.md` and `rehearsal.md` go right after the cutover).
+  Decide then: the comments that name old PHP or Perl files as their origin (69 in
+  TypeScript and Vue, 243 SQL routine files) keep them as history or drop them.
   It also adds the CI step that fails if a `.php` file ever comes back. This is done only once
   A1's check passes.
 - **Check:**
@@ -435,15 +438,16 @@ what players posted since the cutover.
 - **Check** (the plan's "After rollout", plus the serving checks):
   - `/api/me` answers 401;
   - the front page and a game page load from Fastify;
-  - a login works and lands back on the same page, without a 3-second pause (the breach
-    check reached Pwned Passwords);
+  - a login works and lands back on the same page, without a pause (a login waits at most
+    1.5 s for the breach check);
   - cache and security headers are right for each file type: pages `no-cache`, hashed assets
     `immutable`, API answers `no-store`, the CSP;
   - a missing `.php` path gets a real 404, not the app page;
   - `/m/` loads, and an installed copy of the app updates itself;
   - the live stream connects, and a chat message shows up in a second tab;
   - the `jobs` heartbeat arrives in Better Stack;
-  - the Fun Statistics appear after `jobs`' first hourly refresh;
+  - the Fun Statistics appear after `jobs`' first round (`[stats] N Fun Statistics worked out`
+    in its log);
   - `cassy-audit containers` shows the new services.
 
 ### B10. End the maintenance and resume monitoring
@@ -454,8 +458,7 @@ what players posted since the cutover.
 
 ### B11. Tell the players
 - **Who:** Todd.
-- **Do:** post that the site is back. The change log page (`/changes`) gets its rebuild entry
-  at go-live (plan, step 7.1).
+- **Do:** post that the site is back.
 - **Check:** posted.
 
 ## C. After
@@ -487,8 +490,9 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
      docker exec "$db" mariadb -uroot -e "DROP USER dbuser@'%'"
      ```
 - **Settled:** the migration is number 45 (written, part B follow-up; tested on a copy of the
-  VM data). It drops nothing: the old site's 4 functions and `Users_series_result` look
-  unused, and each waits for Todd's OK (`docs/rebuild/inventory.md`, "Database objects").
+  VM data). It drops nothing itself: migration 50 drops the old site's 4 tally functions
+  (B5), and the view `Users_series_result` stays (game series are kept for a future
+  feature).
 - **Check:**
   - before the drop, `information_schema` VIEWS, ROUTINES and TRIGGERS list no `dbuser`
     definer:
