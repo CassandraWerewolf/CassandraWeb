@@ -362,33 +362,6 @@ export async function deleteToken(token: Token): Promise<void> {
 
 // --- A logged-in user's own password -----------------------------------------------
 
-/** The outcome of checking a logged-in user's own password: right, wrong, or throttled (`wait` in minutes). */
-export type OwnPasswordResult = { status: 'ok' } | { status: 'wrong' } | { status: 'throttled'; wait: number };
-
-/**
- * Checks the password of the logged-in user `userId`, for example before they
- * change it. Counts towards the login limit like a login, since anyone using
- * a logged-in browser could otherwise guess the password here.
- */
-export async function checkOwnPassword(
-  account: UserAccount,
-  userId: number,
-  password: string,
-  ip: string | null,
-): Promise<OwnPasswordResult> {
-  const row = await userById(account, userId);
-  if (!row) return { status: 'wrong' };
-  const wait = await loginWait(account, row.name, ip);
-  if (wait > 0) return { status: 'throttled', wait };
-  const check = await verifyPassword(password, row.password_hash);
-  if (!check.ok) {
-    await loginFailed(account, row.name, ip);
-    return { status: 'wrong' };
-  }
-  await clearAttempts(account, 'login_fail', row.name, ip);
-  return { status: 'ok' };
-}
-
 /**
  * The outcome of a password change: on success the cookies that keep this browser logged in; else wrong, throttled (`wait` in minutes) or rejected (the new password breaks a rule: `problem` says which).
  */

@@ -236,10 +236,11 @@ describe('the mobile app at /m/', () => {
       expect(res.headers['content-security-policy']).toContain("script-src 'self'");
       // The app itself is never framed, not even by our own pages: no app inside its own frame.
       expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+      expect(res.headers['content-security-policy']).not.toContain('unsafe-inline');
     }
   });
 
-  it('a mobile page carrying the placeholder gets a nonce instead of inline styles', async () => {
+  it('the mobile page gets a nonce, never inline styles', async () => {
     const withNonce = tree(join(top, 'mobile-nonce'), { 'index.html': '<meta name="csp-nonce" content="__CSP_NONCE__">' });
     const res = await siteApp({ mobileDist: withNonce }).inject({ method: 'GET', url: '/m/', headers: HTML });
     const nonce = /content="([^"]+)"/.exec(res.body)![1]!;

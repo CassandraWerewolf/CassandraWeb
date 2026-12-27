@@ -8,7 +8,6 @@ import {
   attemptLogin,
   BREACHED_PROBLEM,
   changeOwnPassword,
-  checkOwnPassword,
   logout,
   resolveSession,
   setPwnedCheck,
@@ -278,22 +277,6 @@ describe.runIf(withFixtures)('logging in (auth procedures)', () => {
       const value = cookieOf(await login('LoginY', PW));
       await logout({ [AUTH_COOKIE]: `${value.slice(0, 17)}${'0'.repeat(64)}` });
       expect(await tokensOf(U.y)).toHaveLength(1);
-    });
-  });
-
-  describe("a logged-in user's own password", () => {
-    it('is checked, and a good one forgets their failures from that IP', async () => {
-      await failures(2, 'LoginY', IP1);
-      expect(await checkOwnPassword('player', U.y, 'wrong', IP1)).toEqual({ status: 'wrong' });
-      expect(await attempts()).toHaveLength(3);
-      expect(await checkOwnPassword('player', U.y, PW, IP1)).toEqual({ status: 'ok' });
-      expect(await attempts()).toEqual([]);
-      expect(await checkOwnPassword('player', 999_999, PW, IP1)).toEqual({ status: 'wrong' });
-    });
-
-    it('counts towards the login limit', async () => {
-      await failures(20, 'LoginY', IP2);
-      expect(await checkOwnPassword('player', U.y, PW, IP1)).toEqual({ status: 'throttled', wait: 15 });
     });
   });
 

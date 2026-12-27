@@ -31,7 +31,7 @@ import { AVATAR_NAME } from '../avatars/names.ts';
 import { apiError } from '../api/errors.ts';
 import { addSharedAssets, isVersioned, SHARED_ASSET_TOUCH_MS } from './assets.ts';
 import { pathOf } from './hooks.ts';
-import { NONCE_PLACEHOLDER, newNonce, pageHeaders, pageHtml } from './page.ts';
+import { newNonce, pageHeaders, pageHtml } from './page.ts';
 
 /** Where the site's files are. */
 export interface SiteOptions {
@@ -58,17 +58,14 @@ const NOT_PAGES = ['/api/', '/assets/', '/m/assets/', '/avatars/'];
 /**
  * The Content Security Policy for the mobile app's page.
  *
- * @param nonce - this request's nonce when the page carries the placeholder, else null
+ * @param nonce - this request's nonce, the only way an inline style may run (Vuetify's theme)
  * @returns the policy
- * @remarks The app's page carries the placeholder, and Vuetify's theme style tag
- *   gets the nonce. A page without it falls back to inline styles. Scripts are
- *   never inline either way.
  */
-export function mobilePolicy(nonce: string | null): string {
+export function mobilePolicy(nonce: string): string {
   return [
     "default-src 'self'",
     "script-src 'self'",
-    nonce ? `style-src 'self' 'nonce-${nonce}'` : "style-src 'self' 'unsafe-inline'",
+    `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",
@@ -264,10 +261,10 @@ function notFound(req: FastifyRequest, reply: FastifyReply, webPage: string | nu
     return reply.headers(pageHeaders(nonce)).send(pageHtml(webPage, nonce));
   }
   if (which === 'mobile' && mobilePage) {
-    const nonce = mobilePage.includes(NONCE_PLACEHOLDER) ? newNonce() : null;
+    const nonce = newNonce();
     return reply
-      .headers({ ...pageHeaders(nonce ?? ''), 'Content-Security-Policy': mobilePolicy(nonce) })
-      .send(nonce ? pageHtml(mobilePage, nonce) : mobilePage);
+      .headers({ ...pageHeaders(nonce), 'Content-Security-Policy': mobilePolicy(nonce) })
+      .send(pageHtml(mobilePage, nonce));
   }
   // Not the app's page: a plain 404 for files and anything else (the API's JSON 404 above).
   if (!webPage && !mobilePage) return reply.code(404).send(apiError('not_found', 'There is nothing at this address.'));
