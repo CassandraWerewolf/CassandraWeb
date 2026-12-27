@@ -73,7 +73,7 @@
     },
     {
       "name": "physicsOrders",
-      "description": "Physics orders (phase 6; shapes and the list: cassy-shared/api physicsOrders.ts). Every one needs a login; who may and when is decided in SQL (a player: their living seat in a game In Progress; the orders list and \"run now\": the game's editors)."
+      "description": "Physics orders (phase 6; shapes and the list: cassy-shared/api physicsOrders.ts). Every one needs a login; who may and when is decided in SQL (a player: their living seat in a game In Progress; the orders list and \"run now\": the game's editors). \"Run now\" also needs physics switched on (CASSY_PHYSICS=on, Todd 2026-12-26); orders are taken either way and wait until it is."
     },
     {
       "name": "players",
@@ -16421,7 +16421,7 @@
             }
           },
           "409": {
-            "description": "error: game_canceled, not_in_progress",
+            "description": "error: game_canceled, not_in_progress, physics_off",
             "content": {
               "application/json": {
                 "schema": {
@@ -16435,7 +16435,8 @@
                         "error": {
                           "enum": [
                             "game_canceled",
-                            "not_in_progress"
+                            "not_in_progress",
+                            "physics_off"
                           ]
                         }
                       }
