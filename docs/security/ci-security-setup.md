@@ -60,15 +60,15 @@ Triggers: `pull_request`, `push` to `main`, `schedule` (weekly), and `workflow_d
 | Job | Tool (license) | What it does | Fails the build when |
 |---|---|---|---|
 | `deps` | `npm audit` (built into npm, Artistic-2.0) | Checks the workspaces' and the mobile app's lock files against known advisories | HIGH or CRITICAL |
-| `codeql` | **CodeQL** (`javascript-typescript`, `security-extended`; free for public repos) | Traces user input into SQL, shell, HTML output, and file paths in the TypeScript and Vue code | An error-level finding, through code scanning merge protection |
 | `trivy` | **Trivy** (Apache-2.0) | Scans the repo files, and the built api and jobs images, for vulnerable OS and language packages and misconfigurations | HIGH or CRITICAL findings that have a fix available (`--ignore-unfixed`) |
 | `no-php` | `git ls-files` | No `.php` file left (on once the old site's files are removed: repository variable `CASSY_NO_PHP_CHECK=on`) | Any `.php` file |
-
-Since the rebuild (phase 9), `deps` and `codeql` replace `composer audit` and the Psalm
-taint check (`php-taint`). The server reaches the database only through stored procedures,
-and ESLint fails on SQL text in `server/` outside `server/src/db/` (`eslint.config.js`,
-part of `npm test` and the `rebuild` workflow).
 | `secrets` | **gitleaks** CLI (MIT) | Scans the PR's commits for leaked credentials | Any finding |
+
+Since the rebuild (phase 9), `deps` replaces `composer audit`, and GitHub's CodeQL
+default setup (below) replaces the Psalm taint check (`php-taint`). The server reaches
+the database only through stored procedures, and ESLint fails on SQL text in `server/`
+outside `server/src/db/` (`eslint.config.js`, part of `npm test` and the `rebuild`
+workflow).
 
 Notes:
 - **Psalm:**
@@ -110,9 +110,14 @@ npm audit --package-lock-only --audit-level=high
 
 Each passes when it exits without an error (moderate and low advisories are listed but don't fail it). `--package-lock-only` reads the lock file: nothing is installed.
 
-### `codeql`: user input reaching SQL, HTML, files, and so on
+### CodeQL: user input reaching SQL, HTML, files, and so on
 
-CodeQL runs on GitHub only; its findings appear in the Security tab and on the PR. For SQL, the rule that matters most runs locally with the unit tests: `npm run lint` fails on SQL text or a `mysql2` import anywhere in `server/src/` outside `server/src/db/`, so new database work has to be a stored procedure called through `callProc`.
+CodeQL runs on GitHub only, through its **default setup** (Settings → Code security →
+CodeQL analysis: the languages it finds, the **extended** query suite), not through
+`security.yml`: GitHub refuses CodeQL results from a workflow while the default setup is
+on. It checks every PR and push to `main` and runs weekly; its check on a PR is
+`Analyze (javascript-typescript)`, a required check on `main` since the rebuild's merge.
+Its findings appear in the Security tab and on the PR. For SQL, the rule that matters most runs locally with the unit tests: `npm run lint` fails on SQL text or a `mysql2` import anywhere in `server/src/` outside `server/src/db/`, so new database work has to be a stored procedure called through `callProc`.
 
 ### `trivy`: vulnerable packages and misconfigurations
 

@@ -345,8 +345,8 @@ what players posted since the cutover.
 - **Who:** Todd (GitHub, server).
 - **Do:**
   - **a. GitHub, then the merge.** First rename branch protection's required checks on `main`:
-    `php-taint` → `codeql` (the `deps`, `trivy` and `secrets` names stay; `deps` is now npm
-    audit). Then merge `rebuild/classic` into `main`. Wait for "Build and deploy" to publish
+    `php-taint` → `Analyze (javascript-typescript)` (GitHub's CodeQL default setup; the
+    `deps`, `trivy` and `secrets` names stay; `deps` is now npm audit). Then merge `rebuild/classic` into `main`. Wait for "Build and deploy" to publish
     both images; its deploy step fails as A3 explains. Note the merge commit:
     `sha=<40-character sha>`.
   - **b. The new tools** on the server (not `cassy-deploy` yet: B7), and `jq` for
@@ -518,7 +518,7 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
 ### C5. GitHub settings
 - **Who:** Todd.
 - **Do:**
-  - required checks: done in B6a (`php-taint` → `codeql`);
+  - required checks: done in B6a (`php-taint` → `Analyze (javascript-typescript)`);
   - a ruleset for code scanning merge protection on `main` (Settings → Rules → Rulesets →
     "Require code scanning results", tool CodeQL, alerts "Errors"). Without it, CodeQL reports
     findings but doesn't block a PR;

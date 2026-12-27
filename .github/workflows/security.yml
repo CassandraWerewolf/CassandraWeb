@@ -1,14 +1,9 @@
 # Security checks for CassandraWeb (see docs/security/ci-security-setup.md).
 #
 # Runs on every PR, on pushes to main, weekly (Monday) and by hand. Each job is a
-# required status check on main (codeql replaces php-taint at the rebuild's merge:
-# rename it in branch protection then):
+# required status check on main:
 #   deps      - npm audit: known advisories in package-lock.json (the server, web and
 #               shared workspaces) and mobile/package-lock.json. Fails on HIGH or worse.
-#   codeql    - CodeQL (javascript-typescript): user input reaching SQL, HTML, shell,
-#               files, ... in server/, shared/, web/ and mobile/. Since the rebuild, the
-#               server reaches the database only through stored procedures, and ESLint
-#               fails on SQL text outside server/src/db/ (eslint.config.js).
 #   trivy     - Trivy: vulnerable packages and misconfigurations in the repo files and in
 #               the api and jobs images (built here, never pushed). HIGH/CRITICAL with a
 #               fix only. Reviewed exceptions: .trivyignore.yaml
@@ -21,8 +16,12 @@
 #
 # Safety rules (keep them when editing):
 #   - Trigger is pull_request, never pull_request_target. No secrets are used anywhere.
-#   - Permissions are read-only; only the codeql and trivy jobs may write to the
-#     Security tab.
+#   - Permissions are read-only; only the trivy job may write to the Security tab.
+#
+# CodeQL is not here: GitHub's CodeQL default setup (Settings > Code security, the
+# extended queries) scans every PR and push, and GitHub refuses results from a
+# workflow while it is on. Its "Analyze (javascript-typescript)" check replaces
+# php-taint as a required check at the rebuild's merge.
 #   - Every tool runs from an image pinned by digest; every action is pinned by commit SHA.
 #     Dependabot (github-actions) keeps the action pins current; bump the image digests
 #     below by hand during the quarterly review.
@@ -71,40 +70,6 @@ jobs:
       - name: npm audit, the mobile app (fails on HIGH or CRITICAL)
         working-directory: mobile
         run: npm audit --package-lock-only --audit-level=high
-
-  codeql:
-    name: codeql
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      security-events: write   # upload results to the Security tab (public repo)
-    steps:
-      - name: Check out the commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # TypeScript is read from source: no build, no packages installed.
-      - name: Set up CodeQL
-        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          languages: javascript-typescript
-          build-mode: none
-          queries: security-extended
-          config: |
-            paths-ignore:
-              - werewolf
-              - bin
-              - '**/test/**'
-              - e2e
-
-      # Findings go to the Security tab; code scanning merge protection (a ruleset)
-      # blocks a PR that adds an error-level one.
-      - name: Analyze
-        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          category: codeql-js-ts
 
   trivy:
     name: trivy
