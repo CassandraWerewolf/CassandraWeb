@@ -3,7 +3,8 @@
      are shown (BGG time or the phone's, 12- or 24-hour), and Log out. No full site row:
      the pill's 🌐 already opens it (Todd, 2026-12-26).
      Choices take effect at once and are kept on this device (lib/settings.ts).
-     Notifications opens its own screen (views/NotificationsView.vue). -->
+     Notifications opens its own screen (views/NotificationsView.vue). The build's
+     version sits under Log out, for problem reports (vite.config.ts appVersion). -->
 <script setup lang="ts">
 import { mdiBellOutline, mdiChevronRight, mdiShieldAlertOutline, mdiClockDigital, mdiClockOutline, mdiClose, mdiEarth, mdiLogout, mdiMapMarkerOutline, mdiThemeLightDark, mdiWeatherNight, mdiWhiteBalanceSunny } from '@mdi/js'
 import { computed, ref } from 'vue'
@@ -18,6 +19,8 @@ import { usePushStore } from '@/stores/push'
 import { useSessionStore } from '@/stores/session'
 import { useRouter } from 'vue-router'
 
+/** The build's short commit and date, e.g. "7e924e2 · Dec 26" (tests: "dev"). */
+const version = import.meta.env.VITE_APP_VERSION ?? 'dev'
 const session = useSessionStore()
 const push = usePushStore()
 const router = useRouter()
@@ -214,6 +217,7 @@ function openNotifications() {
         >
           Log out
         </v-btn>
+        <p class="version">Version {{ version }}</p>
       </div>
     </div>
   </v-navigation-drawer>
@@ -314,5 +318,11 @@ h2 {
   /* Log out sits at the bottom, below the rest however tall the screen. */
   margin-top: auto;
   padding: 28px 0 calc(16px + env(safe-area-inset-bottom));
+}
+.version {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 0.75rem;
+  opacity: 0.5;
 }
 </style>

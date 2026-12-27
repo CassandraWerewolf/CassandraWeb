@@ -90,9 +90,11 @@ test('a wrong password is refused on the login screen', async ({ page }) => {
   await expect(page).toHaveURL(`${appUrl()}/m/login`);
 });
 
-test('log out from Settings: the login screen, and the app is closed to the logged out', async ({ page }) => {
+test('Settings shows the version; log out: the login screen, and the app is closed to the logged out', async ({ page }) => {
   await logIn(page, 'Mb Ann');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  // The build's version under Log out, for problem reports: the commit and the day.
+  await expect(page.getByText(/^Version [0-9a-f]{7} · [A-Z][a-z]{2} \d{1,2}$/)).toBeVisible();
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(`${appUrl()}/m/login`);
   // A screen of the app now asks for a login first, and remembers where you were headed.

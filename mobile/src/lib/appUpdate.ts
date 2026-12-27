@@ -5,6 +5,8 @@
 //     the Settings drawer is open: then it waits until you next come back to the
 //     app, and tries again;
 //   - never on the first install (no worker was in charge before: nothing is old).
+// Before it reloads it says so ("Updating Cassandra…") for 2 seconds, so the reload
+// doesn't look like a fault (Todd, 2026-12-26).
 // Chat drafts are kept per room in sessionStorage, so a reload loses nothing.
 // Old copies from before the rebuild are reloaded by the worker itself
 // (public/sw-takeover.js): their code doesn't know this rule.
@@ -65,4 +67,19 @@ export function updateReloader(page: UpdatePage, hadController: boolean) {
       return pending
     },
   }
+}
+
+/** How long "Updating Cassandra…" shows before the reload (milliseconds). */
+export const UPDATE_NOTICE_MS = 2000
+
+/**
+ * Shows the update notice, then reloads once it has been seen.
+ *
+ * @param show - Shows "Updating Cassandra…".
+ * @param reload - Reloads the page.
+ * @param ms - How long the notice shows first.
+ */
+export function announceThenReload(show: () => void, reload: () => void, ms: number = UPDATE_NOTICE_MS): void {
+  show()
+  setTimeout(reload, ms)
 }

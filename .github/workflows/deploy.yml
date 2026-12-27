@@ -47,7 +47,7 @@ jobs:
 
       - name: Build the images (x86_64)
         run: |
-          docker build --pull -f docker/Dockerfile --target api -t "$API_IMAGE:$GITHUB_SHA" .
+          docker build --pull -f docker/Dockerfile --target api --build-arg CASSY_VERSION="$GITHUB_SHA" -t "$API_IMAGE:$GITHUB_SHA" .
           docker build -f docker/Dockerfile --target jobs -t "$JOBS_IMAGE:$GITHUB_SHA" .
 
       # A package the server needs at run time but lists only for development fails here.

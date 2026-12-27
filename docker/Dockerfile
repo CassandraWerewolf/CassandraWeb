@@ -40,6 +40,8 @@ WORKDIR /build
 COPY mobile/package.json mobile/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY mobile/ ./
+# The commit, shown as the version in the app's Settings drawer (deploy.yml passes it).
+ARG CASSY_VERSION=dev
 RUN npm run build
 
 # ---- 4. The server's run-time packages (tsx included; no vitest). The lock file

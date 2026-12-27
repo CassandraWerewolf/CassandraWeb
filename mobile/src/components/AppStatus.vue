@@ -4,20 +4,25 @@
      need the connection; they reload when it comes back (composables/useAutoRefresh.ts).
      It also registers the worker (production builds only) and runs the update rule
      (lib/appUpdate.ts): after a deploy the app reloads itself when nothing is being
-     typed and no sheet is open, else when you next come back to it. The worker looks
+     typed and no sheet is open, else when you next come back to it, after saying
+     "Updating Cassandra…" for 2 seconds. The worker looks
      for a new version when the app comes back to the front, and every hour while it
      stays open (moving between screens never loads a whole page). -->
 <script setup lang="ts">
 import { mdiWifiOff } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { pageBusy, updateReloader } from '@/lib/appUpdate'
+import { announceThenReload, pageBusy, updateReloader } from '@/lib/appUpdate'
 
 const HOUR = 60 * 60 * 1000
 
 let registration: ServiceWorkerRegistration | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 const sw = 'serviceWorker' in navigator && import.meta.env.PROD ? navigator.serviceWorker : null
-const updates = updateReloader({ reload: () => window.location.reload(), busy: () => pageBusy() }, !!sw?.controller)
+const updating = ref(false)
+const updates = updateReloader(
+  { reload: () => announceThenReload(() => (updating.value = true), () => window.location.reload()), busy: () => pageBusy() },
+  !!sw?.controller,
+)
 
 function onVisible() {
   if (document.visibilityState !== 'visible') return
@@ -66,5 +71,17 @@ onBeforeUnmount(() => {
     text="Cassandra will refresh when you're back."
   >
     <template #prepend><v-icon :icon="mdiWifiOff" size="28" /></template>
+  </v-snackbar>
+  <v-snackbar
+    :model-value="updating"
+    location="top"
+    :timeout="-1"
+    color="surface-variant"
+    rounded="xl"
+    role="status"
+    title="Updating Cassandra…"
+    text="A new version is ready. Back in a moment."
+  >
+    <template #prepend><v-progress-circular indeterminate size="24" width="3" /></template>
   </v-snackbar>
 </template>

@@ -1,7 +1,7 @@
 // The self-update rule (src/lib/appUpdate.ts) and the takeover of old installed
 // copies (public/sw-takeover.js, run here in a stand-in service worker global).
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { pageBusy, updateReloader } from '@/lib/appUpdate'
+import { announceThenReload, pageBusy, updateReloader, UPDATE_NOTICE_MS } from '@/lib/appUpdate'
 import takeoverCode from '../public/sw-takeover.js?raw'
 
 describe('updateReloader', () => {
@@ -39,6 +39,24 @@ describe('updateReloader', () => {
     const page = { reload: vi.fn(), busy: () => false }
     updateReloader(page, true).back()
     expect(page.reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('announceThenReload', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('says "Updating Cassandra…" first, and reloads 2 seconds later', () => {
+    vi.useFakeTimers()
+    const show = vi.fn()
+    const reload = vi.fn()
+    announceThenReload(show, reload)
+    expect(show).toHaveBeenCalledTimes(1)
+    expect(reload).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(UPDATE_NOTICE_MS - 1)
+    expect(reload).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(UPDATE_NOTICE_MS).toBe(2000)
   })
 })
 

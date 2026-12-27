@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
@@ -51,9 +52,31 @@ function fingerprinted(address: string, file: string): string {
   return `${address}?v=${hash.slice(0, 8)}`
 }
 
+/**
+ * The build's version for the Settings drawer, e.g. "7e924e2 · Dec 26", so a player
+ * reporting a problem can say which build they have: the commit from CASSY_VERSION
+ * (the image build passes it in: the Docker build has no .git), else from git, else
+ * "dev"; then the day it was built, in BGG time (the site's clock).
+ *
+ * @returns the short commit and the build date
+ */
+function appVersion(): string {
+  let commit = process.env.CASSY_VERSION ?? ''
+  if (!commit) {
+    try {
+      commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+    } catch {
+      commit = 'dev'
+    }
+  }
+  const day = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })
+  return `${commit.slice(0, 7)} · ${day}`
+}
+
 export default defineConfig(({ mode }) => ({
   // Served from cassandrawerewolf.com/m/.
   base: '/m/',
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion()) },
   plugins: [
     vue(),
     // Imports only the Vuetify components the app actually uses.
