@@ -6,13 +6,15 @@
 --
 -- What goes (row counts from the dev VM's copy of the production data,
 -- 2026-12-25; about 32 MB in all):
---   1. The 10 tables migrations 21 to 37 kept for their rollbacks:
+--   1. The 12 tables migrations 21 to 39 kept for their rollbacks:
 --      Rebuild21_chat_users (206,876), Rebuild21_replacements (3,261; the old
 --      Replacements table, with its trigger Replacements_ai and its 3 foreign
 --      keys), Rebuild25_names (24), Rebuild25_deleted_users (2),
 --      Rebuild25_moderators (3), Rebuild25_chat_users (98), Rebuild33_colors
 --      (2,701), Rebuild33_room_monitor (49), Rebuild36_items (13,391),
---      Rebuild37_item_orders (2,267).
+--      Rebuild37_item_orders (2,267), Rebuild39_am_roles and Rebuild39_games
+--      (migration 39's originals, "drop them at cutover"; added 2026-12-27,
+--      found by the rehearsal).
 --   2. The 36 repair logs of migrations 02 to 15 (Rebuild_text_repairs,
 --      Rebuild_zero_dates, Rebuild_gone_* and the rest, listed below).
 --   3. Stats (39 rows): the old Fun Statistics' stored SQL, not read since
@@ -75,13 +77,14 @@ ALTER TABLE `Chat_users`
   DROP COLUMN IF EXISTS `secret`,
   DROP COLUMN IF EXISTS `last_view`;
 
--- 3. The tables migrations 21 to 37 kept for their rollbacks. Dropping
+-- 3. The tables migrations 21 to 39 kept for their rollbacks. Dropping
 --    Rebuild21_replacements drops its trigger and foreign keys with it.
 DROP TABLE IF EXISTS
   `Rebuild21_chat_users`, `Rebuild21_replacements`,
   `Rebuild25_names`, `Rebuild25_deleted_users`, `Rebuild25_moderators`, `Rebuild25_chat_users`,
   `Rebuild33_colors`, `Rebuild33_room_monitor`,
-  `Rebuild36_items`, `Rebuild37_item_orders`;
+  `Rebuild36_items`, `Rebuild37_item_orders`,
+  `Rebuild39_am_roles`, `Rebuild39_games`;
 
 -- 4. The repair logs of migrations 02 to 15.
 DROP TABLE IF EXISTS

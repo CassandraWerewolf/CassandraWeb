@@ -37,7 +37,7 @@ cd ~/Projects/CassandraWeb && ssh -o ServerAliveInterval=30 -o ServerAliveCountM
   `~/cassy-test`. So every cutover command is run with `cassyreh` in place of `cassandraweb`,
   and the tools are copies with that one name changed (R0e).
 - **Never production's tunnel token.** Two connectors on the production tunnel would send real
-  visitors to the VM. The rehearsal's `CLOUDFLARE_TUNNEL_TOKEN` is empty and `cloudflared` is
+  visitors to the VM. The rehearsal's `CLOUDFLARE_TUNNEL_TOKEN` is a placeholder (`rehearsal-no-tunnel`: the stack files refuse an empty one) and `cloudflared` is
   scaled to 0 after every stack deploy.
 - **Nothing written to BGG, no heartbeats, no S3.** `CASSY_BGG_WRITE=off`, no BGG password (a
   placeholder), `CASSY_HEARTBEAT_URL` empty, the old `scripts` service kept at 0, and
@@ -92,7 +92,9 @@ cd ~/cassy-rehearsal && printf 'sha=%s\nold_sha=%s\n' '<rebuild/classic sha>' '<
 **c. The images** (time each build):
 
 ```bash
-cd ~/cassy-rehearsal/old && time docker build -f php/Dockerfile -t cassandraproject/web:$old_sha .
+# A name Docker Hub doesn't have: Swarm pulls any tag it finds there, and production's
+# cassandraproject/web:<sha> is the same tag built for Intel (exec format error on the VM).
+cd ~/cassy-rehearsal/old && time docker build --platform linux/arm64 -f php/Dockerfile -t cassyreh/web:$old_sha .
 cd ~/cassy-rehearsal/new && time docker build -f docker/Dockerfile --target api -t cassandraproject/api:$sha . \
   && time docker build -f docker/Dockerfile --target jobs -t cassandraproject/jobs:$sha .
 docker tag cassandraproject/api:$sha cassandraproject/api:main && docker tag cassandraproject/jobs:$sha cassandraproject/jobs:main
@@ -131,15 +133,15 @@ if he wants the exact live copy.
 
 ```bash
 cd ~/cassy-rehearsal && (umask 077
-{ echo "CASSY_IMAGE=cassandraproject/web:$old_sha"
+{ echo "CASSY_IMAGE=cassyreh/web:$old_sha"
   echo "MYSQL_PASSWORD=$(openssl rand -hex 24)"
   echo "MYSQL_ROOT_PASSWORD=$(openssl rand -hex 24)"
   echo "CASSY_COOKIE_KEY=$(openssl rand -base64 32)"
   echo "BGG_USERNAME="; echo "BGG_PASSWORD="; echo "BGG_API_TOKEN="
-  echo "CASSY_HEARTBEAT_URL="; echo "CLOUDFLARE_TUNNEL_TOKEN="; } > old.env
+  echo "CASSY_HEARTBEAT_URL="; echo "CLOUDFLARE_TUNNEL_TOKEN=rehearsal-no-tunnel"; } > old.env
 { echo "CASSY_API_IMAGE=cassandraproject/api:main"
   echo "CASSY_JOBS_IMAGE=cassandraproject/jobs:main"
-  echo "CLOUDFLARE_TUNNEL_TOKEN="; echo "BGG_USERNAME="
+  echo "CLOUDFLARE_TUNNEL_TOKEN=rehearsal-no-tunnel"; echo "BGG_USERNAME="
   echo "CASSY_VAPID_PUBLIC_KEY="; echo "CASSY_HEARTBEAT_URL="
   echo "CASSY_BGG_WRITE=off"; echo "CASSY_BGG_CREATE_THREADS=off"; echo "CASSY_AUTOMOD=off"
   echo "CASSY_PHYSICS=on"   # as on the day: physics writes only the database and chat
@@ -199,8 +201,9 @@ Use Chrome or Firefox: they accept the login cookie (marked `Secure`) on `http:/
    docker service scale -d cassyreh_web=3 && peek web 443
    ```
 3. **Check:** from the Mac, `curl -sk -o /dev/null -w '%{http_code}\n' -H 'Host: cassandrawerewolf.com' https://localhost:8090/`
-   prints 200, and `https://localhost:8090/` shows the old site in the browser (accept the
-   self-signed certificate warning).
+   prints 200. The browser can't show the old site here: its Apache answers only the name
+   `cassandrawerewolf.com` and refuses `localhost` (403 Forbidden). The new site allows
+   `localhost:8090` (R0e), so R2's browser check works.
 4. **Claude (read-only):** compares `schema-before-run1.sql` with `main`'s
    `sql/werewolf_schema.sql`. That answers B5's "To confirm": does production already have
    every older migration (those without `rebuild` in the name)?
@@ -249,6 +252,7 @@ run $M/2026-12-rebuild-43-table-column-comments.sql && run $M/2026-12-rebuild-44
 run $M/2026-12-rebuild-46-password-breached.sql   # Users.password_breached_at (step 7.3)
 run $M/2026-12-rebuild-47-cleanup.sql   # the cleanup (cutover.md B5 step 4)
 run $M/2026-12-rebuild-48-tally-recount.sql && run $M/2026-12-rebuild-49-no-scheduled-games.sql
+run $M/2026-12-rebuild-50-old-tally-functions.sql   # the old site's tally functions (after B3: the old Perl used them)
 run $M/2026-12-rebuild-51-automod-starter.sql   # who started each automod game (the start limits)
 docker exec "$db" mariadb -uroot -e "SELECT user, host FROM mysql.user ORDER BY 1"
 docker exec "$db" mariadb -uroot -N -e "SHOW TABLES LIKE 'Rebuild%'" werewolf; mark "B5 end"
@@ -301,7 +305,7 @@ Check:
 - `docker stack services cassyreh`: `api` 3/3, `valkey` 1/1, `jobs` 1/1, `db` 1/1,
   `cloudflared` 0/0, no `web` or `scripts`;
 - each `cassy-deploy` ends with `deployed <sha>`; the second one's procedure step reports
-  `0 created, 0 granted, 0 revoked` (and the 4 old functions as orphans, kept);
+  `0 created, 0 granted, 0 revoked` (no orphans: migration 50 dropped the 4 old functions);
 - `sudo journalctl -t cassy-api --since -5min | tail` shows JSON request lines, and
   `sudo journalctl -t cassy-jobs --since -10min` shows `[jobs] started` and a finished round;
 - note how many times the api copies restarted before the procedures existed.
@@ -391,17 +395,17 @@ For each run, `times-run1.txt` and `times-run2.txt` hold the marks; from them, f
 
 | Step | Run 1 (minutes) | Run 2 (minutes) | Notes |
 | --- | --- | --- | --- |
-| R1 load of the dump (not part of the outage) | | | dump size, database size after |
-| B3 stop the old site | | | |
-| B4 local dump | | | dump size |
-| B5 migrations 01 to 42 | | | the slowest ones (16 took about 8 minutes before) |
-| A6 check | | | differences found |
-| B5 migrations 43 to 49 | | | |
-| B6 secrets, accounts, avatars | | | |
-| B7 stack update until api 3/3 | | | api restarts before the procedures |
-| B7 `cassy-deploy`, first and second run | | | created / granted counts |
-| B9 smoke tests | | | each check's result |
-| **Outage, B3 to the end of B9** | | | the number for the players' notice (A9) |
+| R1 load of the dump (not part of the outage) | 3.8 | | run 1: S3 dump of 2026-12-27 09:30 UTC, 589 MB gzipped; the database is 4.5 GB after B5 |
+| B3 stop the old site | 0.9 | | |
+| B4 local dump | 1.5 | | 589 MB gzipped (production took about 3.5 minutes in December) |
+| B5 migrations 01 to 42 | 26.6 | | run 1: 02 15.2, 16 7.9 (73 foreign keys, 44 indexes), 21 2.5, 10 0.4, 22 0.2; all others under 11 s |
+| A6 check | about 15 | | rehearsal only. Run 1: only the later migrations' columns, plus `Users.bgg_deleted_at` (main's #188, not yet in the rebuild) |
+| B5 migrations 43 to 51 | under 0.1 | | run 1: 47 left `Rebuild39_am_roles` and `Rebuild39_games` (fixed: added to 47) |
+| B6 secrets, accounts, avatars | 5.1 | | run 1 includes a fix: `cassy-stack secrets` stopped at the VAPID keys (fixed, then run again) |
+| B7 stack update until api 3/3 | 3.8 | | run 1: api 3/3 only after the first `cassy-deploy`; 0 restarts (the copies waited in "Starting", failing their health check) |
+| B7 `cassy-deploy`, first and second run | 2.3, 1.0 | | run 1: 358 created, 612 granted; then 0, 0, 0 |
+| B9 smoke tests | 11.7 | | run 1: every curl check as wanted; browser: front page, login back to the same page, a game page, `/m/`. Live chat not checked (no room for Beowulf in a running game) |
+| **Outage, B3 to the end of B9** | 76 | | run 1: about 55 without A6 and the two fixes, at the VM's speed |
 
 Also record:
 - the answers to `cutover.md`'s "To confirm" points the rehearsal settles: B5's older
@@ -411,6 +415,19 @@ Also record:
 - the VM's peak memory (`free -m` during B7) and free disk after B5;
 - whether `cassy-deploy`'s smoke test and its automatic service rollback (a failed update
   goes back to the previous image) behaved as `deploy/README.md` says.
+
+**Run 1 (2026-12-27, Claude ran B7 and B9's curl checks over SSH, Todd the rest):**
+- R1 step 4: production has all 13 older migrations.
+- Errors and fixes: the old site's image from Docker Hub was built for Intel (`exec format
+  error` on the VM: a local-only name `cassyreh/web`, R0c); both env files need a
+  placeholder tunnel token (R0g); migration 47 missed migration 39's two rollback tables;
+  `cassy-stack`'s jobs-image lookup broke before the new stack's first deploy (the fix in
+  `deploy/cassy-stack` matters on the day too); migration 50 was missing from B5's list.
+- Memory during B7: 2.2 GB used of 3.9 GB, 1.7 GB available, swap unchanged. Free disk after
+  B9: 44 GB.
+- `cassy-deploy` ended `deployed <sha>` both times; its rollback wasn't exercised.
+- `jobs` worked against BGG with the real token (a collector round, the daily avatar
+  refresh); writing to BGG stayed off.
 
 Claude then updates `cutover.md`: A5's times, the outage estimate for A9's notice, and each
 settled "To confirm".

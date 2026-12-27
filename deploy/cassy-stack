@@ -63,9 +63,13 @@ ask() {
 }
 
 # The image the stack's jobs service runs, or the newest local cassandraproject/jobs.
+# (Before the new stack's first deploy there is no jobs service, and `docker service
+# inspect` still prints an empty line, which once ended up in front of the image name.)
 jobs_image() {
-  docker service inspect --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' "${STACK}_jobs" 2>/dev/null \
-    || docker image ls --format '{{.Repository}}:{{.Tag}}' cassandraproject/jobs | head -n 1
+  local image
+  image=$(docker service inspect --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' "${STACK}_jobs" 2>/dev/null || true)
+  [ -n "$image" ] || image=$(docker image ls --format '{{.Repository}}:{{.Tag}}' cassandraproject/jobs | grep -v ':<none>$' | head -n 1 || true)
+  printf '%s' "$image"
 }
 
 cmd_secrets() {

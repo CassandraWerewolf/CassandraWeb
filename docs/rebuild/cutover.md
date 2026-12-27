@@ -82,7 +82,9 @@ what players posted since the cutover.
   - `bgg_api_token`, `bgg_password`: typed by Todd (never echoed).
 - **To confirm:**
   - Does the jobs heartbeat reuse the old `cassy-scripts` heartbeat URL (`CASSY_HEARTBEAT_URL`),
-    or get a new one?
+    or get a new one? **Recommended:** reuse it (jobs pings it after every round, well inside
+    its 5-minute period) and rename the heartbeat in Better Stack; no new heartbeat on the
+    free plan's 10.
 - **Decided (Todd, 2026-12-26): `CASSY_BGG_WRITE=on` at go-live**, with no
   `CASSY_BGG_WRITE_THREADS` or `CASSY_BGG_MAIL_TO` limits. While it's off, nothing is posted
   to BGG (no tally posts, player lists or replacement replies, and no password GeekMails, so
@@ -157,7 +159,15 @@ what players posted since the cutover.
   - from the VM so far: migration 16 took about 8 minutes (Posts rebuild); a dump took about
     3.5 minutes on prod (December 2026); loading one took about 2 minutes on the VM
     (`deploy/README.md`);
-  - **To confirm:** the full run's times, from the rehearsals.
+  - **Run 1 (2026-12-27, the VM; rehearsal.md, "What to time and record"):** the outage
+    (B3 to the end of B9) took 76 minutes, about 55 without the rehearsal-only schema check
+    (A6) and two fixes. B4 1.5, B5 27 (migration 02 15, 16 8, 21 2.5; 43 to 51 under a
+    second), B6 5, B7 4 plus two `cassy-deploy` runs (2.3 and 1.0), B9 12.
+  - **Production will be slower:** pages ran about 4 times faster in the VM than on the old
+    server, and production's 2 vCores are likely in that class, not the VM's. Migrations 02
+    and 16 rebuild the biggest tables, so expect B5 to take 1 to 2 hours there. For A9's
+    notice: **up to 3 hours**.
+  - **To confirm:** run 2's times.
 
 ### A6. The schema check before migration 43
 - **Who:** Claude, on the rehearsal copy.
@@ -300,8 +310,8 @@ what players posted since the cutover.
   5. The account passwords are not set here: `cassy-stack accounts` does it in B6d, after
      the secrets exist. Until then the accounts stay locked, and nothing needs them.
 - **Settled (part B):** six login accounts (`cassy_live` included), not five.
-- **To confirm:** that production already has every older migration in `sql/migrations/`
-  (those without `rebuild` in the name, run by hand on `main`). The rehearsal dump shows it.
+- **Settled (rehearsal run 1, 2026-12-27):** production already has all 13 older migrations in
+  `sql/migrations/` (those without `rebuild` in the name, run by hand on `main`).
 - **Check:**
   - each migration ends without an error;
   - at the end, `SHOW CREATE TABLE` matches `sql/werewolf_schema.sql`, using A6's check, and
