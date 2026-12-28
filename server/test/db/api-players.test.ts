@@ -125,6 +125,17 @@ describe.runIf(withFixtures)('the 5.4a player pages', () => {
       const s = await json<PlayerSummary>('out', '/players/1071');
       const [rank] = await rootQuery<{ games_played: number; rank: number }>('SELECT games_played, `rank` FROM Users_game_ranks WHERE user_id = ?', [U.ann]);
       expect(s.played).toEqual({ games: Number(rank!.games_played), rank: Number(rank!.rank) });
+      // Each game once: Ann holds two seats in game 577 (her own, then a replacement).
+      const [own] = await rootQuery<{ n: number }>(
+        "SELECT COUNT(DISTINCT p.game_id) AS n FROM Players p JOIN Games g ON g.id = p.game_id WHERE p.user_id = ? AND g.number <> 0 AND g.status IN ('In Progress', 'Finished')",
+        [U.ann],
+      );
+      const [seats] = await rootQuery<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM Players p JOIN Games g ON g.id = p.game_id WHERE p.user_id = ? AND g.number <> 0 AND g.status IN ('In Progress', 'Finished')",
+        [U.ann],
+      );
+      expect(Number(seats!.n)).toBeGreaterThan(Number(own!.n));
+      expect(s.played.games).toBe(Number(own!.n));
       expect(s.moderated).toEqual({ games: 0, rank: null });
       // Finished games 570, 571, 577: Bob and Cara (not Ann herself).
       expect(s.playedWith).toBe(2);
