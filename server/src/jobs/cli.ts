@@ -87,7 +87,7 @@ import { bggThreadFetcher, collectRound, type CollectDeps } from './collector.ts
 import { ValkeyRinger } from '../live/doorbell.ts';
 import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
 import { avatarsDaily, avatarsRun } from './avatars.ts';
-import { DAILY_AT_UTC, dailyTime, trimLiveEvents, type DailyTask } from './daily.ts';
+import { DAILY_AT_UTC, dailyTime, refreshStats, trimLiveEvents, type DailyTask } from './daily.ts';
 import { bggFirstArticleFinder } from '../bgg/thread.ts';
 import { outboxSender, type OutboxDeps } from './outbox.ts';
 import { staleGamesDaily, staleGamesRun } from './staleGames.ts';
@@ -199,8 +199,8 @@ export function roundTasks(env: NodeJS.ProcessEnv, logLine: (line: string) => vo
  *
  * @param env - the environment (CASSY_AVATAR_DIR, CASSY_WEB_ASSETS_DIR)
  * @param bggToken - BGG's API token, or null (the avatar refresh is then skipped)
- * @returns the stale-game, avatar and live-event-trim tasks, and the shared web_assets
- *   sweep when CASSY_WEB_ASSETS_DIR is set
+ * @returns the stale-game, avatar and live-event-trim tasks, the shared web_assets
+ *   sweep when CASSY_WEB_ASSETS_DIR is set, then the Fun Statistics (last: the longest)
  */
 export function dailyTasks(env: NodeJS.ProcessEnv, bggToken: string | null): DailyTask[] {
   const dir = env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR;
@@ -210,6 +210,7 @@ export function dailyTasks(env: NodeJS.ProcessEnv, bggToken: string | null): Dai
     { name: 'avatars', run: () => avatarsDaily({ dir, bggToken, log }) },
     { name: 'live_events_trim', run: trimLiveEvents },
     ...(assets ? [{ name: 'web_assets', run: async () => `${await sweepSharedAssets(assets)} old shared asset files deleted` }] : []),
+    { name: 'stats', run: refreshStats },
   ];
 }
 

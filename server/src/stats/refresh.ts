@@ -1,5 +1,5 @@
 // Works out every Fun Statistic now (procedure stats_refresh, as the jobs
-// account). The jobs service runs it hourly from phase 6; until then:
+// account). The jobs service runs it once a day (src/jobs/daily.ts); by hand:
 //
 //   npm run stats:refresh            on the database the CASSY_DB_* settings name,
 //                                    with CASSY_DB_PASSWORD_JOBS (or _FILE)

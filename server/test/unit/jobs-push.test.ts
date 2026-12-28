@@ -377,7 +377,7 @@ describe('the push loop in the jobs service', () => {
     let rounds = 0;
     const run = runService({
       deps: { fetchThread: async () => null, scanVotes: async () => ({ updatedTally: null }), log: (l: string) => log.push(l) },
-      signal: stop.signal, roundMs: 60_000, statsEveryMs: 0, pushMs: 2,
+      signal: stop.signal, roundMs: 60_000, pushMs: 2,
       push: async () => {
         if (++rounds === 2) throw new Error('push broke');
       },

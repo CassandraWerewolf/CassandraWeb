@@ -3,9 +3,8 @@
 //
 // Every round: the round tasks marked 'start' (physics processing when
 // CASSY_PHYSICS=on, src/jobs/physics.ts, so a slow BGG fetch never delays it), the collector
-// (src/jobs/collector.ts), the other round tasks (automod), the Better Stack
-// heartbeat, then, once an hour, the Fun Statistics (procedure
-// stats_refresh). Then a 60 s pause, as the old loop had; rounds never
+// (src/jobs/collector.ts), the other round tasks (automod), then the Better
+// Stack heartbeat. Then a 60 s pause, as the old loop had; rounds never
 // overlap. Each task runs in its own try/catch: one that fails is logged and
 // the round goes on.
 // After the start tasks, and again after the collector and the other tasks,
@@ -13,8 +12,9 @@
 // the API copies send the new events (votes, tallies, physics) at once
 // instead of at their next 2-second poll.
 // Beside it, the daily jobs have their own loop (src/jobs/daily.ts: the
-// stale-game job, the avatar refresh, the live-event trim, once a day at a
-// fixed UTC time), so a long avatar pass never delays the collector.
+// stale-game job, the avatar refresh, the live-event trim, the Fun Statistics,
+// once a day at a fixed UTC time), so a long avatar pass never delays the
+// collector.
 // And its own loop sends the BGG outbox every 15 s (src/jobs/outbox.ts),
 // so a password GeekMail or a player-list edit doesn't wait for a collector
 // round; the two share one BGG writer, which sends one write at a time.
@@ -25,7 +25,6 @@
 // that reached the database: a silent heartbeat tells Better Stack the jobs
 // are stuck or the database is down.
 
-import { callProc } from '../db/callProc.ts';
 import { collectRound, type CollectDeps } from './collector.ts';
 import { DAILY_CHECK_MS, dailyRound, type DailyDeps, type DailyTask } from './daily.ts';
 
@@ -47,14 +46,10 @@ export interface ServiceOptions {
   roundMs?: number;
   /** Better Stack's heartbeat URL (CASSY_HEARTBEAT_URL); none: no heartbeat. */
   heartbeatUrl?: string | null;
-  /** How often the Fun Statistics are worked out; 0: never. */
-  statsEveryMs?: number;
   /** Ends the loop after the round in progress. */
   signal: AbortSignal;
   /** For tests: replaces the heartbeat's fetch. */
   fetch?: typeof fetch;
-  /** For tests: replaces stats_refresh; resolves to the number of stats worked out. */
-  refreshStats?: () => Promise<number>;
   /** One BGG outbox round (src/jobs/outbox.ts outboxSender); none: no outbox loop. */
   outbox?: () => Promise<unknown>;
   /** The pause after each outbox round. */
@@ -77,21 +72,10 @@ export interface ServiceOptions {
 
 /** The pause after each collector round, in milliseconds (the old loop's 60 s). */
 export const ROUND_MS = 60_000;
-/** How often the Fun Statistics are worked out, in milliseconds (hourly). */
-export const STATS_EVERY_MS = 3_600_000;
 /** The pause after each BGG outbox round, in milliseconds. */
 export const OUTBOX_EVERY_MS = 15_000;
 /** The pause after each Web Push sender round, in milliseconds. */
 export const PUSH_EVERY_MS = 15_000;
-
-/**
- * Work out the Fun Statistics (stats_refresh).
- *
- * @returns the number of stats worked out
- */
-async function refreshStats(): Promise<number> {
-  return (await callProc('jobs', 'stats_refresh')).length;
-}
 
 /**
  * Wait, but stop waiting as soon as `signal` aborts.
@@ -202,7 +186,6 @@ export async function runService(options: ServiceOptions): Promise<number> {
     ? runLoop(options.push, options.pushMs ?? PUSH_EVERY_MS, signal, deps.log, '[push] round failed')
     : Promise.resolve();
   const roundMs = options.roundMs ?? ROUND_MS;
-  const statsEveryMs = options.statsEveryMs ?? STATS_EVERY_MS;
   const doFetch = options.fetch ?? fetch;
   const startTasks = (options.tasks ?? []).filter((t) => t.at === 'start');
   const endTasks = (options.tasks ?? []).filter((t) => t.at !== 'start');
@@ -210,7 +193,6 @@ export async function runService(options: ServiceOptions): Promise<number> {
   const dailyLoop = options.daily?.length
     ? runDaily(options.daily, { ...options.dailyDeps, log: deps.log }, options.dailyCheckMs ?? DAILY_CHECK_MS, signal, ring)
     : Promise.resolve();
-  let statsAt = -Infinity;
   let rounds = 0;
   deps.log('[jobs] started');
   while (!signal.aborted) {
@@ -234,15 +216,6 @@ export async function runService(options: ServiceOptions): Promise<number> {
         await res.body?.cancel();
       } catch {
         // A slow or failed ping never holds up the loop.
-      }
-    }
-    if (statsEveryMs > 0 && Date.now() - statsAt >= statsEveryMs) {
-      statsAt = Date.now();
-      try {
-        const count = await (options.refreshStats ?? refreshStats)();
-        deps.log(`[stats] ${count} Fun Statistics worked out in ${((Date.now() - statsAt) / 1000).toFixed(1)} s`);
-      } catch (err) {
-        deps.log(`[stats] failed: ${message(err)}`);
       }
     }
     if (signal.aborted) break;

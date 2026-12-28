@@ -222,7 +222,6 @@ describe('a collector round', () => {
 describe('the jobs service', () => {
   const log: string[] = [];
   let pings = 0;
-  let stats = 0;
   const ping: typeof fetch = async () => {
     pings++;
     return new Response('ok');
@@ -231,12 +230,11 @@ describe('the jobs service', () => {
   beforeEach(() => {
     log.length = 0;
     pings = 0;
-    stats = 0;
     answers = { collector_due_games: () => [] };
   });
   afterEach(() => vi.useRealTimers());
 
-  it('runs rounds with a pause, pings after each, works out the stats hourly, and stops after the round in progress', async () => {
+  it('runs rounds with a pause, pings after each, and stops after the round in progress', async () => {
     const stop = new AbortController();
     let rounds = 0;
     answers.collector_due_games = () => {
@@ -244,12 +242,10 @@ describe('the jobs service', () => {
       return [];
     };
     const n = await runService({
-      deps, signal: stop.signal, roundMs: 5, heartbeatUrl: 'https://example.invalid/hb', statsEveryMs: 3_600_000, fetch: ping,
-      refreshStats: async () => ++stats,
+      deps, signal: stop.signal, roundMs: 5, heartbeatUrl: 'https://example.invalid/hb', fetch: ping,
     });
     expect(n).toBe(3);
     expect(pings).toBe(3);
-    expect(stats).toBe(1);
     expect(log[0]).toBe('[jobs] started');
     expect(log.at(-1)).toBe('[jobs] stopped cleanly after 3 rounds');
   });
@@ -260,7 +256,7 @@ describe('the jobs service', () => {
       throw new Error('database down');
     };
     const started = Date.now();
-    const run = runService({ deps, signal: stop.signal, roundMs: 60_000, heartbeatUrl: 'https://example.invalid/hb', statsEveryMs: 0, fetch: ping });
+    const run = runService({ deps, signal: stop.signal, roundMs: 60_000, heartbeatUrl: 'https://example.invalid/hb', fetch: ping });
     await new Promise((r) => setTimeout(r, 20));
     stop.abort();
     expect(await run).toBe(1);
@@ -277,7 +273,7 @@ describe('the jobs service', () => {
       return [];
     };
     const n = await runService({
-      deps, signal: stop.signal, roundMs: 5, statsEveryMs: 0,
+      deps, signal: stop.signal, roundMs: 5,
       tasks: [
         { name: 'automod', run: async () => void order.push('automod') },
         { name: 'physics', at: 'start', run: async () => {
@@ -300,7 +296,7 @@ describe('the jobs service', () => {
     const stop = new AbortController();
     let outboxRounds = 0;
     const run = runService({
-      deps, signal: stop.signal, roundMs: 60_000, statsEveryMs: 0, outboxMs: 2,
+      deps, signal: stop.signal, roundMs: 60_000, outboxMs: 2,
       outbox: async () => {
         if (++outboxRounds === 2) throw new Error('outbox broke');
       },

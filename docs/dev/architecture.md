@@ -29,7 +29,7 @@ flowchart LR
 | Service | Copies | What it does |
 |---|---|---|
 | `api` | 3 | Logs people in, checks each request, calls stored procedures, answers JSON. Also serves the desktop build, the mobile build at `/m/`, avatars, and outside pictures at `/ext/` (fetched and rebuilt, never stored). One live stream per browser tab (`GET /api/live`, server-sent events). |
-| `jobs` | exactly 1 | Everything that runs on a clock or talks to BGG: reading new posts, scanning votes, the tally post, physics and automod rounds, sending the BGG outbox, Web Push, hourly Fun Statistics and the daily jobs. A second copy would post twice. See [jobs.md](jobs.md). |
+| `jobs` | exactly 1 | Everything that runs on a clock or talks to BGG: reading new posts, scanning votes, the tally post, physics and automod rounds, sending the BGG outbox, Web Push and the daily jobs (the Fun Statistics among them). A second copy would post twice. See [jobs.md](jobs.md). |
 | `valkey` | 1 | A doorbell between copies: "event N exists", and typing. Holds nothing that needs keeping. |
 | MariaDB | 1 | The data. Node can only run stored procedures; the login accounts have no table rights. See [database.md](database.md). |
 

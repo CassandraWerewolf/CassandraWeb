@@ -8,10 +8,10 @@ post tallies and GeekMail twice. If work gets slow, do more inside this process;
 
 | Loop | How often | What (file) |
 |---|---|---|
-| Rounds | a round, then a 60 s pause; rounds never overlap | Physics orders first (when `CASSY_PHYSICS=on`, `physics.ts`), then the collector (`collector.ts`: new BGG posts, the vote scanner `votes.ts`, the tally post `tallyPost.ts`), then automod (when `CASSY_AUTOMOD=on`, `automod.ts`), then the Better Stack heartbeat, and once an hour the Fun Statistics (`stats_refresh`) |
+| Rounds | a round, then a 60 s pause; rounds never overlap | Physics orders first (when `CASSY_PHYSICS=on`, `physics.ts`), then the collector (`collector.ts`: new BGG posts, the vote scanner `votes.ts`, the tally post `tallyPost.ts`), then automod (when `CASSY_AUTOMOD=on`, `automod.ts`), then the Better Stack heartbeat |
 | BGG outbox | every 15 s | `outbox.ts`: sends the rows in `Bgg_actions` (thread replies, player-list edits, GeekMail), one write at a time |
 | Web Push | every 15 s | `push.ts`: chat notices (after 2 minutes still unread, once per room until read), mentions, dusk and dawn reminders, tests |
-| Daily | once a day at `CASSY_DAILY_AT_UTC` (10:00 UTC by default) | `daily.ts`: stale sign-ups (`staleGames.ts`), avatars (`avatars.ts`), trimming the live outbox, old shared web assets |
+| Daily | once a day at `CASSY_DAILY_AT_UTC` (10:00 UTC by default) | `daily.ts`: stale sign-ups (`staleGames.ts`), avatars (`avatars.ts`), trimming the live outbox, old shared web assets, then the Fun Statistics (`stats_refresh`, last because it takes longest) |
 
 Each task runs in its own `try/catch`: one that fails is logged and the round goes on. After its
 tasks a round rings the live doorbell, so open pages see new votes and tallies at once. On TERM
