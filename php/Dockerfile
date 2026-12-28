@@ -4,7 +4,7 @@
 # error stops the image build, and with it the deploy. Only the built files are kept
 # (copied into the site image below); Node itself is not in the site's image.
 # Keep the tag pinned to an exact version, like the PHP image.
-FROM node:26.15.0-trixie-slim AS mobile
+FROM node:26.15.1-trixie-slim AS mobile
 WORKDIR /build
 COPY mobile/package.json mobile/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -14,7 +14,7 @@ RUN npm run build
 # Stage 2: the site.
 # PHP 8.5.12 includes the fixes for CVE-2026-109618/109619 ("PHP2Shell").
 # Keep the tag pinned to an exact version; never use a floating tag like php:8-apache.
-FROM php:8.5.13-apache-trixie
+FROM php:8.5.14-apache-trixie
 
 # OS packages kept at runtime:
 #  - mariadb-client(-compat): the `mariadb` and `mysql` command-line clients used by bin/*.sh
