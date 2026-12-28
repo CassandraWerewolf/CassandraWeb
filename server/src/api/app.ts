@@ -30,7 +30,7 @@ import { PermissionDenied } from '../permissions.ts';
 import type { LogLevel, ValkeyConfig } from './config.ts';
 import { apiError } from './errors.ts';
 import { refusalAnswer } from './refusals.ts';
-import { authRoutes } from './routes/auth.ts';
+import { authRoutes, me } from './routes/auth.ts';
 import { chatRoutes } from './routes/chat.ts';
 import { type AvatarRefresher, meRoutes, realAvatarRefresher } from './routes/me.ts';
 import { moderationRoutes } from './routes/moderation.ts';
@@ -57,7 +57,7 @@ import { KEEP_ALIVE_MS } from '../web/net.ts';
 import { siteRoutes, type SiteOptions } from '../web/site.ts';
 import type { ExtFetch } from '../images/external.ts';
 import { extRoutes } from '../images/routes.ts';
-import { addSessionHook, type AuthLib } from './session.ts';
+import { addSessionHook, pageLogin, type AuthLib } from './session.ts';
 
 export { apiError } from './errors.ts';
 
@@ -198,7 +198,11 @@ export function buildApp(options: AppOptions, overrides: Partial<AppDeps> = {}):
   void app.register(cookie, { parseOptions: rawCookies });
 
   // The site's files and pages, and the answer to every miss (the API's JSON 404 under /api).
-  siteRoutes(app, options.site ?? null);
+  // The desktop page carries its viewer's login (GET /api/me's answer), one trip fewer on a first load.
+  siteRoutes(app, options.site ?? null, async (req, reply) => {
+    const user = await pageLogin(req, reply, deps.auth);
+    return user ? me(user) : user;
+  });
   // Outside pictures (Giphy, Tenor), rebuilt and cached by Cloudflare, never stored here.
   extRoutes(app, { fetch: base.extFetch });
 

@@ -29,7 +29,8 @@ describe('the page and its Content Security Policy', () => {
 
   it('the page is never cached and carries the other headers', () => {
     const h = pageHeaders('x');
-    expect(h['Cache-Control']).toBe('no-cache');
+    expect(h['Cache-Control']).toBe('private, no-cache');
+    expect(h.Vary).toBe('Cookie');
     expect(h['X-Content-Type-Options']).toBe('nosniff');
     expect(h['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
   });

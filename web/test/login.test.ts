@@ -64,6 +64,47 @@ describe('the page check', () => {
   })
 })
 
+describe("the page's own login (the server writes /api/me's answer into it)", () => {
+  /** Puts the server's login tag into the page, as server/src/web/page.ts fills it. */
+  function pageLogin(text: string) {
+    const tag = document.createElement('script')
+    tag.type = 'application/json'
+    tag.id = 'cassy-me'
+    tag.textContent = text
+    document.body.append(tag)
+  }
+  const askedMe = (api: ReturnType<typeof fakeApi>) => api.calls.some((c) => c.path === 'me')
+
+  it('logged in: the page shows at once, without asking /api/me, and the tag is gone', async () => {
+    const api = fakeApi({ me: ADMIN })
+    pageLogin(JSON.stringify(ADMIN))
+    const s = await site('/test/staff')
+    expect(s.page()).toContain('/test/staff for Admin')
+    expect(askedMe(api)).toBe(false)
+    expect(document.getElementById('cassy-me')).toBeNull()
+  })
+
+  it('logged out: Login Required at once, without asking /api/me', async () => {
+    const api = fakeApi()
+    pageLogin('null')
+    const s = await site('/test/members')
+    expect(s.page()).toContain(LOGIN_REQUIRED)
+    expect(askedMe(api)).toBe(false)
+  })
+
+  it('none in the page (development, a blocked user): the app asks /api/me as before', async () => {
+    for (const text of ['', '__CASSY_ME__', '{"id":"x"}']) {
+      const api = fakeApi({ me: PLAYER })
+      pageLogin(text)
+      const s = await site('/ranks')
+      expect(askedMe(api)).toBe(true)
+      expect(s.user.loggedIn).toBe(true)
+      unmount?.()
+      unmount = null
+    }
+  })
+})
+
 describe('logging in keeps you on the same address, with its data reloaded', () => {
   it.each([
     ['the front page', '/'],

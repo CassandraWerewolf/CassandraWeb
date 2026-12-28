@@ -18,7 +18,7 @@ import { accountFor, applyCookies, type AuthLib, MESSAGES } from '../session.ts'
  * @param user - the logged-in user
  * @returns the answer's shape
  */
-function me(user: AuthUser): Me {
+export function me(user: AuthUser): Me {
   return Me.parse({
     id: user.id,
     name: user.name,
