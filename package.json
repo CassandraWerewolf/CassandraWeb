@@ -30,6 +30,10 @@
   "overrides": {
     "workbox-build": {
       "glob": "14.0.9"
+    },
+    "js-beautify": {
+      "glob": "15.0.17",
+      "editorconfig": "4.0.3"
     }
   },
   "devDependencies": {
