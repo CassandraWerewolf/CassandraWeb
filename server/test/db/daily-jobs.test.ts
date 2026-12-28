@@ -64,6 +64,17 @@ describe.runIf(withFixtures)('the daily jobs (database)', () => {
     expect(row!.result).toBe('1 run');
   });
 
+  it('stale_games_list leaves out a moderator deleted on BGG; the game is still handled', async () => {
+    await rootQuery('UPDATE Users SET bgg_deleted_at = NOW() WHERE id = 2041');
+    try {
+      const warn = mine(await staleGamesList()).find((g) => g.id === 2027)!;
+      expect(warn.step).toBe('warn');
+      expect(warn.moderators).toEqual([{ id: 2040, name: 'Ds Mod' }]);
+    } finally {
+      await rootQuery('UPDATE Users SET bgg_deleted_at = NULL WHERE id = 2041');
+    }
+  });
+
   it('the stale-game job: list, tidy (fill, forget; warnings stick), cancel, warn', async () => {
     const before = mine(await staleGamesList());
     const steps = Object.fromEntries(before.map((g) => [g.id, g.step]));

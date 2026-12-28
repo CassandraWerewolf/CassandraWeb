@@ -15,7 +15,8 @@
 // Then each moderator gets one GeekMail listing their games from step 2, and
 // one listing those from step 3, through the BGG outbox (kind
 // mail_user_text), which sends one write at a time. The words are the old
-// job's.
+// job's. A moderator whose BGG account was deleted (Users.bgg_deleted_at, set
+// by the avatars job) gets no GeekMail; their games are still handled.
 //
 // A dry run (`npm run jobs -- stale-games`) only lists what it would do.
 
