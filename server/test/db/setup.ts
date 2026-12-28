@@ -7,7 +7,7 @@
 // The marker table Test_fixture_marker must exist in fixtures mode and must
 // not in real mode, so a test that changes data can't run on real data.
 //
-// The five login accounts get a random password for the run (never printed)
+// The six login accounts get a random password for the run (never printed)
 // and are unlocked; afterwards each gets back exactly what it had before (its
 // password hash and lock), so passwords set for the development API survive a
 // run. The root connection comes from the CASSY_DB_* variables

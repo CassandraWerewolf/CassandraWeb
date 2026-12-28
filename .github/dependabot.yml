@@ -20,7 +20,7 @@ updates:
   # The rebuilt site's workspaces (package.json, package-lock.json): server, web and
   # shared, and the root's tools (ESLint, Playwright). Minor and patch bumps come as one
   # PR; a major bump on its own. Run npm test, the typechecks and the database tests
-  # before merging. (Composer is gone: Psalm left CI with the rebuild.)
+  # before merging.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -61,9 +61,6 @@ updates:
       docker-minor-patch:
         patterns: ["*"]
         update-types: [minor, patch]
-    ignore:
-      - dependency-name: php
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   # Images in docker-compose.yml and docker-compose.prod.yml (mariadb, valkey, cloudflared).
   - package-ecosystem: docker-compose
