@@ -208,6 +208,16 @@ describe('waits, dusk and the day kill', () => {
     expect(step({ snap: day('2027-01-06T17:01'), now: NOW, random: fixed(0), tally: null })).toBeNull();
   });
 
+  it('a Standard deadline minute counts: dusk at 12:00 comes at 12:01; a Fast deadline is exact', () => {
+    const day = (speed: 'Standard' | 'Fast') =>
+      snap({ state: 'day', status: 'In Progress', day: 2, phase: 'day', seats: playing(), speed, deadline: at('2027-01-06T12:00') });
+    const when = (s: string) => Temporal.Instant.from(`${s}-06:00`);
+    expect(step({ snap: day('Standard'), now: when('2027-01-06T12:00:00'), random: fixed(0), tally: null })).toBeNull();
+    expect(step({ snap: day('Standard'), now: when('2027-01-06T12:00:59'), random: fixed(0), tally: null })).toBeNull();
+    expect(step({ snap: day('Standard'), now: when('2027-01-06T12:01:00'), random: fixed(0), tally: null })!.name).toBe('dusk');
+    expect(step({ snap: day('Fast'), now: when('2027-01-06T12:00:00'), random: fixed(0), tally: null })!.name).toBe('dusk');
+  });
+
   it('the day kill after the Dusk post is read', () => {
     const tally: DayTally = {
       day: 2,
