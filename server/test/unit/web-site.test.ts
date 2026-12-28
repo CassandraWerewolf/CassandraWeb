@@ -10,6 +10,7 @@ import type { callProc } from '../../src/db/callProc.ts';
 import { addSharedAssets, isVersioned, SHARED_ASSET_MAX_AGE_DAYS, sweepSharedAssets } from '../../src/web/assets.ts';
 import { cacheControlFor, IMMUTABLE, NO_CACHE, ONE_DAY, pageFor, type SiteOptions } from '../../src/web/site.ts';
 import { dailyTasks } from '../../src/jobs/cli.ts';
+import type { AuthLib } from '../../src/api/session.ts';
 import { fakeAuth } from '../support/fake-auth.ts';
 
 const top = mkdtempSync(join(tmpdir(), 'cassy-site-'));
@@ -30,7 +31,8 @@ function tree(root: string, files: Record<string, string>): string {
   return root;
 }
 
-const WEB_PAGE = '<!doctype html><meta name="csp-nonce" content="__CSP_NONCE__"><div id="app"></div>';
+const WEB_PAGE =
+  '<!doctype html><meta name="csp-nonce" content="__CSP_NONCE__"><div id="app"></div><script type="application/json" id="cassy-me">__CASSY_ME__</script>';
 
 /**
  * A desktop build of one version.
@@ -77,16 +79,17 @@ const avatars = tree(join(top, 'avatars'), {
  * An app serving the given folders, with a fake database and login.
  *
  * @param site - the folders
+ * @param auth - the login library (default: the fake, whose "who" cookie names the user)
  * @returns the app
  */
-function siteApp(site: Partial<SiteOptions>) {
+function siteApp(site: Partial<SiteOptions>, auth: AuthLib = fakeAuth()) {
   return buildApp(
     {
       logLevel: 'silent',
       trustProxy: false,
       site: { webDist: null, mobileDist: null, avatarDir: avatars, sharedAssets: null, ...site },
     },
-    { auth: fakeAuth(), live: null, callProc: (async () => [{ db_time: null }]) as unknown as typeof callProc },
+    { auth, live: null, callProc: (async () => [{ db_time: null }]) as unknown as typeof callProc },
   );
 }
 
@@ -144,7 +147,8 @@ describe('the desktop site', () => {
     const b = await app.inject({ method: 'GET', url: '/', headers: HTML });
     expect(a.statusCode).toBe(200);
     expect(a.headers['content-type']).toBe('text/html; charset=utf-8');
-    expect(a.headers['cache-control']).toBe('no-cache');
+    expect(a.headers['cache-control']).toBe('private, no-cache');
+    expect(a.headers.vary).toContain('Cookie');
     const nonce = /content="([^"]+)"/.exec(a.body)![1]!;
     expect(nonce).not.toBe('__CSP_NONCE__');
     expect(a.headers['content-security-policy']).toContain(`'nonce-${nonce}'`);
@@ -154,6 +158,45 @@ describe('the desktop site', () => {
     expect(b.body).not.toContain(nonce);
     expect(a.headers['x-content-type-options']).toBe('nosniff');
     expect(a.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  });
+
+  describe('the page carries its login (GET /api/me, one trip fewer)', () => {
+    const login = (body: string): string => /id="cassy-me">([^<]*)<\/script>/.exec(body)?.[1] ?? 'no tag';
+    const page = (a: ReturnType<typeof siteApp>, cookie?: string) =>
+      a.inject({ method: 'GET', url: '/game/123', headers: { ...HTML, ...(cookie ? { cookie } : {}) } });
+
+    it('logged out: null', async () => {
+      expect(login((await page(app)).body)).toBe('null');
+    });
+
+    it("logged in: /api/me's answer", async () => {
+      expect(JSON.parse(login((await page(app, 'who=player')).body))).toEqual({ id: 3, name: 'P1', level: 3, avatar: null, passwordBreached: false });
+    });
+
+    it('blocked: left out and not logged out here, so /api/me logs them out with the message', async () => {
+      const auth = fakeAuth();
+      const res = await page(siteApp({ webDist: web1 }, auth), 'who=blocked');
+      expect(login(res.body)).toBe('');
+      expect(auth.calls.loggedOut).toEqual([]);
+    });
+
+    it("the login can't be read: the page still goes out, without it", async () => {
+      const auth = fakeAuth();
+      auth.resolveSession = async () => {
+        throw new Error('database down');
+      };
+      const res = await page(siteApp({ webDist: web1 }, auth), 'who=player');
+      expect(res.statusCode).toBe(200);
+      expect(login(res.body)).toBe('');
+    });
+
+    it('a name cannot end the tag, and a $ in it stays as typed', async () => {
+      const auth = fakeAuth();
+      auth.resolveSession = async () => ({ user: { id: 4, name: '</script><b>$&', level: 3 }, token: null, cookies: [] });
+      const res = await page(siteApp({ webDist: web1 }, auth), 'who=x');
+      expect(res.body).not.toContain('</script><b>');
+      expect(JSON.parse(login(res.body)).name).toBe('</script><b>$&');
+    });
   });
 
   it('HEAD of a page answers 200 with no body', async () => {
@@ -232,7 +275,7 @@ describe('the mobile app at /m/', () => {
       const res = await app.inject({ method: 'GET', url, headers: HTML });
       expect(res.statusCode).toBe(200);
       expect(res.body).toContain('<title>Cassandra</title>');
-      expect(res.headers['cache-control']).toBe('no-cache');
+      expect(res.headers['cache-control']).toBe('private, no-cache');
       expect(res.headers['content-security-policy']).toContain("script-src 'self'");
       // The app itself is never framed, not even by our own pages: no app inside its own frame.
       expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");

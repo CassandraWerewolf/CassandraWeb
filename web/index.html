@@ -10,6 +10,8 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- The server fills in your login (GET /api/me's answer, server/src/web/page.ts); the app reads it at start-up. -->
+    <script type="application/json" id="cassy-me">__CASSY_ME__</script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -12,7 +12,7 @@
 //
 // request.auth then holds the user, the account, the token and the IP.
 
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthUser, attemptLogin, deleteToken, logout, resolveSession } from '../auth/login.ts';
 import { normalizeIp } from '../auth/limits.ts';
 import type { CookieChange } from '../auth/cookies.ts';
@@ -149,4 +149,22 @@ export function addSessionHook(api: FastifyInstance, auth: AuthLib): void {
     }
     return undefined;
   });
+}
+
+/**
+ * The login of a desktop page load (src/web/site.ts), so the page can carry GET /api/me's
+ * answer and the app needn't make that trip first. Reads the cookie as the auth hook does
+ * and sends its cookie changes (a renewed login) with the page.
+ *
+ * @param req - the page request
+ * @param reply - its answer
+ * @param auth - the login library
+ * @returns the user; null when logged out; undefined for a blocked user, who isn't logged out
+ *   here: the app then asks /api/me, which logs them out with the blocked message
+ */
+export async function pageLogin(req: FastifyRequest, reply: FastifyReply, auth: AuthLib): Promise<AuthUser | null | undefined> {
+  const session = await auth.resolveSession(req.cookies, normalizeIp(req.clientIp));
+  applyCookies(reply, session.cookies);
+  if (!session.user) return null;
+  return session.user.level === 0 ? undefined : session.user;
 }

@@ -33,6 +33,31 @@ import { addSharedAssets, isVersioned, SHARED_ASSET_TOUCH_MS } from './assets.ts
 import { pathOf } from './hooks.ts';
 import { newNonce, pageHeaders, pageHtml } from './page.ts';
 
+/**
+ * The desktop page's login: GET /api/me's answer for this request, null when logged out,
+ * undefined to leave it out (the app then asks /api/me itself). The app gives it (api/app.ts).
+ */
+export type PageLogin = (req: FastifyRequest, reply: FastifyReply) => Promise<object | null | undefined>;
+
+/**
+ * The page's login, or undefined when there's none to give or reading it failed: the page
+ * still goes out (the app asks /api/me itself), only the trip it saves is lost.
+ *
+ * @param req - the page request
+ * @param reply - its answer
+ * @param login - the app's login reader, if any
+ * @returns the login for pageHtml
+ */
+async function pageLoginOf(req: FastifyRequest, reply: FastifyReply, login: PageLogin | undefined): Promise<object | null | undefined> {
+  if (!login) return undefined;
+  try {
+    return await login(req, reply);
+  } catch (err) {
+    req.log.warn({ err }, 'page login: not read, the app asks /api/me');
+    return undefined;
+  }
+}
+
 /** Where the site's files are. */
 export interface SiteOptions {
   /** The desktop site's build (web/dist), or null: not served (development uses Vite). */
@@ -151,9 +176,10 @@ function readPage(dist: string): string {
  *
  * @param app - the root app (call after the hooks, before or after the /api routes)
  * @param options - the build folders, the avatars folder and the shared folder; null skips the files
+ * @param login - the desktop page's login (GET /api/me's answer, null logged out, undefined to let the app ask); none leaves it out
  * @throws Error when a configured build has no index.html
  */
-export function siteRoutes(app: FastifyInstance, options: SiteOptions | null): void {
+export function siteRoutes(app: FastifyInstance, options: SiteOptions | null, login?: PageLogin): void {
   const webPage = options?.webDist ? readPage(options.webDist) : null;
   const mobilePage = options?.mobileDist ? readPage(options.mobileDist) : null;
   const shared = options?.sharedAssets ?? null;
@@ -235,7 +261,7 @@ export function siteRoutes(app: FastifyInstance, options: SiteOptions | null): v
     });
   }
 
-  app.setNotFoundHandler((req, reply) => notFound(req, reply, webPage, mobilePage));
+  app.setNotFoundHandler((req, reply) => notFound(req, reply, webPage, mobilePage, login));
 }
 
 /**
@@ -245,9 +271,16 @@ export function siteRoutes(app: FastifyInstance, options: SiteOptions | null): v
  * @param reply - its answer
  * @param webPage - the desktop site's index.html, or null
  * @param mobilePage - the mobile app's index.html, or null
+ * @param login - the desktop page's login, if the app gives one
  * @returns the reply
  */
-function notFound(req: FastifyRequest, reply: FastifyReply, webPage: string | null, mobilePage: string | null): FastifyReply {
+async function notFound(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  webPage: string | null,
+  mobilePage: string | null,
+  login: PageLogin | undefined,
+): Promise<FastifyReply> {
   const path = pathOf(req.url);
   if (path === '/api' || path.startsWith('/api/')) {
     return reply.code(404).send(apiError('not_found', 'There is nothing at this address.'));
@@ -258,7 +291,7 @@ function notFound(req: FastifyRequest, reply: FastifyReply, webPage: string | nu
   const which = pageFor(req.method, path, req.headers.accept);
   if (which === 'web' && webPage) {
     const nonce = newNonce();
-    return reply.headers(pageHeaders(nonce)).send(pageHtml(webPage, nonce));
+    return reply.headers(pageHeaders(nonce)).send(pageHtml(webPage, nonce, await pageLoginOf(req, reply, login)));
   }
   if (which === 'mobile' && mobilePage) {
     const nonce = newNonce();

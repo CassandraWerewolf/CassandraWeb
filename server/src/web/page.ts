@@ -6,7 +6,8 @@
 // one <style> tag at start-up; it marks that tag with the nonce, which the app
 // reads from <meta name="csp-nonce"> (web/src/plugins/vuetify.ts). Vue's own
 // style bindings go through the CSSOM (element.style), which a CSP allows.
-// index.html is sent no-cache, so a fresh nonce on every load costs nothing.
+// index.html is sent no-cache, so a fresh nonce on every load costs nothing; the
+// desktop page also carries its viewer's login (GET /api/me's answer), so it is private.
 
 import { randomBytes } from 'node:crypto';
 
@@ -18,9 +19,26 @@ export function newNonce(): string {
   return randomBytes(16).toString('base64');
 }
 
-/** The page with this request's nonce filled in. */
-export function pageHtml(template: string, nonce: string): string {
-  return template.replaceAll(NONCE_PLACEHOLDER, nonce);
+/**
+ * What web/index.html holds where the page's login goes: GET /api/me's answer, in a
+ * `<script type="application/json">` the app reads at start-up (web/src/stores/user.ts),
+ * so the first page doesn't wait for a separate /api/me trip.
+ */
+export const LOGIN_PLACEHOLDER = '__CASSY_ME__';
+
+/**
+ * The page with this request's nonce, and its login, filled in.
+ *
+ * @param template - the app's index.html
+ * @param nonce - this request's nonce
+ * @param login - GET /api/me's answer, null when logged out; undefined leaves it out, and the app asks /api/me itself
+ * @returns the page
+ * @remarks The login is JSON with every `<` written as `\u003c`, so nothing in it (a name) can end the tag.
+ *   Replacer functions keep a `$` in a name from being read as a replacement pattern.
+ */
+export function pageHtml(template: string, nonce: string, login?: object | null): string {
+  const loginText = login === undefined ? '' : JSON.stringify(login).replaceAll('<', '\\u003c');
+  return template.replaceAll(NONCE_PLACEHOLDER, () => nonce).replaceAll(LOGIN_PLACEHOLDER, () => loginText);
 }
 
 /**
@@ -55,7 +73,9 @@ export function pageHeaders(nonce: string): Record<string, string> {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
-    'Cache-Control': 'no-cache',
+    // The desktop page carries its viewer's login: kept by nobody but that browser, never shared by cookie.
+    'Cache-Control': 'private, no-cache',
+    Vary: 'Cookie',
     'Content-Type': 'text/html; charset=utf-8',
   };
 }

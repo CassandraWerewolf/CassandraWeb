@@ -1,5 +1,5 @@
 import { useQuery, useQueryCache } from '@pinia/colada'
-import type { LoginRequest, Me } from 'cassy-shared/api'
+import { Me, type LoginRequest } from 'cassy-shared/api'
 import { ApiError, forgetPushDevice, login as apiLogin, logout as apiLogout, onLoginEnded } from 'cassy-shared/client'
 import { LOGIN_TAB_CHANNEL, meQuery } from 'cassy-shared/queries'
 import { defineStore } from 'pinia'
@@ -25,12 +25,34 @@ function previewLevel(): 1 | 2 | 3 | null {
 }
 
 /**
+ * The login the server wrote into the page (server/src/web/page.ts), read once at start-up,
+ * so the first page doesn't wait for GET /api/me. The tag is removed once read.
+ *
+ * @returns you, null when logged out, or undefined when the page holds none (the Vite dev
+ *   server, a blocked user, or a server that couldn't read it): the app then asks /api/me
+ */
+export function pageLogin(): Me | null | undefined {
+  const tag = document.getElementById('cassy-me')
+  if (!tag) return undefined
+  tag.remove()
+  try {
+    const read = Me.nullable().safeParse(JSON.parse(tag.textContent ?? ''))
+    return read.success ? read.data : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Who is logged in, and logging in and out: the one login for the whole site.
  * After a login or logout every query on screen reloads, so the page you're on
  * shows what you may now see.
  */
 export const useUserStore = defineStore('user', () => {
   const queryCache = useQueryCache()
+  // The page's own login fills `me` before its query starts, so it isn't asked for again (it still refreshes as below).
+  const fromPage = pageLogin()
+  if (fromPage !== undefined) queryCache.setQueryData(ME_QUERY.key, fromPage)
   const meQuery = useQuery(ME_QUERY)
   const me = computed<Me | null>(() => meQuery.data.value ?? null)
   const preview = previewLevel()
@@ -55,8 +77,9 @@ export const useUserStore = defineStore('user', () => {
 
   /**
    * Waits until we know who you are: the page check (router.ts) runs this
-   * before every page. Only the first page waits; after that `me` refreshes
-   * by itself (coming back to the tab, or once it's 5 minutes old).
+   * before every page. Only the first page waits, and only when the page
+   * didn't carry the login (pageLogin); after that `me` refreshes by itself
+   * (coming back to the tab, or once it's 5 minutes old).
    */
   async function ready(): Promise<void> {
     if (meQuery.data.value !== undefined) return
