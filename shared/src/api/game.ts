@@ -3,7 +3,7 @@
 // login, as the old pages did. The tally (GET /api/games/:id/tally) comes
 // with the vote counter's port (phase 6, the jobs branch).
 //
-//   GET /api/threads/:thread            → ThreadGame   the game a BGG thread number belongs to
+//   GET /api/threads/:thread            → ThreadGame   the game a BGG thread number belongs to: its summary
 //   GET /api/games/:id                  → GameSummary
 //   GET /api/games/:id/seats            → GameSeats    the player table and other posters
 //   GET /api/games/:id/votes            → GameVotes    the vote log (VoteViewer reads it too)
@@ -35,11 +35,6 @@ export type GameStatus = z.infer<typeof GameStatus>;
 export const Weekday = z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
 /** A day of the week (mon-sun). */
 export type Weekday = z.infer<typeof Weekday>;
-
-/** The answer of GET /api/threads/:thread: the id of the game a BGG thread belongs to. */
-export const ThreadGame = z.object({ id });
-/** The game a BGG thread belongs to. */
-export type ThreadGame = z.infer<typeof ThreadGame>;
 
 /** A person and how many posts they made in the game's thread. */
 export const PostCounted = z.object({ id, name: z.string(), posts: count });
@@ -122,6 +117,14 @@ export const GameSummary = z.object({
 });
 /** A game page's summary. */
 export type GameSummary = z.infer<typeof GameSummary>;
+
+/**
+ * The answer of GET /api/threads/:thread: the summary of the game a BGG thread
+ * belongs to, so a game page has its id and its summary after one trip.
+ */
+export const ThreadGame = GameSummary;
+/** The game a BGG thread belongs to: its summary. */
+export type ThreadGame = GameSummary;
 
 /** One person who held a seat: the original player or a replacement. */
 export const SeatHolder = z.object({
