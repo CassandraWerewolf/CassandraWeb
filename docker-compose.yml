@@ -177,15 +177,9 @@ services:
       MARIADB_ROOT_PASSWORD_FILE: /run/secrets/cassy_db_root_password
       MARIADB_ROOT_HOST: localhost
       MARIADB_DATABASE: werewolf
-      # The old site's account, only for a data dump taken before rebuild
-      # migration 45 (its views and triggers name dbuser as their definer). The
-      # schema files run everything as cassy_owner.
-      MARIADB_USER: dbuser
-      MARIADB_PASSWORD_FILE: /run/secrets/cassy_db_dbuser
       TZ: 'America/Chicago'
     secrets:
       - cassy_db_root_password
-      - cassy_db_dbuser
       - cassy_db_guest
       - cassy_db_player
       - cassy_db_staff
@@ -224,8 +218,6 @@ networks:
 secrets:
   cassy_db_root_password:
     file: docker/dev/secrets/db_root_password
-  cassy_db_dbuser:
-    file: docker/dev/secrets/db_dbuser
   cassy_db_guest:
     file: docker/dev/secrets/db_guest
   cassy_db_player:

@@ -27,7 +27,6 @@ put() {
 random() { head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
 put db_root_password "$(random)"
-put db_dbuser "$(random)"
 for account in guest player staff admin jobs live; do put "db_$account" "$(random)"; done
 put valkey_api "$(random)"
 put valkey_jobs "$(random)"

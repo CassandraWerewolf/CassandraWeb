@@ -60,7 +60,7 @@ secret() { head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
 echo "starting a throwaway database ($db)"
 docker run -d --name "$db" -p 127.0.0.1::3306 -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 -e MARIADB_DATABASE=werewolf \
-  -e MARIADB_USER=dbuser -e MARIADB_PASSWORD=test-only -e TZ=America/Chicago mariadb:12.3.4-noble >/dev/null
+  -e TZ=America/Chicago mariadb:12.3.4-noble >/dev/null
 for _ in $(seq 90); do
   docker exec "$db" mariadb -h127.0.0.1 -uroot -e 'SELECT 1' >/dev/null 2>&1 && break
   sleep 1
