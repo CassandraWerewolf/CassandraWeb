@@ -248,10 +248,19 @@ services:
     # MariaDB's own defaults: strict SQL mode, and GROUP_CONCAT up to 1 MB.
     # Slow-query log: queries taking 1 second or more go to the mysql.slow_log table
     # (kept in mariadb_data, so it survives restarts), for traffic analysis.
+    # TCP keep-alive: the api and jobs reach the db through Swarm's load balancer
+    # (IPVS), which silently forgets a connection quiet for 15 minutes; the next query
+    # on it then fails with ECONNRESET (a "Something went wrong" banner). MariaDB
+    # pings an idle connection after 5 minutes, which keeps it alive, then every
+    # minute; after 5 unanswered pings the connection is closed cleanly. Swarm's
+    # timeout can't be changed, so these must stay well under 900 seconds.
     command:
       - --slow-query-log=ON
       - --long-query-time=1
       - --log-output=TABLE
+      - --tcp-keepalive-time=300
+      - --tcp-keepalive-interval=60
+      - --tcp-keepalive-probes=5
     environment:
       # For a new data folder only: root exists only as root@localhost. An existing
       # one gets the same from rebuild migration 44 at the cutover.
