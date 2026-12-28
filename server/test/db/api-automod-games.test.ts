@@ -183,7 +183,7 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
     }
   });
 
-  it('a Standard game with your thread: Sign-up, Cassandra moderates, deadlines a minute later, the rules post then the player list', async () => {
+  it('a Standard game with your thread: Sign-up, Cassandra moderates, deadlines stored as chosen, the rules post then the player list', async () => {
     const id = await start(U.owner, standard());
     const [g] = await rootQuery(
       `SELECT title, status, thread_id, description, swf, DATE(start_date) = CURDATE() AS today, aprox_length, max_players, complex, game_order,
@@ -196,7 +196,7 @@ describe.runIf(withFixtures)('starting automod games and the admin automod page 
     expect(g).toEqual({
       title: 'Auto-mod: Moonrise', status: 'Sign-up', thread_id: 93101, description: '<p>Start me.</p>', swf: 'Yes', today: 1,
       aprox_length: 7, max_players: 5, complex: 'Low', game_order: 'on', auto_vt: 'lhlv', deadline_speed: 'Standard',
-      lynch_time: '16:01:00', na_deadline: '00:00:00', day_length: null, automod_id: 3005, automod_state: 'signup', automod_weekend: null, stamped: 1,
+      lynch_time: '16:00:00', na_deadline: '23:59:00', day_length: null, automod_id: 3005, automod_state: 'signup', automod_weekend: null, stamped: 1,
       automod_started_by: U.owner, started_now: 1,
     });
     expect(await rootQuery('SELECT user_id FROM Moderators WHERE game_id = ?', [id])).toEqual([{ user_id: 306 }]);

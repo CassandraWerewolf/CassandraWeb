@@ -57,6 +57,24 @@ export function toMinute(now: Temporal.ZonedDateTime): Temporal.ZonedDateTime {
 }
 
 /**
+ * Whether a phase's deadline has passed. A Standard game's deadline minute
+ * counts, as moderators have always run dusk ("dusk at 4:00 PM": a vote
+ * posted at 4:00 by BGG's clock counts; the dusk post comes at 4:01), so
+ * the deadline is past only once its minute is over. The old site stored
+ * automod's times a minute late for this; they're now stored as chosen, so
+ * pages and posts say 4:00. A Fast game's deadline is exact.
+ *
+ * @param speed - the game's speed
+ * @param deadline - the phase's deadline, as stored
+ * @param now - the time of this round
+ * @returns true once the deadline (and, for Standard games, its minute) is past
+ */
+export function deadlinePassed(speed: ScheduleGame['speed'], deadline: Temporal.ZonedDateTime, now: Temporal.Instant): boolean {
+  const end = speed === 'Standard' ? deadline.add({ minutes: 1 }) : deadline;
+  return Temporal.Instant.compare(now, end.toInstant()) >= 0;
+}
+
+/**
  * Where the next phase is timed from: the deadline that was due, else now
  * (so a late phase change doesn't push the next deadline: old bug 22).
  *

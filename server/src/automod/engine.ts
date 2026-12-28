@@ -27,7 +27,7 @@ import { dayKill } from './rules/daykill.ts';
 import type { DeathsOutcome } from './rules/deaths.ts';
 import { seatRole, type Random } from './rules/model.ts';
 import { nightKill } from './rules/night.ts';
-import { dawnText, duskText, earlyDawn, earlyDusk, isWeekend, night0Text, phaseEnd, phaseStart, type ScheduleGame } from './rules/schedule.ts';
+import { dawnText, deadlinePassed, duskText, earlyDawn, earlyDusk, isWeekend, night0Text, phaseEnd, phaseStart, type ScheduleGame } from './rules/schedule.ts';
 import { confirmMail, NO_PLAYERS_TEXT, signupStep } from './rules/signup.ts';
 import { dawnViews } from './rules/views.ts';
 import { gameEnd } from './rules/win.ts';
@@ -112,7 +112,7 @@ export function waitDone(snap: GameSnapshot): boolean {
 export function step({ snap, now, random, tally }: StepInput): Step | null {
   const zoned = now.toZonedDateTimeISO(GAME_TZ);
   const quietWeekend = !snap.weekends && isWeekend(zoned);
-  const due = snap.deadline !== null && Temporal.Instant.compare(now, snap.deadline.toInstant()) >= 0;
+  const due = snap.deadline !== null && deadlinePassed(snap.speed, snap.deadline, now);
 
   switch (snap.state) {
     case 'signup':

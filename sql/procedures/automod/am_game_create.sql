@@ -11,9 +11,10 @@
 --   Cassandra makes it); p_swf (1: starts when full, from today); p_start
 --   (when it may start, BGG time; ignored when p_swf); p_tie_break (lhv or
 --   lhlv); p_speed (Standard or Fast); p_dusk, p_dawn (Standard: the BGG
---   clock times the players chose; each deadline is one minute later, as
---   on the old site); p_day_length, p_night_length (Fast: how long a day and
---   a night last); p_weekends (1: deadlines may fall on Saturday and
+--   clock times the players chose, stored as chosen; the engine lets the
+--   whole deadline minute count, server/src/automod/engine.ts);
+--   p_day_length, p_night_length (Fast: how long a day and a night last);
+--   p_weekends (1: deadlines may fall on Saturday and
 --   Sunday); p_post (the thread's rules post, BBCode, written by Node: the
 --   rule set filled in, the notice and the game's settings)
 -- Returns: one row: id (the new game)
@@ -110,8 +111,7 @@ BEGIN
                      automod_id, automod_state, automod_weekend, automod_timestamp, automod_started_by, automod_started_at)
   VALUES (IF(p_swf, CURDATE(), p_start), v_title, 'Sign-up', p_thread_id, v_description, IF(p_swf, 'Yes', 'No'),
           7, v_players, 'Low', 'on', p_tie_break, p_speed,
-          IF(p_speed = 'Standard', SEC_TO_TIME((TIME_TO_SEC(p_dusk) + 60) MOD 86400), NULL),
-          IF(p_speed = 'Standard', SEC_TO_TIME((TIME_TO_SEC(p_dawn) + 60) MOD 86400), NULL),
+          IF(p_speed = 'Standard', p_dusk, NULL), IF(p_speed = 'Standard', p_dawn, NULL),
           IF(p_speed = 'Fast', p_day_length, NULL), IF(p_speed = 'Fast', p_night_length, NULL),
           p_template_id, 'signup', IF(p_weekends, 1, NULL), NOW(), p_user_id, NOW());
   SET v_game = LAST_INSERT_ID();
