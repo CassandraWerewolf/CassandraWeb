@@ -228,6 +228,27 @@ describe('the moderator tools', () => {
     expect(sent(api, 'POST', `games/${GAME}/close`)).toHaveLength(1)
     wrapper.unmount()
   })
+
+  it("an admin on a sign-up game they don't moderate (an automod game) gets only Cancel; staff get nothing", async () => {
+    const signUp = { status: 'Sign-up', effectiveStatus: 'Sign-up', number: null, day: 0, you: { ...editorYou, canEdit: false } } as const
+    const api = gameApi(ADMIN, signUp)
+    api.answers[`POST games/${GAME}/cancel`] = { canceled: true }
+    const { wrapper } = await mountAt(`/game/${THREAD}`)
+    expect(wrapper.text()).toContain('Moderator Controls')
+    expect(wrapper.text()).not.toContain('Remove this game from the Cassandra Database')
+    expect(asked(api, `games/${GAME}/edit`)).toBe(false)
+    await clickLink('Cancel this game')
+    await field(wrapper, 'Type CANCEL to confirm').setValue('cancel')
+    await press(wrapper, 'Cancel game')
+    expect(sent(api, 'POST', `games/${GAME}/cancel`)).toHaveLength(1)
+    wrapper.unmount()
+    document.body.innerHTML = ''
+
+    gameApi({ ...ADMIN, id: 2, name: 'Staff', level: 2 }, signUp)
+    const staff = await mountAt(`/game/${THREAD}`)
+    expect(staff.wrapper.text()).not.toContain('Moderator Controls')
+    staff.wrapper.unmount()
+  })
 })
 
 describe('Add a New Game', () => {
