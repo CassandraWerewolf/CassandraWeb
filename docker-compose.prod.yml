@@ -6,7 +6,7 @@
 #                 Web Push, daily jobs. Exactly one copy, ever.
 #   valkey ×1     the live layer's doorbell between api copies (no data kept)
 #   db            MariaDB
-#   cloudflared   the Cloudflare Tunnel: visitors' only way in
+#   cloudflared ×2  the Cloudflare Tunnel: visitors' only way in (two copies, one tunnel)
 #
 # Images: every push to main is built by GitHub Actions as cassandraproject/api:<sha>
 # and cassandraproject/jobs:<sha> (also :main), and deployed by deploy/cassy-deploy
@@ -313,6 +313,16 @@ services:
       options:
         tag: cassy-tunnel
     deploy:
+      # Two copies of one tunnel (the same token): Cloudflare uses both, so a restart
+      # or an image update of one doesn't make the site unreachable. A deploy replaces
+      # them one at a time, starting the new copy before stopping the old one. Both
+      # reach every api copy through its service name. More copies wouldn't make pages
+      # faster: the time is the distance to Cloudflare's Seattle data centers, not the tunnel.
+      # Set here, not with Portainer's scale button: a stack update resets that.
+      replicas: 2
+      update_config:
+        parallelism: 1
+        order: start-first
       restart_policy:
         condition: any
         delay: 10s
