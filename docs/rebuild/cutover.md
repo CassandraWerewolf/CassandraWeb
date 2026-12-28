@@ -164,6 +164,10 @@ what players posted since the cutover.
     (B3 to the end of B9) took 76 minutes, about 55 without the rehearsal-only schema check
     (A6) and two fixes. B4 1.5, B5 27 (migration 02 15, 16 8, 21 2.5; 43 to 51 under a
     second), B6 5, B7 4 plus two `cassy-deploy` runs (2.3 and 1.0), B9 12.
+  - **Run 2 (2026-12-27 evening, the same dump):** 48 minutes, about 33 without waiting for
+    Todd before B6 and the failed first `cassy-deploy` (it ran during the db's restart: B7 now
+    waits for the db). B4 1.0, B5 18.4 (migration 16 10.4, 02 5.5, 21 1.8), B6 1.9, B7 6.5
+    plus `cassy-deploy` 1.4 and 1.0, B9 3.1. A6: no difference but comments.
   - **Production will be slower:** pages ran about 4 times faster in the VM than on the old
     server, and production's 2 vCores are likely in that class, not the VM's. Migrations 02
     and 16 rebuild the biggest tables, so expect B5 to take 1 to 2 hours there. For A9's
@@ -402,6 +406,10 @@ what players posted since the cutover.
      The new api copies start before the procedures exist, so their health check fails and
      Swarm restarts them until step 2; that's expected (the tunnel still points at the old
      address, so no visitor sees it).
+     Before step 2, wait until the db is healthy again (`docker ps -f name=cassandraweb_db`
+     shows `(healthy)`): run 2 of the rehearsal started `cassy-deploy` 2 seconds after the
+     update, while the db was restarting, and it stopped with "can't connect to the database"
+     (nothing changed; run again once the db is healthy).
   2. Install the new `cassy-deploy` and run it once: it deploys the procedures, then the
      services, then the smoke test. From the Mac:
 

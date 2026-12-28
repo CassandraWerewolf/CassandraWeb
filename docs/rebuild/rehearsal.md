@@ -303,6 +303,7 @@ origin-certificate ones); `cassy-stack accounts` ends with "passwords: set".
 ```bash
 mark "B7 start"; stack_deploy new && peek api 3100
 watch -n 5 docker stack services cassyreh   # api restarts until the procedures exist; Ctrl-C to leave
+until docker ps -f name=cassyreh_db --format '{{.Status}}' | grep -q '(healthy)'; do sleep 5; done   # run 2: a deploy during the db's restart can't connect
 ~/cassy-rehearsal/bin/cassy-deploy $sha; mark "B7 deploy 1 end"
 ~/cassy-rehearsal/bin/cassy-deploy $sha; mark "B7 deploy 2 end"
 ```
@@ -399,17 +400,17 @@ For each run, `times-run1.txt` and `times-run2.txt` hold the marks; from them, f
 
 | Step | Run 1 (minutes) | Run 2 (minutes) | Notes |
 | --- | --- | --- | --- |
-| R1 load of the dump (not part of the outage) | 3.8 | | run 1: S3 dump of 2026-12-27 09:30 UTC, 589 MB gzipped; the database is 4.5 GB after B5 |
-| B3 stop the old site | 0.9 | | |
-| B4 local dump | 1.5 | | 589 MB gzipped (production took about 3.5 minutes in December) |
-| B5 migrations 01 to 42 | 26.6 | | run 1: 02 15.2, 16 7.9 (73 foreign keys, 44 indexes), 21 2.5, 10 0.4, 22 0.2; all others under 11 s |
-| A6 check | about 15 | | rehearsal only. Run 1: only the later migrations' columns, plus `Users.bgg_deleted_at` (main's #188, not yet in the rebuild) |
-| B5 migrations 43 to 53 | under 0.1 | | run 1 ran 43 to 51 (52 and 53 came after); 47 left `Rebuild39_am_roles` and `Rebuild39_games` (fixed: added to 47) |
-| B6 secrets, accounts, avatars | 5.1 | | run 1 includes a fix: `cassy-stack secrets` stopped at the VAPID keys (fixed, then run again) |
-| B7 stack update until api 3/3 | 3.8 | | run 1: api 3/3 only after the first `cassy-deploy`; 0 restarts (the copies waited in "Starting", failing their health check) |
-| B7 `cassy-deploy`, first and second run | 2.3, 1.0 | | run 1: 358 created, 612 granted; then 0, 0, 0 |
-| B9 smoke tests | 11.7 | | run 1: every curl check as wanted; browser: front page, login back to the same page, a game page, `/m/`. Live chat not checked (no room for Beowulf in a running game) |
-| **Outage, B3 to the end of B9** | 76 | | run 1: about 55 without A6 and the two fixes, at the VM's speed |
+| R1 load of the dump (not part of the outage) | 3.8 | 3.1 | run 2: the same dump as run 1 (started early, before the next night's); the database is 4.9 GB after B5; run 1: S3 dump of 2026-12-27 09:30 UTC, 589 MB gzipped; the database is 4.5 GB after B5 |
+| B3 stop the old site | 0.9 | 0.6 | |
+| B4 local dump | 1.5 | 1.0 | 589 MB gzipped (production took about 3.5 minutes in December) |
+| B5 migrations 01 to 42 | 26.6 | 18.4 | run 2: 16 10.4, 02 5.5, 21 1.8, 22 0.2, 13 0.2; run 1: 02 15.2, 16 7.9 (73 foreign keys, 44 indexes), 21 2.5, 10 0.4, 22 0.2; all others under 11 s |
+| A6 check | about 15 | 0 | rehearsal only. Run 2: done on the Mac during B7 (the schema file loaded into a throwaway MariaDB 12.3.4, both dumped the same way): no difference but comments. Run 1: only the later migrations' columns, plus `Users.bgg_deleted_at` (main's #188, not yet in the rebuild) |
+| B5 migrations 43 to 53 | under 0.1 | under 0.1 | run 1 ran 43 to 51 (52 and 53 came after); 47 left `Rebuild39_am_roles` and `Rebuild39_games` (fixed: added to 47) |
+| B6 secrets, accounts, avatars | 5.1 | 1.9 | run 1 includes a fix: `cassy-stack secrets` stopped at the VAPID keys (fixed, then run again) |
+| B7 stack update until api 3/3 | 3.8 | 6.5 | run 2: the first `cassy-deploy` started 2 s after the update, while the db restarted, and stopped ("can't connect to the database", nothing changed); about 5 minutes were lost before it ran again (fixed: wait for the db's health check first, here and in `cutover.md` B7); run 1: api 3/3 only after the first `cassy-deploy`; 0 restarts (the copies waited in "Starting", failing their health check) |
+| B7 `cassy-deploy`, first and second run | 2.3, 1.0 | 1.4, 1.0 | run 2: 361 created, 622 granted; then 0, 0, 0; run 1: 358 created, 612 granted; then 0, 0, 0 |
+| B9 smoke tests | 11.7 | 3.1 | run 2: the same curl checks; browser: front page, a game page, login back to the same page, live chat between two tabs, `/m/`; run 1: every curl check as wanted; browser: front page, login back to the same page, a game page, `/m/`. Live chat not checked (no room for Beowulf in a running game) |
+| **Outage, B3 to the end of B9** | 76 | 48 | run 2: about 33 without the 11-minute wait for Todd before B6 and the 5 minutes lost in B7; run 1: about 55 without A6 and the two fixes, at the VM's speed |
 
 Also record:
 - the answers to `cutover.md`'s "To confirm" points the rehearsal settles: B5's older
@@ -432,6 +433,18 @@ Also record:
 - `cassy-deploy` ended `deployed <sha>` both times; its rollback wasn't exercised.
 - `jobs` worked against BGG with the real token (a collector round, the daily avatar
   refresh); writing to BGG stayed off.
+
+**Run 2 (2026-12-27 evening, started early on run 1's dump; Claude ran R0, R1 to B5, B7 and
+B9's curl checks over SSH, Todd B6 and the browser checks):**
+- Code: `rebuild/classic` 0c4f35a; images rebuilt in under a minute (the build cache).
+- A6: no difference from `sql/werewolf_schema.sql` but comments, after all 53 migrations.
+- Errors and fixes: the first `cassy-deploy` ran while the db restarted (above; the wait is now
+  in B7 here and in `cutover.md`). B6's second block stopped after its first line once; running
+  `cassy-stack accounts` again finished it.
+- Memory during B9: 2.1 GB used of 3.9 GB, 1.8 GB available. Free disk after B9: 44 GB.
+- `cassy-deploy` ended `deployed <sha>` both times; its rollback wasn't exercised.
+- `jobs` with the real token: collector rounds finished, 39 Fun Statistics in 12.9 s, the daily
+  avatar refresh fetched 103 avatars from BGG; writing to BGG stayed off.
 
 Claude then updates `cutover.md`: A5's times, the outage estimate for A9's notice, and each
 settled "To confirm".
