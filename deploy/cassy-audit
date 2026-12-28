@@ -15,7 +15,7 @@
 #   ssh audit@<server> apache         Apache and PHP settings, Apache process memory
 #   ssh audit@<server> db             MariaDB settings, counters and table sizes
 #   ssh audit@<server> slow-log [d]   slowest queries of the last d days (default 7)
-#   ssh audit@<server> traffic [d]    request counts and response times (default 7)
+#   ssh audit@<server> traffic [d]    request counts and response times, /api/live apart (default 7)
 #   ssh audit@<server> errors [d]     Apache/PHP, API and MariaDB error messages (default 7)
 #   ssh audit@<server> scripts [d]    the scripts loop and the jobs service: messages (default 1)
 #
@@ -501,9 +501,16 @@ traffic_summary() {
   rm -rf "$tmp"
 }
 
+# GET /api/live is the live-update stream (src/live): a page holds it open for minutes,
+# so its "response time" is how long someone kept the page open. Counted on its own and
+# left out of the traffic numbers, where it would swamp the average and percentiles.
+LIVE_LINE=' /api/live HTTP/1.1"'
+
 report_traffic() {
-  section "Web traffic, last ${days:-7} days (journal tags cassy-web and cassy-api; API lines send 0 bytes)"
-  { journal cassy-web "${days:-7}"; api_access "${days:-7}"; } | traffic_summary
+  section "Web traffic, last ${days:-7} days (journal tags cassy-web and cassy-api; API lines send 0 bytes; /api/live left out)"
+  { journal cassy-web "${days:-7}"; api_access "${days:-7}"; } | grep -vF "$LIVE_LINE" | traffic_summary
+  printf '\n-- Live-update connections (GET /api/live, left out above): %s\n' \
+    "$(api_access "${days:-7}" | grep -cF "$LIVE_LINE" || true)"
 }
 
 # Groups error messages: drops the timestamp, pid, client address and referer, and
