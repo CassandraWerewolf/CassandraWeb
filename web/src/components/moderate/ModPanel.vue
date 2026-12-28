@@ -17,6 +17,7 @@ import FieldEditor from '@/components/FieldEditor.vue'
 import OrderLogDialog from '@/components/moderate/OrderLogDialog.vue'
 import type { Save } from '@/components/moderate/GameDetails.vue'
 import { holderName } from '@/lib/moderate'
+import { useUserStore } from '@/stores/user'
 
 const props = defineProps<{
   g: GameSummary
@@ -31,10 +32,16 @@ const id = computed(() => props.g.id)
 const status = computed(() => props.g.status)
 const running = computed(() => status.value === 'In Progress')
 const signUp = computed(() => status.value === 'Sign-up')
-/** Moderators only (not admins): the vote counter, cancel and delete, as the old pages. */
+/** Moderators only (not admins): the vote counter and delete, as the old pages. */
 const moderator = computed(() => props.edit?.you.isModerator ?? false)
+const user = useUserStore()
+/**
+ * Cancel: a game in Sign-up, by its moderators or a level 1 admin (game_cancel's own rule,
+ * as cancel_game.php). An automod game's only moderator is Cassandra, so admins need it.
+ */
+const canCancel = computed(() => signUp.value && (moderator.value || user.level === 1))
 const editor = computed(() => props.g.you.canEdit && props.edit !== null && (signUp.value || running.value))
-const shown = computed(() => editor.value || (running.value && props.g.you.canClose))
+const shown = computed(() => editor.value || canCancel.value || (running.value && props.g.you.canClose))
 
 // ---------------------------------------------------------------------------
 // Randomly Assign Roles: one role per seat; the server deals them out at random.
@@ -221,16 +228,6 @@ function pick() {
               </FieldEditor>
             </div>
 
-            <div v-if="signUp && moderator">
-              <FieldEditor what="this game" title="Cancel this game?" :value="''" ok-text="Cancel game" ok-color="error" :valid="(v) => v.trim().toUpperCase() === 'CANCEL'" location="bottom end" @save="cancel">
-                <template #activator="{ props: menu }"><a v-bind="menu" href="#" @click.prevent>Cancel this game</a></template>
-                <template #default="{ model }">
-                  <p class="text-body-2 mb-3">The game is marked Canceled for good, and Cassandra edits her sign-up post to say so.</p>
-                  <v-text-field v-model="model.value" label="Type CANCEL to confirm" autofocus />
-                </template>
-              </FieldEditor>
-            </div>
-
             <div v-if="g.threadId"><router-link :to="`/game/${g.threadId}/physics`">Activate/Configure Physics System</router-link></div>
             <div v-if="g.threadId"><router-link :to="`/game/${g.threadId}/chat/setup`">Activate/Configure Game Communications System</router-link></div>
 
@@ -392,6 +389,16 @@ function pick() {
               </v-menu>
             </div>
           </template>
+
+          <div v-if="canCancel">
+            <FieldEditor what="this game" title="Cancel this game?" :value="''" ok-text="Cancel game" ok-color="error" :valid="(v) => v.trim().toUpperCase() === 'CANCEL'" location="bottom end" @save="cancel">
+              <template #activator="{ props: menu }"><a v-bind="menu" href="#" @click.prevent>Cancel this game</a></template>
+              <template #default="{ model }">
+                <p class="text-body-2 mb-3">The game is marked Canceled for good, and Cassandra edits her sign-up post to say so.</p>
+                <v-text-field v-model="model.value" label="Type CANCEL to confirm" autofocus />
+              </template>
+            </FieldEditor>
+          </div>
 
           <div v-if="running && g.you.canClose">
             <FieldEditor what="this game" title="Close this game?" :value="null" ok-text="Close game" ok-color="error" allow-pristine location="bottom end" @save="close">
