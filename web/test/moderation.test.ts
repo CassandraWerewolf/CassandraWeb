@@ -58,8 +58,8 @@ const setup: SeatOrderSetup[] = [
 /** The answers a game page needs, seen by `me`, with the summary and edit view changed by `over`. */
 function gameApi(me = MOD, over: Partial<GameSummary> = {}, editOver: Partial<GameEdit> = {}): FakeApi {
   const api = fakeApi({ me })
-  api.answers[`GET threads/${THREAD}`] = { id: GAME }
   api.answers[`GET games/${GAME}`] = { ...summary, ...over }
+  api.answers[`GET threads/${THREAD}`] = api.answers[`GET games/${GAME}`]
   api.answers[`GET games/${GAME}/seats`] = seats
   api.answers[`GET games/${GAME}/notes`] = []
   api.answers[`GET games/${GAME}/timezones`] = { zones: [], people: [] }
@@ -278,7 +278,7 @@ describe('Add a New Game', () => {
     expect(router.currentRoute.value.path).toBe('/games/new')
 
     api.answers['POST games'] = { id: 777 }
-    api.answers['GET threads/3500001'] = { id: 777 }
+    api.answers['GET threads/3500001'] = { ...summary, id: 777, threadId: 3500001 }
     await press(wrapper, 'Add Game')
     expect(router.currentRoute.value.path).toBe('/game/3500001')
     wrapper.unmount()

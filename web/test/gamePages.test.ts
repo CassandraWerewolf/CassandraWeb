@@ -40,8 +40,8 @@ const seats: GameSeats = { seats: [seat(901, PLAYER.id, PLAYER.name, true), seat
 /** Sets up the answers every game page needs. */
 function gameApi(over: Partial<GameSummary> = {}): FakeApi {
   const api = fakeApi({ me: PLAYER })
-  api.answers[`GET threads/${THREAD}`] = { id: GAME }
   api.answers[`GET games/${GAME}`] = { ...summary, ...over }
+  api.answers[`GET threads/${THREAD}`] = api.answers[`GET games/${GAME}`]
   api.answers[`GET games/${GAME}/seats`] = seats
   api.answers[`GET games/${GAME}/notes`] = [{ seatId: 902, note: 'quiet on day 1', updatedAt: '2026-12-02T00:00:00.000Z' }]
   api.answers[`GET games/${GAME}/timezones`] = { zones: [], people: [] }
@@ -88,6 +88,15 @@ describe('the game pages', () => {
     expect(text).toContain('Notes')
     expect(text).toContain('quiet on day 1')
     expect(asked(api, `games/${GAME}/notes`)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('game page: the thread answer brings the summary, so the summary is not asked for again', async () => {
+    const api = gameApi()
+    const { wrapper } = await mountAt(`/game/${THREAD}`)
+    expect(wrapper.text()).toContain('Whispering Pines')
+    expect(asked(api, `threads/${THREAD}`)).toBe(true)
+    expect(asked(api, `games/${GAME}`)).toBe(false)
     wrapper.unmount()
   })
 

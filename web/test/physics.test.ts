@@ -54,8 +54,8 @@ const bare = (open = true): PhysicsSetup => ({ ...world(open), schedule: [], loc
  */
 function physicsApi(setup: PhysicsSetup): FakeApi {
   const api = fakeApi({ me: PLAYER })
-  api.answers[`GET threads/${THREAD}`] = { id: GAME }
   api.answers[`GET games/${GAME}`] = summary
+  api.answers[`GET threads/${THREAD}`] = api.answers[`GET games/${GAME}`]
   api.answers[`GET games/${GAME}/physics`] = setup
   return api
 }

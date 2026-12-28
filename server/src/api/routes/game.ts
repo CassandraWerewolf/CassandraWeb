@@ -27,7 +27,11 @@ const login = { config: { login: true } } as const;
  * @param api - The Fastify app; routes are registered under /api.
  */
 export function gamePageRoutes(api: FastifyInstance): void {
-  api.get('/threads/:thread', login, async (req) => answer(ThreadGame, await gameByThread(req.auth, idParam(req, 'thread'))));
+  // The game's summary along with its id, so a game page's first trip brings both.
+  api.get('/threads/:thread', login, async (req) => {
+    const { id } = await gameByThread(req.auth, idParam(req, 'thread'));
+    return answer(ThreadGame, await gameSummary(req.auth, id));
+  });
 
   api.get('/games/:id', login, async (req) => answer(GameSummary, await gameSummary(req.auth, idParam(req, 'id'))));
 

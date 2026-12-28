@@ -93,8 +93,8 @@ describe.runIf(withFixtures)('the 5.3 game page', () => {
   });
 
   describe('the summary', () => {
-    it('finds the game by its thread number', async () => {
-      expect(await json('out', '/threads/1560')).toEqual({ id: 560 });
+    it('finds the game by its thread number: the answer is its summary', async () => {
+      expect(await json('out', '/threads/1560')).toEqual(await json('out', '/games/560'));
     });
 
     it('shows a running game, its description cleaned', async () => {

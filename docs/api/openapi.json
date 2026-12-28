@@ -28250,8 +28250,8 @@
     "/api/threads/{thread}": {
       "get": {
         "operationId": "getThreadsByThread",
-        "summary": "The game a BGG thread number belongs to (game_by_thread).",
-        "description": "→ ThreadGame the game a BGG thread number belongs to\n\nAccess: login.",
+        "summary": "A game page's summary, as far as the logged-in user may see it (game_summary).",
+        "description": "The game's summary along with its id, so a game page's first trip brings both.\n\n→ ThreadGame the game a BGG thread number belongs to: its summary\n\nAccess: login.",
         "tags": [
           "game"
         ],
@@ -28279,7 +28279,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ThreadGame"
+                  "$ref": "#/components/schemas/GameSummary"
                 }
               }
             }
@@ -28369,7 +28369,8 @@
           }
         },
         "x-procedures": [
-          "game_by_thread"
+          "game_by_thread",
+          "game_summary"
         ]
       }
     },
@@ -41778,22 +41779,6 @@
         },
         "additionalProperties": false,
         "description": "The body of POST and PUT /api/games/:id/physics/templates: an item template's fields; applyToItems also changes the items made from it."
-      },
-      "ThreadGame": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991,
-            "description": "The answer of GET /api/threads/:thread: the id of the game a BGG thread belongs to."
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "additionalProperties": false,
-        "description": "The answer of GET /api/threads/:thread: the id of the game a BGG thread belongs to."
       },
       "ThreadIdInput": {
         "type": "integer",

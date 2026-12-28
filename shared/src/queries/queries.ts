@@ -291,7 +291,9 @@ export const orderHistoryQuery = defineQueryOptions((gameId: number) => ({
 // `game` event refreshes whatever of it is on screen.
 
 /**
- * The game a BGG thread number belongs to (the address /game/N). It never changes, so it is kept all visit.
+ * The game a BGG thread number belongs to (the address /game/N). The answer is the game's summary, but
+ * only its id is read from this entry: which game a thread is never changes, so it is kept all visit.
+ * The summary itself lives under its own key (`gameSummaryQuery`), filled from this answer (useThreadGame).
  * @param thread - The BGG thread number.
  */
 export const threadGameQuery = defineQueryOptions((thread: number) => ({

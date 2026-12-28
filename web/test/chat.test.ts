@@ -57,8 +57,8 @@ const room: ChatRoom = {
 function chatApi(over: Partial<GameSummary> = {}, roomOver: Partial<ChatRoom> = {}): FakeApi {
   const api = fakeApi({ me: PLAYER })
   const r = { ...room, ...roomOver }
-  api.answers[`GET threads/${THREAD}`] = { id: GAME }
   api.answers[`GET games/${GAME}`] = { ...summary, ...over }
+  api.answers[`GET threads/${THREAD}`] = api.answers[`GET games/${GAME}`]
   api.answers[`GET games/${GAME}/chat/rooms`] = [{ id: ROOM, name: 'Wolves', member: true, messages: null, lastMessageAt: null }]
   api.answers['GET chat/rooms'] = [r]
   api.answers[`GET chat/rooms/${ROOM}`] = { room: r, members: [{ name: 'Wolf 1', color: '#336699', mine: false, replacing: null }, { name: 'Wolf 2', color: '#1f4fbf', mine: true, replacing: null }] }
@@ -310,8 +310,8 @@ const setupView: ChatSetup = {
  */
 function setupApi(): FakeApi {
   const api = fakeApi({ me: { ...PLAYER, id: 40, name: 'Moonbeam' } })
-  api.answers[`GET threads/${THREAD}`] = { id: GAME }
   api.answers[`GET games/${GAME}`] = { ...summary, you: { ...playerYou, canEdit: true, isCurrentPlayer: false, hasSeat: false } }
+  api.answers[`GET threads/${THREAD}`] = api.answers[`GET games/${GAME}`]
   api.answers[`GET games/${GAME}/chat/setup`] = setupView
   api.answers[`PUT games/${GAME}/chat/setup/rooms/${ROOM}/places/1/lock`] = { ok: true }
   api.answers[`POST games/${GAME}/chat/setup/rooms/delete`] = { deleted: 1 }
