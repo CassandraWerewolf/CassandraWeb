@@ -43,6 +43,14 @@ describe('the menu search', () => {
     document.body.innerHTML = ''
   })
 
+  it('links to Help, not to the BGG forum', async () => {
+    fakeApi()
+    const { wrapper } = await mountMenu()
+    expect(wrapper.find('a[href="/help"]').text()).toBe('Help')
+    expect(wrapper.text()).not.toContain('BGG WW Forum')
+    wrapper.unmount()
+  })
+
   it('shows only Stats, Games and Profile (Social waits for January)', async () => {
     fakeApi()
     const { wrapper } = await mountMenu()

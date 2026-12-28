@@ -62,6 +62,7 @@ Run them against a development database only: with BGG writing on they post for 
 | `CASSY_BGG_WRITE` | off | Nothing reaches BGG; outbox rows wait |
 | `CASSY_PHYSICS` | off | Physics orders wait; setup still works |
 | `CASSY_AUTOMOD` | off | Automod rounds don't run; new automod games are refused |
+| `CASSY_BGG_CREATE_THREADS` | off | Cassandra makes no new BGG threads: an automod game needs a thread made on BGG first |
 
-Production turns BGG writing and physics on; automod stays off until it is switched on by hand.
+Production turns all four on (automod and thread creation since 2026-12-28).
 The full list of settings: `server/env.example`.

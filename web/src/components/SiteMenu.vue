@@ -1,4 +1,4 @@
-<!-- The menu bar at the top of every page, as on the old site: home, the BGG forum,
+<!-- The menu bar at the top of every page, as on the old site: home, Help (/help),
      the search (a player's stats, games or profile; a game by title or number) and the
      login (Log In opens components/LoginDialog.vue). The boxes ask the server as you
      type (GET /api/search/players and /api/search/games, at most 20 each), a moment
@@ -67,7 +67,7 @@ function goGame() {
   <v-toolbar color="background" height="32" class="site-menu px-2">
     <a href="/">Cassandra Home</a>
     <v-divider vertical class="mx-3" />
-    <a href="https://boardgamegeek.com/forum/58">BGG WW Forum</a>
+    <router-link to="/help">Help</router-link>
     <v-divider vertical class="mx-3" />
     <a v-if="!searching" href="#" @click.prevent="searching = true">Search</a>
     <div v-else class="d-flex align-center ga-2">

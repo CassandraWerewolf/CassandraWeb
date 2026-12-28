@@ -49,6 +49,15 @@ async function footerLinks() {
   return wrapper.findAll('a').map((a) => a.text())
 }
 
+describe('Help', () => {
+  it('is in the footer for everyone', async () => {
+    fakeApi({ me: null })
+    expect(await footerLinks()).toContain('Help')
+    fakeApi({ me: PLAYER })
+    expect(await footerLinks()).toContain('Help')
+  })
+})
+
 describe('the account links', () => {
   it('offer Create an Account and Forgot Password while logged out, Change Password once logged in', async () => {
     fakeApi({ me: null })
