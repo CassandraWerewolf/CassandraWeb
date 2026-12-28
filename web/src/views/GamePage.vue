@@ -1,7 +1,7 @@
 <!-- The game page (/game/:thread, the old show_game_stats.php) on real data (step
      7.2): the game's details, sign-up, your own comments, links to the tally, vote log,
      chat and thread, the players table (with your private notes while you play), Wolfy
-     Awards, non-players who posted, the chat archive and the game's time zone chart.
+     Awards, non-players who posted and the game's time zone chart.
      What each viewer sees is decided on the server (roles, aliases and comments come
      back empty when hidden). The players' own actions (sign up, confirm, leave, ask for
      or step into a replacement, comments, notes) call the API. The game's editors also
@@ -14,7 +14,7 @@ import { useMutation, useQuery, useQueryCache } from '@pinia/colada'
 import type { Person } from 'cassy-shared/api'
 import { ApiError } from 'cassy-shared/client'
 import { addSeat, askReplacement, confirmSignup, leaveSignup, postSignup, replaceInSeat, saveGameComment, setGameDetails, setSeats, signUp, withdrawReplacement } from 'cassy-shared/client'
-import { gameChatRoomsQuery, gameEditQuery, gameSeatsQuery, gameTimezonesQuery, keys, roleTypesQuery } from 'cassy-shared/queries'
+import { gameEditQuery, gameSeatsQuery, gameTimezonesQuery, keys, roleTypesQuery } from 'cassy-shared/queries'
 import { computed, ref, watch } from 'vue'
 import BggSendMenu from '@/components/BggSendMenu.vue'
 import ClassicTable from '@/components/ClassicTable.vue'
@@ -46,7 +46,6 @@ const notes = useGameNotes(() => id.value)
 
 const g = computed(() => game.value!)
 const status = computed(() => game.value?.effectiveStatus ?? null)
-const finished = computed(() => status.value === 'Finished')
 const signUpOpen = computed(() => game.value?.status === 'Sign-up')
 
 const rows = computed<SeatRow[]>(() => seatRows(seatsQ.data.value?.seats ?? [], user.id))
@@ -255,14 +254,6 @@ async function saveNote(r: SeatRow, text: string) {
 const nonPlayerColumns: Column<{ id: number; name: string; posts: number }>[] = [
   { key: 'name', title: 'Player', shown: true, locked: true },
   { key: 'posts', title: 'Posts', shown: true, align: 'end' },
-]
-
-/** The chat archive: a game's rooms once it's Finished, and for its editors any time. */
-const archiveShown = computed(() => !!game.value && game.value.chatRooms > 0 && (finished.value || game.value.you.canEdit))
-const roomsQ = useQuery(() => ({ ...gameChatRoomsQuery(id.value), enabled: archiveShown.value }))
-const archiveColumns: Column<{ id: number; name: string; messages: number | null }>[] = [
-  { key: 'name', title: 'Room', shown: true, locked: true },
-  { key: 'messages', title: 'Messages', shown: true, align: 'end' },
 ]
 </script>
 
@@ -482,15 +473,6 @@ const archiveColumns: Column<{ id: number; name: string; messages: number | null
         <ClassicTable id="game.nonPlayers" :game="String(thread)" title="Non-Players who posted" :columns="nonPlayerColumns" :rows="otherPosters">
           <template #item.name="{ item }"><router-link :to="playerUrl(item.name)">{{ item.name }}</router-link></template>
           <template #item.posts="{ item }"><router-link :to="postsUrl(thread, item.name)">{{ item.posts }}</router-link></template>
-        </ClassicTable>
-      </v-col>
-    </v-row>
-
-    <v-row v-if="archiveShown && roomsQ.data.value?.length">
-      <v-col cols="12" md="4">
-        <ClassicTable id="game.chatArchive" :game="String(thread)" title="Chat Rooms" :columns="archiveColumns" :rows="roomsQ.data.value">
-          <template #item.name="{ item }"><router-link :to="`/game/${thread}/chat/${item.id}`">{{ item.name }}</router-link></template>
-          <template #item.messages="{ item }">{{ item.messages === null ? '' : item.messages.toLocaleString() }}</template>
         </ClassicTable>
       </v-col>
     </v-row>
