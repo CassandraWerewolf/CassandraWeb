@@ -30,7 +30,7 @@
     "@vue/test-utils": "2.6.0",
     "@vue/tsconfig": "0.9.1",
     "happy-dom": "21.0.4",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "vite": "8.4.6",
     "vite-plugin-pwa": "2.0.0",
     "vite-plugin-vuetify": "2.1.3",
