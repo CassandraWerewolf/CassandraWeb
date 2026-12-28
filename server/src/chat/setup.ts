@@ -211,9 +211,7 @@ export async function addPlace(auth: RequestAuth, gameId: number, roomId: number
 
 /** Only the fields sent go to the procedure (it tells "not sent" from null). */
 export function placeChanges(p: PlaceChange): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(p)) if (value !== undefined) out[key] = value;
-  return out;
+  return Object.fromEntries(Object.entries(p).filter(([, value]) => value !== undefined));
 }
 
 /** Changes a member's settings in a room (chat_place_set). */

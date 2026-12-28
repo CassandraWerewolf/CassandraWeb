@@ -42,12 +42,10 @@ type RolesInput = z.output<typeof RolesAssign>;
 
 /** One seat's change as game_seats_set takes it: only the fields sent; the comment cleaned. */
 export function seatChange(seat: number, f: FieldsInput): Record<string, unknown> {
-  const out: Record<string, unknown> = { seat };
-  for (const [key, value] of Object.entries(f)) {
-    if (value === undefined || key === 'seat') continue;
-    out[key] = key === 'modComment' ? cleanedText(value as string | null) : value;
-  }
-  return out;
+  const fields = Object.entries(f)
+    .filter(([key, value]) => value !== undefined && key !== 'seat')
+    .map(([key, value]) => [key, key === 'modComment' ? cleanedText(value as string | null) : value]);
+  return { seat, ...Object.fromEntries(fields) };
 }
 
 /**
