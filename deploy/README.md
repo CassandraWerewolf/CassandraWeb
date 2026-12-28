@@ -349,12 +349,13 @@ deluser --remove-home audit
 
 ## Cloudflare report (read-only, runs on the Mac)
 
-`cf-report` (this folder) is the Cloudflare half of the daily performance report;
-`cassy-audit` is the server half. It runs on Todd's Mac, not on the server:
+`npm run cf-report` (`server/src/reports/`) is the Cloudflare half of the daily performance
+report; `cassy-audit` is the server half. It runs on Todd's Mac, not on the server, from the
+repo's top folder:
 
 ```bash
-deploy/cf-report      # the last 24 hours
-deploy/cf-report 3    # the last 3 days (1-7; security events go back about a week)
+npm run cf-report         # the last 24 hours
+npm run cf-report -- 3    # the last 3 days (1-7; security events go back about a week)
 ```
 
 It prints traffic at Cloudflare's edge (requests, page views, data sent, cache share, status
@@ -364,12 +365,12 @@ Cloudflare Tunnels' status and connections, and Access sign-ins by app, kind and
 Like `cassy-audit`, its output is meant to be shared. It never asks Cloudflare for visitors'
 IP addresses, email addresses or user ids, and it never prints the token.
 
-It needs Python 3 (standard library only) and two credentials:
+It needs the repo's packages (`npm ci`) and two credentials:
 
 - **Traffic and security events:** an account-owned API token, **Cassy analytics read-only
   (Claude reports)**, with one permission, Zone · Analytics · Read, on cassandrawerewolf.com
   only. It can read statistics and nothing else. It is kept in the macOS Keychain, and the
-  script reads it straight from there, so it is never on a command line or in a file.
+  report reads it straight from there, so it is never on a command line or in a file.
   - **To create it:** Manage Account → Account API Tokens → Create Token → Create Custom
     Token, with that name and permission, then Continue to summary → Create Token.
   - **To store it:** run the command below, then paste the token at the hidden prompt

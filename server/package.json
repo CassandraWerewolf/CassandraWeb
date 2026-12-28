@@ -12,6 +12,7 @@
     "openapi": "tsx src/openapi/cli.ts",
     "erd": "tsx src/erd/cli.ts",
     "automod:rulesets": "tsx src/db/automod-rulesets.ts",
+    "cf-report": "tsx src/reports/cf-report.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "bash scripts/test-db-vm.sh",
