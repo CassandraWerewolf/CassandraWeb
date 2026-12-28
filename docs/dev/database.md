@@ -173,7 +173,7 @@ while its session has `SET @skip_triggers = 1` (migrations).
 |---|---|---|
 | `Players_all` | Each person in each game they held a seat in: `player`, `replacement` or `replaced`, the seat's first player, its alias and color | `perm_is_player_of`, the player pages and several stats |
 | `Players_r` | Each seat's current holder in each game, with the seat's death and alias | `player_game_lists` |
-| `Users_game_totals` | Games played per person (In Progress and Finished games with a number) | `Users_game_ranks`, stats 19 and 20 |
+| `Users_game_totals` | Games played per person (In Progress and Finished games with a number; each game once, however many seats they held in it) | `Users_game_ranks`, stats 19 and 20 |
 | `Users_game_ranks` | `Users_game_totals` with each person's rank | `ranks_played`, `player_summary`, stats 6 and 28 |
 | `Users_modded_totals` | Games moderated per person (In Progress and Finished, Cassandra left out) | `Users_modded_ranks` |
 | `Users_modded_ranks` | `Users_modded_totals` with each person's rank | `ranks_moderated`, `player_summary`, stat 7 |

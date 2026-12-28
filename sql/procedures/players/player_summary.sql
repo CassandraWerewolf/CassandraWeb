@@ -8,12 +8,14 @@
 -- Parameters: p_player_id
 -- Returns: one row, or none for an unknown player:
 --   id, name
---   games_played, played_rank: numbered games In Progress or Finished
---     (Users_game_ranks); 0 and NULL with none
+--   games_played, played_rank: numbered games In Progress or Finished,
+--     each game once (Users_game_ranks); 0 and NULL with none
 --   games_moderated, moderated_rank: the same for moderating
 --     (Users_modded_ranks; Cassandra's automod account isn't ranked)
 --   played_with: how many other players shared a Finished game with them
---     (the old page counted the player too: one too many)
+--     (the old page counted the player too: one too many); read from
+--     Players, not the slower Players_all view: only who was in which game
+--     matters here
 --   wolfys JSON [{award, year, post, game_id, thread_id, title}]: their own
 --     awards (game_id NULL) by award and year, then awards to games they
 --     moderated by award, year and game
@@ -27,10 +29,10 @@ BEGIN
   SELECT u.id, u.name,
          COALESCE(gr.games_played, 0) AS games_played, gr.`rank` AS played_rank,
          COALESCE(mr.games_moderated, 0) AS games_moderated, mr.`rank` AS moderated_rank,
-         (SELECT COUNT(DISTINCT pa.user_id)
-            FROM Players_all pa
-           WHERE pa.user_id <> u.id
-             AND pa.game_id IN (SELECT p.game_id FROM Players p JOIN Games g ON g.id = p.game_id
+         (SELECT COUNT(DISTINCT q.user_id)
+            FROM Players q
+           WHERE q.user_id <> u.id
+             AND q.game_id IN (SELECT p.game_id FROM Players p JOIN Games g ON g.id = p.game_id
                                  WHERE p.user_id = u.id AND g.status = 'Finished')) AS played_with,
          (SELECT JSON_ARRAYAGG(JSON_OBJECT('award', x.award, 'year', x.year, 'post', x.award_post,
                                            'game_id', x.game_id, 'thread_id', x.thread_id, 'title', x.title)

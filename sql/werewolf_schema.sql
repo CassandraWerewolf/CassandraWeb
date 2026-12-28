@@ -1636,7 +1636,7 @@ CREATE TABLE `Wotw` (
 /*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`cassy_owner`@`localhost` SQL SECURITY DEFINER */
-/*!50001 VIEW `Users_game_totals` AS select `Players_all`.`user_id` AS `user_id`,`Users`.`name` AS `name`,count(0) AS `games_played` from ((`Users` join `Players_all`) join `Games`) where `Games`.`number` <> 0 and `Users`.`id` = `Players_all`.`user_id` and `Players_all`.`game_id` = `Games`.`id` and `Games`.`status` in ('In Progress','Finished') group by `Users`.`name` order by count(0) desc */;
+/*!50001 VIEW `Users_game_totals` AS select `p`.`user_id` AS `user_id`,`u`.`name` AS `name`,count(distinct `p`.`game_id`) AS `games_played` from ((`Players` `p` join `Users` `u` on(`u`.`id` = `p`.`user_id`)) join `Games` `g` on(`g`.`id` = `p`.`game_id`)) where `g`.`number` <> 0 and `g`.`status` in ('In Progress','Finished') group by `p`.`user_id`,`u`.`name` order by count(distinct `p`.`game_id`) desc */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
