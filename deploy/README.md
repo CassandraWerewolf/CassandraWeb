@@ -23,7 +23,7 @@ built or deployed, so test changes first: the development stack (`docker-compose
    answer `200`. If anything after the procedures fails, the services it updated roll back
    and the previous jobs image deploys its procedures again.
 4. After a good deploy, `cassy-deploy` removes stopped containers more than an hour old, then
-   the site's own images (`cassandraproject/api`, `/jobs` and the old `/web` builds, and
+   the site's own images (`cassandraproject/api` and `/jobs` builds, and
    untagged leftovers) that no container uses and that were built more than 3 days ago.
    Images in use and other images (database, Valkey, tunnels, Portainer, the backup's
    aws-cli) are never touched.
@@ -201,9 +201,6 @@ In GitHub, **Settings → Environments → New environment `production`**:
 - `DOCKER_USER` and `DOCKER_PASSWORD` (a Docker Hub **access token** with Read & Write).
 
 Then delete the private key from the server: `rm /root/github_deploy_key`.
-
-In Portainer, set the stack variable `CASSY_IMAGE` to `cassandraproject/web:main`, so
-"Update the stack" uses the newest `main` build.
 
 ## Database backups
 

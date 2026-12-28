@@ -101,7 +101,7 @@ phases below.
 | `/root/.secrets/cassy-backup-heartbeat`: Better Stack ping URL | `cassy-migrate files` | nothing | C3 |
 | `/root/origin-cert/origin.key` and `origin.pem`: the Cloudflare Origin CA certificate (valid to 2041) for Apache and Portainer | `cassy-migrate files`, which also makes the Swarm secrets `cassy_origin_cert` and `cassy_origin_key` from them | nothing: the certificate isn't tied to an address | C3 |
 | Tunnel tokens: the site's (stack variable `CLOUDFLARE_TUNNEL_TOKEN`) and Portainer's (Swarm secret `portainer_tunnel_token`) | **not moved: the new tunnels have new tokens.** They go from `cf` on the Mac straight into the new server | the new tunnels (C5) | D5, D6 |
-| Stack variables in Portainer: `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `BGG_USERNAME`, `BGG_PASSWORD`, `BGG_API_TOKEN`, `CASSY_COOKIE_KEY`, `CASSY_HEARTBEAT_URL`, `CASSY_IMAGE` | you copy them from the old Portainer into the new one | They must be **identical**. The database files hold the same passwords. A different `CASSY_COOKIE_KEY` would break every "Remember BGG password" cookie. Only `CLOUDFLARE_TUNNEL_TOKEN` changes | D6 |
+| Stack variables in Portainer: `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `BGG_USERNAME`, `BGG_PASSWORD`, `BGG_API_TOKEN`, `CASSY_COOKIE_KEY`, `CASSY_HEARTBEAT_URL`, `CASSY_API_IMAGE`, `CASSY_JOBS_IMAGE` | you copy them from the old Portainer into the new one | They must be **identical**. The database files hold the same passwords. A different `CASSY_COOKIE_KEY` would break every "Remember BGG password" cookie. Only `CLOUDFLARE_TUNNEL_TOKEN` changes | D6 |
 
 ### Portainer
 
@@ -135,10 +135,9 @@ phases below.
 
 ### Already in the repo, nothing to move
 
-Apache sites and settings (`php/sites`, `php/*.conf`: the log format, the Cloudflare and
-tunnel ranges for real visitor IPs, performance settings, avatars, the mobile app), the PHP
-site, the mobile app and the `bin/` scripts are all inside the `cassandraproject/web`
-image. That image is public on Docker Hub, so the new server needs no Docker Hub login.
+The API, the desktop site and the mobile app are inside the `cassandraproject/api` image,
+and the daily jobs inside `cassandraproject/jobs`. Both are public on Docker Hub, so the
+new server needs no Docker Hub login.
 `docker-compose.prod.yml` is the repo copy of the stack file.
 
 ### Outside the server
@@ -381,8 +380,8 @@ server is reached through the test names, after an Access login.
          ```
       3. Environment variables: in the old Portainer, open the stack's environment
          variables, switch to **Advanced mode**, and copy all the lines. Paste them in the
-         new one's Advanced mode. Check that `CASSY_IMAGE` is
-         `cassandraproject/web:main`.
+         new one's Advanced mode. Check that `CASSY_API_IMAGE` is
+         `cassandraproject/api:main` and `CASSY_JOBS_IMAGE` is `cassandraproject/jobs:main`.
       4. **Replace `CLOUDFLARE_TUNNEL_TOKEN`** with the new tunnel's token. On the Mac,
          this puts it on the clipboard without showing it:
          ```bash

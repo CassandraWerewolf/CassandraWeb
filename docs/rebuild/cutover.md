@@ -575,8 +575,9 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
     `docker volume ls`);
   - the old origin-certificate secrets `cassy_origin_cert` and `cassy_origin_key` (the tunnel
     now speaks plain HTTP to the api inside the stack);
-  - the old images: `docker image ls cassandraproject/web`, then `docker image rm` each;
-    later the Docker Hub repository `cassandraproject/web`;
+  - ~~the old images: `docker image ls cassandraproject/web`, then `docker image rm` each;
+    later the Docker Hub repository `cassandraproject/web`~~ done 2026-12-28: none left on
+    the server; Docker Hub repositories `cassandraproject/web` and `/scripts` deleted;
   - the `cassy-scripts` heartbeat, if B10 replaced it.
 - **Check:** `docker system df` shows the space back. Nothing running uses them.
 
