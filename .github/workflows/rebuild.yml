@@ -9,7 +9,7 @@ name: rebuild
 on:
   pull_request:
   push:
-    branches: [main, rebuild/classic]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -34,8 +34,8 @@ jobs:
         ports:
           - 127.0.0.1:3306:3306
     env:
-      # The throwaway database's root has no password; the tests give the five
-      # cassy_ accounts random ones for the run.
+      # The throwaway database's root has no password; the tests give the six
+      # cassy_ login accounts random ones for the run.
       CASSY_DB_HOST: 127.0.0.1
       CASSY_DB_PASSWORD: ''
       CASSY_TEST_MODE: fixtures

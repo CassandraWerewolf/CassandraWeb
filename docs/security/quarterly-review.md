@@ -18,10 +18,10 @@ Target effort: about one session of work. Keep findings short and actionable.
 
 Check the current versions, using a web search for official release pages, and compare them with what the repo pins:
 
-- PHP 8.5.x base image (`php/Dockerfile`)
+- Node base image (`docker/Dockerfile`)
 - MariaDB 12.3.x (compose files)
-- Other images in the compose files (nginx, cloudflared, and so on)
-- Composer packages (`composer outdated --direct`)
+- Other images in the compose files (Valkey, cloudflared)
+- npm packages (`npm outdated`, at the root and in `mobile/`)
 - GitHub Actions pinned by SHA in `.github/workflows/`
 
 Propose one PR per area that bumps anything behind on a security release. Also list any component that is approaching end of life within the next 12 months.
@@ -34,7 +34,7 @@ Propose one PR per area that bumps anything behind on a security release. Also l
 
 ## 3. New threats this quarter
 
-Search for security advisories from the last 3 months that affect PHP, MariaDB, Apache, Debian, Docker, Portainer, or Cloudflare, plus any entries for these in CISA's Known Exploited Vulnerabilities catalog. For each one, say whether it affects Cassy and what to do.
+Search for security advisories from the last 3 months that affect Node.js, Fastify, Vue, Vuetify, MariaDB, Valkey, Debian, Docker, Portainer, or Cloudflare, plus any entries for these in CISA's Known Exploited Vulnerabilities catalog. For each one, say whether it affects Cassy and what to do.
 
 ## 4. ASVS spot-check (rotating chapters)
 
@@ -64,9 +64,9 @@ Use the current image tag, and adjust the networking so the container can reach 
 Give Todd read-only commands, one at a time, to confirm:
 
 - SSH: key-only login, root login disabled, and only expected keys in `authorized_keys`.
-- Open ports: only 22, 80, and 443 reachable from the internet (`ss -tlnp` on the host, plus the Vultr firewall rules). The DB and Portainer must not be public.
+- Open ports: none reachable from the internet (`ss -tlnp` on the host, plus the host and hosting provider's firewall rules). The site, Portainer and SSH come in only through Cloudflare Tunnels; the DB, Valkey and Portainer must not be public.
 - Image versions running in prod match the repo (`docker service ls`).
-- TLS certificate expiry is more than 30 days away.
+- Cloudflare's edge certificate for the site is active (the tunnel needs no certificate on the server).
 - **Backups:** the latest DB backup exists and a test restore into a local MariaDB succeeds. A backup that has never been restored doesn't count.
 - GitHub: collaborators, deploy keys, and Actions secrets are all still needed. Docker Hub tokens too.
 

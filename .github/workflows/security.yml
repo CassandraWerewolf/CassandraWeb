@@ -9,8 +9,8 @@
 #               fix only. Reviewed exceptions: .trivyignore.yaml
 #   secrets   - gitleaks: credentials in git history. PRs: the PR's commits; pushes: the
 #               pushed commits; weekly/manual: full history. Reviewed: .gitleaksignore
-#   no-php    - fails on any .php file (the old PHP site was removed at the rebuild's
-#               go-live; a required check).
+#   no-php    - fails on any .php file (the site has had no PHP since the rebuild's
+#               go-live, 2026-12-28).
 #
 # Safety rules (keep them when editing):
 #   - Trigger is pull_request, never pull_request_target. No secrets are used anywhere.
@@ -18,8 +18,8 @@
 #
 # CodeQL is not here: GitHub's CodeQL default setup (Settings > Code security, the
 # extended queries) scans every PR and push, and GitHub refuses results from a
-# workflow while it is on. Its "Analyze (javascript-typescript)" check replaces
-# php-taint as a required check at the rebuild's merge.
+# workflow while it is on. Its "Analyze (javascript-typescript)" check is required on
+# main, and a ruleset ("CodeQL blocks merges on errors") blocks a merge on its alerts.
 #   - Every tool runs from an image pinned by digest; every action is pinned by commit SHA.
 #     Dependabot (github-actions) keeps the action pins current; bump the image digests
 #     below by hand during the quarterly review.

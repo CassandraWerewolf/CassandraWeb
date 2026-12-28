@@ -5,22 +5,26 @@
 ## Security review (reviewer: ~5 minutes)
 
 Check each box, or write "n/a" next to it. Anything unchecked needs a comment explaining why.
+The rules behind each box are in `AGENTS.md` ("Hard rules") and `docs/dev/`.
 
 **Automated checks**
-- [ ] The `security` CI workflow passed. Any new finding is fixed, or explained and accepted below.
+- [ ] The `rebuild`, `security` and CodeQL checks passed. Any new finding is fixed, or explained and accepted below.
 - [ ] I ran `/security-review` in Claude Code on this branch and addressed or dismissed each finding.
 
 **Code**
-- [ ] **SQL:** every query that includes outside data uses the `db_*` helpers with `?` placeholders. No SQL is built with `.` or `"{$var}"` from request input.
-- [ ] **Output:** user-supplied data shown in HTML goes through `htmlspecialchars()` (or the project's escape helper).
-- [ ] **Shell:** no `system`, `exec`, `shell_exec`, `passthru`, `proc_open`, `popen`, or backticks. If one is truly needed, it never receives user input.
-- [ ] **Access control:** new pages and actions check, on the server, that the user is logged in and has the right role (player, moderator, admin) for *this* game or record.
-- [ ] **State changes** (create, edit, delete, vote) happen only via POST, never GET.
+- [ ] **SQL:** the database is reached only through stored procedures (`callProc`). No SQL text in `server/` outside `server/src/db/`.
+- [ ] **Access:** each new route declares `login`, `maxLevel` or `public`; each new procedure's `Access:` header lists only the accounts that need it; game rules (moderator, player, alive, phase) are checked inside the procedure too.
+- [ ] **Who is asking** comes from `req.auth`, never from an id the browser sends.
+- [ ] **Answers** go through their zod shape, so no new column reaches the browser by accident.
+- [ ] **Secrecy:** nothing shows a role, an alias's owner, hidden text or someone's activity that the page wouldn't show that viewer.
+- [ ] **Output:** user text is shown as text; `v-html` only for HTML the server cleaned (`safeHtml`) or the BBCode preview.
+- [ ] **State changes** (create, edit, delete, vote) are POST, PUT or DELETE with a JSON body, never a GET link or data in the URL.
+- [ ] **Shell:** no `child_process` or other way to run a command, unless truly needed, and then never with user input.
 
 **Secrets, files, and dependencies**
-- [ ] No passwords, tokens, keys, or `.env` contents in the diff.
-- [ ] No debug, test, demo, or `phpinfo` pages added to the web root.
-- [ ] New libraries or images are needed, actively maintained, pinned to a version, and the lockfile is updated.
+- [ ] No passwords, tokens, keys, `.env` contents or the BGG User-Agent value in the diff.
+- [ ] No debug, test or demo pages or routes added.
+- [ ] New packages or images are needed, actively maintained, pinned to a version, and the lockfile is updated.
 
 ## Notes for accepted risks
 

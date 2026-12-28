@@ -46,10 +46,9 @@ Add lightweight security checks that run on every PR, on pushes to `main`, and w
 ### 1. `.github/dependabot.yml`
 
 Configure weekly **version updates** for:
-- `composer` (repo root, or wherever `composer.json` lives)
-- `docker` (each directory with a Dockerfile, plus the compose files if supported)
+- `npm` (the root workspaces, and `mobile/`)
+- `docker` (`docker/Dockerfile`) and `docker-compose` (the compose files)
 - `github-actions` (`/`)
-- `pip`, if a `requirements.txt` exists
 
 Group minor and patch updates per ecosystem to limit PR noise. Limit open PRs to 5 per ecosystem.
 
@@ -61,20 +60,17 @@ Triggers: `pull_request`, `push` to `main`, `schedule` (weekly), and `workflow_d
 |---|---|---|---|
 | `deps` | `npm audit` (built into npm, Artistic-2.0) | Checks the workspaces' and the mobile app's lock files against known advisories | HIGH or CRITICAL |
 | `trivy` | **Trivy** (Apache-2.0) | Scans the repo files, and the built api and jobs images, for vulnerable OS and language packages and misconfigurations | HIGH or CRITICAL findings that have a fix available (`--ignore-unfixed`) |
-| `no-php` | `git ls-files` | No `.php` file left (on once the old site's files are removed: repository variable `CASSY_NO_PHP_CHECK=on`) | Any `.php` file |
+| `no-php` | `git ls-files` | No `.php` file in the repository (the site has had no PHP since the rebuild) | Any `.php` file |
 | `secrets` | **gitleaks** CLI (MIT) | Scans the PR's commits for leaked credentials | Any finding |
 
-Since the rebuild (phase 9), `deps` replaces `composer audit`, and GitHub's CodeQL
-default setup (below) replaces the Psalm taint check (`php-taint`). The server reaches
+GitHub's CodeQL default setup (Settings → Code security, the extended queries) scans
+every PR and push; a ruleset on `main` blocks a merge on its alerts. The server reaches
 the database only through stored procedures, and ESLint fails on SQL text in `server/`
 outside `server/src/db/` (`eslint.config.js`, part of `npm test` and the `rebuild`
 workflow).
 
 Notes:
-- **Psalm:**
-  - Annotate the `db_*` helpers in `werewolf/php/db.php` so Psalm knows their `$sql` parameter is an SQL sink (`@psalm-taint-sink sql $sql`). That way, string-built SQL passed to the helpers gets flagged.
-  - Generate a baseline file (`psalm-baseline.xml`) so existing issues don't fail CI. Commit it, and list the baseline's top categories in the PR description so Todd can see the existing debt.
-- **Trivy:** build the web image locally in the job (don't push it) and scan it. Upload results as SARIF to GitHub's Security tab **only if the repo is public**. Otherwise, print a table in the job log.
+- **Trivy:** build the api and jobs images locally in the job (don't push them) and scan them. Upload results as SARIF to GitHub's Security tab **only if the repo is public**. Otherwise, print a table in the job log.
 - **gitleaks:** run the CLI binary or the official container image directly. Don't use `gitleaks-action`, which requires a license key for organization accounts. On PRs, scan only the PR's commit range.
 
 ### 3. Also fix, while you're here
@@ -85,7 +81,7 @@ Notes:
 ### Done when
 
 - A test PR shows all four jobs running and passing.
-- A deliberately bad test commit on a throwaway branch fails the relevant jobs: for example, string-built SQL with `$_GET` input for Psalm, and a fake AWS-style key for gitleaks. Then delete that branch.
+- A deliberately bad test commit on a throwaway branch fails the relevant jobs: for example, SQL text in a `server/` route for ESLint, and a fake AWS-style key for gitleaks. Then delete that branch.
 - `README` or `docs/security/` has a short note on how to run each check locally.
 - Todd adds the jobs as required status checks (Part A, last step).
 
@@ -93,7 +89,7 @@ Notes:
 
 ## Running the checks locally
 
-The `security` workflow ([.github/workflows/security.yml](../../.github/workflows/security.yml)) runs its checks on every PR (`no-php` once switched on). You can run the same checks yourself before you push. All you need is Docker and Node (on the Mac, or in the dev VM) and a checkout of your branch. Don't use `~/cassy-test`, because that checkout belongs to `pr-test`.
+The `security` workflow ([.github/workflows/security.yml](../../.github/workflows/security.yml)) runs its checks on every PR. You can run the same checks yourself before you push. All you need is Docker and Node (on the Mac, or in the dev VM) and a checkout of your branch. Don't use `~/cassy-test`, because that checkout belongs to `pr-test`.
 
 Run everything from the repo's top folder. First, load the exact tool versions that CI uses. This line reads the pinned images from the workflow file, so the commands below always match CI:
 
