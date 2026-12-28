@@ -27,6 +27,7 @@ import type {
 } from 'cassy-shared/api';
 import { z } from 'zod';
 import type { RequestAuth } from '../api/session.ts';
+import { avatarUrl } from '../avatars/names.ts';
 import { callProc, ProcRefusal } from '../db/callProc.ts';
 import { safeHtml } from '../html/safeHtml.ts';
 import { PermissionDenied } from '../permissions.ts';
@@ -358,7 +359,7 @@ export async function playerProfile(auth: RequestAuth, playerId: number): Promis
     id: r.id,
     name: r.name,
     hasProfile: r.has_profile,
-    avatar: r.avatar,
+    avatar: avatarUrl(r.avatar),
     realName: plain(r.rl_name),
     email: plain(r.email_addr),
     twitter: plain(r.twitter_name),
