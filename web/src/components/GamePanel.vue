@@ -55,6 +55,8 @@ function playersLabel(row: PanelRow): string {
     <template #item.dawn="{ item }">{{ clock12(item.dawn) }}</template>
     <template #item.dayMinutes="{ item }">{{ lengthText(item.dayMinutes) }}</template>
     <template #item.nightMinutes="{ item }">{{ lengthText(item.nightMinutes) }}</template>
+    <template #item.winner="{ item }">{{ item.winner ?? '' }}</template>
+    <template #item.result="{ item }">{{ item.markers.result ?? '' }}</template>
 
     <template #item.threadId="{ item }">
       <a v-if="item.threadId" :href="`https://boardgamegeek.com/thread/${item.threadId}`" target="_blank" rel="noopener">{{ item.threadId }}</a>

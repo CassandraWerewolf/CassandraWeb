@@ -57,6 +57,8 @@ export const FrontGame = z.object({
   dayMinutes: count.nullable(),
   nightMinutes: count.nullable(),
   moderators: z.array(Person),
+  /** The side that won; null until the game has ended with a winner. */
+  winner: z.enum(['Good', 'Evil', 'Other']).nullable(),
 });
 /** A running or recently ended game on the front page. */
 export type FrontGame = z.infer<typeof FrontGame>;
@@ -108,6 +110,11 @@ export const FrontMarker = z.object({
   newChat: z.boolean(),
   /** The game is looking for a replacement player. */
   needsReplacement: z.boolean(),
+  /**
+   * One of the 10 most recently ended: how your seat did (Won, Lost, Other or
+   * Unknown), or Mod when you moderated it; null otherwise.
+   */
+  result: z.enum(['Won', 'Lost', 'Other', 'Unknown', 'Mod']).nullable(),
 });
 /** Your markers on a front page game. */
 export type FrontMarker = z.infer<typeof FrontMarker>;

@@ -20,7 +20,7 @@ import { ADMIN, fakeApi, json, PLAYER, type FakeApi } from './fakeApi'
 const mod = { id: 40, name: 'Hollowmere' }
 const running: FrontGame = {
   id: 501, number: 1714, threadId: 3400501, title: 'Whispering Pines', complex: 'Medium', phase: 'night', day: 3,
-  dusk: '18:00', dawn: '18:30', dayMinutes: null, nightMinutes: null, moderators: [mod],
+  dusk: '18:00', dawn: '18:30', dayMinutes: null, nightMinutes: null, moderators: [mod], winner: null,
 }
 const fast: FrontGame = { ...running, id: 502, number: 1715, threadId: 3400502, title: 'Fast Game: Lantern Row', dusk: null, dawn: null, dayMinutes: 90, nightMinutes: 30 }
 const signup: FrontSignup = {
@@ -81,13 +81,25 @@ describe('the list pages', () => {
   it('front page, logged in: your markers show, and My Games lists your game', async () => {
     const api = fakeApi({ me: PLAYER })
     api.answers['GET front'] = front
-    api.answers['GET front/markers'] = [{ gameId: 501, signedUp: true, newChat: true, needsReplacement: false }]
+    api.answers['GET front/markers'] = [{ gameId: 501, signedUp: true, newChat: true, needsReplacement: false, result: null }]
     const { wrapper } = await mountAt('/')
     expect(asked(api, 'front/markers')).toBe(true)
     expect(wrapper.text()).toContain('My Games')
     expect(wrapper.text()).toContain("Only games I'm in")
     expect(wrapper.find('img[alt="New chat messages"]').exists()).toBe(true)
     expect(wrapper.findAll('img[alt="You\'re in this game"]').length).toBeGreaterThan(0)
+    wrapper.unmount()
+  })
+
+  it('front page, logged in: an ended game shows its winner; your result is hidden until turned on', async () => {
+    const api = fakeApi({ me: PLAYER })
+    const ended: FrontGame = { ...running, id: 504, number: 1700, threadId: 3400504, title: 'Ashfall Hollow', winner: 'Evil' }
+    api.answers['GET front'] = { ...front, recentlyEnded: [ended] }
+    api.answers['GET front/markers'] = [{ gameId: 504, signedUp: true, newChat: false, needsReplacement: false, result: 'Lost' }]
+    const { wrapper } = await mountAt('/')
+    const row = wrapper.findAll('tr').find((r) => r.text().includes('Ashfall Hollow'))
+    expect(row?.text()).toContain('Evil')
+    expect(row?.text()).not.toContain('Lost')
     wrapper.unmount()
   })
 
