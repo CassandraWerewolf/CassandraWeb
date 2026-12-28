@@ -75,6 +75,7 @@ const FrontGameRow = z.object({
   day_length: z.string().nullable(),
   night_length: z.string().nullable(),
   moderators: people,
+  winner: z.enum(['', 'Evil', 'Good', 'Other']),
 });
 
 const SignupRow = z.object({
@@ -115,6 +116,7 @@ export async function frontPage(): Promise<Front> {
     dayMinutes: lengthMinutes(g.day_length),
     nightMinutes: lengthMinutes(g.night_length),
     moderators: g.moderators,
+    winner: g.winner === '' ? null : g.winner,
   });
   const signups = signupRows.map((row) => SignupRow.parse(row));
   const signup = (s: z.infer<typeof SignupRow>): FrontSignup => ({
@@ -148,9 +150,21 @@ export async function frontMarkers(auth: RequestAuth): Promise<FrontMarker[]> {
   const rows = await callProc(auth.account, 'front_markers', [requireUser(auth)]);
   return rows.map((row) => {
     const m = z
-      .object({ game_id: z.number(), signed_up: flag, new_chat: flag, needs_replacement: flag })
+      .object({
+        game_id: z.number(),
+        signed_up: flag,
+        new_chat: flag,
+        needs_replacement: flag,
+        result: z.enum(['Won', 'Lost', 'Other', 'Unknown', 'Mod']).nullable(),
+      })
       .parse(row);
-    return { gameId: m.game_id, signedUp: m.signed_up, newChat: m.new_chat, needsReplacement: m.needs_replacement };
+    return {
+      gameId: m.game_id,
+      signedUp: m.signed_up,
+      newChat: m.new_chat,
+      needsReplacement: m.needs_replacement,
+      result: m.result,
+    };
   });
 }
 

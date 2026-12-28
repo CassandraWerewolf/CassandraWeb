@@ -12,6 +12,7 @@
 --   lynch_time, na_deadline      time (Standard games' dusk and dawn)
 --   day_length, night_length     time (Fast games' phase lengths)
 --   moderators   JSON array of {id, name}, by name; NULL when none
+--   winner       'Good', 'Evil' or 'Other' for an ended game; '' when none
 -- Errors: none
 --
 -- The same games and order as the old front page: only games with a number;
@@ -26,7 +27,8 @@ BEGIN
          g.lynch_time, g.na_deadline, g.day_length, g.night_length,
          (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', u.id, 'name', u.name) ORDER BY u.name)
             FROM Moderators m JOIN Users u ON u.id = m.user_id
-           WHERE m.game_id = g.id) AS moderators
+           WHERE m.game_id = g.id) AS moderators,
+         g.winner
     FROM (
       SELECT IF(deadline_speed = 'Fast', 'fast', 'standard') AS panel, id, 0 AS ended_rank
         FROM Games

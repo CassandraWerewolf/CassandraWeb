@@ -28,10 +28,12 @@ export interface Markers {
   newChat: boolean
   /** A seat in it asks for a replacement. */
   needsReplacement: boolean
+  /** One of the 10 most recently ended: how you did (Won, Lost, Other, Unknown or Mod); null otherwise. */
+  result: FrontMarker['result']
 }
 
 /** No markers (logged out, or a game the markers don't mention). */
-export const NO_MARKERS: Markers = { signedUp: false, newChat: false, needsReplacement: false }
+export const NO_MARKERS: Markers = { signedUp: false, newChat: false, needsReplacement: false, result: null }
 
 /** What the front page's panels are drawn from. */
 export interface FrontData {
@@ -47,7 +49,9 @@ export interface FrontData {
  * @returns the markers by game id
  */
 export function markersByGame(list: FrontMarker[] | undefined): Map<number, Markers> {
-  return new Map((list ?? []).map((m) => [m.gameId, { signedUp: m.signedUp, newChat: m.newChat, needsReplacement: m.needsReplacement }]))
+  return new Map(
+    (list ?? []).map((m) => [m.gameId, { signedUp: m.signedUp, newChat: m.newChat, needsReplacement: m.needsReplacement, result: m.result }]),
+  )
 }
 
 /** BGG's clock (US Central), which the front page's times and dates are in. */

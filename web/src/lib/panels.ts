@@ -48,6 +48,8 @@ export interface PanelRow {
   players: number | null
   maxPlayers: number | null
   moderators: Person[]
+  /** Ended games: the side that won; null otherwise. */
+  winner: FrontGame['winner']
   markers: Markers
   /** "My games": the list it came from. */
   list?: string
@@ -97,6 +99,9 @@ const needs: Column = { key: 'needs', title: 'Needs', shown: true, sortValue: (r
 const start: Column = { key: 'startDate', title: 'Start Date', shown: true, sortValue: (r) => (r.whenFull ? '~' : (r.startDate ?? '}')) }
 const dayLength: Column = { key: 'dayMinutes', title: 'Day', shown: true, sortValue: (r) => r.dayMinutes ?? -1 }
 const nightLength: Column = { key: 'nightMinutes', title: 'Night', shown: true, sortValue: (r) => r.nightMinutes ?? -1 }
+const winner: Column = { key: 'winner', title: 'Winner', shown: true, sortValue: (r) => r.winner ?? '' }
+// Your result: hidden until you turn it on (empty when logged out).
+const result: Column = { key: 'result', title: 'Result', shown: false, sortValue: (r) => r.markers.result ?? '' }
 
 /** Every panel, in the default order. */
 export const PANELS: PanelDef[] = [
@@ -106,7 +111,7 @@ export const PANELS: PanelDef[] = [
     side: 'left',
     shown: true,
     columns: [game, { key: 'list', title: 'Where', shown: true }, dusk, dawn, thread],
-    empty: "You aren't in any game right now.",
+    empty: "You aren't in any games right now.",
     rows: (d) =>
       [
         ...tag(running(d.front.inProgressFast, 'Fast', d), 'In progress'),
@@ -148,7 +153,7 @@ export const PANELS: PanelDef[] = [
     title: '10 Most Recently Ended',
     side: 'left',
     shown: true,
-    columns: [number, game, thread],
+    columns: [number, game, winner, result, thread],
     empty: 'No games have ended yet.',
     rows: (d) => running(d.front.recentlyEnded, 'Standard', d),
   },
@@ -170,7 +175,7 @@ export const PANELS: PanelDef[] = [
     title: 'In Sign-up (Fast)',
     side: 'right',
     shown: true,
-    columns: [complexity, game, players, moderator, start, dayLength, nightLength, thread],
+    columns: [complexity, game, players, moderator, start, needs, dayLength, nightLength, thread],
     empty: 'No fast games in sign-up.',
     rows: (d) => signups(d.front.signupFast, 'Fast', d),
   },
@@ -179,7 +184,7 @@ export const PANELS: PanelDef[] = [
     title: 'In Sign-up (Standard)',
     side: 'right',
     shown: true,
-    columns: [complexity, game, players, moderator, start, dusk, dawn, thread],
+    columns: [complexity, game, players, moderator, start, needs, dusk, dawn, thread],
     empty: 'No dated games in sign-up.',
     rows: (d) => signups(d.front.signupStandard, 'Standard', d),
   },
@@ -216,6 +221,7 @@ function running(games: FrontGame[], speed: 'Fast' | 'Standard', d: FrontData): 
     players: null,
     maxPlayers: null,
     moderators: g.moderators,
+    winner: g.winner,
     markers: d.markers.get(g.id) ?? NO_MARKERS,
   }))
 }
@@ -238,6 +244,7 @@ function signups(games: FrontSignup[], speed: 'Fast' | 'Standard', d: FrontData)
     players: g.players,
     maxPlayers: g.maxPlayers,
     moderators: g.moderators,
+    winner: null,
     markers: d.markers.get(g.id) ?? NO_MARKERS,
   }))
 }

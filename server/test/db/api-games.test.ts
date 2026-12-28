@@ -112,6 +112,7 @@ describe.runIf(withFixtures)('the 5.2 lists', () => {
       expect(f.inProgressStandard.find((g) => g.id === 541)).toEqual({
         id: 541, number: 9541, threadId: 1541, title: 'List standard running', complex: 'High', phase: 'night', day: 3,
         dusk: '18:00', dawn: '10:00', dayMinutes: null, nightMinutes: null, moderators: [{ id: 1030, name: 'ListMod' }],
+        winner: null,
       });
       expect(f.signupStandard.find((g) => g.id === 549)).toMatchObject({ players: 1, maxPlayers: 12, whenFull: false, automod: false });
     });
@@ -126,6 +127,11 @@ describe.runIf(withFixtures)('the 5.2 lists', () => {
       expect(counts.inProgress).toBe(running.filter((g) => g.number).length);
     });
 
+    it('names the winner of each ended game', async () => {
+      const f = await json<{ recentlyEnded: { id: number; winner: string | null }[] }>('out', '/front');
+      expect(f.recentlyEnded.slice(0, 4).map((g) => g.winner)).toEqual(['Evil', 'Good', 'Other', 'Good']);
+    });
+
     it('no longer sends the game counts (Todd, 2026-12-24: they moved to Fun Stats)', async () => {
       expect(await json<Record<string, unknown>>('out', '/front')).not.toHaveProperty('counts');
     });
@@ -138,13 +144,13 @@ describe.runIf(withFixtures)('the 5.2 lists', () => {
   });
 
   describe('your markers', () => {
-    type Marker = { gameId: number; signedUp: boolean; newChat: boolean; needsReplacement: boolean };
+    type Marker = { gameId: number; signedUp: boolean; newChat: boolean; needsReplacement: boolean; result: string | null };
     const byGame = (list: Marker[]) => Object.fromEntries(list.filter((m) => ours(m.gameId)).map((m) => [m.gameId, m]));
 
     it('marks your games, unread chat by read pointer (a sub-thread marks its main game), and replacements', async () => {
       const m = byGame(await json<Marker[]>('player', '/front/markers'));
-      expect(m[540]).toEqual({ gameId: 540, signedUp: true, newChat: false, needsReplacement: false });
-      expect(m[541]).toEqual({ gameId: 541, signedUp: true, newChat: true, needsReplacement: true });
+      expect(m[540]).toEqual({ gameId: 540, signedUp: true, newChat: false, needsReplacement: false, result: null });
+      expect(m[541]).toEqual({ gameId: 541, signedUp: true, newChat: true, needsReplacement: true, result: null });
       expect(m[544]?.signedUp).toBe(true);
       expect(m[545]?.signedUp).toBe(true);
       expect(m[549]?.signedUp).toBe(true);
@@ -154,7 +160,30 @@ describe.runIf(withFixtures)('the 5.2 lists', () => {
 
     it("marks a needed replacement for everyone, but not someone else's chat", async () => {
       const m = byGame(await json<Marker[]>('mod', '/front/markers'));
-      expect(m[541]).toEqual({ gameId: 541, signedUp: true, newChat: false, needsReplacement: true });
+      expect(m[541]).toEqual({ gameId: 541, signedUp: true, newChat: false, needsReplacement: true, result: null });
+    });
+
+    it('gives your result in the 10 most recently ended: your seat against the winner, or Mod', async () => {
+      const player = byGame(await json<Marker[]>('player', '/front/markers'));
+      expect([player[544]?.result, player[545]?.result]).toEqual(['Won', 'Lost']);
+      const mod = byGame(await json<Marker[]>('mod', '/front/markers'));
+      expect([544, 545, 546, 547].map((id) => mod[id]?.result)).toEqual(['Mod', 'Mod', 'Mod', 'Mod']);
+    });
+
+    it("puts the override first, gives Other and Unknown, and a moderator's own seat over Mod", async () => {
+      // ListFirst in 546 (an Other win), ListSecond in 547's seat with no side, ListMod in 547's Evil seat.
+      await rootQuery(`INSERT INTO Players (seat_id, game_id, user_id, holder_number)
+                       VALUES (54601,546,1032,1),(54702,547,1033,1),(54701,547,1030,1)`);
+      await rootQuery("UPDATE Seats SET result_override = 'Won' WHERE id = 54501");
+      try {
+        expect(byGame(await json<Marker[]>('player', '/front/markers'))[545]?.result).toBe('Won');
+        expect(byGame(await json<Marker[]>('first', '/front/markers'))[546]?.result).toBe('Other');
+        expect(byGame(await json<Marker[]>('second', '/front/markers'))[547]?.result).toBe('Unknown');
+        expect(byGame(await json<Marker[]>('mod', '/front/markers'))[547]?.result).toBe('Lost');
+      } finally {
+        await rootQuery('UPDATE Seats SET result_override = NULL WHERE id = 54501');
+        await rootQuery('DELETE FROM Players WHERE seat_id IN (54601, 54701, 54702)');
+      }
     });
 
     it('clears new chat once the rooms are read', async () => {
