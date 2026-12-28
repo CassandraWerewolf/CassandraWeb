@@ -230,6 +230,17 @@ describe.runIf(withFixtures)('the 5.4a player pages', () => {
       expect(await json<Profile>('out', '/players/1072/profile')).toMatchObject({ hasProfile: false, realName: null, timeZone: null });
     });
 
+    it('the avatar is its /avatars/ address, never the bare file name', async () => {
+      try {
+        await rootQuery("UPDATE Bio SET avatar = '1071-9001.webp' WHERE user_id = 1071");
+        expect((await json<Profile>('out', '/players/1071/profile')).avatar).toBe('/avatars/1071-9001.webp');
+        await rootQuery("UPDATE Bio SET avatar = 'Ann.jpg' WHERE user_id = 1071");
+        expect((await json<Profile>('out', '/players/1071/profile')).avatar).toBeNull();
+      } finally {
+        await rootQuery('UPDATE Bio SET avatar = NULL WHERE user_id = 1071');
+      }
+    });
+
     it('saves only your own, cleaned', async () => {
       const res = await call('cara', 'PUT', '/me/profile', { ...ANN_PROFILE, realName: '  Cara  ', comments: '<script>x()</script>hey', birthday: null });
       expect(res.statusCode, res.body).toBe(200);
