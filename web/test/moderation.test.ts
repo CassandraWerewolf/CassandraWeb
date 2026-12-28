@@ -5,7 +5,7 @@ import { PiniaColada } from '@pinia/colada'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import type { GameEdit, GameSeat, GameSeats, GameSummary, SeatOrderSetup } from 'cassy-shared/api'
 import { createPinia } from 'pinia'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
@@ -281,6 +281,21 @@ describe('Add a New Game', () => {
     api.answers['GET threads/3500001'] = { ...summary, id: 777, threadId: 3500001 }
     await press(wrapper, 'Add Game')
     expect(router.currentRoute.value.path).toBe('/game/3500001')
+    wrapper.unmount()
+  })
+
+  it('with "Physics game" ticked, the made game opens its Physics setup', async () => {
+    const api = fakeApi({ me: PLAYER })
+    const { wrapper, router } = await mountAt('/games/new')
+    const box = wrapper.findAllComponents({ name: 'VCheckbox' }).find((c) => c.props('label') === 'Physics game')
+    expect(box?.props('modelValue')).toBe(false)
+    await box!.find('input').setValue(true)
+    await fill(wrapper, 3500001)
+    api.answers['POST games'] = { id: 777 }
+    // Where the form goes, without loading the Physics page itself.
+    const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+    await press(wrapper, 'Add Game')
+    expect(push).toHaveBeenCalledWith('/game/3500001/physics')
     wrapper.unmount()
   })
 })

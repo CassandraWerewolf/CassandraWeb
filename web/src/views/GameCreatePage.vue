@@ -3,7 +3,9 @@
      its moderator. It sends POST /api/games, which checks the thread on BGG before
      saving anything; a refusal about the thread shows under the thread box, anything
      else under the form. Once the game is made, its page opens (Cassandra posts the
-     player list in the thread). Login required. -->
+     player list in the thread). With "Physics game" ticked, the new game's Physics setup
+     opens instead: a game uses physics once it has a setup, so there is nothing else to
+     switch on. Login required. -->
 <script setup lang="ts">
 import { useQueryCache } from '@pinia/colada'
 import type { GameCreate } from 'cassy-shared/api'
@@ -16,6 +18,8 @@ import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
 const router = useRouter()
+/** A physics game: its Physics setup opens next. */
+const physics = ref(false)
 const queryCache = useQueryCache()
 const threadError = ref<string | null>(null)
 const formError = ref<string | null>(null)
@@ -32,7 +36,7 @@ async function submit(body: GameCreate) {
     await createGame(body)
     void queryCache.invalidateQueries({ key: keys.front })
     void queryCache.invalidateQueries({ key: ['lists'] })
-    await router.push(`/game/${body.threadId}`)
+    await router.push(physics.value ? `/game/${body.threadId}/physics` : `/game/${body.threadId}`)
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)
     if (e instanceof ApiError && THREAD_CODES.has(e.code)) threadError.value = message
@@ -49,6 +53,13 @@ async function submit(body: GameCreate) {
     Start the thread on BoardGameGeek first, then fill this in. Players sign up here, and Cassandra posts the player list in the
     thread and keeps it up to date as they join and leave.
   </p>
+  <div class="intro">
+    <v-checkbox v-model="physics" label="Physics game" density="compact" hide-details />
+    <p v-if="physics" class="note">
+      Once the game is added, its Physics setup opens, where you build the game's world: places, exits and items. The
+      <router-link to="/help/physics">Physics Guide</router-link> explains it.
+    </p>
+  </div>
   <GameForm
     :moderator="user.name ?? ''"
     submit-text="Add Game"
@@ -64,5 +75,9 @@ async function submit(body: GameCreate) {
 .intro {
   max-width: 620px;
   margin-bottom: 12px;
+}
+.note {
+  font-size: 12px;
+  color: #555;
 }
 </style>

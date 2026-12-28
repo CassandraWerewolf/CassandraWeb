@@ -69,7 +69,7 @@ export const GAME_NOTICE = `
 r{Please limit posts after you have been killed: no moderator is on duty to police them.}r
 
 b{[b]Notice:[/b]
-Cassandra is moderating this game by herself. Questions go to the Cassandra thread on BGG: https://boardgamegeek.com/thread/168792}b
+Cassandra is moderating this game by herself. Questions go to the Create your own Automod Template thread on BGG: https://boardgamegeek.com/thread/168792/create-your-own-automod-template}b
 `;
 
 // The placeholders are filled by fillRuleset in shared/ (the template page's preview uses it too).

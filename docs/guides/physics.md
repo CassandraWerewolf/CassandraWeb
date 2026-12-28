@@ -6,10 +6,13 @@ carries out their orders on a schedule you choose, and opens and closes chat
 rooms as they go: a place can have its own room, and so can an item.
 
 This guide explains how to build a world on the game's Physics page, what
-players can do in it, and how their orders are carried out. Open the Physics
-page from **Activate/Configure Physics System** in the game page's Moderator
-Controls. It has a tab for each part: Players, Locations, Exits, Items,
-Templates and Settings.
+players can do in it, and how their orders are carried out. To start a new
+physics game, click **Add a Game in Sign-up** on the front page and tick
+**Physics game**: the game is added in Sign-up, then its Physics page
+opens. For a game you already run,
+open the Physics page from **Activate/Configure Physics System** in the game
+page's Moderator Controls. It has a tab for each part: Players, Locations,
+Exits, Items, Templates and Settings.
 
 ## Who can set it up, and when
 
