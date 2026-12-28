@@ -1,15 +1,16 @@
 -- stats_refresh: work out every Fun Statistic and store its rows.
 --
 -- Access: jobs
--- Called by: the jobs service, hourly (phase 6); until then
---   npm run stats:refresh (server/src/stats/refresh.ts)
+-- Called by: the jobs service, once a day (server/src/jobs/daily.ts refreshStats,
+--   Job_runs name 'stats'); by hand, npm run stats:refresh
+--   (server/src/stats/refresh.ts)
 --   (inventory: werewolf/stats/index.php, rpc:get_stat, table:Stats)
 -- Parameters: none
 -- Returns: one row per stat: stat_id, title, row_count, took_ms
 -- Errors: none of its own; a failing stat stops the run (the stats already
 --   done keep their new rows, the rest their old ones)
 --
--- First it fills three temporary tables that several stats read:
+-- First it fills four temporary tables that several stats read:
 --   stat_finished_games     the games whose results and chat everyone may
 --                           see: Finished (a sub-thread: once its main game
 --                           is; perm_effective_status)
@@ -20,6 +21,10 @@
 --   stat_chat_by_player     per person: messages typed in those games'
 --                           rooms, and how many of those rooms they had a
 --                           place in (their own, or a seat's they held)
+--   stat_posts_by_player_game  per person per game, any status: their BGG
+--                           posts (one pass over Posts, the biggest table,
+--                           instead of one per stat: stats 1, 4, 5, 8, 17,
+--                           18, 21, 22 and 29 read it)
 -- Then each stat in its own transaction: its old rows go, stat_<id> writes
 -- the new ones, and its count and time are set, so a page reading during
 -- the run sees a whole stat, old or new. A stat whose procedure is no longer
@@ -37,11 +42,11 @@ BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN
     ROLLBACK;
-    DROP TEMPORARY TABLE IF EXISTS stat_chat_by_player, stat_results_by_player, stat_finished_games;
+    DROP TEMPORARY TABLE IF EXISTS stat_posts_by_player_game, stat_chat_by_player, stat_results_by_player, stat_finished_games;
     RESIGNAL;
   END;
 
-  DROP TEMPORARY TABLE IF EXISTS stat_chat_by_player, stat_results_by_player, stat_finished_games;
+  DROP TEMPORARY TABLE IF EXISTS stat_posts_by_player_game, stat_chat_by_player, stat_results_by_player, stat_finished_games;
   CREATE TEMPORARY TABLE stat_finished_games (id int unsigned NOT NULL, PRIMARY KEY (id))
     SELECT g.id FROM Games g WHERE perm_effective_status(g.id) <=> 'Finished';
 
@@ -76,6 +81,13 @@ BEGIN
             JOIN stat_finished_games f ON f.id = r.game_id
            GROUP BY x.user_id) y ON y.user_id = c.user_id
      SET c.rooms = y.rooms;
+
+  CREATE TEMPORARY TABLE stat_posts_by_player_game (
+      game_id int unsigned NOT NULL, user_id int unsigned NOT NULL, posts bigint NOT NULL,
+      PRIMARY KEY (game_id, user_id), KEY (user_id))
+    SELECT p.game_id, p.user_id, COUNT(*) AS posts
+      FROM Posts p
+     GROUP BY p.game_id, p.user_id;
 
   WHILE v_i < JSON_LENGTH(v_ids) DO
     SET v_id = JSON_VALUE(v_ids, CONCAT('$[', v_i, ']'));
@@ -137,7 +149,7 @@ BEGIN
   DELETE FROM Stat_results WHERE refreshed_at < v_run;
   COMMIT;
 
-  DROP TEMPORARY TABLE IF EXISTS stat_chat_by_player, stat_results_by_player, stat_finished_games;
+  DROP TEMPORARY TABLE IF EXISTS stat_posts_by_player_game, stat_chat_by_player, stat_results_by_player, stat_finished_games;
 
   SELECT r.stat_id, r.title, r.row_count, r.took_ms FROM Stat_results r ORDER BY r.stat_id;
 END

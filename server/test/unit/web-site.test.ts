@@ -370,7 +370,7 @@ describe('mixed versions during a deploy', () => {
   });
 
   it('the jobs service sweeps the shared folder once a day, when it has one', async () => {
-    expect(dailyTasks({}, null).map((t) => t.name)).toEqual(['stale_games', 'avatars', 'live_events_trim']);
+    expect(dailyTasks({}, null).map((t) => t.name)).toEqual(['stale_games', 'avatars', 'live_events_trim', 'stats']);
     const shared = tree(join(top, 'shared-daily'), { 'web/assets/old.js': 'o' });
     const old = new Date(Date.now() - (SHARED_ASSET_MAX_AGE_DAYS + 1) * 86_400_000);
     utimesSync(join(shared, 'web/assets/old.js'), old, old);

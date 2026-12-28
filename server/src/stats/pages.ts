@@ -1,6 +1,6 @@
 // Fun Statistics, as the API uses them (step 5.4b). Every stat is worked out
-// ahead of time by stats_refresh (sql/procedures/stats/; hourly in the jobs
-// service, npm run stats:refresh until then); this module only reads the
+// ahead of time by stats_refresh (sql/procedures/stats/; once a day in the jobs
+// service, or by hand with npm run stats:refresh); this module only reads the
 // stored answer as the logged-in user and turns it into the shapes of
 // cassy-shared/api stats.ts.
 

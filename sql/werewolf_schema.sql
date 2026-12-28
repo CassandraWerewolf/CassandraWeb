@@ -1260,7 +1260,7 @@ INSERT INTO `User_levels` (`id`, `name`) VALUES (0,'Blocked'),(1,'Admin'),(2,'St
 --
 
 CREATE TABLE `Job_runs` (
-  `name` varchar(40) NOT NULL COMMENT 'The daily job: stale_games, avatars, live_events_trim or web_assets',
+  `name` varchar(40) NOT NULL COMMENT 'The daily job: stale_games, avatars, live_events_trim, web_assets or stats',
   `last_day` date DEFAULT NULL COMMENT 'The (UTC) day of the last run claimed',
   `started_at` datetime(3) DEFAULT NULL COMMENT 'When the last run started',
   `finished_at` datetime(3) DEFAULT NULL COMMENT 'NULL while running, or when the last run broke off',

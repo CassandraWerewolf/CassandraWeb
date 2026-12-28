@@ -2,7 +2,8 @@
 // missed day caught up after a restart, never twice), each job in its own
 // try/catch, the daily loop in the service, and each job's flow with
 // callProc stubbed: the stale-game job (its GeekMails' words too), the avatar
-// refresh (a fake refresh, never BGG) and the live-event trim.
+// refresh (a fake refresh, never BGG), the live-event trim and the Fun
+// Statistics.
 import { mkdtemp, rm, utimes, writeFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,7 +20,7 @@ vi.mock('../../src/db/callProc.ts', () => ({
   },
 }));
 
-const { dailyRound, dailyTime, dueDay, trimLiveEvents } = await import('../../src/jobs/daily.ts');
+const { dailyRound, dailyTime, dueDay, refreshStats, trimLiveEvents } = await import('../../src/jobs/daily.ts');
 const { runService } = await import('../../src/jobs/service.ts');
 const { byModerator, canceledMail, dayText, deadlineText, staleGamesDaily, staleGamesRun, warningMail } = await import('../../src/jobs/staleGames.ts');
 const { avatarsDaily, avatarsRun } = await import('../../src/jobs/avatars.ts');
@@ -133,6 +134,11 @@ describe('the daily schedule', () => {
     answers.live_events_trim = () => [{ deleted: '12' }];
     expect(await trimLiveEvents()).toBe('12 live events deleted');
   });
+
+  it('the Fun Statistics report how many stats were worked out', async () => {
+    answers.stats_refresh = () => [{ stat_id: 1 }, { stat_id: 2 }, { stat_id: 3 }];
+    expect(await refreshStats()).toBe('3 Fun Statistics worked out');
+  });
 });
 
 describe('the daily loop in the jobs service', () => {
@@ -147,7 +153,7 @@ describe('the daily loop in the jobs service', () => {
     let rings = 0;
     const run = runService({
       deps: { fetchThread: async () => null, scanVotes: async () => ({ updatedTally: null }), log: (l: string) => log.push(l) },
-      signal: stop.signal, roundMs: 60_000, statsEveryMs: 0, dailyCheckMs: 2,
+      signal: stop.signal, roundMs: 60_000, dailyCheckMs: 2,
       ring: async () => void rings++,
       daily: [{ name: 'job', run: async () => `ran ${++ran}` }],
       dailyDeps: { claim: runs.claim, done: runs.done, now: at('2026-12-25T11:00:00Z') },
@@ -167,7 +173,7 @@ describe('the daily loop in the jobs service', () => {
     let checks = 0;
     const run = runService({
       deps: { fetchThread: async () => null, scanVotes: async () => ({ updatedTally: null }), log: (l: string) => log.push(l) },
-      signal: stop.signal, roundMs: 60_000, statsEveryMs: 0, dailyCheckMs: 2,
+      signal: stop.signal, roundMs: 60_000, dailyCheckMs: 2,
       daily: [{ name: 'job', run: async () => 'x' }],
       dailyDeps: {
         now: () => {

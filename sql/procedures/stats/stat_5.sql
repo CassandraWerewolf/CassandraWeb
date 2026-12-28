@@ -2,6 +2,8 @@
 --
 -- Access: none
 -- Called by: stats_refresh, inside its transaction for this stat
+--   reads the temporary table stat_posts_by_player_game
+--   that stats_refresh fills
 --   (inventory: werewolf/stats/index.php, Stats row 5)
 -- Parameters: none
 -- Returns: nothing; writes the stat's title and columns (stat_header) and
@@ -19,7 +21,7 @@ BEGIN
   INSERT INTO Stat_rows (stat_id, pos, data)
   SELECT 5, ROW_NUMBER() OVER (ORDER BY x.posts DESC, g.id, u.name, u.id),
          JSON_OBJECT('player', JSON_OBJECT('id', u.id, 'name', u.name), 'game', JSON_OBJECT('id', g.id, 'number', g.number, 'title', g.title, 'threadId', g.thread_id), 'posts', x.posts)
-    FROM (SELECT user_id, game_id, COUNT(*) AS posts FROM Posts GROUP BY user_id, game_id) x
+    FROM stat_posts_by_player_game x
     JOIN Users u ON u.id = x.user_id
     JOIN Games g ON g.id = x.game_id;
 END

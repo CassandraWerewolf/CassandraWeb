@@ -1,8 +1,9 @@
 // The jobs service's daily jobs (phase 6; replaces the scripts loop's
 // stamp-file checks in docker-compose.prod.yml and the --apply runs of
 // bin/stale_games.php and bin/avatars.php): the stale-game job
-// (src/jobs/staleGames.ts), the avatar refresh (src/jobs/avatars.ts) and the
-// live-event trim (procedure live_events_trim).
+// (src/jobs/staleGames.ts), the avatar refresh (src/jobs/avatars.ts), the
+// live-event trim (procedure live_events_trim) and the Fun Statistics
+// (procedure stats_refresh).
 //
 // Each runs once a day at a fixed UTC time (CASSY_DAILY_AT_UTC, default
 // 10:00, 4 or 5 in the morning on the game clock). The day it last ran is
@@ -23,7 +24,7 @@ export const DAILY_CHECK_MS = 60_000;
 
 /** One daily job: its Job_runs name and the work. */
 export interface DailyTask {
-  /** Job_runs.name: 'stale_games', 'avatars', 'live_events_trim', 'web_assets'. */
+  /** Job_runs.name: 'stale_games', 'avatars', 'live_events_trim', 'web_assets', 'stats'. */
   name: string;
   /** Does the job; resolves to a line of counts for the log and Job_runs.result. */
   run: () => Promise<string>;
@@ -142,4 +143,17 @@ export async function dailyRound(tasks: readonly DailyTask[], deps: DailyDeps): 
 export async function trimLiveEvents(): Promise<string> {
   const [row] = await callProc<{ deleted: number }>('jobs', 'live_events_trim');
   return `${Number(row?.deleted ?? 0)} live events deleted`;
+}
+
+/**
+ * The Fun Statistics: works out every stat and stores its rows (stats_refresh).
+ *
+ * @returns the counts line for the log and Job_runs
+ * @remarks Daily, not hourly: about 24 s of database work on production, and the
+ *   stats pages don't need fresher numbers. A restart doesn't run it again the same
+ *   day (Job_runs).
+ */
+export async function refreshStats(): Promise<string> {
+  const rows = await callProc('jobs', 'stats_refresh');
+  return `${rows.length} Fun Statistics worked out`;
 }
