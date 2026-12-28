@@ -8,13 +8,4 @@
 #    (docs/security/quarterly-review.md).
 #  - Prefer fixing over ignoring. Never add an entry just to make CI pass.
 
-misconfigurations:
-  - id: DS-0002
-    paths:
-      - php/Dockerfile
-    statement: >-
-      "Image user should not be root". The official php:*-apache image starts
-      Apache's main process as root so it can bind ports 80/443 and read the
-      TLS keys, then runs every worker that handles requests as www-data.
-      Reviewed 2026-11-22.
-    expired_at: 2027-02-20
+misconfigurations: []

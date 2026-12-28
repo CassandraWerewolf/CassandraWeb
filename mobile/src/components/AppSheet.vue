@@ -1,5 +1,5 @@
 <!-- Every bottom sheet in the app: Vuetify's v-bottom-sheet + v-card, with the
-     app's look (rounded top, card colour, a faint top edge) and swipe down to close.
+     app's look (rounded top, card color, a faint top edge) and swipe down to close.
      A sheet supplies only its contents:
 
        <AppSheet v-model="open" scrollable>
@@ -36,7 +36,7 @@ const swipe = useSheetSwipe(() => (open.value = false))
   background: rgb(var(--v-theme-card)) !important;
   border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
 }
-/* Lists inside a sheet take the sheet's colour instead of painting surface bands. */
+/* Lists inside a sheet take the sheet's color instead of painting surface bands. */
 .app-sheet :deep(.v-list) {
   background: transparent;
 }

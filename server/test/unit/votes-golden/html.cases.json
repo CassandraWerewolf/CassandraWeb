@@ -1,0 +1,186 @@
+[
+  {
+    "id": "plain bold vote",
+    "html": "<b>[vote Alice]</b>"
+  },
+  {
+    "id": "line breaks, a quote, accents, an image",
+    "html": "Hi<br/>\n<b>[vote bob]</b>\r\nx<div class=\"quote\">q<b>[vote al]</b></div> café &amp; <b>[ vote:  José]</b><img src=\"https://x/y/smile.gif\" alt=\"s\">"
+  },
+  {
+    "id": "nested quotes",
+    "html": "<div class='quote'><div class='quote'>inner</div>outer</div>after <b>[vote x]</b>"
+  },
+  {
+    "id": "bold never closed",
+    "html": "<b>[vote Bob] and more\nnext line"
+  },
+  {
+    "id": "a quote inside bold",
+    "html": "<b>[vote Bob]<div class=\"quote\">q</div> tail</b> end"
+  },
+  {
+    "id": "empty elements",
+    "html": "<b></b> text <i></i> <br> <hr>"
+  },
+  {
+    "id": "escaped tags and entities",
+    "html": "&lt;b&gt;[vote x]&lt;/b&gt; &nbsp; &eacute; &#8212; &#39; &quot;"
+  },
+  {
+    "id": "attributes",
+    "html": "<a href=\"http://x/?a=1&amp;b=2\" title=\"say &quot;hi&quot;\">link</a>"
+  },
+  {
+    "id": "nested formatting",
+    "html": "<center><font color=\"red\"><b>[vote alice]</b></font></center>"
+  },
+  {
+    "id": "a paragraph inside bold",
+    "html": "<b>one<p>[vote bob]</p></b>"
+  },
+  {
+    "id": "a comment",
+    "html": "<!-- c --><b>[vote a]</b>"
+  },
+  {
+    "id": "a table",
+    "html": "<table><tr><td><b>[vote x]</b></td></tr></table>"
+  },
+  {
+    "id": "upper-case tags",
+    "html": "<B>[VOTE Bob]</B>"
+  },
+  {
+    "id": "a stray less-than",
+    "html": "a < b <b>[vote c]</b>"
+  },
+  {
+    "id": "a list",
+    "html": "<ul><li><b>[vote a]</b></li></ul>"
+  },
+  {
+    "id": "a Windows-1252 number",
+    "html": "a &#150; b"
+  },
+  {
+    "id": "strike and italic",
+    "html": "<s>[vote x]</s> <i><b>[vote y]</b></i>"
+  },
+  {
+    "id": "spans and line breaks",
+    "html": "<span style=\"color:blue\">x</span><br/>\n<br/>\n<b>[unvote]</b>"
+  },
+  {
+    "id": "bold across a line break",
+    "html": "<b>[vote bob]<br/>\n</b>"
+  },
+  {
+    "id": "text only",
+    "html": "just words"
+  },
+  {
+    "id": "unclosed bold before a paragraph",
+    "html": "<b>[vote a] text<p>more</p> [vote b]</b>"
+  },
+  {
+    "id": "bold inside a table cell, closed by the next cell",
+    "html": "<table><tr><td><b>[vote a]<td>[vote b]</b></td></tr></table>"
+  },
+  {
+    "id": "list items close each other",
+    "html": "<ul><li><b>[vote a]<li>[vote b]</b></ul>"
+  },
+  {
+    "id": "nested bold",
+    "html": "<b><b>[vote a]</b></b>"
+  },
+  {
+    "id": "stray end tags",
+    "html": "</b></div><b>[vote a]</i></b></p>"
+  },
+  {
+    "id": "end tag blocked by a div",
+    "html": "<b><div>x</b>[vote a]</div></b>"
+  },
+  {
+    "id": "self-closing bold",
+    "html": "<b/>[vote a]</b>"
+  },
+  {
+    "id": "attributes without values",
+    "html": "<font color=red size>hi</font><input checked>"
+  },
+  {
+    "id": "entities without a semicolon",
+    "html": "a &amp b &lt c &AMP; &nbsp &#x41 &#65; &#x; &#; &#0; &#xD800;"
+  },
+  {
+    "id": "script and style",
+    "html": "<script>if (a<b) x();</script><style>b{}</style><b>[vote a]</b>"
+  },
+  {
+    "id": "an unclosed comment",
+    "html": "<b>[vote a]</b><!-- never closed <b>[vote b]</b>"
+  },
+  {
+    "id": "only a comment",
+    "html": "<!-- nothing else -->"
+  },
+  {
+    "id": "only spaces",
+    "html": "   \n  "
+  },
+  {
+    "id": "leading spaces and a doctype",
+    "html": "  <!DOCTYPE html><b>[vote a]</b>"
+  },
+  {
+    "id": "explicit html and body",
+    "html": "<html><body><b>[vote a]</b></body></html>after"
+  },
+  {
+    "id": "a quote deep inside bold in a paragraph",
+    "html": "text <b>[vote a]<div><div>q</div></div> [vote b]</b>"
+  },
+  {
+    "id": "font closed by a cell",
+    "html": "<table><tr><td><font color=\"x\"><b>[vote a]</td><td>b</td></tr></table>"
+  },
+  {
+    "id": "center inside bold",
+    "html": "<b><center>[vote a]</center></b>"
+  },
+  {
+    "id": "heading inside bold",
+    "html": "<b><h1>[vote a]</h1></b>"
+  },
+  {
+    "id": "a processing instruction",
+    "html": "<?xml x?><b>[vote a]</b>"
+  },
+  {
+    "id": "tabs and blank text between tags",
+    "html": "<b>\t</b>\n<i> </i>\n<br>\n"
+  },
+  {
+    "id": "control characters",
+    "html": "a\u0001b\bc<b>[vote\u000bx]</b>"
+  },
+  {
+    "id": "less-than before odd characters",
+    "html": "<1 <_x <:y <.z <!x> <b>[vote a]</b>"
+  },
+  {
+    "id": "attribute quoting",
+    "html": "<a href='x\"y' title=a&amp;b>l</a><img src=x/>"
+  },
+  {
+    "id": "uppercase attribute names and values",
+    "html": "<FONT COLOR=\"RED\">x</FONT>"
+  },
+  {
+    "id": "text after a closed html",
+    "html": "<b>[vote a]</b></html> trailing <b>[vote b]</b>"
+  }
+]

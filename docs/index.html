@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+  The GitHub Pages front page (Settings > Pages: deploy from the main branch, /docs folder).
+  .nojekyll beside it makes Pages serve every file as it is. No scripts, nothing from
+  other sites. The list of every document: README.md in this folder.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cassandra Web: developer reference</title>
+    <style>
+      body { font: 14px/1.5 Verdana, Helvetica, Arial, sans-serif; color: #222; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+      h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+      h2 { font-size: 1.1rem; margin-top: 2rem; border-bottom: 1px solid #ccc; }
+      a { color: #1a4f9c; }
+      p.lead { color: #555; margin-top: 0; }
+      li { margin: 0.25rem 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Cassandra Web</h1>
+    <p class="lead">
+      The code behind <a href="https://cassandrawerewolf.com">cassandrawerewolf.com</a>, the site
+      for games of Werewolf played on BoardGameGeek. This is its developer reference.
+    </p>
+
+    <h2>API reference</h2>
+    <ul>
+      <li><a href="api/">Every endpoint</a>: who may call it, what it takes and what it answers (Swagger UI)</li>
+      <li><a href="api/openapi.json">openapi.json</a>: the same, as an OpenAPI 3.1 file</li>
+    </ul>
+
+    <h2>Data model</h2>
+    <ul>
+      <li><a href="dev/erd/overview.svg">Overview</a>: every table, by area (click an area to open it)</li>
+      <li><a href="dev/erd/games.svg">Games and seats</a></li>
+      <li><a href="dev/erd/votes.svg">Posts and votes</a></li>
+      <li><a href="dev/erd/chat.svg">Chat and live updates</a></li>
+      <li><a href="dev/erd/physics.svg">Physics</a></li>
+      <li><a href="dev/erd/automod.svg">Automod</a></li>
+      <li><a href="dev/erd/players.svg">Players and accounts</a></li>
+      <li><a href="dev/erd/stats.svg">Stats and awards</a></li>
+      <li><a href="dev/erd/jobs.svg">Jobs, push and BGG</a></li>
+    </ul>
+    <p>
+      How to read them: <a href="https://github.com/CassandraWerewolf/CassandraWeb/blob/main/docs/dev/erd/README.md">the diagrams' notes</a>.
+    </p>
+
+    <h2>Everything else</h2>
+    <ul>
+      <li><a href="https://github.com/CassandraWerewolf/CassandraWeb">The code on GitHub</a></li>
+      <li><a href="https://github.com/CassandraWerewolf/CassandraWeb/blob/main/AGENTS.md">Start here</a>: the project's rules and where each topic is written up</li>
+      <li><a href="https://github.com/CassandraWerewolf/CassandraWeb/blob/main/docs/README.md">Every document</a>, by who it's for</li>
+    </ul>
+  </body>
+</html>

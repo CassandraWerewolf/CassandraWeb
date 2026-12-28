@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { defineComponent } from 'vue'
 import { useSessionStore } from './stores/session'
 
@@ -23,8 +23,9 @@ export const scrollByPath = new Map<string, number>()
 const InApp = defineComponent({ name: 'InApp', render: () => null })
 
 const router = createRouter({
-  // Hash URLs (/m/#/chat) need no Apache rewrite rules when deployed.
-  history: createWebHashHistory(),
+  // Plain addresses under /m/ (/m/chat/5): the server answers any of them with the
+  // app's page. Old /m/#/… bookmarks open the Games tab.
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/login',
@@ -41,7 +42,23 @@ const router = createRouter({
       // The composer replaces the tab bar; the room sets its own scroll position.
       meta: { hideNav: true, ownScroll: true },
     },
+    {
+      path: '/chat/:roomId(\\d+)/thread/:rootId(\\d+)',
+      name: 'thread',
+      // The room's own screen, showing one thread (its first message, then the replies).
+      component: () => import('./views/ChatRoomView.vue'),
+      meta: { hideNav: true, ownScroll: true },
+    },
     { path: '/signups', name: 'signups', component: InApp, meta: { tab: true } },
+    // The full site (the pill's 🌐): the main site in a frame, views/SiteView.vue.
+    // Open to the logged out too, as the site is (the login screen links here).
+    { path: '/site', name: 'site', component: InApp, meta: { tab: true, public: true } },
+    {
+      path: '/settings/notifications',
+      name: 'notifications',
+      component: () => import('./views/NotificationsView.vue'),
+      meta: { hideNav: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior(to, _from, saved) {
@@ -60,6 +77,14 @@ router.beforeEach(async (to, from) => {
     return { name: 'login', query: to.fullPath === '/' ? {} : { next: to.fullPath } }
   }
   if (session.status === 'in' && to.name === 'login') return { path: '/' }
+
+  // A notification about a thread reply links to /m/chat/<room>?thread=<first message>.
+  // Here rather than in the room's route, so it works from that same room too.
+  const thread = to.query.thread
+  if (to.name === 'room' && typeof thread === 'string' && /^\d+$/.test(thread)) {
+    return { name: 'thread', params: { roomId: to.params.roomId, rootId: thread } }
+  }
 })
 
+/** The app's router: plain addresses under /m/, the login guard, and each tab's scroll memory. */
 export default router

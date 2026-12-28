@@ -3,7 +3,8 @@
 <script setup lang="ts">
 import { mdiChevronLeft, mdiChevronRight, mdiWeb } from '@mdi/js'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import LoadError from '@/components/LoadError.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import GameCard from '@/components/GameCard.vue'
 import SignupCard from '@/components/SignupCard.vue'
@@ -29,11 +30,6 @@ function openActions(gameId: number) {
   sheetOpen.value = true
 }
 
-onMounted(() => {
-  if (!games.loaded) games.load()
-  if (!signups.loaded) signups.load()
-})
-
 async function refresh({ done }: PullToRefreshLoad) {
   await Promise.all([games.load(), signups.load(), chat.load()])
   done('ok')
@@ -55,7 +51,7 @@ const greeting = computed(() => {
 
 // The headline is the single most useful sentence for right now, most urgent first.
 const headline = computed(() => {
-  if (!games.loaded) return 'Checking the village…'
+  if (!games.loaded) return games.error ? 'The village is out of reach' : 'Checking the village…'
   const all = games.sorted
   if (all.length === 0) {
     const n = signups.shown.length
@@ -65,8 +61,8 @@ const headline = computed(() => {
   if (danger.value.length === 1 && onlyDanger) return `On the block in ${onlyDanger.title}`
   if (danger.value.length > 1) return `On the block in ${danger.value.length} games`
   if (all.some((g) => g.nearMiss)) return 'One vote from the block'
-  const nextDay = all.find((g) => g.phase === 'day' && g.next_deadline !== null)
-  if (nextDay?.next_deadline) return `Next dusk in ${formatCountdown(new Date(nextDay.next_deadline).getTime() - now.value)}`
+  const nextDay = all.find((g) => g.phase === 'day' && g.nextDeadline !== null)
+  if (nextDay?.nextDeadline) return `Next dusk in ${formatCountdown(new Date(nextDay.nextDeadline).getTime() - now.value)}`
   return 'Night falls on the village'
 })
 </script>
@@ -80,8 +76,9 @@ const headline = computed(() => {
         </template>
       </PageHeader>
 
+      <LoadError v-if="!games.loaded && games.error" :message="games.error" :retry="games.load" />
       <!-- First load: placeholders shaped like the cards -->
-      <div v-if="!games.loaded" class="stack">
+      <div v-else-if="!games.loaded" class="stack">
         <v-skeleton-loader v-for="n in 3" :key="n" type="list-item-avatar-two-line" class="glass skel" />
       </div>
 
@@ -113,9 +110,10 @@ const headline = computed(() => {
         </v-slide-group>
       </section>
 
-      <a class="classic muted" href="https://cassandrawerewolf.com/">
+      <!-- The app's Full site tab, as the pill's 🌐: the player stays in the app. -->
+      <router-link class="classic muted" to="/site" replace>
         <v-icon :icon="mdiWeb" size="16" /> Go to the full Cassandra site
-      </a>
+      </router-link>
     </div>
     <GameActionSheet v-model="sheetOpen" :game-id="sheetGame" />
   </v-pull-to-refresh>

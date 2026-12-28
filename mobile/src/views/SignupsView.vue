@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { mdiFilterRemoveOutline } from '@mdi/js'
 import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
+import LoadError from '@/components/LoadError.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SignupCard from '@/components/SignupCard.vue'
 import SignupFilterButton from '@/components/SignupFilterButton.vue'
 import { useSignupsStore } from '@/stores/signups'
 
 const signups = useSignupsStore()
-onMounted(() => {
-  if (!signups.loaded) signups.load()
-})
 
 async function refresh({ done }: PullToRefreshLoad) {
   await signups.load()
@@ -20,7 +18,7 @@ async function refresh({ done }: PullToRefreshLoad) {
 const subtitle = computed(() => {
   if (!signups.loaded) return ''
   const n = signups.shown.length
-  const m = signups.shown.filter((s) => s.i_am_in).length
+  const m = signups.shown.filter((s) => s.iAmIn).length
   const games = `${n} ${n === 1 ? 'game is' : 'games are'} looking for players`
   return m ? `${games}. You're signed up for ${m}.` : `${games}.`
 })
@@ -35,7 +33,8 @@ const subtitle = computed(() => {
         </template>
       </PageHeader>
 
-      <div v-if="!signups.loaded" class="stack">
+      <LoadError v-if="!signups.loaded && signups.error" :message="signups.error" :retry="signups.load" />
+      <div v-else-if="!signups.loaded" class="stack">
         <v-skeleton-loader v-for="n in 3" :key="n" type="article" class="glass skel" />
       </div>
       <v-empty-state

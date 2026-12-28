@@ -23,3 +23,13 @@ e302663c80b599eb164db1fb37883682cc04b356:werewolf/oauth/tests/OAuthRequestTest.p
 # put in the Portainer stack (BGG_API_TOKEN), checked working, and the old one
 # was REVOKED on 2026-11-21. The value in this old commit no longer works.
 c7954850fdfec4d35ac70178172e8e69c3c0842c:docker-compose.yml:generic-api-key:38
+
+# The Cassandra Discord server's public id (rule discord-client-id): the old
+# site's footer badge has always shown it, and Discord's public widget needs it.
+# Not a credential. Reviewed 2026-12-27.
+e3fda83aa0d62ea64ddc3e3ac6dafa597ac3e17a:server/src/discord/online.ts:discord-client-id:12
+
+# Made-up passwords in the password GeekMail test ("abc123def456",
+# "pw0123456789"); no account has them. Reviewed 2026-12-27.
+2d3f373b66f8d99fe16fccbf7a205f07b44f6bc3:server/test/unit/jobs-outbox.test.ts:generic-api-key:126
+2d3f373b66f8d99fe16fccbf7a205f07b44f6bc3:server/test/unit/jobs-outbox.test.ts:generic-api-key:261

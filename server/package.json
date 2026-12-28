@@ -1,0 +1,41 @@
+{
+  "name": "cassy-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev:api": "CASSY_ALLOWED_HOSTS=${CASSY_ALLOWED_HOSTS:-*} tsx watch --env-file-if-exists=.env src/api/server.ts",
+    "start:api": "tsx src/api/server.ts",
+    "db:procedures": "tsx src/db/deploy-procedures.ts",
+    "jobs": "tsx --env-file-if-exists=.env src/jobs/cli.ts",
+    "stats:refresh": "tsx --env-file-if-exists=.env src/stats/refresh.ts",
+    "openapi": "tsx src/openapi/cli.ts",
+    "erd": "tsx src/erd/cli.ts",
+    "automod:rulesets": "tsx src/db/automod-rulesets.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:db": "bash scripts/test-db-vm.sh",
+    "test:db:run": "vitest run --config vitest.db.config.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.6",
+    "@fastify/static": "11.0.0",
+    "@node-rs/argon2": "2.2.2",
+    "@node-rs/bcrypt": "2.0.0",
+    "cassy-shared": "0.1.0",
+    "fast-xml-parser": "5.12.2",
+    "fastify": "5.12.10",
+    "ioredis": "6.2.0",
+    "mysql2": "3.27.0",
+    "parse5": "8.1.1",
+    "sharp": "0.35.6",
+    "tsx": "4.23.16",
+    "web-push": "4.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

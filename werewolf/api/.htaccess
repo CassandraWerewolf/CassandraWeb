@@ -1,4 +1,0 @@
-# Shared API code (files starting with _) is included by the endpoints, never served.
-<FilesMatch "^_">
-    Require all denied
-</FilesMatch>

@@ -1,0 +1,43 @@
+{
+  "_about": "Made by PHP 8.5.13 (the old site's web container on the VM) on 2026-12-23, from made-up test passwords and a test key, so the TypeScript port is checked against the real PHP. The bgg cookie is the old v1 format, which the new code must refuse. Never real accounts or the real CASSY_COOKIE_KEY.",
+  "bcrypt_y": {
+    "password": "test-only correct horse",
+    "hash": "$2y$12$jR0sWla7SIXNuqee5Y5Zye6FzFrOCpf/Gl6pjNJYwYy.NqnHJ5l6i"
+  },
+  "wrapped": {
+    "password": "test-only wrapped",
+    "hash": "md5bcrypt$$2y$12$BfMXW9daaeWLzw0cZkXjxO00qnt08/0TWiM6k/HnfldfRMeXx0hei"
+  },
+  "md5": {
+    "password": "test-only md5",
+    "hash": "0269de50ce8fd3cc33008bfec9c7a669"
+  },
+  "cost10": {
+    "password": "test-only cost ten",
+    "hash": "$2y$10$87BaKwRNU77KDrudz59uROC8M1Xqoox78RoJLUZf4/y46xFdoULQi"
+  },
+  "long": {
+    "password": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLtail-ignored",
+    "hash": "$2y$12$IJDC8Ki7P.JKdYWq.TXFEOwa5cPYuSsSf5tbx2wgF0Xelp0QqYDA6"
+  },
+  "unicode": {
+    "password": "pässwörd ☃ test",
+    "hash": "$2y$12$kUKBoo8E6bNJ9pIvPxxo.ufCqD9k75USzjPmq4LzkeQX0SgJYASbm"
+  },
+  "placeholders": {
+    "_about": "The shapes of the random values written over every password after the 2026 breach (36 and 24 characters); made up here.",
+    "long": "9JzpRyH4EvWhHQBIgQQ7OSHoWhsYfv02sdon",
+    "short": "HVaTH5EXZfoN5r2ojzAV5C1u"
+  },
+  "token": {
+    "selector": "b6adb79f3c04901a",
+    "validator": "44b90868c5c38e2a4ebb61a2fffae77caeda158441ef89ecb8514b3dd7d1b32f",
+    "validator_sha256": "81891f81d219bda9eb4bf5cb3ce7e8f1900796ee340e85b54896ffa6460826e9"
+  },
+  "bgg": {
+    "key_b64": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+    "uid": 42,
+    "password": "bgg-pässword",
+    "cookie": "v1.1tUbmUj0xmJ3psFcNxN6_LiyXVaxoykVQALqkjTTHqp34C_gwmL8H-JDSe2_q60xs_QwFtQ"
+  }
+}

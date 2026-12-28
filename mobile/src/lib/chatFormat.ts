@@ -1,13 +1,14 @@
 // Chat formatting, Discord style: **bold**, *italic* or _italic_, ***both***,
-// __underline__, ~~strike~~. Messages are stored as HTML on the main site; the server turns the
-// markers into tags when a message is sent (chat_markup in php/chat_rules.php).
+// __underline__, ~~strike~~. Messages are stored as cleaned HTML; the server turns
+// the markers into tags when a message is sent (chatMarkup in cassy-shared/chat).
 //
-// - chatMarkup(): the same rules as the server, for the mockup's fake send and the
-//   composer's preview. Keep it in step with chat_markup().
+// - composerHtml(): the composer's own preview, with the same matching rules.
 // - toggleFormat(): what the composer's Format bar does to the highlighted text.
 // - plainText(): a stored message without its tags, for one-line previews.
+// - typedText(): a stored message back as typed, for editing it.
 // Showing a stored message is ChatText.vue's job (it never inserts raw HTML).
 
+/** A style the Format bar can toggle. */
 export type FormatStyle = 'bold' | 'italic' | 'underline' | 'strike'
 
 /** Marker, the character it's made of, and the tags it becomes. Longest markers first. */
@@ -20,40 +21,23 @@ const MARKS: [mark: string, char: string, open: string, close: string][] = [
   ['_', '_', '<i>', '</i>'],
 ]
 
+/** Escapes a string for use in a regular expression. */
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')
 
 // Parts left alone: HTML tags, web addresses, and words made only of punctuation
-// (faces like *_* or ~_~, which must not pair up). Same pattern as the server.
+// (faces like *_* or ~_~, which must not pair up). Same pattern as the server's
+// chatMarkup, used here by composerHtml.
 const PROTECTED = /(<[^>]*>|\b(?:https?:\/\/|www\.)[^\s<]+|(?<!\S)[!-/:;=-@[-`{-~]*[*_~][!-/:;=-@[-`{-~]*(?!\S))/iu
-
-/** Turn the markers in $text into <b>, <i>, <u>, <strike> and line breaks into <br>. */
-export function chatMarkup(text: string): string {
-  const parts = text.split(new RegExp(PROTECTED.source, 'giu'))
-  return parts
-    .map((part, i) => {
-      if (i % 2 === 1) return part // a tag, an address or a face
-      for (const [mark, char, open, close] of MARKS) {
-        const m = esc(mark)
-        const c = esc(char)
-        const re = new RegExp(`(?<![\\p{L}\\p{N}${c}])${m}(?=[^\\s${c}])([^\\n]*?[^\\s${c}])${m}(?![\\p{L}\\p{N}${c}])`, 'gu')
-        part = part.replace(re, (whole, inner: string) => (/[\p{L}\p{N}]/u.test(inner) ? `${open}${inner}${close}` : whole))
-      }
-      return part.replace(/\r\n|\r|\n/g, '<br>')
-    })
-    .join('')
-}
-
-/** Does the text contain anything chatMarkup() would format? (for the preview line) */
-export const hasFormatting = (text: string): boolean => chatMarkup(text) !== text
 
 const MARKER: Record<FormatStyle, string> = { bold: '**', italic: '*', underline: '__', strike: '~~' }
 
-/** How many times `ch` repeats just before index `at` (backwards) or from it (forwards). */
+/** How many copies of `ch` run backwards from just before index `at` in `s`. */
 function runBefore(s: string, at: number, ch: string): number {
   let n = 0
   while (at - n - 1 >= 0 && s[at - n - 1] === ch) n++
   return n
 }
+/** How many copies of `ch` run from `at` onward in `s`. */
 function runAfter(s: string, at: number, ch: string): number {
   let n = 0
   while (at + n < s.length && s[at + n] === ch) n++
@@ -118,7 +102,7 @@ export function activeStyles(text: string, start: number, end: number): Record<F
 /** A stored message as one line of plain text (tags removed, line breaks as spaces). */
 export function plainText(html: string): string {
   if (!html.includes('<') && !html.includes('&')) return html
-  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, ' '), 'text/html')
+  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, ' ').replace(/<img[^>]*>/gi, ' [picture] '), 'text/html')
   return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
@@ -155,4 +139,30 @@ export function composerHtml(text: string): string {
     const cls = STYLE[k]
     return code % 2 === 0 ? `<span class="mk">${mark}</span><span class="${cls}">` : `</span><span class="mk">${mark}</span>`
   })
+}
+
+/** The markers each tag came from, for {@link typedText}. */
+const TYPED: Record<string, string> = { b: '**', strong: '**', i: '*', em: '*', u: '__', s: '~~', strike: '~~', del: '~~' }
+
+/**
+ * A stored message back as it was typed: formatting as markers, line breaks as
+ * line breaks, mentions and links as their text, pictures as their address.
+ * For editing your own message.
+ */
+export function typedText(html: string): string {
+  if (!html.includes('<') && !html.includes('&')) return html
+  const walk = (node: Node): string =>
+    [...node.childNodes]
+      .map((child) => {
+        if (child.nodeType === Node.TEXT_NODE) return child.textContent ?? ''
+        if (child.nodeType !== Node.ELEMENT_NODE) return ''
+        const name = (child as Element).localName
+        if (name === 'br') return '\n'
+        // A Giphy or Tenor picture goes back to the address it was posted as.
+        if (name === 'a' && (child as Element).querySelector('img[src^="/ext/"]')) return (child as Element).getAttribute('href') ?? ''
+        const mark = TYPED[name] ?? ''
+        return `${mark}${walk(child)}${mark}`
+      })
+      .join('')
+  return walk(new DOMParser().parseFromString(html, 'text/html').body)
 }

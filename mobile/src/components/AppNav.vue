@@ -4,6 +4,7 @@
 import { mdiAccountPlus, mdiAccountPlusOutline, mdiCardsPlaying, mdiCardsPlayingOutline, mdiChat, mdiChatOutline, mdiWeb } from '@mdi/js'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { siteFrameToTop } from '@/lib/siteFrame'
 import { useChatStore } from '@/stores/chat'
 
 const route = useRoute()
@@ -23,14 +24,18 @@ const tabs = computed<Tab[]>(() => [
   { label: 'Games', to: '/', icon: mdiCardsPlayingOutline, active: mdiCardsPlaying },
   { label: 'Chat', to: '/chat', icon: mdiChatOutline, active: mdiChat, badge: chat.unreadRoomCount },
   { label: 'Sign-ups', to: '/signups', icon: mdiAccountPlusOutline, active: mdiAccountPlus },
+  // The main site itself, in the app's frame (views/SiteView.vue).
+  { label: 'Full site', to: '/site', icon: mdiWeb, active: mdiWeb },
 ])
 
 const isActive = (tab: Tab) => (tab.to === '/' ? route.path === '/' : route.path.startsWith(tab.to))
 
 // Changing tab replaces the history entry, as swiping does (usePageSwipe), so Back
 // leaves the tabs instead of retracing them. From a chat room it's a new step.
+// Tapping the tab on screen scrolls it to the top (the full site: inside its frame).
 function go(tab: Tab) {
-  if (route.path === tab.to) window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (route.path === tab.to && tab.to === '/site') siteFrameToTop()
+  else if (route.path === tab.to) window.scrollTo({ top: 0, behavior: 'smooth' })
   else if (route.meta.tab) router.replace(tab.to)
   else router.push(tab.to)
 }
@@ -58,9 +63,6 @@ function go(tab: Tab) {
       >
         <v-icon :icon="isActive(tab) ? tab.active : tab.icon" size="26" />
       </v-badge>
-    </v-btn>
-    <v-btn class="tab" variant="text" rounded="pill" href="https://cassandrawerewolf.com/" aria-label="Go to the full site">
-      <v-icon :icon="mdiWeb" size="26" />
     </v-btn>
   </nav>
 </template>

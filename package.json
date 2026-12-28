@@ -1,0 +1,41 @@
+{
+  "name": "cassandra",
+  "private": true,
+  "description": "npm workspaces for the rebuilt site: shared, server, the desktop site (web) and the mobile app (mobile).",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web",
+    "mobile"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev:api": "npm run dev:api --workspace server",
+    "db:procedures": "npm run db:procedures --workspace server --",
+    "jobs": "npm run jobs --workspace server --",
+    "stats:refresh": "npm run stats:refresh --workspace server --",
+    "openapi": "npm run openapi --workspace server",
+    "erd": "npm run erd --workspace server",
+    "automod:rulesets": "npm run automod:rulesets --workspace server --",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "test": "npm run lint && npm run test --workspace server && npm run test --workspace web && npm run test --workspace mobile",
+    "test:db": "npm run test:db --workspace server --",
+    "e2e": "bash e2e/run.sh"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "14.0.9"
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "elkjs": "0.12.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-jsdoc": "65.10.1",
+    "typescript-eslint": "8.77.0"
+  }
+}

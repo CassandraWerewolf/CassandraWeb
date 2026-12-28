@@ -22,7 +22,7 @@ const dark: ThemeDefinition = {
     // night-ink background.
     card: '#26304f',
     // Text on surface-variant (snackbars, tooltips). Without it Vuetify uses its own
-    // default, which was unreadable on our colours.
+    // default, which was unreadable on our colors.
     'on-surface-variant': '#e7eaf4',
     'on-surface': '#e7eaf4', // moon silver
     'on-background': '#e7eaf4',
@@ -59,6 +59,18 @@ const light: ThemeDefinition = {
   },
 }
 
+/**
+ * This page's nonce (the server fills it into index.html, server/src/web/page.ts):
+ * Vuetify marks its theme <style> tag with it, so the Content Security Policy
+ * allows it without allowing inline styles. The development server leaves the
+ * placeholder (no CSP there).
+ */
+function cspNonce(): string | undefined {
+  const value = document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content') ?? ''
+  return value && value !== '__CSP_NONCE__' ? value : undefined
+}
+
+/** Vuetify for the app: the moonlit dark and light themes, the fonts, and the page's CSP nonce. */
 export default createVuetify({
   icons: {
     defaultSet: 'mdi',
@@ -69,6 +81,7 @@ export default createVuetify({
     // 'system' follows the phone's light/dark setting; Settings can pick one instead.
     defaultTheme: startTheme,
     themes: { light, dark },
+    cspNonce: cspNonce(),
   },
   defaults: {
     VCard: { rounded: 'xl', flat: true },

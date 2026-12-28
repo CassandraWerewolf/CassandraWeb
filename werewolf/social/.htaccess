@@ -1,8 +1,0 @@
-#AuthType Basic
-#AuthName "Cassandra"
-#AuthUserFile /var/www/passwds/cassandra
-#Require valid-user
-
-RewriteEngine on
-RewriteRule ^site/(.*)$ /social/site.php?site_name=$1 [B]
-RewriteRule ^user/(.*)$ /social/user.php?username=$1 [B]

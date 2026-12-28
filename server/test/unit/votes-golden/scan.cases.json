@@ -1,0 +1,1097 @@
+[
+  {
+    "id": "votes and unvotes",
+    "game": {
+      "voteByAlias": false,
+      "allowNightfall": true,
+      "allowNoKill": false
+    },
+    "living": [
+      {
+        "userId": 101,
+        "name": "Alice",
+        "alias": null
+      },
+      {
+        "userId": 102,
+        "name": "Bob",
+        "alias": null
+      },
+      {
+        "userId": 103,
+        "name": "Charlie",
+        "alias": null
+      },
+      {
+        "userId": 104,
+        "name": "DragonSlayer",
+        "alias": null
+      }
+    ],
+    "moderators": [
+      {
+        "userId": 900,
+        "name": "Moddy"
+      }
+    ],
+    "seats": [],
+    "nicknames": [],
+    "start": {
+      "day": 1,
+      "phase": "day",
+      "physResetMoves": null
+    },
+    "posts": [
+      {
+        "articleId": 1001,
+        "userId": 101,
+        "time": "2026-01-02 08:01:00",
+        "text": "<b>[vote bob]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1002,
+        "userId": 102,
+        "time": "2026-01-02 08:02:00",
+        "text": "<b>[vote alic]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1003,
+        "userId": 103,
+        "time": "2026-01-02 08:03:00",
+        "text": "I think <b>[vote bob]</b> and <b>[unvote]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1004,
+        "userId": 104,
+        "time": "2026-01-02 08:04:00",
+        "text": "<b>[vote Charlie]</b>",
+        "numEdits": 1
+      },
+      {
+        "articleId": 1005,
+        "userId": 101,
+        "time": "2026-01-02 08:05:00",
+        "text": "<b>[vote nightfall]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1006,
+        "userId": 102,
+        "time": "2026-01-02 08:06:00",
+        "text": "<b>[vote no kill]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1007,
+        "userId": 103,
+        "time": "2026-01-02 08:07:00",
+        "text": "<b>[unvote all]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1008,
+        "userId": 104,
+        "time": "2026-01-02 08:08:00",
+        "text": "<b>[vote all]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1009,
+        "userId": 101,
+        "time": "2026-01-02 08:09:00",
+        "text": "<b>[unvote nightfall]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1010,
+        "userId": 102,
+        "time": "2026-01-02 08:10:00",
+        "text": "<b>[vote zzzz]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1011,
+        "userId": 103,
+        "time": "2026-01-02 08:11:00",
+        "text": "<div class=\"quote\"><b>[vote alice]</b></div>no vote here",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1012,
+        "userId": 104,
+        "time": "2026-01-02 08:12:00",
+        "text": "<b>[vote bob, charlie]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1013,
+        "userId": 101,
+        "time": "2026-01-02 08:13:00",
+        "text": "<b>[tally]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1014,
+        "userId": 555,
+        "time": "2026-01-02 08:14:00",
+        "text": "<b>[vote bob]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1015,
+        "userId": 102,
+        "time": "2026-01-02 08:15:00",
+        "text": "<b>[vote alice]\n</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1016,
+        "userId": 103,
+        "time": "2026-01-02 08:16:00",
+        "text": "<b>Votes: [vote dana] [vote alice]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1017,
+        "userId": 104,
+        "time": "2026-01-02 08:17:00",
+        "text": "<b>[ VOTE: Alice ]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1018,
+        "userId": 101,
+        "time": "2026-01-02 08:18:00",
+        "text": "<b>[unvote no kill]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1019,
+        "userId": 102,
+        "time": "2026-01-02 08:19:00",
+        "text": "<b>[unvote bob]</b> then <b>[vote charlie]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1020,
+        "userId": 103,
+        "time": "2026-01-02 08:20:00",
+        "text": "<b>[vote dragon]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1021,
+        "userId": 104,
+        "time": "2026-01-02 08:21:00",
+        "text": "<b>[vote bob, 2]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1022,
+        "userId": 101,
+        "time": "2026-01-02 08:22:00",
+        "text": "<b>[vote x,]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1023,
+        "userId": 102,
+        "time": "2026-01-02 08:23:00",
+        "text": "<b>[votes for charlie]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 1024,
+        "userId": 103,
+        "time": "2026-01-02 08:24:00",
+        "text": "<b>[vote]</b>",
+        "numEdits": 0
+      }
+    ]
+  },
+  {
+    "id": "a moderator runs the day",
+    "game": {
+      "voteByAlias": false,
+      "allowNightfall": false,
+      "allowNoKill": true
+    },
+    "living": [
+      {
+        "userId": 101,
+        "name": "Alice",
+        "alias": null
+      },
+      {
+        "userId": 102,
+        "name": "Bob",
+        "alias": null
+      },
+      {
+        "userId": 103,
+        "name": "Charlie",
+        "alias": null
+      },
+      {
+        "userId": 104,
+        "name": "DragonSlayer",
+        "alias": null
+      }
+    ],
+    "moderators": [
+      {
+        "userId": 900,
+        "name": "Moddy"
+      }
+    ],
+    "seats": [],
+    "nicknames": [],
+    "start": {
+      "day": 0,
+      "phase": "night",
+      "physResetMoves": "dawn"
+    },
+    "posts": [
+      {
+        "articleId": 2001,
+        "userId": 101,
+        "time": "2026-01-02 08:01:00",
+        "text": "<b>[vote bob]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2002,
+        "userId": 900,
+        "time": "2026-01-02 08:02:00",
+        "text": "Day 1 begins. <b>[dawn]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2003,
+        "userId": 101,
+        "time": "2026-01-02 08:03:00",
+        "text": "<b>[vote bob]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2004,
+        "userId": 900,
+        "time": "2026-01-02 08:04:00",
+        "text": "<b>[dawn]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2005,
+        "userId": 900,
+        "time": "2026-01-02 08:05:00",
+        "text": "<b>[killed charlie]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2006,
+        "userId": 103,
+        "time": "2026-01-02 08:06:00",
+        "text": "<b>[vote alice]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2007,
+        "userId": 101,
+        "time": "2026-01-02 08:07:00",
+        "text": "<b>[vote charlie]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2008,
+        "userId": 102,
+        "time": "2026-01-02 08:08:00",
+        "text": "<b>[vote nightfall]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2009,
+        "userId": 104,
+        "time": "2026-01-02 08:09:00",
+        "text": "<b>[vote no kill]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2010,
+        "userId": 900,
+        "time": "2026-01-02 08:10:00",
+        "text": "<b>[dusk]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2011,
+        "userId": 102,
+        "time": "2026-01-02 08:11:00",
+        "text": "<b>[vote alice]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2012,
+        "userId": 900,
+        "time": "2026-01-02 08:12:00",
+        "text": "<b>[killed bob]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2013,
+        "userId": 900,
+        "time": "2026-01-02 08:13:00",
+        "text": "<b>[tally]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2014,
+        "userId": 306,
+        "time": "2026-01-02 08:14:00",
+        "text": "The Cassandra Automatic Vote Tally System <b>[dawn]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2015,
+        "userId": 306,
+        "time": "2026-01-02 08:15:00",
+        "text": "<b>[dawn]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2016,
+        "userId": 900,
+        "time": "2026-01-02 08:16:00",
+        "text": "<b>[tally]</b>",
+        "numEdits": 2
+      },
+      {
+        "articleId": 2017,
+        "userId": 900,
+        "time": "2026-01-02 08:17:00",
+        "text": "<b>[killed zzzz]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2018,
+        "userId": 900,
+        "time": "2026-01-02 08:18:00",
+        "text": "<b>[vote alice]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2019,
+        "userId": 101,
+        "time": "2026-01-02 08:19:00",
+        "text": "<b>[dawn]</b> <b>[tally]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 2020,
+        "userId": 900,
+        "time": "2026-01-02 08:20:00",
+        "text": "<b>[dusk]</b><b>[dawn]</b>",
+        "numEdits": 0
+      }
+    ]
+  },
+  {
+    "id": "aliases and nicknames",
+    "game": {
+      "voteByAlias": true,
+      "allowNightfall": true,
+      "allowNoKill": true
+    },
+    "living": [
+      {
+        "userId": 101,
+        "name": "Alice",
+        "alias": "Red Fox"
+      },
+      {
+        "userId": 102,
+        "name": "Bob",
+        "alias": "blue jay"
+      },
+      {
+        "userId": 103,
+        "name": "Charlie",
+        "alias": ""
+      },
+      {
+        "userId": 104,
+        "name": "DragonSlayer",
+        "alias": null
+      }
+    ],
+    "moderators": [
+      {
+        "userId": 900,
+        "name": "Moddy"
+      }
+    ],
+    "seats": [],
+    "nicknames": [
+      {
+        "abbrev": "al",
+        "name": "Alice"
+      },
+      {
+        "abbrev": "chaz",
+        "name": "Charlie"
+      },
+      {
+        "abbrev": "gone",
+        "name": "Nobody Here"
+      }
+    ],
+    "start": {
+      "day": 1,
+      "phase": "day",
+      "physResetMoves": null
+    },
+    "posts": [
+      {
+        "articleId": 3001,
+        "userId": 101,
+        "time": "2026-01-02 08:01:00",
+        "text": "<b>[vote red fox]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 3002,
+        "userId": 102,
+        "time": "2026-01-02 08:02:00",
+        "text": "<b>[vote blue jay]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 3003,
+        "userId": 103,
+        "time": "2026-01-02 08:03:00",
+        "text": "<b>[vote al]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 3004,
+        "userId": 104,
+        "time": "2026-01-02 08:04:00",
+        "text": "<b>[vote chaz]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 3005,
+        "userId": 101,
+        "time": "2026-01-02 08:05:00",
+        "text": "<b>[vote charlie]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 3006,
+        "userId": 102,
+        "time": "2026-01-02 08:06:00",
+        "text": "<b>[vote fox]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 3007,
+        "userId": 103,
+        "time": "2026-01-02 08:07:00",
+        "text": "<b>[vote Blue Jay]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 3008,
+        "userId": 104,
+        "time": "2026-01-02 08:08:00",
+        "text": "<b>[vote dragonslayer]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 3009,
+        "userId": 101,
+        "time": "2026-01-02 08:09:00",
+        "text": "<b>[vote gone]</b>",
+        "numEdits": 0
+      }
+    ]
+  },
+  {
+    "id": "replaced seats",
+    "game": {
+      "voteByAlias": false,
+      "allowNightfall": true,
+      "allowNoKill": false
+    },
+    "living": [
+      {
+        "userId": 101,
+        "name": "Alice",
+        "alias": null
+      },
+      {
+        "userId": 102,
+        "name": "Bob",
+        "alias": null
+      },
+      {
+        "userId": 203,
+        "name": "Gus",
+        "alias": null
+      },
+      {
+        "userId": 104,
+        "name": "DragonSlayer",
+        "alias": null
+      }
+    ],
+    "moderators": [
+      {
+        "userId": 900,
+        "name": "Moddy"
+      }
+    ],
+    "seats": [
+      {
+        "holders": [
+          {
+            "userId": 201,
+            "name": "Eve",
+            "startedAt": null
+          },
+          {
+            "userId": 101,
+            "name": "Alice",
+            "startedAt": "2026-01-02 08:10:00"
+          }
+        ]
+      },
+      {
+        "holders": [
+          {
+            "userId": 202,
+            "name": "Fred",
+            "startedAt": null
+          },
+          {
+            "userId": 203,
+            "name": "Gus",
+            "startedAt": null
+          }
+        ]
+      },
+      {
+        "holders": [
+          {
+            "userId": 103,
+            "name": "Charlie",
+            "startedAt": null
+          },
+          {
+            "userId": 102,
+            "name": "Bob",
+            "startedAt": "2026-01-02 08:05:00"
+          },
+          {
+            "userId": 103,
+            "name": "Charlie",
+            "startedAt": "2026-01-02 08:20:00"
+          }
+        ]
+      }
+    ],
+    "nicknames": [],
+    "start": {
+      "day": 1,
+      "phase": "day",
+      "physResetMoves": null
+    },
+    "posts": [
+      {
+        "articleId": 4001,
+        "userId": 201,
+        "time": "2026-01-02 08:01:00",
+        "text": "<b>[vote bob]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4002,
+        "userId": 201,
+        "time": "2026-01-02 08:02:00",
+        "text": "<b>[vote dana]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4003,
+        "userId": 202,
+        "time": "2026-01-02 08:03:00",
+        "text": "<b>[vote dana]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4004,
+        "userId": 102,
+        "time": "2026-01-02 08:04:00",
+        "text": "<b>[vote eve]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4005,
+        "userId": 104,
+        "time": "2026-01-02 08:05:00",
+        "text": "<b>[vote  eve ]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4006,
+        "userId": 102,
+        "time": "2026-01-02 08:06:00",
+        "text": "<b>[vote fred]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4007,
+        "userId": 203,
+        "time": "2026-01-02 08:07:00",
+        "text": "<b>[vote fre]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4008,
+        "userId": 101,
+        "time": "2026-01-02 08:08:00",
+        "text": "<b>[vote charlie]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4009,
+        "userId": 201,
+        "time": "2026-01-02 08:09:00",
+        "text": "<b>[vote gus]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4010,
+        "userId": 201,
+        "time": "2026-01-02 08:10:00",
+        "text": "<b>[vote gus]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4011,
+        "userId": 201,
+        "time": "2026-01-02 08:11:00",
+        "text": "<b>[vote gus]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4012,
+        "userId": 201,
+        "time": "2026-01-02 08:12:00",
+        "text": "<b>[vote gus]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4013,
+        "userId": 201,
+        "time": "2026-01-02 08:13:00",
+        "text": "<b>[vote gus]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4014,
+        "userId": 201,
+        "time": "2026-01-02 08:14:00",
+        "text": "<b>[vote gus]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4015,
+        "userId": 201,
+        "time": "2026-01-02 08:15:00",
+        "text": "<b>[vote gus]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4016,
+        "userId": 201,
+        "time": "2026-01-02 08:16:00",
+        "text": "<b>[vote gus]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 4017,
+        "userId": 201,
+        "time": "2026-01-02 08:17:00",
+        "text": "<b>[vote gus]</b>",
+        "numEdits": 0
+      }
+    ]
+  },
+  {
+    "id": "accents",
+    "game": {
+      "voteByAlias": true,
+      "allowNightfall": true,
+      "allowNoKill": false
+    },
+    "living": [
+      {
+        "userId": 101,
+        "name": "Alice",
+        "alias": "Zoë"
+      },
+      {
+        "userId": 102,
+        "name": "Bob",
+        "alias": null
+      },
+      {
+        "userId": 105,
+        "name": "José",
+        "alias": null
+      }
+    ],
+    "moderators": [
+      {
+        "userId": 900,
+        "name": "Moddy"
+      }
+    ],
+    "seats": [],
+    "nicknames": [],
+    "start": {
+      "day": 1,
+      "phase": "day",
+      "physResetMoves": null
+    },
+    "posts": [
+      {
+        "articleId": 5001,
+        "userId": 102,
+        "time": "2026-01-02 08:01:00",
+        "text": "<b>[vote josé]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 5002,
+        "userId": 102,
+        "time": "2026-01-02 08:02:00",
+        "text": "<b>[vote jose]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 5003,
+        "userId": 101,
+        "time": "2026-01-02 08:03:00",
+        "text": "<b>[vote José]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 5004,
+        "userId": 102,
+        "time": "2026-01-02 08:04:00",
+        "text": "<b>[vote zoë]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 5005,
+        "userId": 105,
+        "time": "2026-01-02 08:05:00",
+        "text": "<b>[vote zoe]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 5006,
+        "userId": 105,
+        "time": "2026-01-02 08:06:00",
+        "text": "<b>[vote bob — or not]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 5007,
+        "userId": 102,
+        "time": "2026-01-02 08:07:00",
+        "text": "<b>[vote zoé]</b>",
+        "numEdits": 0
+      }
+    ]
+  },
+  {
+    "id": "images, entities and markup",
+    "game": {
+      "voteByAlias": false,
+      "allowNightfall": true,
+      "allowNoKill": false
+    },
+    "living": [
+      {
+        "userId": 101,
+        "name": "Alice",
+        "alias": null
+      },
+      {
+        "userId": 102,
+        "name": "Bob",
+        "alias": null
+      },
+      {
+        "userId": 103,
+        "name": "Charlie",
+        "alias": null
+      },
+      {
+        "userId": 106,
+        "name": "Cops & Robbers",
+        "alias": null
+      }
+    ],
+    "moderators": [
+      {
+        "userId": 900,
+        "name": "Moddy"
+      }
+    ],
+    "seats": [],
+    "nicknames": [],
+    "start": {
+      "day": 1,
+      "phase": "day",
+      "physResetMoves": null
+    },
+    "posts": [
+      {
+        "articleId": 6001,
+        "userId": 101,
+        "time": "2026-01-02 08:01:00",
+        "text": "<b>[vote <img src=\"https://cf.geekdo-static.com/images/bob.gif\" border=0>]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6002,
+        "userId": 102,
+        "time": "2026-01-02 08:02:00",
+        "text": "<b>[vote <i>charlie</i>]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6003,
+        "userId": 103,
+        "time": "2026-01-02 08:03:00",
+        "text": "<b>[vote cops &amp; robbers]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6004,
+        "userId": 101,
+        "time": "2026-01-02 08:04:00",
+        "text": "<b>[vote cops & robbers]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6005,
+        "userId": 102,
+        "time": "2026-01-02 08:05:00",
+        "text": "<B>[VOTE ALICE]</B>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6006,
+        "userId": 103,
+        "time": "2026-01-02 08:06:00",
+        "text": "<b><font color=\"red\">[vote bob]</font></b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6007,
+        "userId": 101,
+        "time": "2026-01-02 08:07:00",
+        "text": "<b>[vote bob]<div class=\"quote\">x</div></b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6008,
+        "userId": 102,
+        "time": "2026-01-02 08:08:00",
+        "text": "<b>[vote charlie]<br/>\nmore</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6009,
+        "userId": 103,
+        "time": "2026-01-02 08:09:00",
+        "text": "<b>[vote alice]",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6010,
+        "userId": 101,
+        "time": "2026-01-02 08:10:00",
+        "text": "<b>[vote&nbsp;bob]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6011,
+        "userId": 102,
+        "time": "2026-01-02 08:11:00",
+        "text": "<b>[vote:charlie]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 6012,
+        "userId": 103,
+        "time": "2026-01-02 08:12:00",
+        "text": "<b>[[vote alice]]</b>",
+        "numEdits": 0
+      }
+    ]
+  },
+  {
+    "id": "an empty post stops the Perl",
+    "game": {
+      "voteByAlias": false,
+      "allowNightfall": true,
+      "allowNoKill": false
+    },
+    "living": [
+      {
+        "userId": 101,
+        "name": "Alice",
+        "alias": null
+      },
+      {
+        "userId": 102,
+        "name": "Bob",
+        "alias": null
+      },
+      {
+        "userId": 103,
+        "name": "Charlie",
+        "alias": null
+      },
+      {
+        "userId": 104,
+        "name": "DragonSlayer",
+        "alias": null
+      }
+    ],
+    "moderators": [
+      {
+        "userId": 900,
+        "name": "Moddy"
+      }
+    ],
+    "seats": [],
+    "nicknames": [],
+    "start": {
+      "day": 1,
+      "phase": "day",
+      "physResetMoves": null
+    },
+    "posts": [
+      {
+        "articleId": 7001,
+        "userId": 101,
+        "time": "2026-01-02 08:01:00",
+        "text": "<b>[vote bob]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 7002,
+        "userId": 555,
+        "time": "2026-01-02 08:02:00",
+        "text": "",
+        "numEdits": 0
+      },
+      {
+        "articleId": 7003,
+        "userId": 102,
+        "time": "2026-01-02 08:03:00",
+        "text": "<b>[vote alice]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 7004,
+        "userId": 103,
+        "time": "2026-01-02 08:04:00",
+        "text": "",
+        "numEdits": 0
+      },
+      {
+        "articleId": 7005,
+        "userId": 104,
+        "time": "2026-01-02 08:05:00",
+        "text": "<b>[vote alice]</b>",
+        "numEdits": 0
+      }
+    ]
+  },
+  {
+    "id": "a post of only spaces stops the Perl",
+    "game": {
+      "voteByAlias": false,
+      "allowNightfall": true,
+      "allowNoKill": false
+    },
+    "living": [
+      {
+        "userId": 101,
+        "name": "Alice",
+        "alias": null
+      },
+      {
+        "userId": 102,
+        "name": "Bob",
+        "alias": null
+      },
+      {
+        "userId": 103,
+        "name": "Charlie",
+        "alias": null
+      },
+      {
+        "userId": 104,
+        "name": "DragonSlayer",
+        "alias": null
+      }
+    ],
+    "moderators": [
+      {
+        "userId": 900,
+        "name": "Moddy"
+      }
+    ],
+    "seats": [],
+    "nicknames": [],
+    "start": {
+      "day": 1,
+      "phase": "day",
+      "physResetMoves": null
+    },
+    "posts": [
+      {
+        "articleId": 7101,
+        "userId": 101,
+        "time": "2026-01-02 09:41:00",
+        "text": "<b>[vote bob]</b>",
+        "numEdits": 0
+      },
+      {
+        "articleId": 7102,
+        "userId": 102,
+        "time": "2026-01-02 09:42:00",
+        "text": "  \n ",
+        "numEdits": 0
+      },
+      {
+        "articleId": 7103,
+        "userId": 103,
+        "time": "2026-01-02 09:43:00",
+        "text": "<b>[vote alice]</b>",
+        "numEdits": 0
+      }
+    ]
+  }
+]

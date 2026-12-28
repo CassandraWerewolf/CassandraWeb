@@ -1,0 +1,37 @@
+{
+  "name": "cassy-shared",
+  "private": true,
+  "version": "0.1.0",
+  "description": "What the server, the web site and the mobile app share: the API's request and answer shapes (zod), from which their types come, the API client, the shared data layer (Pinia Colada queries), and the chat formatting.",
+  "type": "module",
+  "exports": {
+    "./api": "./src/api/index.ts",
+    "./chat": "./src/chat/index.ts",
+    "./client": "./src/client/index.ts",
+    "./queries": "./src/queries/index.ts",
+    "./votes": "./src/votes/index.ts",
+    "./automod": "./src/automod/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@pinia/colada": "2.0.4",
+    "pinia": "4.1.1",
+    "vue": "3.5.48"
+  },
+  "peerDependenciesMeta": {
+    "@pinia/colada": {
+      "optional": true
+    },
+    "pinia": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  }
+}

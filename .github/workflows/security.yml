@@ -1,20 +1,25 @@
 # Security checks for CassandraWeb (see docs/security/ci-security-setup.md).
 #
-# Runs on every PR, on pushes to main, weekly (Monday) and by hand. Four jobs, each a
+# Runs on every PR, on pushes to main, weekly (Monday) and by hand. Each job is a
 # required status check on main:
-#   deps      - composer audit: known advisories in composer.lock (dev tools only today)
-#   php-taint - Psalm taint analysis: user input reaching SQL, HTML, shell, files, ...
-#               Fails only on issues that are NOT in psalm-baseline.xml, and on any SQL
-#               path from user input that skips quote_smart() (psalm/check_sql_taint.php).
+#   deps      - npm audit: known advisories in package-lock.json (the server, web and
+#               shared workspaces) and mobile/package-lock.json. Fails on HIGH or worse.
 #   trivy     - Trivy: vulnerable packages and misconfigurations in the repo files and in
-#               the web image (built here, never pushed). HIGH/CRITICAL with a fix only.
-#               Reviewed exceptions: .trivyignore.yaml
+#               the api and jobs images (built here, never pushed). HIGH/CRITICAL with a
+#               fix only. Reviewed exceptions: .trivyignore.yaml
 #   secrets   - gitleaks: credentials in git history. PRs: the PR's commits; pushes: the
 #               pushed commits; weekly/manual: full history. Reviewed: .gitleaksignore
+#   no-php    - fails on any .php file (the old PHP site was removed at the rebuild's
+#               go-live; a required check).
 #
 # Safety rules (keep them when editing):
 #   - Trigger is pull_request, never pull_request_target. No secrets are used anywhere.
 #   - Permissions are read-only; only the trivy job may write to the Security tab.
+#
+# CodeQL is not here: GitHub's CodeQL default setup (Settings > Code security, the
+# extended queries) scans every PR and push, and GitHub refuses results from a
+# workflow while it is on. Its "Analyze (javascript-typescript)" check replaces
+# php-taint as a required check at the rebuild's merge.
 #   - Every tool runs from an image pinned by digest; every action is pinned by commit SHA.
 #     Dependabot (github-actions) keeps the action pins current; bump the image digests
 #     below by hand during the quarterly review.
@@ -37,8 +42,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PHP_IMAGE: php:8.5.12-cli-trixie@sha256:50956f094e90a716d43bea28087d447555ad80510e386ab8c9c10d8c70d781a9
-  COMPOSER_IMAGE: composer:2.11.2@sha256:50ea4d33fdcde1adb0f045547295faa1548b33872e5f789dae5b02ce2fb5de93
   TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
   GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 
@@ -53,41 +56,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: composer audit (fails on any advisory)
-        run: |
-          docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp \
-            -v "$PWD":/app -w /app "$COMPOSER_IMAGE" \
-            composer audit --locked --no-interaction
-
-  php-taint:
-    name: php-taint
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Check out the commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          persist-credentials: false
+          node-version: 26
 
-      - name: Install Psalm (composer.lock, dev tools only)
-        run: |
-          docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp \
-            -v "$PWD":/app -w /app "$COMPOSER_IMAGE" \
-            composer install --no-scripts --no-interaction --no-progress --prefer-dist
+      # Reads the lock files only: nothing is installed, no install scripts run.
+      - name: npm audit, the workspaces (fails on HIGH or CRITICAL)
+        run: npm audit --package-lock-only --audit-level=high
 
-      - name: Psalm taint analysis (fails on issues not in psalm-baseline.xml)
-        run: |
-          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app "$PHP_IMAGE" \
-            php vendor/bin/psalm --taint-analysis --no-progress --no-cache --output-format=github
-
-      # The baseline accepts all SQL flows into mysql_query(), escaped or not, so this
-      # step re-runs Psalm without it and fails on any SQL path that skips quote_smart().
-      # Psalm exits non-zero when it finds issues; the check script decides the result
-      # and fails on a missing or broken report.
-      - name: SQL from user input must use quote_smart() or db_query() placeholders
-        run: |
-          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app -w /app "$PHP_IMAGE" \
-            sh -c 'php vendor/bin/psalm --taint-analysis --no-progress --no-cache --ignore-baseline --output-format=json > /tmp/psalm-report.json; php psalm/check_sql_taint.php /tmp/psalm-report.json'
+      - name: npm audit, the mobile app (fails on HIGH or CRITICAL)
+        working-directory: mobile
+        run: npm audit --package-lock-only --audit-level=high
 
   trivy:
     name: trivy
@@ -110,8 +90,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build the web image (local only, never pushed)
-        run: docker build --pull -f php/Dockerfile -t cassandraweb:security-scan .
+      - name: Build the api and jobs images (local only, never pushed)
+        run: |
+          docker build --pull -f docker/Dockerfile --target api -t cassandraweb-api:security-scan .
+          docker build -f docker/Dockerfile --target jobs -t cassandraweb-jobs:security-scan .
 
       - name: Prepare the Trivy runner
         run: |
@@ -123,7 +105,8 @@ jobs:
       - name: Write SARIF for the Security tab
         run: |
           $TRIVY fs --quiet --scanners vuln,misconfig --format sarif --output /sarif/trivy-repo.sarif .
-          $TRIVY image --quiet --scanners vuln --format sarif --output /sarif/trivy-image.sarif cassandraweb:security-scan
+          $TRIVY image --quiet --scanners vuln --format sarif --output /sarif/trivy-api.sarif cassandraweb-api:security-scan
+          $TRIVY image --quiet --scanners vuln --format sarif --output /sarif/trivy-jobs.sarif cassandraweb-jobs:security-scan
 
       - name: Upload repo results to the Security tab
         if: env.CAN_UPLOAD == 'true'
@@ -132,19 +115,30 @@ jobs:
           sarif_file: ${{ runner.temp }}/sarif/trivy-repo.sarif
           category: trivy-repo
 
-      - name: Upload image results to the Security tab
+      - name: Upload api image results to the Security tab
         if: env.CAN_UPLOAD == 'true'
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          sarif_file: ${{ runner.temp }}/sarif/trivy-image.sarif
-          category: trivy-image
+          sarif_file: ${{ runner.temp }}/sarif/trivy-api.sarif
+          category: trivy-api
+
+      - name: Upload jobs image results to the Security tab
+        if: env.CAN_UPLOAD == 'true'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: ${{ runner.temp }}/sarif/trivy-jobs.sarif
+          category: trivy-jobs
 
       - name: Gate - repo files (vulnerable packages, misconfigurations)
         run: $TRIVY fs --quiet --scanners vuln,misconfig --exit-code 1 --format table .
 
-      - name: Gate - web image (vulnerable OS and language packages)
+      - name: Gate - api image (vulnerable OS and language packages)
         if: always()
-        run: $TRIVY image --quiet --scanners vuln --exit-code 1 --format table cassandraweb:security-scan
+        run: $TRIVY image --quiet --scanners vuln --exit-code 1 --format table cassandraweb-api:security-scan
+
+      - name: Gate - jobs image (vulnerable OS and language packages)
+        if: always()
+        run: $TRIVY image --quiet --scanners vuln --exit-code 1 --format table cassandraweb-jobs:security-scan
 
   secrets:
     name: secrets
@@ -186,3 +180,23 @@ jobs:
             echo "Scanning the full history"
           fi
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/repo:ro "$GITLEAKS_IMAGE" "${args[@]}"
+
+  no-php:
+    name: no-php
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: No PHP left in the repository
+        run: |
+          found=$(git ls-files '*.php' '*.phtml' '*.php[0-9]' | head -n 20)
+          if [ -n "$found" ]; then
+            echo "PHP files (the site has no PHP since the rebuild):"
+            printf '%s\n' "$found"
+            exit 1
+          fi
+          echo "no PHP files"
