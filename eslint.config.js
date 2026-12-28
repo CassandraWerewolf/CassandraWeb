@@ -19,9 +19,6 @@ export default [
       '**/node_modules/**',
       '**/dist/**',
       '**/coverage/**',
-      // The old site and its tools.
-      'werewolf/**',
-      'bin/**',
     ],
   },
   {

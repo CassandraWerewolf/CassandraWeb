@@ -56,8 +56,8 @@ what players posted since the cutover.
     `deploy.yml`, `new-server.sh`, the CI checks and migration 44) and the mobile app
     (phase 8).
 - **Check:**
-  - every inventory row is `built` or `dropped`, and `node bin/rebuild-inventory-check.mjs`
-    passes;
+  - every inventory row was `built`, `tested` or `dropped` (settled 2026-12-27, 9d49e45; the
+    inventory and its check went with A8);
   - `npm test`, `npm run test:db` and `npm run e2e` pass;
   - CI is green on the draft PR.
 
@@ -78,11 +78,9 @@ what players posted since the cutover.
   - `vapid_private_key`: a new Web Push pair, made with the jobs image; the public half is
     printed for `CASSY_VAPID_PUBLIC_KEY`;
   - `bgg_api_token`, `bgg_password`: typed by Todd (never echoed).
-- **To confirm:**
-  - Does the jobs heartbeat reuse the old `cassy-scripts` heartbeat URL (`CASSY_HEARTBEAT_URL`),
-    or get a new one? **Recommended:** reuse it (jobs pings it after every round, well inside
-    its 5-minute period) and rename the heartbeat in Better Stack; no new heartbeat on the
-    free plan's 10.
+- **Decided (Todd, 2026-12-27): the jobs heartbeat reuses the old `cassy-scripts` heartbeat
+  URL** (`CASSY_HEARTBEAT_URL`; jobs pings it after every round). Rename the heartbeat in Better
+  Stack afterwards (Todd's OK); no new heartbeat on the free plan's 10.
 - **Decided (Todd, 2026-12-26): `CASSY_BGG_WRITE=on` at go-live**, with no
   `CASSY_BGG_WRITE_THREADS` or `CASSY_BGG_MAIL_TO` limits. While it's off, nothing is posted
   to BGG (no tally posts, player lists or replacement replies, and no password GeekMails, so
@@ -191,6 +189,11 @@ what players posted since the cutover.
 - **Check:** each command in them works on the VM (the rehearsal).
 
 ### A8. No PHP in the repo
+- **Done (2026-12-27, Todd's OK):** the commit after 5e80223 on `rebuild/classic`. The comments
+  naming old PHP or Perl files stay as history. Two test inputs moved to
+  `server/test/fixtures/` (the automod rule sets and the old vote tally text); the vote
+  scanner's golden files stay, frozen (the Perl that made them is gone). `no-php` now runs on
+  every PR and push.
 - **Who:** Claude; Todd approves.
 - **Do:** this is the branch's last commit before the merge (plan: "No PHP in the repo at
   go-live"). It deletes:
@@ -252,6 +255,13 @@ what players posted since the cutover.
 
 ### B3. Stop the old site
 - **Who:** Todd.
+- **Do first, tonight's cutover (Todd, 2026-12-27):** pause the nightly backup (09:30 UTC,
+  01:30 PST), so it can't dump the database in the middle of the migrations. B4's snapshot is
+  tonight's backup:
+
+  ```bash
+  mv /etc/cron.d/cassy-backup /root/cassy-backup.cron.paused
+  ```
 - **Do:** stop the old site; keep `db` and `cloudflared` running:
 
   ```bash
@@ -353,9 +363,10 @@ what players posted since the cutover.
 ### B6. Merge, secrets, accounts and procedures
 - **Who:** Todd (GitHub, server).
 - **Do:**
-  - **a. GitHub, then the merge.** First rename branch protection's required checks on `main`:
-    `php-taint` → `Analyze (javascript-typescript)` (GitHub's CodeQL default setup; the
-    `deps`, `trivy` and `secrets` names stay; `deps` is now npm audit). Then merge `rebuild/classic` into `main`. Wait for "Build and deploy" to publish
+  - **a. GitHub, then the merge.** First branch protection's required checks on `main` (Claude
+    with `gh`, Todd's OK of 2026-12-27): `php-taint` out; `deps`, `secrets` and `trivy` stay;
+    in: `server` (rebuild.yml), `no-php` and `Analyze (javascript-typescript)` (GitHub's CodeQL
+    default setup). The PR is Todd's own, so its 1 review can't come: Todd merges as admin. Then merge `rebuild/classic` into `main`. Wait for "Build and deploy" to publish
     both images; its deploy step fails as A3 explains. Note the merge commit:
     `sha=<40-character sha>`.
   - **b. The new tools** on the server (not `cassy-deploy` yet: B7), and `jq` for
@@ -462,8 +473,13 @@ what players posted since the cutover.
 
 ### B10. End the maintenance and resume monitoring
 - **Who:** Claude, through Better Stack's API.
-- **Do:** end the maintenance report now (its `ends_at`), and resume anything paused in B2,
-  plus the new `jobs` heartbeat if it is a new one.
+- **Do:** end the maintenance report now (its `ends_at`), and resume anything paused in B2.
+  On the server, turn the nightly backup back on (paused in B3); it runs from 12-29 09:30 UTC
+  (the B6b copy of `cassy-backup` signs in over the socket):
+
+  ```bash
+  mv /root/cassy-backup.cron.paused /etc/cron.d/cassy-backup
+  ```
 - **Check:** everything shows green.
 
 ### B11. Tell the players
@@ -532,12 +548,10 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
 ### C5. GitHub settings
 - **Who:** Todd.
 - **Do:**
-  - required checks: done in B6a (`php-taint` → `Analyze (javascript-typescript)`);
+  - required checks: done in B6a (`no-php` and `server` included);
   - a ruleset for code scanning merge protection on `main` (Settings → Rules → Rulesets →
     "Require code scanning results", tool CodeQL, alerts "Errors"). Without it, CodeQL reports
     findings but doesn't block a PR;
-  - after A8's PHP removal: the repository variable `CASSY_NO_PHP_CHECK=on` (Settings →
-    Secrets and variables → Actions → Variables), then make `no-php` a required check;
   - GitHub Pages (Todd, 2026-12-27): Settings → Pages → Source "Deploy from a branch" →
     branch `main`, folder `/docs` → Save. It publishes `docs/index.html` (the API reference
     and the data model diagrams) and updates on every push to `main` by itself.

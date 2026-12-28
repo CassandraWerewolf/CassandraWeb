@@ -53,7 +53,7 @@ describe('what each outbox row says', () => {
   });
 
   it("the vote counter's rules: the old file word for word, then the game's choices and links", () => {
-    const old = readFileSync(new URL('../../../werewolf/cassy_vote_tally.txt', import.meta.url), 'utf8');
+    const old = readFileSync(new URL('../fixtures/old-cassy_vote_tally.txt', import.meta.url), 'utf8');
     const text = voteRulesText(555, 'lhv', 'No', 'Yes');
     expect(text).toBe(
       old +

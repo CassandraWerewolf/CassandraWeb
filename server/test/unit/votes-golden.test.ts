@@ -1,9 +1,10 @@
 // The vote scanner against the real Perl: each golden file holds what the Perl
 // (String::Trigram 0.12, XML::LibXML on libxml2 2.9.14, and
 // bin/scan_posts_for_votes.pl and bin/insert_votes_db.pl unchanged) made of
-// the invented cases next to it. Remake them with
-//   bash server/scripts/votes-golden/votes-golden.sh
-// after changing a *.cases.json file. Perl mode must match them exactly.
+// the invented cases next to it. They are frozen: the Perl and the script that
+// ran it left the repo at go-live (git history has server/scripts/votes-golden/),
+// so change a *.cases.json file only with its expected answer. Perl mode must
+// match them exactly.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyEvents, handOff, type Write } from '../../src/votes/apply.ts';

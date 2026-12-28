@@ -15,8 +15,6 @@ Players and moderators use it to:
 The site is TypeScript on Node: one API serves the desktop site, the mobile app and the
 avatars, and a separate jobs service collects BGG posts and runs the daily work. The old PHP
 site it replaces lives on in git history (the `main` branch before the rebuild was merged).
-Until go-live its folders (`werewolf/`, `bin/`, `php/`, `psalm/`) are still in this branch for
-reference; the new site never runs them, and they go at go-live.
 
 **Working on the code?** Start with [AGENTS.md](AGENTS.md): the hard rules on one page, and which
 file in [docs/dev/](docs/dev/) covers each topic. How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -34,7 +32,6 @@ file in [docs/dev/](docs/dev/) covers each topic. How to send a change: [CONTRIB
 | `docker/` | The images (`Dockerfile`, targets `api` and `jobs`) and the development stack's database setup and secrets script (`dev/`). |
 | `deploy/` | The production scripts (`cassy-deploy`, `cassy-stack`, `cassy-backup`, `cassy-audit`, `cassy-migrate`, `new-server.sh`) and how deploys work. |
 | `docs/` | Every document, listed by audience in [docs/README.md](docs/README.md). The developer guide (`dev/`: architecture, database, API, UI, jobs, testing, doc comments, data model diagrams), the API reference (`api/`), guides, security notes, and the rebuild's working notes (`rebuild/`, removed after go-live). |
-| `bin/rebuild-inventory-check.mjs` | Checks that every page, script and database object of the old site has a row in `docs/rebuild/inventory.md`. |
 | `docker-compose.yml` | The development stack: the production stack's shape on your machine. |
 | `docker-compose.prod.yml` | The production stack. Portainer holds the copy production runs (see [deploy/README.md](deploy/README.md)). |
 
@@ -104,7 +101,6 @@ Run these from the repo root.
 | `npm run typecheck` | TypeScript, in every workspace |
 | `npm run test:db` | The database tests, on a throwaway database with the test data on the dev VM. `npm run test:db -- --local` runs them on your machine in Docker instead; `-- --real` runs the read-only ones on the VM's real data. |
 | `npm run e2e` | The browser tests: a throwaway database, the API and the site, then Playwright. The mobile app's tests run in Chromium and in WebKit (Safari's engine) at an iPhone's size. Needs Docker, and `npx playwright install chromium webkit` once. |
-| `node bin/rebuild-inventory-check.mjs` | Every part of the old site has a row in `docs/rebuild/inventory.md` |
 | `npm run openapi` | Regenerates the API reference (`docs/api/openapi.json`) after a route changes |
 | `npm run erd` | Regenerates the data model diagrams (`docs/dev/erd/`) after a schema change |
 
@@ -116,9 +112,9 @@ headers plus a `COMMENT`), so editors and DBeaver can show them. The rules:
 
 1. Make your change on a branch and open a pull request against `main`. A code owner reviews
    every PR.
-2. Every PR runs the `rebuild` workflow (the inventory check, typecheck, `npm test` and the
-   database tests) and the `security` workflow (dependency audit, CodeQL, Trivy on both
-   images, gitleaks).
+2. Every PR runs the `rebuild` workflow (typecheck, `npm test` and the database tests), the
+   `security` workflow (dependency audit, Trivy on both images, gitleaks, and a check that
+   no `.php` file comes back) and GitHub's CodeQL.
 3. **Merging to `main` deploys to production automatically.** GitHub Actions builds the `api`
    and `jobs` images and publishes them to Docker Hub. Then `cassy-deploy` installs the stored
    procedures, rolls out both services and checks the site, rolling back if anything fails.

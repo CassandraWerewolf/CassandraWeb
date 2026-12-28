@@ -7,7 +7,7 @@ import { convertOldRuleset, ORPHAN_RULESETS, planLoad, rulesetFileTemplate, rule
 import { unknownPlaceholders } from 'cassy-shared/automod';
 import { clockText, fillRuleset, GAME_NOTICE, lengthText, rulesPost, STARTER_RULESET, tieBreakText } from '../../../src/automod/texts.ts';
 
-const SEED = resolve(import.meta.dirname, '../../../../werewolf/automod/rulesets');
+const SEED = resolve(import.meta.dirname, '../../fixtures/automod-rulesets');
 
 describe('the texts', () => {
   it('say Cassandra and day kill, never Cassy or lynch, and name no former contacts', () => {

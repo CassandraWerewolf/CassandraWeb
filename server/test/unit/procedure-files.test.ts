@@ -120,8 +120,14 @@ describe('the procedure headers tell the truth (docs/dev/database.md)', () => {
 
   it('files named in Called by exist', () => {
     const root = resolve(PROCEDURES, '../..');
+    // The old site's files (werewolf/, bin/, php/) left the repo at go-live; headers keep
+    // naming them as history.
+    const oldSite = (f: string): boolean => /^(werewolf|bin|php)\//.test(f);
     const gone = docs.flatMap((d) =>
-      [...withoutInventory(d.calledBy).matchAll(/\b[\w-]+(?:\/[\w.-]+)+\.\w+\b/g)].map((m) => m[0]).filter((f) => !existsSync(join(root, f))).map((f) => `${d.file}: ${f}`),
+      [...withoutInventory(d.calledBy).matchAll(/\b[\w-]+(?:\/[\w.-]+)+\.\w+\b/g)]
+        .map((m) => m[0])
+        .filter((f) => !oldSite(f) && !existsSync(join(root, f)))
+        .map((f) => `${d.file}: ${f}`),
     );
     expect(gone).toEqual([]);
   });

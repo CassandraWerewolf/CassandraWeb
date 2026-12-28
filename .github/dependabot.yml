@@ -8,7 +8,7 @@
 # Some upgrades are projects, not weekly bumps, so Dependabot skips them (see `ignore`):
 #  - MariaDB minor/major versions (e.g. 12.3 -> 12.4): new releases with behavior
 #    changes; patch releases (12.3.x) still arrive, because those carry the security
-#    fixes. (Also PHP's, while php/Dockerfile is still in the repo.)
+#    fixes.
 #  - TypeScript major versions in the mobile app (6 -> 7): TypeScript 7 is the Go
 #    rewrite and drops lib/tsc, which vue-tsc loads, so `npm run build` fails (seen
 #    in PR #90). Remove the rule once a vue-tsc release supports TypeScript 7.
@@ -49,13 +49,10 @@ updates:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
 
-  # Base images in Dockerfiles: docker/Dockerfile (node, for api and jobs); php/ and
-  # scripts/ until the old site's files are removed.
+  # Base images in Dockerfiles: docker/Dockerfile (node, for api and jobs).
   - package-ecosystem: docker
     directories:
       - /docker
-      - /php
-      - /scripts
     schedule:
       interval: weekly
       day: monday

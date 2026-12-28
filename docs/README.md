@@ -43,5 +43,5 @@ The site itself has the Moderator's Guide (`/help/moderators`) and the secrecy p
 
 ## Working notes, removed at go-live
 
-`rebuild/` and `mobile-phase-2-plan.md` are the rebuild's plans, inventory and cutover runbook.
-They go away once the rebuilt site is live; git history keeps them.
+`rebuild/` holds the cutover runbook and its rehearsal. They go away once the rebuilt site is
+live; git history keeps them and the rebuild's plans and inventory.

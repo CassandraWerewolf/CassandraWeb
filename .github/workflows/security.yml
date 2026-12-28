@@ -9,10 +9,8 @@
 #               fix only. Reviewed exceptions: .trivyignore.yaml
 #   secrets   - gitleaks: credentials in git history. PRs: the PR's commits; pushes: the
 #               pushed commits; weekly/manual: full history. Reviewed: .gitleaksignore
-#   no-php    - fails on any .php file. Off until the old site's files are removed after
-#               the rebuild's rollout: then set the repository variable
-#               CASSY_NO_PHP_CHECK to on (Settings > Secrets and variables > Actions >
-#               Variables) and make it a required check.
+#   no-php    - fails on any .php file (the old PHP site was removed at the rebuild's
+#               go-live; a required check).
 #
 # Safety rules (keep them when editing):
 #   - Trigger is pull_request, never pull_request_target. No secrets are used anywhere.
@@ -185,7 +183,6 @@ jobs:
 
   no-php:
     name: no-php
-    if: vars.CASSY_NO_PHP_CHECK == 'on'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

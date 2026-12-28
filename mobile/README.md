@@ -237,7 +237,7 @@ Rules that keep it easy to work on:
 
 Everything the app does goes through the API's own permission checks, the same ones the desktop site
 uses, so the app never shows anyone something the site would hide from them. The secrecy pledge
-(`werewolf/secrecy_pledge.html`) is the source of truth.
+(the site's `/pledge` page) is the source of truth.
 
 - **The app has no checks of its own.** A new endpoint for the app repeats the site's checks exactly, in
   the server, with a test.

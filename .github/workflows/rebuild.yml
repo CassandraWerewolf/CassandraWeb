@@ -1,6 +1,4 @@
 # Main site rebuild checks:
-#   inventory  docs/rebuild/inventory.md has a row for every file, DB object, remote
-#              call and old URL, and no rows for things that are gone.
 #   server     typecheck (tsc for shared and server, vue-tsc for web), ESLint (TSDoc on
 #              every export; no SQL in server/ outside server/src/db/) and the unit tests
 #              (npm test), then the database tests on a throwaway MariaDB with the test
@@ -22,20 +20,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  inventory:
-    name: inventory
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Check out the commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # Plain Node, no packages: the runner's own Node is enough.
-      - name: Every file, DB object, remote call and old URL has an inventory row
-        run: node bin/rebuild-inventory-check.mjs
-
   server:
     name: server
     runs-on: ubuntu-24.04

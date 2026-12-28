@@ -1,5 +1,5 @@
-# Files no image build needs (php/Dockerfile copies php/, bin/, werewolf/ and
-# mobile/; docker/Dockerfile copies the workspaces, mobile/ and sql/procedures).
+# Files no image build needs (docker/Dockerfile copies the workspaces, mobile/
+# and sql/procedures).
 # Keeping them out makes the build context smaller and keeps local secrets and
 # local builds out of it.
 .git
