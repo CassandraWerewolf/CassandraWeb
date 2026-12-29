@@ -2,7 +2,7 @@
      then a sideways strip of games open for sign-up. Pull down to refresh. -->
 <script setup lang="ts">
 import { mdiChevronLeft, mdiChevronRight, mdiWeb } from '@mdi/js'
-import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
+import { endCanceledPull, type PullToRefreshLoad } from '@/lib/pullToRefresh'
 import { computed, ref } from 'vue'
 import LoadError from '@/components/LoadError.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -68,7 +68,7 @@ const headline = computed(() => {
 </script>
 
 <template>
-  <v-pull-to-refresh @load="refresh">
+  <v-pull-to-refresh @load="refresh" @touchcancel="endCanceledPull">
     <div class="page">
       <PageHeader :title="headline" compact>
         <template #eyebrow>
@@ -97,9 +97,19 @@ const headline = computed(() => {
           <!-- Same filters and sort as the Sign-ups tab (sign-ups store). -->
           <SignupFilterButton />
         </div>
-        <!-- Swipe on a phone; with a mouse, drag it or use the arrows (all Vuetify). -->
+        <!-- Swipe on a phone; with a mouse, drag it or use the arrows (all Vuetify). A touch
+             or press on the strip never starts a pull to refresh: a sideways swipe drifting
+             down used to lock the strip (endCanceledPull). -->
         <p v-if="!signups.shown.length" class="none muted">No games match your filters.</p>
-        <v-slide-group v-else class="strip" show-arrows="always" draggable scroll-snap="start">
+        <v-slide-group
+          v-else
+          class="strip"
+          show-arrows="always"
+          draggable
+          scroll-snap="start"
+          @touchstart.stop
+          @mousedown.stop
+        >
           <SignupCard v-for="s in signups.shown" :key="s.id" :signup="s" compact />
           <template #prev>
             <v-btn class="arrow" :icon="mdiChevronLeft" size="small" tabindex="-1" aria-label="Earlier sign-ups" />

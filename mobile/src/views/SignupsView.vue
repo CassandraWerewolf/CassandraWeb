@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiFilterRemoveOutline } from '@mdi/js'
-import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
+import { endCanceledPull, type PullToRefreshLoad } from '@/lib/pullToRefresh'
 import { computed } from 'vue'
 import LoadError from '@/components/LoadError.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -25,7 +25,7 @@ const subtitle = computed(() => {
 </script>
 
 <template>
-  <v-pull-to-refresh @load="refresh">
+  <v-pull-to-refresh @load="refresh" @touchcancel="endCanceledPull">
     <div class="page">
       <PageHeader eyebrow="Join a game" title="Sign-ups" :subtitle="subtitle">
         <template #title-action>
