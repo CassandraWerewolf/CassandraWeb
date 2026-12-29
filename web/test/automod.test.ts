@@ -184,6 +184,22 @@ describe('the automod pages', () => {
     expect(wrapper.text()).toContain(limit)
   })
 
+  it('the start form lists Active templates before Test ones, and the flavor text links to the template', async () => {
+    const api = fakeApi({ me: ADMIN })
+    api.answers['GET automod/start'] = [{ ...startable[0]!, id: 102, name: 'Alpha', mode: 'Test' }, ...startable]
+    const wrapper = await mountAt('/automod/new')
+    const select = wrapper.findComponent({ name: 'VSelect' })
+    expect(select.props('items')).toMatchObject([
+      { value: 101, title: `Basic 9 (9 players, by ${ADMIN.name})`, test: false },
+      { value: 102, title: `Alpha (9 players, by ${ADMIN.name})`, test: true },
+    ])
+    select.vm.$emit('update:modelValue', 101)
+    await settle()
+    const flavor = wrapper.find('a.description')
+    expect(flavor.attributes('href')).toBe('/automod/template/101')
+    expect(flavor.text()).toBe('Nine players.')
+  })
+
   it('the admin page: level 1 only; the games still going', async () => {
     let api = fakeApi({ me: ADMIN })
     api.answers['GET admin/automod-games'] = adminGames
