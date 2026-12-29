@@ -64,8 +64,8 @@ The conventions for steps 2–5: [api.md](api.md).
   After the first load only JSON moves.
 - Both use `shared/`: the API client, the request and answer shapes, Pinia Colada queries, and
   the chat and live stores. A screen reads stores; it never calls the API itself.
-- Choices that follow a player between browsers (table layouts, panels) are saved on the
-  server (`User_prefs`); logged out, they stay in the browser.
+- A player's layout choices (table columns and sort, panels, filters, footer) stay in each
+  browser (localStorage), so every device keeps its own.
 - How pages are built: [ui.md](ui.md).
 
 ## Where the rules live

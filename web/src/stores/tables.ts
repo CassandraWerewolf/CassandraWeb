@@ -1,7 +1,5 @@
-import type { TablesPrefs } from 'cassy-shared/api'
 import { defineStore } from 'pinia'
 import { ref, toRaw, watch } from 'vue'
-import { usePrefsStore } from './prefs'
 
 /** A column a table is sorted by (Vuetify's v-data-table sort item). */
 export interface SortItem {
@@ -50,10 +48,9 @@ function savedPrefs(): Saved {
 
 /**
  * Every ClassicTable's choices, by table name ("front.signupAll", "game.players"):
- * which columns show, how it's sorted and how wide its columns are. Columns, sort
- * and a game's own layout are kept in this browser while logged out and with your
- * account while logged in (stores/prefs.ts). Widths always stay in this browser:
- * widths that suit one screen don't suit another.
+ * which columns show, how it's sorted, how wide its columns are and which games have
+ * a layout of their own. Kept in this browser only: each device keeps its own choices
+ * (Todd, 2026-12-29).
  */
 export const useTablesStore = defineStore('tables', () => {
   const saved = savedPrefs()
@@ -63,51 +60,13 @@ export const useTablesStore = defineStore('tables', () => {
   const widths = ref(saved.widths)
   const own = ref(saved.own)
 
-  const plain = <T>(v: T): T => structuredClone(toRaw(v))
-
   function saveLocal() {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ hidden: hidden.value, shown: shown.value, sortBy: sortBy.value, widths: widths.value, own: own.value }),
     )
   }
-
-  const changed = usePrefsStore().register<TablesPrefs>('tables', {
-    toAccount: () => ({ hidden: plain(hidden.value), shown: plain(shown.value), sortBy: plain(sortBy.value), own: plain(own.value) }),
-    fromAccount: (v) => {
-      hidden.value = v.hidden ?? {}
-      shown.value = v.shown ?? {}
-      sortBy.value = (v.sortBy ?? {}) as Saved['sortBy']
-      own.value = v.own ?? []
-    },
-    loadLocal: () => {
-      const local = savedPrefs()
-      hidden.value = local.hidden
-      shown.value = local.shown
-      sortBy.value = local.sortBy
-      widths.value = local.widths
-      own.value = local.own
-    },
-    saveLocal,
-  })
-  // flush 'sync': a change made while the account's choices are being shown isn't sent back.
-  watch([hidden, shown, sortBy, own], changed, { deep: true, flush: 'sync' })
-
-  // Widths stay in this browser even while logged in: only they are written then.
-  watch(
-    widths,
-    () => {
-      if (usePrefsStore().mode === 'local') return saveLocal()
-      let stored: Partial<Saved> = {}
-      try {
-        stored = (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Saved> | null) ?? {}
-      } catch {
-        // start again
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, widths: widths.value }))
-    },
-    { deep: true },
-  )
+  watch([hidden, shown, sortBy, widths, own], saveLocal, { deep: true })
 
   function isColumnShown(table: string, key: string, byDefault: boolean): boolean {
     if (hidden.value[table]?.includes(key)) return false

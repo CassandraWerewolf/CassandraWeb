@@ -15,7 +15,6 @@ import { createMemoryHistory, useRoute, type RouteRecordRaw } from 'vue-router'
 import LoginDialog from '@/components/LoginDialog.vue'
 import PageGate from '@/components/PageGate.vue'
 import { createSiteRouter, routes } from '@/router'
-import { usePrefsStore } from '@/stores/prefs'
 import { useUserStore } from '@/stores/user'
 
 /** A page that stands in for every real one: shows its address and who its /api/data was loaded for. */
@@ -54,8 +53,6 @@ export async function mountSite(path: string) {
   await router.isReady()
   await flushPromises()
   const user = useUserStore(pinia)
-  // As App.vue: saved choices follow the login from the start.
-  usePrefsStore(pinia)
   return {
     wrapper,
     router,

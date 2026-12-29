@@ -1,18 +1,17 @@
-// Your choices follow you (step 7.0): kept in the browser while logged out, with
-// your account while logged in (stores/prefs.ts), column widths always in the
-// browser. Uses the fake API (fakeApi.ts).
+// Saved choices stay in each browser (Todd, 2026-12-29: each device keeps its own
+// layout): logged in or out, every choice goes to localStorage and nothing is sent to
+// the server. Uses the fake API (fakeApi.ts).
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useFooterStore } from '@/stores/footer'
-import { usePrefsStore } from '@/stores/prefs'
+import { useFrontPageStore } from '@/stores/frontPage'
+import { usePlayerPageStore } from '@/stores/playerPage'
 import { useTablesStore } from '@/stores/tables'
 import { fakeApi, PASSWORD, PLAYER, type FakeApi } from './fakeApi'
 import { dialog, mountSite } from './site'
 
-const FOOTER = 'cassandra.footer'
-const TABLES = 'cassandra.tables'
 const local = (key: string) => JSON.parse(localStorage.getItem(key) ?? 'null')
-const prefsPuts = (api: FakeApi) => api.calls.filter((c) => c.path === 'me/prefs' && c.method === 'PUT')
+const asksForPrefs = (api: FakeApi) => api.calls.some((c) => c.path.startsWith('me/prefs'))
 
 async function logIn(site: Awaited<ReturnType<typeof mountSite>>) {
   site.user.openLogin()
@@ -22,7 +21,7 @@ async function logIn(site: Awaited<ReturnType<typeof mountSite>>) {
   await flushPromises()
 }
 
-describe('saved choices', () => {
+describe('saved choices stay in this browser', () => {
   let api: FakeApi
   beforeEach(() => {
     localStorage.clear()
@@ -32,69 +31,37 @@ describe('saved choices', () => {
     document.body.innerHTML = ''
   })
 
-  it('logged out: kept in this browser, nothing sent', async () => {
+  it('logged in: every kind of choice is kept in the browser, and nothing goes to the server', async () => {
     const site = await mountSite('/')
-    const footer = useFooterStore(site.pinia)
-    footer.setShown('stats' as never, false)
-    expect(local(FOOTER)).toEqual({ hidden: ['stats'] })
-    expect(api.calls.some((c) => c.path === 'me/prefs')).toBe(false)
+    await logIn(site)
+    useFooterStore(site.pinia).setShown('stats' as never, false)
+    const front = useFrontPageStore(site.pinia)
+    front.move(front.layout[1]!.id, -1)
+    front.saveFilter('Mine')
+    usePlayerPageStore(site.pinia).hideEmpty = true
+    const tables = useTablesStore(site.pinia)
+    tables.setColumnShown('front.x', 'players', true, false)
+    tables.setWidths('front.x', { title: 222 })
+    await flushPromises()
+    expect(local('cassandra.footer')).toEqual({ hidden: ['stats'] })
+    expect(local('cassandra.frontPage').layout[0].id).toBe(front.layout[0]!.id)
+    expect(local('cassandra.frontPage').savedFilters.map((f: { name: string }) => f.name)).toEqual(['Mine'])
+    expect(local('cassandra.playerPage').hideEmpty).toBe(true)
+    expect(local('cassandra.tables')).toMatchObject({ hidden: { 'front.x': ['players'] }, widths: { 'front.x': { title: 222 } } })
+    expect(asksForPrefs(api)).toBe(false)
     site.unmount()
   })
 
-  it("a first login sends this browser's choices to the account", async () => {
-    localStorage.setItem(FOOTER, JSON.stringify({ hidden: ['links'] }))
-    const site = await mountSite('/')
-    useFooterStore(site.pinia)
-    await logIn(site)
-    expect(prefsPuts(api)).toHaveLength(1)
-    expect(api.prefs[PLAYER.id]!.prefs).toMatchObject({ version: 1, footer: { hidden: ['links'] } })
-    site.unmount()
-  })
-
-  it("the account's choices win; changes go to the account, not the browser; logging out brings the browser's back", async () => {
-    localStorage.setItem(FOOTER, JSON.stringify({ hidden: ['links'] }))
-    api.prefs[PLAYER.id] = { prefs: { version: 1, footer: { hidden: ['stats'] } }, updatedAt: '2026-12-25T00:00:00.000Z' }
+  it("logging in and out leaves this browser's choices as they are", async () => {
+    localStorage.setItem('cassandra.footer', JSON.stringify({ hidden: ['links'] }))
     const site = await mountSite('/')
     const footer = useFooterStore(site.pinia)
     await logIn(site)
-    expect(footer.hidden).toEqual(['stats'])
-    expect(prefsPuts(api)).toHaveLength(0) // showing the account's choices sends nothing back
-
-    footer.setShown('stats' as never, true)
-    await usePrefsStore(site.pinia).flush()
-    expect(prefsPuts(api)).toHaveLength(1)
-    expect(api.prefs[PLAYER.id]!.prefs).toMatchObject({ footer: { hidden: [] } })
-    expect(local(FOOTER)).toEqual({ hidden: ['links'] }) // the logged-out layout is untouched
-
+    expect(footer.hidden).toEqual(['links'])
     await site.user.logout()
     await flushPromises()
     expect(footer.hidden).toEqual(['links'])
-    site.unmount()
-  })
-
-  it('a store opened after logging in shows the account\'s choices at once', async () => {
-    api.prefs[PLAYER.id] = { prefs: { version: 1, tables: { hidden: { 'front.x': ['players'] } } }, updatedAt: '2026-12-25T00:00:00.000Z' }
-    const site = await mountSite('/')
-    await logIn(site)
-    expect(usePrefsStore(site.pinia).mode).toBe('account')
-    const tables = useTablesStore(site.pinia)
-    expect(tables.isColumnShown('front.x', 'players', true)).toBe(false)
-    site.unmount()
-  })
-
-  it('column widths stay in the browser, even logged in; the account never gets them', async () => {
-    api.prefs[PLAYER.id] = { prefs: { version: 1 }, updatedAt: '2026-12-25T00:00:00.000Z' }
-    const site = await mountSite('/')
-    const tables = useTablesStore(site.pinia)
-    await logIn(site)
-    tables.setWidths('front.x', { title: 222 })
-    await flushPromises()
-    expect(local(TABLES).widths).toEqual({ 'front.x': { title: 222 } })
-    tables.setColumnShown('front.x', 'players', true, false)
-    await usePrefsStore(site.pinia).flush()
-    const sent = api.prefs[PLAYER.id]!.prefs as { tables: Record<string, unknown> }
-    expect(sent.tables).not.toHaveProperty('widths')
-    expect(sent.tables.hidden).toEqual({ 'front.x': ['players'] })
+    expect(asksForPrefs(api)).toBe(false)
     site.unmount()
   })
 })
