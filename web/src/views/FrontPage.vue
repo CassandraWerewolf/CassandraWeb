@@ -59,8 +59,8 @@ const right = computed(() => panelsOn('right'))
 
 <template>
   <!-- The game counts (Total, won by each side, other, in progress) moved to the Fun Stats
-       page, under its title (Todd, 2026-12-24). -->
-  <h1 class="text-center mb-3">BGG Werewolf Stats</h1>
+       page, under its title (Todd, 2026-12-24); the "BGG Werewolf Stats" heading went with
+       them (2026-12-29). -->
 
   <v-alert v-if="front.error.value && !data" type="error" density="compact" class="mb-4">
     {{ front.error.value.message }}
