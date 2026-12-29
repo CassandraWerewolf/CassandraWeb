@@ -2,7 +2,7 @@
      rooms lead within each game. Pull down to refresh. -->
 <script setup lang="ts">
 import { mdiChatSleepOutline, mdiEyeOffOutline, mdiForumOutline, mdiLockOutline, mdiMessageBadgeOutline } from '@mdi/js'
-import type { PullToRefreshLoad } from '@/lib/pullToRefresh'
+import { endCanceledPull, type PullToRefreshLoad } from '@/lib/pullToRefresh'
 import type { ChatRoom } from 'cassy-shared/api'
 import { computed } from 'vue'
 import LoadError from '@/components/LoadError.vue'
@@ -69,7 +69,7 @@ function badges(room: ChatRoom) {
 </script>
 
 <template>
-  <v-pull-to-refresh @load="refresh">
+  <v-pull-to-refresh @load="refresh" @touchcancel="endCanceledPull">
     <div class="page">
       <PageHeader eyebrow="Chat" :title="headline" compact />
 
