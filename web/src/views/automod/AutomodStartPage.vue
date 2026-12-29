@@ -4,7 +4,8 @@
      makes the thread herself. Times are typed on BGG's clock and sent in UTC. Limits
      (Todd, 2026-12-26; am_game_create): two automod games of yours in sign-up at a time,
      five started in any 30 days, twenty in sign-up on the whole site (admins exempt); the
-     server refuses with its own message, shown on the form. Login required. -->
+     server refuses with its own message, shown on the form. The chosen template's flavor
+     text links to its page. Login required. -->
 <script setup lang="ts">
 import { useQuery } from '@pinia/colada'
 import type { AmGameCreate } from 'cassy-shared/api'
@@ -34,8 +35,11 @@ const f = reactive({
   weekends: true,
 })
 const startDate = computed({ get: () => toDate(f.startDay), set: (d: Date | null) => (f.startDay = dayOf(d)) })
+// Active templates first, then Test ones (the server sends each group by name); a Test one wears a small tag.
 const templates = computed(() =>
-  (startable.data.value ?? []).map((t) => ({ value: t.id, title: `${t.name} (${t.players} players, by ${t.ownerName})${t.mode === 'Test' ? ' - Test' : ''}` })),
+  [...(startable.data.value ?? [])]
+    .sort((a, b) => Number(a.mode === 'Test') - Number(b.mode === 'Test'))
+    .map((t) => ({ value: t.id, title: `${t.name} (${t.players} players, by ${t.ownerName})`, test: t.mode === 'Test' })),
 )
 const chosen = computed(() => startable.data.value?.find((t) => t.id === f.templateId) ?? null)
 const ready = computed(
@@ -111,8 +115,17 @@ async function submit() {
             <tr>
               <th>Template</th>
               <td>
-                <v-select v-model="f.templateId" :items="templates" placeholder="Choose a template" />
-                <div v-if="chosen?.description" class="description mt-1" v-html="chosen.description" />
+                <v-select v-model="f.templateId" :items="templates" placeholder="Choose a template">
+                  <template #item="{ item, props }">
+                    <v-list-item v-bind="props">
+                      <template v-if="item.test" #append><v-chip size="x-small" label>Test</v-chip></template>
+                    </v-list-item>
+                  </template>
+                  <template #selection="{ item }">
+                    {{ item.title }}<v-chip v-if="item.test" size="x-small" label class="ml-2">Test</v-chip>
+                  </template>
+                </v-select>
+                <router-link v-if="chosen?.description" :to="links.template(chosen.id)" class="description d-block mt-1" v-html="chosen.description" />
               </td>
             </tr>
             <tr>
@@ -206,7 +219,6 @@ async function submit() {
 }
 .description {
   font-size: 11px;
-  color: #444;
 }
 .description :deep(p) {
   margin: 0;
