@@ -4,9 +4,9 @@ Cassandra's pages are yours to arrange. You can choose which panels you see
 and where they sit, which columns each table shows and how it sorts, and you
 can save filters for the games you like to play.
 
-Your choices are kept with your account while you're logged in, so they
-follow you to any computer. While you're logged out, they're kept in that
-browser only.
+Your choices are kept in the browser where you make them, so each device
+can have its own layout: your phone can look different from your desktop.
+Logging in or out doesn't change them.
 
 ## The front page
 
@@ -75,9 +75,7 @@ that says what each row is, such as **Game**, is always shown.
 ### Column widths
 
 Drag the right edge of a column's heading to make it wider or narrower.
-**Reset column widths**, in the column menu, puts them back. Widths are
-kept in each browser, not with your account, since what fits a big screen
-doesn't fit a small one.
+**Reset column widths**, in the column menu, puts them back.
 
 ### One game's own layout
 

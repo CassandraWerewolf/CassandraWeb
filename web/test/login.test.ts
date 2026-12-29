@@ -197,8 +197,7 @@ describe('logging out, and a login that ends', () => {
     expect(s.page()).toContain('for Player One')
     await s.user.logout()
     await flushPromises()
-    // Saved choices may still be on their way (stores/prefs.ts); the page asks for nothing more.
-    expect(api.calls.filter((c) => c.path !== 'me/prefs').at(-1)).toMatchObject({ method: 'POST', path: 'logout' })
+    expect(api.calls.at(-1)).toMatchObject({ method: 'POST', path: 'logout' })
     expect(s.page()).toContain(LOGIN_REQUIRED)
     expect(s.router.currentRoute.value.fullPath).toBe('/test/members')
   })
