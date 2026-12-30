@@ -3,6 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   accessLines,
+  floodLines,
+  isScannerPath,
+  pacific,
   parseDays,
   securityLines,
   trafficLines,
@@ -27,13 +30,28 @@ const hour = (datetime: string, requests: number, extra: Partial<TrafficHour['su
   },
 });
 
-const event = (action: string, source: string, description: string | null, path = '/', country = 'US'): SecurityEvent => ({
+const event = (
+  action: string,
+  source: string,
+  description: string | null,
+  path = '/',
+  country = 'US',
+  datetime = '2026-12-30T14:29:00Z',
+  clientAsn = '64500',
+): SecurityEvent => ({
   action,
   source,
   description,
   clientRequestPath: path,
   clientCountryName: country,
+  datetime,
+  clientAsn,
+  userAgent: 'Mozilla/5.0 (Linux; Android 10; K)',
 });
+
+/** A flood-limit block. */
+const flood = (path: string, datetime: string, clientAsn = '64500', country = 'CA'): SecurityEvent =>
+  event('block', 'ratelimit', 'Flood limit', path, country, datetime, clientAsn);
 
 describe('cf-report', () => {
   it('reads the number of days: 1 by default, 1 to 7, nothing else', () => {
@@ -81,6 +99,41 @@ describe('cf-report', () => {
     expect(lines).toContain('      2  /.env');
     expect(lines).toContain('      2  NL');
     expect(securityLines([], true)[0]).toContain('(at least: a day hit the query limit)');
+  });
+
+  it('tells scanner paths from real ones, decoding hidden dots', () => {
+    for (const p of ['/.env', '/%2f%2eenv.vault', '/%252e%2565nv', '/xmlrpc.php', '/.git/config', '/wp-login.php', '/backup.sql']) {
+      expect(isScannerPath(p), p).toBe(true);
+    }
+    for (const p of ['/', '/api/front', '/api/events', '/assets/ChatPage-Dl.css', '/game/12', '/player/Envy']) {
+      expect(isScannerPath(p), p).toBe(false);
+    }
+  });
+
+  it('writes times in Pacific, with PST or PDT', () => {
+    expect(pacific('2026-12-30T14:29:00Z')).toBe('Dec 30, 6:29 AM PST');
+    expect(pacific('2026-07-04T19:00:00Z')).toBe('Jul 4, 12:00 PM PDT');
+  });
+
+  it('flood limit: counts scanner bursts, lists bursts on real site paths, never by IP', () => {
+    const events = [
+      // A scanner: one network, many probes (and a real page among them).
+      ...['/.env', '/xmlrpc.php', '/a.php', '/'].map((p, i) => flood(p, `2026-12-30T10:00:0${i}Z`, '64501', 'NL')),
+      // A phone on its front page, then again 5 minutes later: two bursts.
+      ...Array.from({ length: 3 }, (_, i) => flood('/api/front/markers', `2026-12-30T14:29:0${i}Z`)),
+      flood('/api/discord', '2026-12-30T14:29:05Z'),
+      flood('/api/front', '2026-12-30T14:34:00Z'),
+      // Not flood-limit blocks: ignored here.
+      event('block', 'firewallCustom', 'Block probes', '/.env'),
+      event('skip', 'ratelimit', 'Portainer', '/api/status'),
+    ];
+    const lines = floodLines(events);
+    expect(lines[0]).toBe('Blocked: 9   scanner bursts: 1 (4 blocks)   bursts on real site paths: 2');
+    const shown = lines.join('\n');
+    expect(shown).toContain('Dec 30, 6:29 AM PST       4  CA  3x /api/front/markers, 1x /api/discord');
+    expect(shown).toContain('Dec 30, 6:34 AM PST       1  CA  1x /api/front');
+    expect(shown).not.toContain('64500');
+    expect(floodLines([])).toEqual(['Blocked: 0   scanner bursts: 0 (0 blocks)   bursts on real site paths: 0', '(the free plan logs only some blocks: counts are at least these)']);
   });
 
   it('lists tunnels by name with their places, and counts sign-ins', () => {
