@@ -11,6 +11,10 @@
 //   npm run jobs -- avatars [--apply]
 //       the avatar job now (src/jobs/avatars.ts): without --apply it counts the
 //       players and the files it would delete, and asks BGG nothing
+//   npm run jobs -- deleted-accounts [--apply]
+//       the deleted-accounts job now (src/jobs/deletedAccounts.ts): without
+//       --apply it lists the games it would cancel, the seats it would remove
+//       and the games it would report, and asks BGG nothing
 //   npm run jobs -- trim-live
 //       delete live events older than a day now
 //   (run does all three once a day by itself: src/jobs/daily.ts, and the shared
@@ -88,6 +92,7 @@ import { bggThreadFetcher, collectRound, type CollectDeps } from './collector.ts
 import { ValkeyRinger } from '../live/doorbell.ts';
 import { DEFAULT_AVATAR_DIR } from '../avatars/names.ts';
 import { avatarsDaily, avatarsRun } from './avatars.ts';
+import { deletedAccountsDaily, deletedAccountsRun } from './deletedAccounts.ts';
 import { DAILY_AT_UTC, dailyTime, refreshStats, trimLiveEvents, type DailyTask } from './daily.ts';
 import { bggFirstArticleFinder } from '../bgg/thread.ts';
 import { outboxSender, type OutboxDeps } from './outbox.ts';
@@ -106,6 +111,7 @@ const USAGE = `usage: jobs <command> [<game>] [options]
   physics [<game>]
   stale-games [--apply]
   avatars [--apply]
+  deleted-accounts [--apply]
   trim-live
   automod [<game>]
   collect <game>
@@ -216,7 +222,8 @@ export function roundTasks(env: NodeJS.ProcessEnv, logLine: (line: string) => vo
  *
  * @param env - the environment (CASSY_AVATAR_DIR, CASSY_WEB_ASSETS_DIR)
  * @param bggToken - BGG's API token, or null (the avatar refresh is then skipped)
- * @returns the stale-game, avatar and live-event-trim tasks, the shared web_assets
+ * @returns the stale-game, avatar, deleted-accounts (after the avatars job, which
+ *   finds the deleted accounts) and live-event-trim tasks, the shared web_assets
  *   sweep when CASSY_WEB_ASSETS_DIR is set, then the Fun Statistics (last: the longest)
  */
 export function dailyTasks(env: NodeJS.ProcessEnv, bggToken: string | null): DailyTask[] {
@@ -225,6 +232,7 @@ export function dailyTasks(env: NodeJS.ProcessEnv, bggToken: string | null): Dai
   return [
     { name: 'stale_games', run: () => staleGamesDaily(log) },
     { name: 'avatars', run: () => avatarsDaily({ dir, bggToken, log }) },
+    { name: 'deleted_accounts', run: () => deletedAccountsDaily({ bggToken, log }) },
     { name: 'live_events_trim', run: trimLiveEvents },
     ...(assets ? [{ name: 'web_assets', run: async () => `${await sweepSharedAssets(assets)} old shared asset files deleted` }] : []),
     { name: 'stats', run: refreshStats },
@@ -380,6 +388,15 @@ export async function main(argv: string[]): Promise<number> {
       configureDb(jobsDbConfig());
       const r = await avatarsRun({ dir: process.env.CASSY_AVATAR_DIR || DEFAULT_AVATAR_DIR, bggToken: token, log, apply });
       console.log(JSON.stringify({ apply, ...r }));
+    } else if (command === 'deleted-accounts') {
+      const apply = applyFlag([game, ...rest]);
+      const problems: string[] = [];
+      const token = secret(process.env, 'BGG_API_TOKEN', problems)?.trim() || null;
+      if (problems.length > 0) throw new Error(problems.join('\n'));
+      configureDb(jobsDbConfig());
+      const r = await deletedAccountsRun({ bggToken: token, log, apply });
+      if (r.mail) console.log(`\n----- To: ${r.mailed.map((m) => m.name).join(', ')} -----\nSubject: ${r.mail.subject}\n\n${r.mail.body}`);
+      console.log(JSON.stringify({ apply, canceled: r.canceled, unseated: r.unseated, reported: r.reported, mailed: r.mailed.length, found: r.found, waiting: r.waiting }));
     } else if (command === 'trim-live') {
       if (game !== undefined) throw new UsageError(`unknown option ${game}`);
       configureDb(jobsDbConfig());

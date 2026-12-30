@@ -2,7 +2,7 @@
 // stamp-file checks in docker-compose.prod.yml and the --apply runs of
 // bin/stale_games.php and bin/avatars.php): the stale-game job
 // (src/jobs/staleGames.ts), the avatar refresh (src/jobs/avatars.ts), the
-// live-event trim (procedure live_events_trim) and the Fun Statistics
+// deleted-accounts job (src/jobs/deletedAccounts.ts), the live-event trim (procedure live_events_trim) and the Fun Statistics
 // (procedure stats_refresh).
 //
 // Each runs once a day at a fixed UTC time (CASSY_DAILY_AT_UTC, default
@@ -24,7 +24,7 @@ export const DAILY_CHECK_MS = 60_000;
 
 /** One daily job: its Job_runs name and the work. */
 export interface DailyTask {
-  /** Job_runs.name: 'stale_games', 'avatars', 'live_events_trim', 'web_assets', 'stats'. */
+  /** Job_runs.name: 'stale_games', 'avatars', 'deleted_accounts', 'live_events_trim', 'web_assets', 'stats'. */
   name: string;
   /** Does the job; resolves to a line of counts for the log and Job_runs.result. */
   run: () => Promise<string>;

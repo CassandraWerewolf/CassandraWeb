@@ -11,7 +11,7 @@ post tallies and GeekMail twice. If work gets slow, do more inside this process;
 | Rounds | a round, then a 60 s pause; rounds never overlap | Physics orders first (when `CASSY_PHYSICS=on`, `physics.ts`), then the collector (`collector.ts`: new BGG posts, the vote scanner `votes.ts`, the tally post `tallyPost.ts`), then automod (when `CASSY_AUTOMOD=on`, `automod.ts`), then the Better Stack heartbeat |
 | BGG outbox | every 15 s | `outbox.ts`: sends the rows in `Bgg_actions` (thread replies, player-list edits, GeekMail), one write at a time |
 | Web Push | every 15 s | `push.ts`: chat notices (after 2 minutes still unread, once per room until read), mentions, dusk and dawn reminders, tests |
-| Daily | once a day at `CASSY_DAILY_AT_UTC` (10:00 UTC by default) | `daily.ts`: stale sign-ups (`staleGames.ts`), avatars (`avatars.ts`), trimming the live outbox, old shared web assets, then the Fun Statistics (`stats_refresh`, last because it takes longest) |
+| Daily | once a day at `CASSY_DAILY_AT_UTC` (10:00 UTC by default) | `daily.ts`: stale sign-ups (`staleGames.ts`), avatars (`avatars.ts`), deleted BGG accounts (`deletedAccounts.ts`: cancels sign-ups whose moderators are all gone, takes them off sign-up lists, tells Admin and Staff about games in progress left without a moderator), trimming the live outbox, old shared web assets, then the Fun Statistics (`stats_refresh`, last because it takes longest) |
 
 Each task runs in its own `try/catch`: one that fails is logged and the round goes on. After its
 tasks a round rings the live doorbell, so open pages see new votes and tallies at once. On TERM
@@ -48,7 +48,7 @@ the jobs are stuck or the database is down.
 | `reset-votes <game>` | Clear the game's posts, votes and tally so it is read again from the start |
 | `outbox` | Send the BGG outbox once |
 | `push` | One Web Push round |
-| `stale-games`, `avatars` | One daily job; a dry run unless `--apply` |
+| `stale-games`, `avatars`, `deleted-accounts` | One daily job; a dry run unless `--apply` |
 | `trim-live` | Delete live events older than a day |
 | `physics [<game>]` | One physics round (refused while `CASSY_PHYSICS` is off) |
 | `automod [<game>]` | One automod round |
