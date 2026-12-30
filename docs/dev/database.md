@@ -190,7 +190,7 @@ while its session has `SET @skip_triggers = 1` (migrations).
 | `Chat_users_bi` | A new place for user 0 (Cassandra) gets the color `#0000CC` | Cassandra's notices |
 | `Chat_users_bu` | The same limit and lock rule as `Chat_rooms_bu`, for one place; keeps Cassandra's color | as `Chat_rooms_bu` |
 | `Games_bu` | Sign-up to In Progress: the game gets the next number (if it has none) and its start date. In Progress to Finished: its end date. Night to day: every seat's order lock (`Seats.ga_lock`) is cleared, and with `dawn_chat_reset = 'Yes'` the game's rooms and places that aren't `Secure` get their posts back and unlock | `game_set_status`, `game_close`, `votes_scan_apply` (dusk and dawn), `am_step_apply` (an automod game's start and end) |
-| `Games_bd` | Before a game is deleted, deletes its moderators, votes, tally, posts, chat rooms, holders and seats | hand edits only: `game_delete_rows` deletes them itself |
+| `Games_bd` | Before a game is deleted, deletes its moderators, votes, tally, posts, chat rooms, holders and seats (not its `Guests` or `Former_moderators`: delete those first by hand, or the foreign keys refuse) | hand edits only: `game_delete_rows` deletes them itself |
 | `Moderators_ai` | A new moderator gets a place in every room of the game they don't have one in, open from the room's creation | `game_set_moderators`, `game_create`, `game_subthread_add`, `am_game_create` |
 | `Votes_bi` | A valid vote or unvote updates `Tally`: a vote opens the voter's tally line (closing their open one, unless it was marked nightfall), a `nightfall` vote marks the open line, an unvote closes it; then sets `Games.updated_tally` | `votes_scan_apply` |
 

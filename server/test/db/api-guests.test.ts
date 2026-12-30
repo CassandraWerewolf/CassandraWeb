@@ -199,4 +199,45 @@ describe.runIf(withFixtures)('guests in chat rooms (issue #68)', () => {
     const names = (res.json() as { authorName: string | null }[]).map((m) => m.authorName);
     expect(names).toContain('GuOther (back)');
   });
+
+  // Former moderators (Todd, 2026-12-30): someone taken off a game's moderator list
+  // can't become its guest or player, unless they are made a moderator again.
+  const formerOf = async (game: number) =>
+    (await rootQuery<{ user_id: number }>('SELECT user_id FROM Former_moderators WHERE game_id = ? ORDER BY user_id', [game])).map((r) => r.user_id);
+
+  it('taking a co-moderator off the list records them as a former moderator', async () => {
+    await expectStatus(await call('mod', 'PUT', '/games/761/moderators', { userIds: [U.mod, U.out] }), 200);
+    expect(await formerOf(761)).toEqual([]);
+    await expectStatus(await call('mod', 'PUT', '/games/761/moderators', { userIds: [U.mod] }), 200);
+    expect(await formerOf(761)).toEqual([U.out]);
+  });
+
+  it('a former moderator can\'t sign up, be added as a player or be a guest', async () => {
+    await expectStatus(await call('out', 'POST', '/games/761/signup'), 409, 'moderator_cant_join');
+    await expectStatus(await call('mod', 'POST', '/games/761/seats', { userId: U.out }), 409, 'moderator_cant_join');
+    await expectStatus(await call('mod', 'PUT', '/games/761/guests', { userIds: [U.out] }), 409, 'bad_guest');
+    expect(await guestsOf(761)).toEqual([]);
+  });
+
+  it('a former moderator of another game is not affected', async () => {
+    await expectStatus(await call('mod', 'PUT', '/games/760/guests', { userIds: [U.other, U.out] }), 200);
+    await expectStatus(await call('mod', 'PUT', '/games/760/guests', { userIds: [U.other] }), 200);
+  });
+
+  it('a former moderator can\'t be put in a running game\'s seat as a replacement', async () => {
+    await expectStatus(await call('mod', 'PUT', '/games/760/moderators', { userIds: [U.mod, U.out] }), 200);
+    await expectStatus(await call('mod', 'PUT', '/games/760/moderators', { userIds: [U.mod] }), 200);
+    await expectStatus(
+      await call('mod', 'POST', '/games/760/seats/76002/holders', { userId: U.out, period: 'Day', number: 2 }),
+      409,
+      'moderator_cant_join',
+    );
+  });
+
+  it('naming them a moderator again clears the record', async () => {
+    await expectStatus(await call('mod', 'PUT', '/games/761/moderators', { userIds: [U.mod, U.out] }), 200);
+    expect(await formerOf(761)).toEqual([]);
+    await expectStatus(await call('mod', 'PUT', '/games/761/moderators', { userIds: [U.mod] }), 200);
+    expect(await formerOf(761)).toEqual([U.out]);
+  });
 });

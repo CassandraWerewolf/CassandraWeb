@@ -510,6 +510,23 @@ CREATE TABLE `Exits` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `Former_moderators`
+-- (2026-12-former-moderators.sql)
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `Former_moderators` (
+  `game_id` int(4) unsigned NOT NULL COMMENT 'The game',
+  `user_id` int(3) unsigned NOT NULL COMMENT 'The former moderator',
+  PRIMARY KEY (`game_id`,`user_id`),
+  KEY `Former_moderators_user_id_idx` (`user_id`),
+  CONSTRAINT `fk_Former_moderators_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Former_moderators_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) COMMENT='Who was taken off a game''s moderator list: they can''t become its guests or players';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `Game_day_log`
 -- (when each phase began; see sql/migrations/2026-12-game-day-log.sql)
 --

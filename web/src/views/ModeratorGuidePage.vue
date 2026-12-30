@@ -41,7 +41,8 @@ watchEffect(() => (document.title = "Cassandra Moderator's Guide"))
       </li>
       <li>
         <b>Moderators:</b> add a co-moderator by name, or take one off. A game always keeps at least one moderator, so
-        be careful not to remove yourself by mistake: you would lose the tools at once.
+        be careful not to remove yourself by mistake: you would lose the tools at once. Someone taken off the list can
+        never join the game as a player or a guest (they know the roles), unless you make them a moderator again.
       </li>
       <li>
         <b>Dates:</b> the start day, and the end day once the game is over. During sign-up you can choose "as soon as
@@ -135,7 +136,8 @@ watchEffect(() => (document.title = "Cassandra Moderator's Guide"))
       tally. In the app they find their rooms under Chat, but the game gets no card on their My Games page. Taking
       someone off the guest list takes them out of every room; their messages stay, under the alias and color they had,
       as they do when you remove anyone from a room. Guests can keep their own private notes in the players table too,
-      as long as they're on the list. A game's players and moderators can't be its guests.
+      as long as they're on the list. A game's players and moderators, and anyone who used to moderate it, can't be its
+      guests.
     </p>
 
     <h2 class="mt-4 mb-1">Moderator Controls</h2>

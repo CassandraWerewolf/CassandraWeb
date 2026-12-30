@@ -12,8 +12,10 @@
 --
 -- Moderators who stay keep their comment on the game; new ones are added to
 -- every chat room of the game by the Moderators_ai trigger, as before. Those
--- removed keep any chat places they had (as the old page). A sub-thread's
--- moderators are its own.
+-- removed keep any chat places they had (as the old page), and are recorded
+-- in Former_moderators: they can't become the game's guests or players
+-- (Todd, 2026-12-30; perm_was_moderator). Naming one again makes them a
+-- moderator and clears that. A sub-thread's moderators are its own.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_moderators`(
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_user_ids longtext)
   MODIFIES SQL DATA
@@ -45,6 +47,13 @@ BEGIN
   IF EXISTS (SELECT 1 FROM new_moderators n WHERE perm_is_guest(n.user_id, p_game_id)) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'guest_cant_join';
   END IF;
+  -- Those taken off are remembered, so they can't come back as a guest or a
+  -- player (perm_was_moderator); those named again are moderators, not former.
+  INSERT INTO Former_moderators (game_id, user_id)
+    SELECT p_game_id, m.user_id FROM Moderators m
+     WHERE m.game_id = p_game_id AND m.user_id NOT IN (SELECT user_id FROM new_moderators)
+       AND NOT EXISTS (SELECT 1 FROM Former_moderators fm WHERE fm.game_id = p_game_id AND fm.user_id = m.user_id);
+  DELETE FROM Former_moderators WHERE game_id = p_game_id AND user_id IN (SELECT user_id FROM new_moderators);
   DELETE FROM Moderators WHERE game_id = p_game_id AND user_id NOT IN (SELECT user_id FROM new_moderators);
   INSERT INTO Moderators (user_id, game_id)
     SELECT n.user_id, p_game_id FROM new_moderators n

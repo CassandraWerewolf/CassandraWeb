@@ -7,8 +7,8 @@
 --   array of user ids, 0 to 20; empty: no guests)
 -- Returns: nothing
 -- Errors: game_not_found; game_canceled; not_editor; bad_user (an id that
---   isn't a user); bad_guest (one of the game's moderators, or someone who
---   holds or held one of its seats)
+--   isn't a user); bad_guest (one of the game's moderators, a former one
+--   (perm_was_moderator), or someone who holds or held one of its seats)
 --
 -- Adding a guest puts them in no room: the moderators do that on the chat
 -- setup page. A guest taken off the list loses every place of theirs in the
@@ -44,6 +44,7 @@ BEGIN
   END IF;
   IF EXISTS (SELECT 1 FROM new_guests n
               WHERE EXISTS (SELECT 1 FROM Moderators m WHERE m.game_id = p_game_id AND m.user_id = n.user_id)
+                 OR perm_was_moderator(n.user_id, p_game_id)
                  OR EXISTS (SELECT 1 FROM Players p WHERE p.game_id = p_game_id AND p.user_id = n.user_id)) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bad_guest';
   END IF;

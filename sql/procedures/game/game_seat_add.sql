@@ -11,7 +11,9 @@
 -- Errors: game_not_found; game_canceled; not_editor; bad_user (no such user,
 --   or neither id nor name); bad_name (empty or over 50 characters);
 --   player_blocked; already_in_game (holds a seat in the game now);
---   guest_cant_join (one of the game's guests: take them off that list first)
+--   guest_cant_join (one of the game's guests: take them off that list first);
+--   moderator_cant_join (a former moderator of the game: perm_was_moderator;
+--   a current moderator may still be added, as the old page allowed)
 --
 -- As the old page: any status but Canceled, sub-threads too (they have seats
 -- of their own), the player limit doesn't apply, and a moderator may also be
@@ -58,6 +60,9 @@ BEGIN
   END IF;
   IF perm_is_guest(v_player, p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'guest_cant_join';
+  END IF;
+  IF perm_was_moderator(v_player, p_game_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'moderator_cant_join';
   END IF;
   INSERT INTO Seats (game_id) VALUES (p_game_id);
   SET v_seat = LAST_INSERT_ID();
