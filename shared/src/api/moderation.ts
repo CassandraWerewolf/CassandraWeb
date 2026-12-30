@@ -100,7 +100,7 @@ export const GameDetails = z
 /** Game details to change, as sent. */
 export type GameDetails = z.input<typeof GameDetails>;
 
-/** The body of PUT /api/games/:id/dates: the start and end (UTC; null to clear) and whether it starts when full. */
+/** The body of PUT /api/games/:id/dates: the start and end (UTC; null to clear) and whether it starts when full (then `start` is ignored: the game keeps the day it became one). */
 export const GameDates = z.strictObject({ start: at.nullable(), end: at.nullable(), startsWhenFull: z.boolean() });
 /** A game's dates, as sent. */
 export type GameDates = z.input<typeof GameDates>;
