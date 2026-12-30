@@ -248,15 +248,24 @@ function seat(s: z.output<typeof SeatRow>): GameSeat {
   };
 }
 
-/** A game's player table and the thread's other posters (game_seats, game_other_posters). */
+/**
+ * A game's player table, its guests and the thread's other posters (game_seats, game_guests, game_other_posters).
+ *
+ * @param auth - who is asking
+ * @param gameId - the game
+ * @returns the seats as the asker may see them, the guests and the non-players who posted, each with their post count
+ * @throws ProcRefusal game_not_found when there is no such game; PermissionDenied when logged out
+ */
 export async function gameSeats(auth: RequestAuth, gameId: number): Promise<GameSeats> {
   await requireGame(auth, gameId);
-  const [seats, others] = await Promise.all([
+  const [seats, guests, others] = await Promise.all([
     callProc(auth.account, 'game_seats', [requireUser(auth), gameId]),
+    callProc(auth.account, 'game_guests', [gameId]),
     callProc(auth.account, 'game_other_posters', [gameId]),
   ]);
   return {
     seats: seats.map((row) => seat(SeatRow.parse(row))),
+    guests: counted.parse(guests) satisfies PostCounted[],
     otherPosters: counted.parse(others) satisfies PostCounted[],
   };
 }

@@ -159,6 +159,20 @@ export async function setModerators(auth: RequestAuth, gameId: number, userIds: 
 }
 
 /**
+ * Sets a game's guests, the whole list: people its moderators let into chat rooms without a seat (game_set_guests).
+ *
+ * @param auth - who is asking (must be one of the game's editors)
+ * @param gameId - the game
+ * @param userIds - every guest's user id; empty for none
+ * @returns `{ok: true}`
+ * @throws a refusal: not_editor, game_canceled, bad_user, or bad_guest (a moderator or player of the game)
+ */
+export async function setGuests(auth: RequestAuth, gameId: number, userIds: readonly number[]): Promise<Ok> {
+  await callProc(auth.account, 'game_set_guests', [requireUser(auth), gameId, JSON.stringify(userIds)]);
+  return OK;
+}
+
+/**
  * Adds a sub-thread to a game (game_subthread_add).
  * @returns The sub-thread's game row id.
  */

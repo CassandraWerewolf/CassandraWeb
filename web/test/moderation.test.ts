@@ -48,6 +48,7 @@ function seat(seatId: number, holders: [number, string][]): GameSeat {
 }
 const seats: GameSeats = {
   seats: [seat(901, [[77, 'Alder Fenwick']]), seat(902, [[78, 'Briar Holt'], [79, 'Newcomer']])],
+  guests: [],
   otherPosters: [],
 }
 const setup: SeatOrderSetup[] = [

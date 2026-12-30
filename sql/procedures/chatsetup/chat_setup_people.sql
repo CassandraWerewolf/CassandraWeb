@@ -1,12 +1,13 @@
 -- chat_setup_people: who can be put in the game's rooms: its seats (with
--- their holders now) and its moderators.
+-- their holders now), its moderators and its guests.
 --
 -- Access: player, staff, admin
 -- Called by: GET /api/games/:id/chat/setup (inventory: werewolf/configure_chat_functions.php
 --   get_mod_names_by_ids, get_player_names_by_ids, display_add_dialog)
 -- Parameters: p_user_id (the logged-in user), p_game_id
--- Returns: one row per seat, then one per moderator, by name: kind ('seat'
---   or 'moderator'), seat_id (NULL for a moderator), user_id, name, alias
+-- Returns: one row per seat, then one per moderator, then one per guest, by
+--   name: kind ('seat', 'moderator' or 'guest'), seat_id (NULL for a
+--   moderator or a guest), user_id, name, alias
 --   (the seat's game alias, NULL when none), dead (1: the seat has died),
 --   modchat_id (the seat's mod chat room, NULL when none), profile_color
 --   (Bio.chat_color, NULL when not set)
@@ -15,7 +16,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_setup_peop
     IN p_user_id int unsigned, IN p_game_id int unsigned)
   READS SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Who can be put in the game''s rooms: its seats (with their holders now) and its moderators.'
+  COMMENT 'Who can be put in the game''s rooms: its seats (with their holders now), its moderators and its guests.'
 BEGIN
   CALL chat_setup_check(p_user_id, p_game_id);
   SELECT x.kind, x.seat_id, x.user_id, u.name, x.alias, x.dead, x.modchat_id, b.chat_color AS profile_color
@@ -30,6 +31,10 @@ BEGIN
       SELECT 'moderator', 1, NULL, m.user_id, NULL, 0, NULL
         FROM Moderators m
        WHERE m.game_id = p_game_id
+      UNION ALL
+      SELECT 'guest', 2, NULL, gu.user_id, NULL, 0, NULL
+        FROM Guests gu
+       WHERE gu.game_id = p_game_id
     ) x
     JOIN Users u ON u.id = x.user_id
     LEFT JOIN Bio b ON b.user_id = x.user_id

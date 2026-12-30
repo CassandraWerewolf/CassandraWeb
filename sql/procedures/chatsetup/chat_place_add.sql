@@ -1,4 +1,5 @@
--- chat_place_add: a moderator puts a seat or another moderator in a room.
+-- chat_place_add: a moderator puts a seat, another moderator or a guest in a
+-- room.
 --
 -- Access: player, staff, admin
 -- Called by: POST /api/games/:id/chat/setup/rooms/:room/places (inventory:
@@ -19,7 +20,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_place_add`
     IN p_user_id int unsigned, IN p_game_id int unsigned, IN p_room_id int unsigned, IN p_member longtext)
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'A moderator puts a seat or another moderator in a room.'
+  COMMENT 'A moderator puts a seat, another moderator or a guest in a room.'
 BEGIN
   DECLARE v_place int unsigned;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION

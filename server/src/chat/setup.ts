@@ -57,6 +57,7 @@ const PlaceRow = z.object({
   user_id: z.number().nullable(),
   name: z.string().nullable(),
   moderator: flag,
+  guest: flag,
   color: z.string(),
   alias: z.string().nullable(),
   hidden: flag,
@@ -67,9 +68,9 @@ const PlaceRow = z.object({
   close: z.string().nullable(),
 });
 
-// A UNION of seats and moderators: MariaDB sends its id columns as strings.
+// A UNION of seats, moderators and guests: MariaDB sends its id columns as strings.
 const PersonRow = z.object({
-  kind: z.enum(['seat', 'moderator']),
+  kind: z.enum(['seat', 'moderator', 'guest']),
   seat_id: maybeNumber,
   user_id: z.coerce.number(),
   name: z.string(),
@@ -81,7 +82,12 @@ const PersonRow = z.object({
 
 /**
  * Every room of the game with its places, and who can be added (the game's seats, with
- * their holders now, and its moderators). Only the game's moderators, in Sign-up or In Progress.
+ * their holders now, its moderators and its guests). Only the game's moderators, in Sign-up or In Progress.
+ *
+ * @param auth - who is asking
+ * @param gameId - the game
+ * @returns the rooms, each with its places, and the people who can be put in a room
+ * @throws ProcRefusal when SQL refuses (not a moderator, the game's state)
  */
 export async function chatSetup(auth: RequestAuth, gameId: number): Promise<ChatSetup> {
   const user = requireUser(auth);
@@ -100,6 +106,7 @@ export async function chatSetup(auth: RequestAuth, gameId: number): Promise<Chat
       userId: p.user_id,
       name: p.name,
       moderator: p.moderator,
+      guest: p.guest,
       color: p.color,
       alias: p.alias,
       hidden: p.hidden,
@@ -201,8 +208,14 @@ export async function resetRoom(auth: RequestAuth, gameId: number, roomId: numbe
 }
 
 /**
- * Adds a seat or a moderator to a room (chat_place_add).
+ * Adds a seat, a moderator or one of the game's guests to a room (chat_place_add).
+ *
+ * @param auth - who is asking (one of the game's moderators)
+ * @param gameId - the game
+ * @param roomId - the room
+ * @param m - the new member: a seat or a person (`user`), with its color, alias, hidden and post limit
  * @returns The new place's id.
+ * @throws ProcRefusal when SQL refuses (bad_member: not a seat, moderator or guest of this game; already_member)
  */
 export async function addPlace(auth: RequestAuth, gameId: number, roomId: number, m: MemberInput): Promise<{ id: number }> {
   const rows = await callProc(auth.account, 'chat_place_add', [requireUser(auth), gameId, roomId, JSON.stringify(memberJson(m))]);

@@ -3,7 +3,9 @@
      Every change opens next to what it changes (FieldEditor) and sends an explicit value,
      never a toggle (GET and the changes under /api/games/:id/chat/setup, step 5.5c). The
      game's moderators only, while it is in Sign-up or In Progress; the server refuses
-     anyone else in its own words, shown here. -->
+     anyone else in its own words, shown here. Besides seats, a room can hold the game's
+     guests (people let in without a seat, such as a mentor; issue #68), listed on the
+     game page; their places take every setting a seat's does. -->
 <script setup lang="ts">
 import { useQuery } from '@pinia/colada'
 import type { ChatLock, SetupPerson, SetupPlace, SetupRoom } from 'cassy-shared/api'
@@ -94,11 +96,36 @@ function saveRoom(r: SetupRoom, v: { name: string; maxPosts: number | null }) {
 }
 const roomLock = (r: SetupRoom, lock: ChatLock) => run(() => lockRoom(id.value, r.id, lock), `"${r.name}" is now ${lockText(lock)}.`)
 const roomReset = (r: SetupRoom) => run(() => resetRoom(id.value, r.id), `Reset the posts of "${r.name}".`)
-const notIn = (r: SetupRoom) => seats.value.filter((p) => !r.places.some((x) => x.seatId === p.seatId))
-function addMember(r: SetupRoom, seat: number | null) {
-  const p = seats.value.find((x) => x.seatId === seat)
-  if (!p || seat === null) return
-  void run(() => addPlace(id.value, r.id, { seat, profileColor: true }), `Added ${p.name} to "${r.name}".`)
+const guests = computed(() => (setup.value?.people ?? []).filter((p) => p.kind === 'guest'))
+/** Someone "+ Add a member" offers: a seat ("seat:<id>") or a guest ("user:<id>"). */
+interface Candidate {
+  title: string
+  value: string
+  person: SetupPerson
+}
+/**
+ * The seats and guests not in a room yet, seats first.
+ *
+ * @param r - the room
+ * @returns what its "+ Add a member" list offers
+ */
+const notIn = (r: SetupRoom): Candidate[] => [
+  ...seats.value.filter((p) => !r.places.some((x) => x.seatId === p.seatId)).map((p) => ({ title: seatLabel(p), value: `seat:${p.seatId}`, person: p })),
+  ...guests.value
+    .filter((p) => !r.places.some((x) => x.seatId === null && x.userId === p.userId))
+    .map((p) => ({ title: `${p.name} (guest)`, value: `user:${p.userId}`, person: p })),
+]
+/**
+ * Adds the chosen seat or guest to a room, in their profile color.
+ *
+ * @param r - the room
+ * @param choice - the chosen candidate's value, or null for none
+ */
+function addMember(r: SetupRoom, choice: string | null) {
+  const c = notIn(r).find((x) => x.value === choice)
+  if (!c) return
+  const member = c.person.kind === 'guest' ? { user: c.person.userId, profileColor: true } : { seat: c.person.seatId!, profileColor: true }
+  void run(() => addPlace(id.value, r.id, member), `Added ${c.person.name} to "${r.name}".`)
 }
 
 // One member.
@@ -249,6 +276,7 @@ const windowValid = (v: WindowForm) => v.mode !== 'between' || (!!v.open && (!v.
               <span class="swatch" :style="{ background: p.color }" />
               <span :style="{ color: p.color }">{{ placeName(p) }}</span>
               <span v-if="p.moderator" class="note"> moderator</span>
+              <span v-if="p.guest" class="note"> guest</span>
               <span v-if="p.hidden" class="note"> hidden</span>
               <FieldEditor :what="placeName(p)" :value="placeForm(p)" width="300" @save="(v) => savePlace(r, p, v)">
                 <template #default="{ model }">
@@ -323,10 +351,10 @@ const windowValid = (v: WindowForm) => v.mode !== 'between' || (!!v.open && (!v.
           <tr class="add-row">
             <td class="pick" />
             <td colspan="5">
-              <FieldEditor v-if="notIn(r).length" :what="`a member of ${r.name}`" :title="`Add to ${r.name}`" :value="{ seat: null as number | null }" ok-text="Add" @save="(v) => addMember(r, v.seat)">
+              <FieldEditor v-if="notIn(r).length" :what="`a member of ${r.name}`" :title="`Add to ${r.name}`" :value="{ choice: null as string | null }" ok-text="Add" @save="(v) => addMember(r, v.choice)">
                 <template #activator="{ props: menu }"><a href="#" v-bind="menu" @click.prevent>+ Add a member</a></template>
                 <template #default="{ model }">
-                  <v-select v-model="model.value.seat" :items="notIn(r).map((p) => ({ title: seatLabel(p), value: p.seatId }))" label="Player" />
+                  <v-select v-model="model.value.choice" :items="notIn(r)" item-title="title" item-value="value" label="Player or guest" />
                 </template>
               </FieldEditor>
             </td>
@@ -335,7 +363,8 @@ const windowValid = (v: WindowForm) => v.mode !== 'between' || (!!v.open && (!v.
       </table>
       <p class="note mt-2 legend">
         Locks: <b>open</b>, <b style="color: #1b7a3a">green</b> (a reset or the dawn chat reset unlocks), <b style="color: #b00020">red</b> (only a moderator
-        unlocks). A member's place goes with their seat, so a replacement takes it over. Moderators are in every room.
+        unlocks). A member's place goes with their seat, so a replacement takes it over. Moderators are in every room. Guests (listed on the game
+        page) join only the rooms you add them to; give a mentor an alias like "Name (Mentor)".
       </p>
     </template>
   </template>

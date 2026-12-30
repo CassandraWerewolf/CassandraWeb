@@ -20,7 +20,8 @@
 --   moderator: not_editor; game_not_started (Sign-up: add and remove
 --     players instead); bad_user; bad_period; seat_not_found
 --   both: already_holds_seat; player_blocked; moderator_cant_join;
---     already_in_game (holds a living seat in the game)
+--     guest_cant_join (one of the game's guests); already_in_game (holds a
+--     living seat in the game)
 --
 -- A new Players row (the next holder number, started now). The seat's votes
 -- and tally rows move from the previous holder to the new one, as the old
@@ -112,6 +113,9 @@ BEGIN
   END IF;
   IF perm_is_moderator(v_new, p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'moderator_cant_join';
+  END IF;
+  IF perm_is_guest(v_new, p_game_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'guest_cant_join';
   END IF;
   IF EXISTS (SELECT 1 FROM Players p JOIN Seats s ON s.id = p.seat_id
               WHERE p.game_id = p_game_id AND p.user_id = v_new

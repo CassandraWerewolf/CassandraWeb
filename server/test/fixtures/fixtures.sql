@@ -24,6 +24,7 @@
 -- Users 1120-1125: the admin pages (test/db/api-admin.test.ts).
 -- Users 1130-1138, games 730-736, rooms 7360-7369: physics setup (test/db/api-physics.test.ts).
 -- Users 1140-1145, games 740-744, rooms 7401 and 7440-7441: saved choices and player notes (test/db/api-prefs.test.ts).
+-- Users 1160-1165, games 760-761, rooms 7600-7601: guests in chat rooms (test/db/api-guests.test.ts).
 -- Users 2000-2999, games 2000-2999 and rooms 2000-2999: the jobs branch (rebuild/jobs,
 -- phase 6; seats game * 100 + n, messages and posts room or game * 100 + n), in a
 -- section of their own at the end, so the two branches merge without overlap.
@@ -1402,3 +1403,28 @@ INSERT INTO Seats (id, game_id, role_id, alias_color, death_phase, death_day) VA
  (75101,751,1,'#000000',NULL,NULL),(75201,752,1,'#000000',NULL,NULL),(75301,753,1,'#000000',NULL,NULL);
 INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (75001,750,1152,1),(75002,750,1153,1),(75003,750,1154,1),
  (75003,750,1155,2),(75004,750,1156,1),(75005,750,1156,1),(75101,751,1152,1),(75201,752,1152,1),(75301,753,1152,1);
+
+-- ---------------------------------------------------------------------------
+-- Guests (issue #68; test/db/api-guests.test.ts): people the moderators let
+-- into chat rooms without a seat.
+--   Users 1160 GuMod (moderates 760 and 761), 1161 GuA, 1162 GuB, 1163
+--   GuMentor (posted twice in 760's thread), 1164 GuOther, 1165 GuOut.
+--   Game 760 In Progress: 76001 GuA, 76002 GuB. Rooms: 7600 "GuA mod chat"
+--   (GuA's seat and GuMod), 7601 "Wolves" (GuB's seat and GuMod).
+--   Game 761 Sign-up: 76101 GuA.
+-- ---------------------------------------------------------------------------
+INSERT INTO Users (id, name, level) VALUES (1160,'GuMod',3),(1161,'GuA',3),(1162,'GuB',3),(1163,'GuMentor',3),(1164,'GuOther',3),
+ (1165,'GuOut',3);
+INSERT INTO Games (id, number, title, status, winner, thread_id, deadline_speed, start_date, phase, day) VALUES
+ (760,9760,'Gu running','In Progress','',1760,'Standard','2026-12-01 18:00:00','day',2),
+ (761,NULL,'Gu signup','Sign-up','',1761,'Standard','2027-03-01 18:00:00','night',0);
+INSERT INTO Moderators (user_id, game_id) VALUES (1160,760),(1160,761);
+INSERT INTO Seats (id, game_id, role_id, alias_color, death_phase, death_day) VALUES
+ (76001,760,1,'#000000',NULL,NULL),(76002,760,1,'#000000',NULL,NULL),(76101,761,1,'#000000',NULL,NULL);
+INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (76001,760,1161,1),(76002,760,1162,1),(76101,761,1161,1);
+INSERT INTO Chat_rooms (id, game_id, name) VALUES (7600,760,'GuA mod chat'),(7601,760,'Wolves');
+INSERT INTO Chat_users (room_id, seat_id, user_id, color, open) VALUES
+ (7600,76001,NULL,'#000000','2026-12-01 18:00:00'),(7600,NULL,1160,'#000000','2026-12-01 18:00:00'),
+ (7601,76002,NULL,'#000000','2026-12-01 18:00:00'),(7601,NULL,1160,'#000000','2026-12-01 18:00:00');
+INSERT INTO Posts (article_id, game_id, user_id, time_stamp, text) VALUES
+ (7600001,760,1163,'2026-12-02 10:00:00','good luck, GuA'),(7600002,760,1163,'2026-12-02 11:00:00','watching');

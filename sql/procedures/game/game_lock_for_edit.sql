@@ -4,7 +4,7 @@
 -- Access: none
 -- Called by: chat_setup_lock, game_assign_roles, game_mail_recipients, game_seat_add,
 --   game_seat_remove, game_seats_set, game_set_dates, game_set_deadlines,
---   game_set_details, game_set_moderators, game_set_settings, game_set_status,
+--   game_set_details, game_set_guests, game_set_moderators, game_set_settings, game_set_status,
 --   game_set_vote_counter, game_set_winner, game_subthread_add,
 --   game_subthread_delete, game_vote_tally_recount, physics_run_now,
 --   physics_setup_lock, seat_handover and seat_handover_undo, inside their

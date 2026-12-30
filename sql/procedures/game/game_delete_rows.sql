@@ -81,6 +81,7 @@ BEGIN
   DELETE FROM Players WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Seats WHERE game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Moderators WHERE game_id IN (SELECT id FROM games_to_delete);
+  DELETE FROM Guests WHERE game_id IN (SELECT id FROM games_to_delete);
 
   -- The physics world (its items went before the seats): exit links, exits,
   -- locations, item templates.

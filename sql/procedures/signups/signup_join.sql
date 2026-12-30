@@ -6,6 +6,7 @@
 -- Parameters: p_user_id (the logged-in user), p_game_id (Games.id)
 -- Returns: one row: id (the new seat)
 -- Errors: not_allowed; game_not_found; not_in_signup; moderator_cant_join;
+--   guest_cant_join (one of the game's guests);
 --   already_signed_up; game_full
 --
 -- A new seat with you as its first holder. As the old page: the player-list
@@ -29,6 +30,9 @@ BEGIN
   CALL signup_lock_game(p_user_id, p_game_id);
   IF perm_is_moderator(p_user_id, p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'moderator_cant_join';
+  END IF;
+  IF perm_is_guest(p_user_id, p_game_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'guest_cant_join';
   END IF;
   IF EXISTS (SELECT 1 FROM Players WHERE game_id = p_game_id AND user_id = p_user_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'already_signed_up';

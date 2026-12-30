@@ -1,6 +1,6 @@
 <!-- Posts in a game (/game/:thread/:who, the old get_user_post.php) on real data (step
      7.2): every post ("all"), every post but Cassandra's ("users"), or one person's (their
-     name, looked up in the seat list, moderators and other posters; decision 5.3 d). The
+     name, looked up in the seat list, moderators, guests and other posters; decision 5.3 d). The
      server sends the text cleaned (safeHtml, BGG profile) and pages it: more load as you
      scroll down (decision 5.3 c). Posts before Cassandra's first tally post are marked. -->
 <script setup lang="ts">
@@ -29,7 +29,7 @@ const whoParam = computed<GamePostsQuery['who'] | null>(() => {
   if (mode.value === 'users') return 'players'
   const seats = seatsQ.data.value
   if (!seats || !game.value) return null
-  const people = [...seats.seats.flatMap((s) => s.holders), ...seats.otherPosters, ...game.value.moderators]
+  const people = [...seats.seats.flatMap((s) => s.holders), ...seats.guests, ...seats.otherPosters, ...game.value.moderators]
   const wanted = who.value.toLowerCase()
   return people.find((p) => p.name.toLowerCase() === wanted)?.id ?? 0
 })
@@ -75,7 +75,7 @@ async function load({ done }: { done: (status: 'ok' | 'empty' | 'error') => void
     <p v-if="mode === 'all'"><router-link :to="`/game/${thread}/users`">Remove System posts</router-link></p>
     <p v-if="mode === 'users'"><router-link :to="`/game/${thread}/all`">Add System posts</router-link></p>
 
-    <p v-if="whoParam === 0" class="mt-4">{{ who }} isn't a player, moderator or poster in this game.</p>
+    <p v-if="whoParam === 0" class="mt-4">{{ who }} isn't a player, moderator, guest or poster in this game.</p>
     <template v-else>
       <v-alert v-if="loadError" type="error" density="compact" class="mt-3">{{ loadError.message }}</v-alert>
       <v-infinite-scroll :key="`${gameId}/${whoParam}`" class="mt-3" :empty-text="loaded && !posts.length ? `${heading} did not post in this game.` : 'No more posts.'" @load="load">

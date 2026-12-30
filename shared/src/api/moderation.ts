@@ -14,6 +14,7 @@
 //   POST /api/games/:id/close                        level 1: an abandoned game In Progress → Finished
 //   PUT  /api/games/:id/winner        GameWinner
 //   PUT  /api/games/:id/moderators    GameModerators
+//   PUT  /api/games/:id/guests        GameGuests     people let into chat rooms without a seat (issue #68)
 //   POST /api/games/:id/subthreads    {threadId}  → {id}
 //   DELETE /api/games/:id/subthreads/:sub
 //   PUT  /api/games/:id/settings      GameSettings   aliases, missing-player warning, dawn chat reset
@@ -126,6 +127,18 @@ export type GameWinner = z.input<typeof GameWinner>;
 export const GameModerators = z.strictObject({ userIds: z.array(id).min(1).max(20) });
 /** A game's moderators, as sent. */
 export type GameModerators = z.input<typeof GameModerators>;
+
+/**
+ * The body of PUT /api/games/:id/guests: every guest's user id (0-20; empty: no guests).
+ *
+ * @remarks
+ * A guest is someone the moderators let into chat rooms without a seat, such as a mentor
+ * (issue #68). The game's moderators and players can't be guests (409 bad_guest). Someone
+ * taken off the list leaves every room of the game; their messages stay.
+ */
+export const GameGuests = z.strictObject({ userIds: z.array(id).max(20) });
+/** A game's guests, as sent. */
+export type GameGuests = z.input<typeof GameGuests>;
 
 /** The body of POST /api/games/:id/subthreads: the side thread's BGG id. */
 export const SubthreadAdd = z.strictObject({ threadId: ThreadId });

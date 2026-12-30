@@ -8,7 +8,7 @@
 -- Returns: one row per place, by room, moderators first, then by name: id,
 --   room_id, seat_id (a seat's place; NULL for a person's), user_id (the
 --   person, or the seat's holder now), name (theirs), moderator (1: a
---   moderator's place), color, alias (NULL when none or hidden), hidden,
+--   moderator's place), guest (1: a guest's place), color, alias (NULL when none or hidden), hidden,
 --   lock, max_post, remaining_post, open, close (NULL: still open)
 -- Errors: game_not_found; game_canceled; not_editor; chat_setup_closed
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `chat_setup_places`(
@@ -20,6 +20,7 @@ BEGIN
   CALL chat_setup_check(p_user_id, p_game_id);
   SELECT cu.id, cu.room_id, cu.seat_id, COALESCE(cu.user_id, p.user_id) AS user_id, u.name,
          (cu.user_id IS NOT NULL AND m.user_id IS NOT NULL) AS moderator,
+         (cu.user_id IS NOT NULL AND gu.user_id IS NOT NULL) AS guest,
          cu.color,
          IF(cu.alias IS NULL OR cu.alias = '' OR CAST(cu.alias AS BINARY) = '<!-- invis -->', NULL, cu.alias) AS alias,
          (CAST(cu.alias AS BINARY) <=> '<!-- invis -->') AS hidden,
@@ -30,6 +31,7 @@ BEGIN
          AND NOT EXISTS (SELECT 1 FROM Players q WHERE q.seat_id = p.seat_id AND q.holder_number > p.holder_number)
     LEFT JOIN Users u ON u.id = COALESCE(cu.user_id, p.user_id)
     LEFT JOIN Moderators m ON m.game_id = r.game_id AND m.user_id = cu.user_id
+    LEFT JOIN Guests gu ON gu.game_id = r.game_id AND gu.user_id = cu.user_id
    WHERE r.game_id = p_game_id
    ORDER BY r.id, moderator DESC, u.name, cu.id;
 END
