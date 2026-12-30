@@ -3,10 +3,10 @@
 --
 -- Access: none
 -- Called by: am_game_create, am_step_apply, bgg_action_thread_made,
---   game_cancel, game_cancel_stale, game_create, game_seat_add,
---   game_seat_remove, game_set_details, game_set_vote_counter, password_request,
---   seat_handover, seat_replacement_set, signup_join and signup_leave, inside
---   their transactions
+--   game_cancel, game_cancel_deleted_mods, game_cancel_stale, game_create,
+--   game_seat_add, game_seat_remove, game_set_details, game_set_vote_counter,
+--   password_request, seat_handover, seat_remove_deleted, seat_replacement_set,
+--   signup_join and signup_leave, inside their transactions
 -- Parameters: p_kind (Bgg_actions.kind); p_game_id, p_seat_id, p_user_id: the
 --   ids it is about (NULL when not); p_requested_by: who caused it (NULL: the
 --   jobs service)

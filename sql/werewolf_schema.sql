@@ -652,6 +652,7 @@ CREATE TABLE `Games` (
   `series_id` int(10) unsigned DEFAULT NULL COMMENT 'The game series it belongs to (kept for a future feature); NULL: none',
   `stale_notice_at` datetime DEFAULT NULL COMMENT 'When the stale-game job warned the moderators; a new start date clears it',
   `full_since` datetime DEFAULT NULL COMMENT 'When sign-up filled the game (the starts-when-full rules); NULL: not full',
+  `orphan_notice_at` datetime DEFAULT NULL COMMENT 'When Admin and Staff were told by GeekMail that every moderator''s BGG account is deleted (game in progress); NULL: not told',
   PRIMARY KEY (`id`),
   UNIQUE KEY `thread_id` (`thread_id`),
   KEY `status_idx` (`status`),
@@ -1321,7 +1322,7 @@ INSERT INTO `User_levels` (`id`, `name`) VALUES (0,'Blocked'),(1,'Admin'),(2,'St
 --
 
 CREATE TABLE `Job_runs` (
-  `name` varchar(40) NOT NULL COMMENT 'The daily job: stale_games, avatars, live_events_trim, web_assets or stats',
+  `name` varchar(40) NOT NULL COMMENT 'The daily job: stale_games, avatars, deleted_accounts, live_events_trim, web_assets or stats',
   `last_day` date DEFAULT NULL COMMENT 'The (UTC) day of the last run claimed',
   `started_at` datetime(3) DEFAULT NULL COMMENT 'When the last run started',
   `finished_at` datetime(3) DEFAULT NULL COMMENT 'NULL while running, or when the last run broke off',

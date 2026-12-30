@@ -3,7 +3,7 @@
 --
 -- Access: none
 -- Called by: am_step_apply, game_seat_add, game_seat_remove, game_set_details,
---   signup_join and signup_leave (inventory: werewolf/php/bgg.php
+--   seat_remove_deleted, signup_join and signup_leave (inventory: werewolf/php/bgg.php
 --   edit_playerlist_post, which did this on every join, leave and moderator
 --   change)
 -- Parameters: p_game_id

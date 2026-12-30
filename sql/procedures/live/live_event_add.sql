@@ -6,14 +6,16 @@
 --   bgg_action_thread_made, chat_broadcast, chat_edit, chat_hide,
 --   chat_mark_all_read, chat_mark_read, chat_post, chat_react,
 --   chat_thread_mark_read, collector_reset_game, collector_save_posts,
---   game_assign_roles, game_cancel, game_cancel_stale, game_close, game_create,
+--   game_assign_roles, game_cancel, game_cancel_deleted_mods, game_cancel_stale,
+--   game_close, game_create,
 --   game_seat_add, game_seat_remove, game_seats_set, game_set_dates,
 --   game_set_deadlines, game_set_details, game_set_guests, game_set_moderators,
 --   game_set_settings, game_set_status, game_set_vote_counter, game_set_winner,
 --   game_subthread_add, game_subthread_delete, game_vote_tally_recount,
 --   order_set_lock, order_setup_set, order_submit, physics_notice,
 --   physics_order_line, physics_subgame_enter, physics_subgame_leave,
---   seat_handover, seat_handover_undo, seat_replacement_set, signup_confirm,
+--   seat_handover, seat_handover_undo, seat_remove_deleted, seat_replacement_set,
+--   signup_confirm,
 --   signup_join, signup_leave and votes_scan_apply, inside their transactions
 -- Parameters: p_kind (Live_events.kind); p_game_id, p_room_id, p_root_id,
 --   p_message_id, p_order_id, p_seat_id, p_user_id: the ids it concerns (NULL
