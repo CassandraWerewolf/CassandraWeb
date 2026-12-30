@@ -154,8 +154,10 @@ describe('what each outbox row says', () => {
     expect(bggWriteFor(a({ kind: 'mail_players_text', body, players: [] }))).toEqual({ type: 'skip', reason: 'no player to write to' });
     expect(bggWriteFor(a({ kind: 'mail_user_text', subject: 'Confirm', body }))).toEqual({ type: 'mail', to: ['Jc New'], subject: 'Confirm', body });
     expect(bggWriteFor(a({ kind: 'mail_user_text', body, user_name: null }))).toEqual({ type: 'skip', reason: 'no player named' });
-    // Not about a game (the stale-game job's mails): no game needed.
-    expect(bggWriteFor(a({ kind: 'mail_user_text', game_id: null, title: null, status: null, subject: 'Stale', body }))).toEqual({ type: 'mail', to: ['Jc New'], subject: 'Stale', body });
+    // Not about a game (the stale-game job's mails): no game needed, and a copy kept in Cassandra's Sent folder.
+    expect(bggWriteFor(a({ kind: 'mail_user_text', game_id: null, title: null, status: null, subject: 'Stale', body }))).toEqual({
+      type: 'mail', to: ['Jc New'], subject: 'Stale', body, saveCopy: true,
+    });
     expect(bggWriteFor(a({ kind: 'mail_user_text', game_id: null, title: null, status: null, body }))).toMatchObject({ subject: 'Cassandra' });
     expect(bggWriteFor(a({ kind: 'mail_user_text', game_id: null, body: null }))).toEqual({ type: 'skip', reason: 'no stored text' });
     expect(bggWriteFor(a({ kind: 'thread_create', subject: 'Game 1', body, thread_id: null }))).toEqual({ type: 'create', subject: 'Game 1', body });
@@ -182,7 +184,7 @@ function fakeWriter(results: WriteResult[], opts: { ready?: boolean; mailOk?: bo
     allowsMail: () => opts.mailOk ?? true,
     reply: (threadId: number, replyTo: number | null, body: string) => next({ reply: threadId, replyTo, body }),
     edit: (articleId: number, threadId: number, body: string) => next({ edit: articleId, threadId, body }),
-    geekmail: (to: string[], subject: string, body: string) => next({ mail: to, subject, body }),
+    geekmail: (to: string[], subject: string, body: string, saveCopy?: boolean) => next({ mail: to, subject, body, ...(saveCopy ? { saveCopy } : {}) }),
     threadForum: opts.forum ?? null,
     createThread: (forum: number, subject: string, body: string) => next({ create: forum, subject, body }),
   };
@@ -218,6 +220,27 @@ describe('an outbox round', () => {
     };
   });
   const recorded = () => calls.filter((c) => /^bgg_action_(sent|skipped|failed|unknown)$/.test(c.name)).map((c) => [c.name, ...c.params]);
+
+  it("keeps a Sent-folder copy of the stale-game job's GeekMails only (no game), not automod's or the moderators'", async () => {
+    const body = 'Your games will be canceled.';
+    claims = {
+      6: { ...base, id: 6, kind: 'mail_user_text', game_id: null, title: null, status: null, subject: 'Stale', body, user_name: 'Jc Mod A' },
+      7: { ...base, id: 7, kind: 'mail_user_text', subject: 'Please confirm', body, user_name: 'Jc P1' },
+      3: { ...base, id: 3, kind: 'mail_player_joined', first_article: null },
+    };
+    answers.bgg_actions_due = () => [
+      { id: 6, kind: 'mail_user_text', user_name: 'Jc Mod A' },
+      { id: 7, kind: 'mail_user_text', user_name: 'Jc P1' },
+      { id: 3, kind: 'mail_player_joined', user_name: 'Jc P2' },
+    ];
+    const { writer, asked } = fakeWriter([]);
+    await outboxSender({ writer, firstArticle: async () => 777, log: (l) => log.push(l) })();
+    expect(asked).toEqual([
+      { mail: ['Jc Mod A'], subject: 'Stale', body, saveCopy: true },
+      { mail: ['Jc P1'], subject: 'Please confirm', body },
+      { mail: ['Jc Mod A', 'Jc Mod B'], subject: 'Player List for Jc Game has been updated', body: expect.any(String) },
+    ]);
+  });
 
   it('sends each row oldest first and records what happened', async () => {
     const { writer, asked } = fakeWriter([

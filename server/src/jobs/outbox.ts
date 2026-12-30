@@ -200,7 +200,7 @@ export function outboxSender(deps: OutboxDeps): () => Promise<OutboxRound> {
               result = { kind: 'unknown', reason: "BGG made a thread but its answer didn't say which" };
             }
           } else {
-            result = await writer.geekmail(w.to, w.subject, w.body);
+            result = await writer.geekmail(w.to, w.subject, w.body, w.saveCopy === true);
           }
         }
       } catch (err) {
