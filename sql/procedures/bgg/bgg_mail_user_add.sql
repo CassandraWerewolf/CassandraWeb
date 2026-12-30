@@ -1,6 +1,10 @@
 -- bgg_mail_user_add: queue a GeekMail from Cassandra to one person, with its
 -- text, for the outbox to send (kind mail_user_text, rebuild migration 40).
 --
+-- It has no game, and the outbox keeps a copy of a mail_user_text with no game
+-- in Cassandra's BGG Sent folder (server/src/jobs/bggTexts.ts, bggWriteFor):
+-- only the stale-game job's mails should come through here.
+--
 -- Access: jobs
 -- Called by: the daily stale-game job (server/src/jobs/staleGames.ts: one
 --   GeekMail per moderator listing their canceled or warned games)

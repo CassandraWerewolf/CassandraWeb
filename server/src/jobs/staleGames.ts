@@ -14,7 +14,8 @@
 //   3. Warn: a stale game with no warning gets one now (stale_games_warn).
 // Then each moderator gets one GeekMail listing their games from step 2, and
 // one listing those from step 3, through the BGG outbox (kind
-// mail_user_text), which sends one write at a time. The words are the old
+// mail_user_text), which sends one write at a time and keeps a copy in
+// Cassandra's BGG Sent folder (these mails only). The words are the old
 // job's. A moderator whose BGG account was deleted (Users.bgg_deleted_at, set
 // by the avatars job) gets no GeekMail; their games are still handled.
 //

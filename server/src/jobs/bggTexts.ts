@@ -61,7 +61,8 @@ export interface ClaimedAction {
 export type BggWrite =
   | { type: 'reply'; threadId: number; body: string }
   | { type: 'edit'; articleId: number; threadId: number; body: string }
-  | { type: 'mail'; to: string[]; subject: string; body: string }
+  /** saveCopy: keep a copy in Cassandra's BGG Sent folder (only the stale-game job's mails; Todd, 2026-12-30). */
+  | { type: 'mail'; to: string[]; subject: string; body: string; saveCopy?: true }
   /** A new thread for the game (thread_create). */
   | { type: 'create'; subject: string; body: string }
   /** Nothing to send after all; marked done with the reason. */
@@ -174,11 +175,15 @@ const aliasReplaced = (alias: string) =>
  * @returns the BGG write to make, or a skip or hold with its reason
  */
 export function bggWriteFor(a: ClaimedAction): BggWrite {
-  // A GeekMail to one person needs no game (the stale-game job's mails cover several).
+  // A GeekMail to one person needs no game. One with no game is the stale-game
+  // job's (bgg_mail_user_add: its warnings and cancel notices cover several
+  // games), and only those keep a copy in Cassandra's Sent folder, as on the old
+  // site; automod's mails (about one game) don't, being too many.
   if (a.kind === 'mail_user_text') {
     if (!a.body) return { type: 'skip', reason: 'no stored text' };
     if (a.user_name === null) return { type: 'skip', reason: 'no player named' };
-    return { type: 'mail', to: [a.user_name], subject: a.subject || a.title || 'Cassandra', body: a.body };
+    const mail: BggWrite = { type: 'mail', to: [a.user_name], subject: a.subject || a.title || 'Cassandra', body: a.body };
+    return a.game_id === null ? { ...mail, saveCopy: true } : mail;
   }
   if (a.game_id === null || a.title === null) return { type: 'skip', reason: 'no game' };
   const thread = a.thread_id && a.thread_id > 0 ? a.thread_id : null;
