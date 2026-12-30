@@ -142,9 +142,11 @@ watch(
   cursor: auto;
 }
 /* v-drag puts the pages back by setting `translate`: this makes it a spring, and
-   the slide the rest of the way after a swipe. */
+   the slide the rest of the way after a swipe. At least a screen tall, so a swipe
+   below a short page (a few chat rooms) still reaches v-drag. */
 .pages {
   position: relative;
+  min-height: 100dvh;
   transition: translate 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
 /* Room for the Cassandra bar (AppBar.vue, 52 high) above each tab. */
