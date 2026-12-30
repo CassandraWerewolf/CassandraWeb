@@ -21,7 +21,7 @@ import { fakeApi, json, PLAYER, type FakeApi } from './fakeApi'
 const THREAD = 3500701
 const GAME = 701
 const ROOM = 801
-const playerYou = { canEdit: false, canClose: false, isParticipant: true, isCurrentPlayer: true, canUseChat: true, hasSeat: true, needToConfirm: false }
+const playerYou = { canEdit: false, canClose: false, isParticipant: true, isCurrentPlayer: true, canUseChat: true, hasSeat: true, needToConfirm: false, canNote: true }
 const summary: GameSummary = {
   id: GAME, number: 1730, title: 'Moonlit Hollow', status: 'In Progress', effectiveStatus: 'In Progress', parent: null,
   threadId: THREAD, phase: 'night', day: 2, startDate: '2026-12-01T00:00:00.000Z', endDate: null, calendarEnd: null,

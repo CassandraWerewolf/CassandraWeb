@@ -4,7 +4,7 @@
 -- game's seats.
 --
 -- Access: none
--- Called by: game_summary, note_set, notes_for_game, order_seat, perm_game and
+-- Called by: game_summary, order_seat, perm_can_note, perm_game and
 --   physics_player_seat (inventory: werewolf/php/permissions.php,
 --   is_current_player)
 -- Parameters: p_user_id (NULL: logged out), p_game_id

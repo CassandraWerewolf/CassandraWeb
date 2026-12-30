@@ -114,14 +114,14 @@ describe.runIf(withFixtures)('the 5.3 game page', () => {
       expect(g.lastCollected).toMatch(/Z$/);
       expect(g.calendarEnd).toMatch(/Z$/);
       expect(g.you).toEqual({ canEdit: false, canClose: false, isParticipant: false, isCurrentPlayer: false,
-        canUseChat: false, hasSeat: false, needToConfirm: false });
+        canUseChat: false, hasSeat: false, needToConfirm: false, canNote: false });
     });
 
     it('tells you about your own place', async () => {
-      expect((await json<GameSummary>('a', '/games/560')).you).toMatchObject({ isParticipant: true, isCurrentPlayer: true, hasSeat: true });
+      expect((await json<GameSummary>('a', '/games/560')).you).toMatchObject({ isParticipant: true, isCurrentPlayer: true, hasSeat: true, canNote: true });
       expect((await json<GameSummary>('a', '/games/564')).you).toMatchObject({ hasSeat: true, needToConfirm: true });
-      expect((await json<GameSummary>('first', '/games/560')).you).toMatchObject({ isParticipant: true, hasSeat: false });
-      expect((await json<GameSummary>('mod', '/games/560')).you.canEdit).toBe(true);
+      expect((await json<GameSummary>('first', '/games/560')).you).toMatchObject({ isParticipant: true, hasSeat: false, canNote: false });
+      expect((await json<GameSummary>('mod', '/games/560')).you).toMatchObject({ canEdit: true, hasSeat: false, canNote: true });
     });
 
     it('shows the winner once Finished, and the Wolfys', async () => {

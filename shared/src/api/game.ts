@@ -113,6 +113,11 @@ export const GameSummary = z.object({
     hasSeat: z.boolean(),
     /** Your seat must still confirm (Sign-up). */
     needToConfirm: z.boolean(),
+    /**
+     * You may keep private notes on its seats: you hold a seat now, moderate it or are
+     * one of its guests (perm_can_note). The notes themselves are In Progress and Finished only.
+     */
+    canNote: z.boolean(),
   }),
 });
 /** A game page's summary. */

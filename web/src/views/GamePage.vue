@@ -1,6 +1,7 @@
 <!-- The game page (/game/:thread, the old show_game_stats.php) on real data (step
      7.2): the game's details, sign-up, your own comments, links to the tally, vote log,
-     chat and thread, the players table (with your private notes while you play), Wolfy
+     chat and thread, the players table (with your private notes while you play,
+     moderate or are a guest), Wolfy
      Awards, the game's guests (people let into chat rooms without a seat, issue #68),
      non-players who posted and the game's time zone chart.
      What each viewer sees is decided on the server (roles, aliases and comments come
@@ -69,7 +70,7 @@ const guests = computed(() => seatsQ.data.value?.guests ?? [])
 // ---------------------------------------------------------------------------
 // The players table.
 
-/** Notes (Todd, 2026-12-25): a seat holder's private notes while the game runs; read-only once Finished. */
+/** Notes (Todd, 2026-12-25; moderators and guests, 2026-12-29): your private notes while the game runs; read-only once Finished. */
 const notesShown = computed(() => !!game.value && showsNotes(game.value, rows.value.some((r) => notes.note(r.id) !== '')))
 const notesReadonly = computed(() => status.value !== 'In Progress')
 /** The Repl column: in a running game, for logged-in viewers. */

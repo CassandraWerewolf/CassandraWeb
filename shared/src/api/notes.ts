@@ -3,11 +3,14 @@
 //   GET /api/games/:id/notes          → GameNote[]   your notes in this game
 //   PUT /api/games/:id/notes/:seat    NoteSet → NoteSaved   blank text removes it
 //
-// Logged in only. A note is read only by its writer: never by the game's
-// moderators, staff or admins. Plain text (shown as text, never HTML), at most
-// 1,000 characters. It sits on the seat, so it stays when someone replaces in.
+// Logged in only. Kept by the game's current players, its moderators and its
+// guests (perm_can_note; GameSummary's you.canNote). A note is read only by its
+// writer: never by anyone else, other moderators, staff or admins included.
+// Plain text (shown as text, never HTML), at most 1,000 characters. It sits on
+// the seat, so it stays when someone replaces in.
 // Errors: 404 game_not_found, 404 seat_not_found (not one of this game's seats),
-// 400 note_too_long.
+// 403 cant_note (not one of its players, moderators or guests now),
+// 409 not_in_progress (writing outside In Progress), 400 note_too_long.
 import { z } from 'zod';
 
 /** The longest note, in characters. Longer notes are refused with 400 note_too_long. */

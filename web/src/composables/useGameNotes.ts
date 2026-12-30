@@ -9,8 +9,11 @@ export { NOTE_MAX_CHARS }
 
 /**
  * Your private notes on one game's seats, kept with your account (step 7.0): only
- * you ever read them, not the game's moderators or admins. Logged out, there are
- * none. The game page uses it from step 7.2.
+ * you ever read them, not other moderators or admins. Kept by the game's current
+ * players, its moderators and its guests. Logged out, there are none. The game page
+ * uses it from step 7.2.
+ * @param gameId - The game's id (0 or less while it isn't known: nothing is fetched).
+ * @returns Your note per seat, a save function, and the loading and error states.
  */
 export function useGameNotes(gameId: () => number) {
   const user = useUserStore()

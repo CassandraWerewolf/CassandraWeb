@@ -3,7 +3,7 @@
 --
 -- Access: none
 -- Called by: chat_setup_place_insert, game_seat_add, game_set_moderators,
---   perm_can_use_game_chat, seat_handover and signup_join
+--   perm_can_note, perm_can_use_game_chat, seat_handover and signup_join
 -- Parameters: p_user_id, p_game_id
 -- Returns: 1 or 0
 -- Errors: none

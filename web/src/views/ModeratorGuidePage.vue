@@ -122,13 +122,20 @@ watchEffect(() => (document.title = "Cassandra Moderator's Guide"))
       that, replace them instead.
     </p>
     <p>
+      <b>Your own notes.</b> While the game runs, the players table has a <b>Notes</b> column for you, as it does for
+      each player: a private note on any seat, which only you ever read (not your co-moderators). Unlike the
+      moderator's comment, notes are never shown to anyone else, even once the game is Finished; they become read-only
+      then.
+    </p>
+    <p>
       <b>Guests and mentors.</b> To let someone into chat rooms without a seat, such as an experienced player mentoring
       a newcomer, add them with the pencil on the <b>Guests</b> table, below the players. Then put them in the rooms
       they should see on the Game Communications page, under <b>+ Add a member</b>; giving them an alias like
       "Beowulf (Mentor)" there tells the room who they are. Guests never vote, aren't voted for and don't show in the
       tally. In the app they find their rooms under Chat, but the game gets no card on their My Games page. Taking
-      someone off the guest list takes them out of every room; their messages stay. A game's players and moderators
-      can't be its guests.
+      someone off the guest list takes them out of every room; their messages stay. Guests can keep their own private
+      notes in the players table too, as long as they're on the list. A game's players and moderators can't be its
+      guests.
     </p>
 
     <h2 class="mt-4 mb-1">Moderator Controls</h2>

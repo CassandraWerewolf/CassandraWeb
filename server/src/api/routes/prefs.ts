@@ -1,6 +1,8 @@
-// Your saved choices and player notes (step 7.0; shapes and the list:
-// cassy-shared/api prefs.ts, notes.ts). Logged in only; a note is only ever
-// read back by its writer (the rule is in SQL: notes_for_game).
+// Your saved choices and notes on a game's seats (step 7.0; shapes and the
+// list: cassy-shared/api prefs.ts, notes.ts). Logged in only; notes are kept
+// by the game's current players, moderators and guests, and a note is only
+// ever read back by its writer (the rules are in SQL: perm_can_note,
+// notes_for_game).
 
 import type { FastifyInstance } from 'fastify';
 import { GameNote, NoteSaved, NoteSet, Prefs, PrefsAnswer, PrefsSaved, PREFS_MAX_BYTES } from 'cassy-shared/api';
