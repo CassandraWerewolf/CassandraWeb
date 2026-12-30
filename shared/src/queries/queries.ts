@@ -74,9 +74,9 @@ export const pushSettingsQuery = defineQueryOptions({
   staleTime: 60_000,
 });
 
-/** The footer's Discord count (logged in only); the server reads Discord at most every 10 minutes. */
+/** The footer's Discord count (logged in only); the server reads Discord at most every 10 minutes. Its own key, so game changes don't refetch it. */
 export const discordQuery = defineQueryOptions({
-  key: keys.lists('discord'),
+  key: keys.discord,
   query: () => discordOnline(),
   staleTime: 10 * 60_000,
 });

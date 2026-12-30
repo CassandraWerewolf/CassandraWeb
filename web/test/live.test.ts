@@ -1,7 +1,8 @@
 // The live stream in the browser: the shared client (cassy-shared/client,
 // live.ts) with a stand-in EventSource, and the shared store (cassy-shared/queries
-// liveStore.ts, which both apps use) that refreshes a game's queries, reloads
-// everything after a reset, and opens a new stream when someone else logs in;
+// liveStore.ts, which both apps use) that refreshes a game's queries (gathered
+// for LIVE_REFRESH_MS, each once), reloads everything after a reset, and opens a
+// new stream when someone else logs in;
 // with the mobile app's options, no stream while logged out and a reload when
 // someone else logs in.
 import { PiniaColada, useQuery } from '@pinia/colada'
@@ -12,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { gameKey, useLiveStore } from '@/stores/live'
 import { useUserStore } from '@/stores/user'
-import type { LiveStartOptions } from 'cassy-shared/queries'
+import { keys, LIVE_REFRESH_MS, type LiveStartOptions } from 'cassy-shared/queries'
 import { ADMIN, fakeApi, fakeBroadcast, PASSWORD, PLAYER } from './fakeApi'
 
 /** EventSource for tests: records what was opened; a test sends events or refuses it. */
@@ -195,17 +196,30 @@ describe('the shared client (openLive)', () => {
 })
 
 describe('the web store (stores/live.ts)', () => {
-  /** A page showing two games' data and who is logged in, with load counters. */
+  // Refreshes wait LIVE_REFRESH_MS: only setTimeout is faked, so flushPromises still works.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  /** Lets the gathered refreshes go out, and their loads finish. */
+  async function settle() {
+    await vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS)
+    await flushPromises()
+  }
+
+  /** A page showing two games' data, the front page, the Discord count and who is logged in, with load counters. */
   async function mountWithQueries(me: typeof PLAYER | null, options?: LiveStartOptions) {
     vi.stubGlobal('EventSource', Source)
     fakeBroadcast()
     const api = fakeApi({ me })
-    const loads = { game5: 0, game6: 0 }
+    const loads = { game5: 0, game6: 0, front: 0, discord: 0 }
     const Page = defineComponent({
       setup() {
         const g5 = useQuery({ key: [...gameKey(5), 'tally'], query: async () => ++loads.game5 })
         const g6 = useQuery({ key: [...gameKey(6), 'tally'], query: async () => ++loads.game6 })
-        return () => h('div', `${g5.data.value} ${g6.data.value}`)
+        const front = useQuery({ key: keys.front, query: async () => ++loads.front })
+        const discord = useQuery({ key: keys.discord, query: async () => ++loads.discord })
+        return () => h('div', `${g5.data.value} ${g6.data.value} ${front.data.value} ${discord.data.value}`)
       },
     })
     const pinia = createPinia()
@@ -224,14 +238,30 @@ describe('the web store (stores/live.ts)', () => {
     expect(api.calls.filter((c) => c.path === 'me')).toHaveLength(1)
     await live.start()
     expect(FakeSource.all).toHaveLength(1)
-    expect(loads).toEqual({ game5: 1, game6: 1 })
+    expect(loads).toEqual({ game5: 1, game6: 1, front: 1, discord: 1 })
 
     latest().send('game', { gameId: 5 }, 1)
-    await flushPromises()
-    expect(loads).toEqual({ game5: 2, game6: 1 })
+    await settle()
+    expect(loads).toEqual({ game5: 2, game6: 1, front: 2, discord: 1 })
     latest().send('orders', { gameId: 6 }, 2)
+    await settle()
+    expect(loads).toEqual({ game5: 2, game6: 2, front: 3, discord: 1 })
+    wrapper.unmount()
+    live.stop()
+  })
+
+  it('a burst of events (a stream catching up) refreshes each query once, after LIVE_REFRESH_MS', async () => {
+    const { loads, live, wrapper } = await mountWithQueries(PLAYER)
+    for (let id = 1; id <= 30; id++) latest().send('game', { gameId: id % 2 ? 5 : 6 }, id)
     await flushPromises()
-    expect(loads).toEqual({ game5: 2, game6: 2 })
+    expect(loads).toEqual({ game5: 1, game6: 1, front: 1, discord: 1 })
+    await settle()
+    expect(loads).toEqual({ game5: 2, game6: 2, front: 2, discord: 1 })
+    // Another burst after that is gathered again.
+    latest().send('game', { gameId: 5 }, 31)
+    latest().send('game', { gameId: 5 }, 32)
+    await settle()
+    expect(loads).toEqual({ game5: 3, game6: 2, front: 3, discord: 1 })
     wrapper.unmount()
     live.stop()
   })
@@ -239,8 +269,8 @@ describe('the web store (stores/live.ts)', () => {
   it('reset: everything but who you are reloads', async () => {
     const { api, loads, live, wrapper } = await mountWithQueries(PLAYER)
     latest().send('reset', {}, 9)
-    await flushPromises()
-    expect(loads).toEqual({ game5: 2, game6: 2 })
+    await settle()
+    expect(loads).toEqual({ game5: 2, game6: 2, front: 2, discord: 2 })
     expect(api.calls.filter((c) => c.path === 'me')).toHaveLength(1)
     wrapper.unmount()
     live.stop()
@@ -252,7 +282,7 @@ describe('the web store (stores/live.ts)', () => {
     // The login ended elsewhere: the server says so on the stream.
     api.me = null
     first.send('login', {})
-    await flushPromises()
+    await settle()
     expect(api.calls.filter((c) => c.path === 'me')).toHaveLength(2)
     expect(first.closed).toBe(true)
     expect(FakeSource.all).toHaveLength(2)
@@ -311,7 +341,7 @@ describe('the web store (stores/live.ts)', () => {
     const { api, live, wrapper } = await mountWithQueries(PLAYER, { loggedOut: false, onUserChange: 'reload' })
     api.me = ADMIN
     latest().send('login', {})
-    await flushPromises()
+    await settle()
     expect(reload).toHaveBeenCalledTimes(1)
     wrapper.unmount()
     live.stop()
