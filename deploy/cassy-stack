@@ -5,8 +5,9 @@
 # already there.
 #
 #   cassy-stack secrets     make the values that are missing in /root/.secrets/stack/
-#                           (random passwords and keys; asks for BGG's API token and
-#                           Cassandra's BGG password; makes a Web Push VAPID key pair
+#                           (random passwords and keys; asks for BGG's API token,
+#                           Cassandra's BGG password, the tunnel token and Better
+#                           Stack's heartbeat URL; makes a Web Push VAPID key pair
 #                           with the jobs image), then the Swarm secrets
 #                           docker-compose.prod.yml names, for each one not made yet.
 #                           Prints the VAPID public key for the stack's
@@ -82,6 +83,8 @@ cmd_secrets() {
   keep_or_put cookie_key "$(head -c 32 /dev/urandom | base64)"
   ask bgg_api_token "BGG's XML API token"
   ask bgg_password "Cassandra's BGG password"
+  ask tunnel_token "the site's Cloudflare Tunnel token (Zero Trust > Networks > Tunnels > cassandraweb-ovh)"
+  ask heartbeat_url "Better Stack's heartbeat URL for the jobs service"
   if [ -s "$DIR/vapid_private_key" ]; then
     note "vapid_private_key: kept"
   else
@@ -97,7 +100,8 @@ cmd_secrets() {
   echo "Swarm secrets"
   local name
   for name in db_root_password db_guest db_player db_staff db_admin db_live db_jobs \
-              valkey_api valkey_jobs cookie_key bgg_api_token bgg_password vapid_private_key; do
+              valkey_api valkey_jobs cookie_key bgg_api_token bgg_password vapid_private_key \
+              tunnel_token heartbeat_url; do
     if docker secret inspect "cassy_$name" >/dev/null 2>&1; then
       note "cassy_$name: already in Swarm"
     else

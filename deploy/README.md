@@ -93,8 +93,9 @@ the rest of `/root/.secrets` when the site moves servers. `new-server.sh` instal
 script as `/usr/local/sbin/cassy-stack`. As root:
 
 ```bash
-cassy-stack secrets    # random passwords and keys; asks for BGG's API token and Cassandra's
-                       # BGG password; makes the Web Push key pair and prints its public
+cassy-stack secrets    # random passwords and keys; asks for BGG's API token, Cassandra's
+                       # BGG password, the site's tunnel token and Better Stack's
+                       # heartbeat URL; makes the Web Push key pair and prints its public
                        # half for CASSY_VAPID_PUBLIC_KEY; then the Swarm secrets
 cassy-stack accounts   # with the stack's db running: the accounts, rebuild migration 44,
                        # and every account's password from its file
@@ -105,10 +106,31 @@ environment variables from `deploy/stack.env.example`), `cassy-stack accounts`, 
 database dump, then `sudo -u deploy cassy-deploy <sha>`. Both commands keep what's already
 there, so running them again is safe.
 
-**Changing a secret:** Swarm secrets can't be edited. Make the new one under a new name
-(`printf '%s' "<value>" | docker secret create cassy_db_player_2 -`), point the stack file's
-secret at it (`cassy_db_player: {external: true, name: cassy_db_player_2}`), update the stack,
-then remove the old secret. A database password also needs `ALTER USER` (or put the new value
+**The rule: secrets are files, settings are variables.** Anything that would let someone in
+or act as the site (passwords, keys, tokens, the heartbeat URL) is a Swarm secret, which
+the containers read as a file under `/run/secrets/`. Portainer's environment variables hold
+only settings: images, switches, names, the Web Push public key.
+
+**Changing a secret:** Swarm secrets can't be edited, so the new value goes in under a new
+name. All of it can be done in Portainer:
+
+1. **Secrets → Add secret**: a new name (for example `cassy_bgg_api_token_2`; next time
+   switch back to the original name) and the new value.
+2. **Stacks → cassandraweb → Editor**: at the bottom of the file, give the secret the new
+   name, then **Update the stack**. The services still read the same file path, and the api
+   and cloudflared copies restart one at a time:
+
+   ```yaml
+   cassy_bgg_api_token:
+     external: true
+     name: cassy_bgg_api_token_2
+   ```
+3. **Secrets**: delete the old one (Portainer refuses while a service still uses it).
+4. On the server, put the new value in `/root/.secrets/stack/<name>` (without `cassy_`),
+   so a new server gets it from `cassy-stack secrets`.
+
+Then make the same `name:` change in the repo's `docker-compose.prod.yml`, so the repo
+matches Portainer. A database password also needs `ALTER USER` (or put the new value
 in `/root/.secrets/stack/` and run `cassy-stack accounts` again).
 
 ## Connecting to the server (SSH through the Cloudflare Tunnel)

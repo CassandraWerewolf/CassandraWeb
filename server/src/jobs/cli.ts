@@ -48,7 +48,8 @@
 //   CASSY_BGG_USER_AGENT          the User-Agent BGG's Cloudflare rule lets through, or
 //                                 CASSY_BGG_USER_AGENT_FILE; kept out of the repo (every command)
 //   BGG_API_TOKEN                 BGG's XML API token, or BGG_API_TOKEN_FILE (run, collect)
-//   CASSY_HEARTBEAT_URL           optional (run): Better Stack's heartbeat, pinged after each round
+//   CASSY_HEARTBEAT_URL           optional (run): Better Stack's heartbeat, pinged after each round,
+//                                 or CASSY_HEARTBEAT_URL_FILE (prod: a Swarm secret)
 //   CASSY_BGG_WRITE               on: post, edit and GeekMail on BGG as Cassandra (run, collect,
 //                                 outbox); anything else: nothing is written to BGG
 //   BGG_USERNAME, BGG_PASSWORD    Cassandra's BGG login (or BGG_PASSWORD_FILE), when writing is on
@@ -155,6 +156,22 @@ export function jobsValkeyConfig(env: NodeJS.ProcessEnv = process.env): ValkeyCo
   if (problems.length > 0) throw new Error(problems.join('\n'));
   if (!password) throw new Error('CASSY_VALKEY_URL is set but CASSY_VALKEY_PASSWORD (or _FILE) is missing');
   return { url: env.CASSY_VALKEY_URL, user: env.CASSY_VALKEY_USER || 'jobs', password };
+}
+
+/**
+ * Better Stack's heartbeat URL, pinged after each round: CASSY_HEARTBEAT_URL, or
+ * CASSY_HEARTBEAT_URL_FILE (prod keeps it in a Swarm secret, since anyone holding the URL
+ * could send "all is well" pings).
+ *
+ * @param env - the environment
+ * @returns the URL, or null when neither is set (then no heartbeat is sent)
+ * @throws when CASSY_HEARTBEAT_URL_FILE names a file that can't be read
+ */
+export function heartbeatUrlFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
+  const problems: string[] = [];
+  const url = secret(env, 'CASSY_HEARTBEAT_URL', problems)?.trim() || null;
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+  return url;
 }
 
 /**
@@ -341,7 +358,7 @@ export async function main(argv: string[]): Promise<number> {
       await runService({
         deps,
         signal: stop.signal,
-        heartbeatUrl: process.env.CASSY_HEARTBEAT_URL || null,
+        heartbeatUrl: heartbeatUrlFromEnv(),
         outbox,
         tasks: roundTasks(process.env, log),
         ...(bell ? { ring: () => bell.ring() } : {}),

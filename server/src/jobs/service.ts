@@ -44,7 +44,7 @@ export interface ServiceOptions {
   deps: CollectDeps;
   /** The pause after each round. */
   roundMs?: number;
-  /** Better Stack's heartbeat URL (CASSY_HEARTBEAT_URL); none: no heartbeat. */
+  /** Better Stack's heartbeat URL (CASSY_HEARTBEAT_URL or its _FILE); none: no heartbeat. */
   heartbeatUrl?: string | null;
   /** Ends the loop after the round in progress. */
   signal: AbortSignal;
