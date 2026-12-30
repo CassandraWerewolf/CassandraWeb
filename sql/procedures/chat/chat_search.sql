@@ -82,15 +82,17 @@ BEGIN
 
   SELECT m.id, m.room_id, r.name AS room_name, m.thread_root_id, m.post_time, m.message,
          CASE WHEN m.user_id = p_user_id THEN 'me' WHEN m.user_id = 306 THEN 'cassandra' ELSE 'player' END AS sender,
-         IF(CAST(COALESCE(cs.alias, cp.alias, u.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(cs.alias, cp.alias, u.name)) AS author_name,
-         COALESCE(cs.color, cp.color, '#000000') AS author_color,
-         IF(COALESCE(cs.alias, cp.alias) IS NULL AND m.user_id <> 306, b.avatar, NULL) AS avatar
+         IF(CAST(COALESCE(cs.alias, cp.alias, fs.alias, fp.alias, u.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(cs.alias, cp.alias, fs.alias, fp.alias, u.name)) AS author_name,
+         COALESCE(cs.color, cp.color, fs.color, fp.color, '#000000') AS author_color,
+         IF(COALESCE(cs.alias, cp.alias, fs.alias, fp.alias) IS NULL AND m.user_id <> 306, b.avatar, NULL) AS avatar
     FROM chat_search_rooms w
     JOIN Chat_rooms r ON r.id = w.room_id
     JOIN Chat_messages m ON m.room_id = w.room_id
     JOIN Users u ON u.id = m.user_id
     LEFT JOIN Chat_users cs ON cs.room_id = m.room_id AND cs.seat_id = m.seat_id
     LEFT JOIN Chat_users cp ON m.seat_id IS NULL AND cp.room_id = m.room_id AND cp.user_id = m.user_id
+    LEFT JOIN Chat_former_places fs ON cs.id IS NULL AND fs.room_id = m.room_id AND fs.seat_id = m.seat_id
+    LEFT JOIN Chat_former_places fp ON m.seat_id IS NULL AND cp.id IS NULL AND fp.room_id = m.room_id AND fp.user_id = m.user_id
     LEFT JOIN Bio b ON b.user_id = m.user_id
    WHERE m.hidden_at IS NULL
      AND (w.reads_from IS NULL OR m.post_time >= w.reads_from)

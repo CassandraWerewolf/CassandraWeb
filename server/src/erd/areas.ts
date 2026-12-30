@@ -40,6 +40,7 @@ export const AREAS: readonly Area[] = [
     tables: [
       'Chat_rooms',
       'Chat_users',
+      'Chat_former_places',
       'Chat_messages',
       'Chat_message_edits',
       'Chat_mentions',

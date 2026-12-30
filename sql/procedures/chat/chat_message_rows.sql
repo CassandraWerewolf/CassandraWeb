@@ -60,14 +60,14 @@ BEGIN
          t.mentions_me
     FROM (SELECT m.id, m.post_time, m.message, m.hidden_at IS NOT NULL AS hidden, m.edited_at,
                  CASE WHEN m.user_id = p_user_id THEN 'me' WHEN m.user_id = 306 THEN 'cassandra' ELSE 'player' END AS sender,
-                 IF(CAST(COALESCE(cs.alias, cp.alias, u.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(cs.alias, cp.alias, u.name)) AS author_name,
-                 COALESCE(cs.color, cp.color, '#000000') AS author_color,
-                 IF(COALESCE(cs.alias, cp.alias) IS NULL AND m.user_id <> 306, b.avatar, NULL) AS avatar,
+                 IF(CAST(COALESCE(cs.alias, cp.alias, fs.alias, fp.alias, u.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(cs.alias, cp.alias, fs.alias, fp.alias, u.name)) AS author_name,
+                 COALESCE(cs.color, cp.color, fs.color, fp.color, '#000000') AS author_color,
+                 IF(COALESCE(cs.alias, cp.alias, fs.alias, fp.alias) IS NULL AND m.user_id <> 306, b.avatar, NULL) AS avatar,
                  m.reply_to_id,
                  (q.id IS NOT NULL AND q.hidden_at IS NULL
                   AND (p_from IS NULL OR q.post_time >= p_from)
                   AND (p_until IS NULL OR q.post_time <= p_until)) AS reply_to_available,
-                 IF(CAST(COALESCE(qs.alias, qp.alias, qu.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(qs.alias, qp.alias, qu.name)) AS reply_to_author,
+                 IF(CAST(COALESCE(qs.alias, qp.alias, qfs.alias, qfp.alias, qu.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(qs.alias, qp.alias, qfs.alias, qfp.alias, qu.name)) AS reply_to_author,
                  q.message AS reply_to_message,
                  IF(m.thread_root_id IS NULL, COALESCE(rc.n, 0), NULL) AS reply_count,
                  IF(m.thread_root_id IS NULL, rc.last_at, NULL) AS last_reply_at,
@@ -82,11 +82,15 @@ BEGIN
             JOIN Users u ON u.id = m.user_id
             LEFT JOIN Chat_users cs ON cs.room_id = m.room_id AND cs.seat_id = m.seat_id
             LEFT JOIN Chat_users cp ON m.seat_id IS NULL AND cp.room_id = m.room_id AND cp.user_id = m.user_id
+            LEFT JOIN Chat_former_places fs ON cs.id IS NULL AND fs.room_id = m.room_id AND fs.seat_id = m.seat_id
+            LEFT JOIN Chat_former_places fp ON m.seat_id IS NULL AND cp.id IS NULL AND fp.room_id = m.room_id AND fp.user_id = m.user_id
             LEFT JOIN Bio b ON b.user_id = m.user_id
             LEFT JOIN Chat_messages q ON q.id = m.reply_to_id
             LEFT JOIN Users qu ON qu.id = q.user_id
             LEFT JOIN Chat_users qs ON qs.room_id = q.room_id AND qs.seat_id = q.seat_id
             LEFT JOIN Chat_users qp ON q.seat_id IS NULL AND qp.room_id = q.room_id AND qp.user_id = q.user_id
+            LEFT JOIN Chat_former_places qfs ON qs.id IS NULL AND qfs.room_id = q.room_id AND qfs.seat_id = q.seat_id
+            LEFT JOIN Chat_former_places qfp ON q.seat_id IS NULL AND qp.id IS NULL AND qfp.room_id = q.room_id AND qfp.user_id = q.user_id
             -- Every thread's replies counted in one pass over the room: a count
             -- per message read the whole room again for each one (the room's
             -- date index looked cheaper on average), minutes for a big room.

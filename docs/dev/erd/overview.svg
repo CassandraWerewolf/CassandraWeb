@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1284" height="907" viewBox="0 0 1284 907" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1220" viewBox="0 0 1100 1220" font-family="Helvetica, Arial, sans-serif">
 <title>The data model: every table by area (sql/werewolf_schema.sql)</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
-<text x="642" y="22" text-anchor="middle" font-size="16">The data model: every table by area (sql/werewolf_schema.sql)</text>
+<text x="550" y="22" text-anchor="middle" font-size="16">The data model: every table by area (sql/werewolf_schema.sql)</text>
 <a href="games.svg"><g class="area"><title>Games and seats: Games, their seats and who holds them, moderators, guests, roles, phases and game orders.</title><rect x="16" y="50" width="528" height="277" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="70" font-size="12" font-weight="bold">Games and seats</text><text x="28" y="319" font-size="10" fill="#666666">Points at: Posts and votes, Chat and live updates, Physics, Automod, Players and accounts, Jobs, push and BGG</text></g>
 <g class="table"><title>Every game and sub-thread: its settings, phase and deadlines</title><rect x="307" y="281" width="60" height="24" rx="5" fill="#dbe8f6" stroke="#333333"/><text x="337" y="297" text-anchor="middle" font-size="11">Games</text></g>
 <g class="table"><title>The places in a game (rebuild migration 21; was Players). Who holds each: Players</title><rect x="194.7" y="116" width="53" height="24" rx="5" fill="#dbe8f6" stroke="#333333"/><text x="221.2" y="132" text-anchor="middle" font-size="11">Seats</text></g>
@@ -22,154 +22,156 @@
 <g class="table"><title>The vote and tally rows each seat handover moved, so undoing it moves exactly those back (rebuild migration 31)</title><rect x="580" y="118" width="113" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="636.5" y="134" text-anchor="middle" font-size="11">Seat_vote_moves</text></g>
 <g class="table"><title>Players' nicknames for the vote scanner (was bin/short.txt); rebuild migration 26</title><rect x="642" y="80" width="106" height="24" rx="5" fill="#f6e7d0" stroke="#333333"/><text x="695" y="96" text-anchor="middle" font-size="11">Vote_nicknames</text></g>
 </a>
-<a href="chat.svg"><g class="area"><title>Chat and live updates: Chat rooms, their members and messages, edits, mentions, reactions, read marks, and the live-event outbox.</title><rect x="840" y="50" width="428" height="256" rx="8" fill="#ffffff" stroke="#999999"/><text x="852" y="70" font-size="12" font-weight="bold">Chat and live updates</text><text x="852" y="298" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
-<g class="table"><title>A game's chat rooms; who is in each is Chat_users</title><rect x="1172" y="260" width="84" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="1214" y="276" text-anchor="middle" font-size="11">Chat_rooms</text></g>
-<g class="table"><title>Chat room places: a seat's (whoever holds it) or a person's; rebuild migration 21</title><rect x="1047" y="224" width="81" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="1087.5" y="240" text-anchor="middle" font-size="11">Chat_users</text></g>
-<g class="table"><title>Chat lines in a game's rooms: messages, order lines, Cassandra's notices and moderator broadcasts</title><rect x="1024" y="260" width="104" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="1076" y="276" text-anchor="middle" font-size="11">Chat_messages</text></g>
-<g class="table"><title>Earlier versions of edited chat messages; rebuild migration 21</title><rect x="852" y="260" width="128" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="916" y="276" text-anchor="middle" font-size="11">Chat_message_edits</text></g>
-<g class="table"><title>The seat or person each chat message mentions; rebuild migration 21</title><rect x="882" y="188" width="98" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="931" y="204" text-anchor="middle" font-size="11">Chat_mentions</text></g>
-<g class="table"><title>Emoji reactions to chat messages; rebuild migration 21</title><rect x="882" y="116" width="98" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="931" y="132" text-anchor="middle" font-size="11">Chat_reactions</text></g>
-<g class="table"><title>How far each person has read each chat room (rebuild migration 21); no row: nothing yet</title><rect x="899" y="224" width="81" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="939.5" y="240" text-anchor="middle" font-size="11">Chat_reads</text></g>
-<g class="table"><title>The chat threads each user is in, and how far they have read; rebuild migration 21</title><rect x="861" y="152" width="119" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="920.5" y="168" text-anchor="middle" font-size="11">Chat_thread_reads</text></g>
-<g class="table"><title>The live layer's outbox: ids only, kept a day; rebuild migration 24</title><rect x="897" y="80" width="83" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="938.5" y="96" text-anchor="middle" font-size="11">Live_events</text></g>
+<a href="chat.svg"><g class="area"><title>Chat and live updates: Chat rooms, their members and messages, edits, mentions, reactions, read marks, and the live-event outbox.</title><rect x="16" y="351" width="448" height="289" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="371" font-size="12" font-weight="bold">Chat and live updates</text><text x="28" y="632" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
+<g class="table"><title>A game's chat rooms; who is in each is Chat_users</title><rect x="368" y="594" width="84" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="410" y="610" text-anchor="middle" font-size="11">Chat_rooms</text></g>
+<g class="table"><title>Chat room places: a seat's (whoever holds it) or a person's; rebuild migration 21</title><rect x="243" y="489" width="81" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="283.5" y="505" text-anchor="middle" font-size="11">Chat_users</text></g>
+<g class="table"><title>The alias and color of removed chat places, so their old messages keep them</title><rect x="200" y="594" width="124" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="262" y="610" text-anchor="middle" font-size="11">Chat_former_places</text></g>
+<g class="table"><title>Chat lines in a game's rooms: messages, order lines, Cassandra's notices and moderator broadcasts</title><rect x="210" y="525" width="104" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="262" y="541" text-anchor="middle" font-size="11">Chat_messages</text></g>
+<g class="table"><title>Earlier versions of edited chat messages; rebuild migration 21</title><rect x="28" y="453" width="128" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="92" y="469" text-anchor="middle" font-size="11">Chat_message_edits</text></g>
+<g class="table"><title>The seat or person each chat message mentions; rebuild migration 21</title><rect x="58" y="381" width="98" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="107" y="397" text-anchor="middle" font-size="11">Chat_mentions</text></g>
+<g class="table"><title>Emoji reactions to chat messages; rebuild migration 21</title><rect x="58" y="489" width="98" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="107" y="505" text-anchor="middle" font-size="11">Chat_reactions</text></g>
+<g class="table"><title>How far each person has read each chat room (rebuild migration 21); no row: nothing yet</title><rect x="75" y="417" width="81" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="115.5" y="433" text-anchor="middle" font-size="11">Chat_reads</text></g>
+<g class="table"><title>The chat threads each user is in, and how far they have read; rebuild migration 21</title><rect x="37" y="525" width="119" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="96.5" y="541" text-anchor="middle" font-size="11">Chat_thread_reads</text></g>
+<g class="table"><title>The live layer's outbox: ids only, kept a day; rebuild migration 24</title><rect x="73" y="561" width="83" height="24" rx="5" fill="#dff1e1" stroke="#333333"/><text x="114.5" y="577" text-anchor="middle" font-size="11">Live_events</text></g>
 </a>
-<a href="physics.svg"><g class="area"><title>Physics: Locations, exits, item templates and items, players' move and item orders, and the processing schedule.</title><rect x="16" y="351" width="352" height="211" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="371" font-size="12" font-weight="bold">Physics</text><text x="28" y="554" font-size="10" fill="#666666">Points at: Games and seats, Chat and live updates, Players and accounts</text></g>
-<g class="table"><title>Physics: a game's locations</title><rect x="256" y="476" width="72" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="292" y="492" text-anchor="middle" font-size="11">Locations</text></g>
-<g class="table"><title>Physics: a game's exits; Loc_exits says which locations each leads between</title><rect x="162.5" y="516" width="48" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="186.5" y="532" text-anchor="middle" font-size="11">Exits</text></g>
-<g class="table"><title>Physics: which exit leads from which location to which</title><rect x="46" y="455" width="71" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="81.5" y="471" text-anchor="middle" font-size="11">Loc_exits</text></g>
-<g class="table"><title>Physics: item templates; a new item takes its template's values, and an exit's key is a template</title><rect x="256" y="516" width="100" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="306" y="532" text-anchor="middle" font-size="11">Item_templates</text></g>
-<g class="table"><title>Physics: a game's items, each held by a seat, a person, a location or nobody</title><rect x="161" y="480" width="51" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="186.5" y="496" text-anchor="middle" font-size="11">Items</text></g>
-<g class="table"><title>Physics item orders (rebuild migration 37: by seat, with kind and outcome)</title><rect x="34" y="419" width="83" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="75.5" y="435" text-anchor="middle" font-size="11">Item_orders</text></g>
-<g class="table"><title>Physics move orders (rebuild migration 37: by seat, with outcome)</title><rect x="28" y="516" width="89" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="72.5" y="532" text-anchor="middle" font-size="11">Move_orders</text></g>
-<g class="table"><title>Physics: when the jobs service processes a game's item and move orders</title><rect x="28" y="381" width="122" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="89" y="397" text-anchor="middle" font-size="11">Physics_processing</text></g>
+<a href="physics.svg"><g class="area"><title>Physics: Locations, exits, item templates and items, players' move and item orders, and the processing schedule.</title><rect x="488" y="351" width="352" height="211" rx="8" fill="#ffffff" stroke="#999999"/><text x="500" y="371" font-size="12" font-weight="bold">Physics</text><text x="500" y="554" font-size="10" fill="#666666">Points at: Games and seats, Chat and live updates, Players and accounts</text></g>
+<g class="table"><title>Physics: a game's locations</title><rect x="728" y="476" width="72" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="764" y="492" text-anchor="middle" font-size="11">Locations</text></g>
+<g class="table"><title>Physics: a game's exits; Loc_exits says which locations each leads between</title><rect x="634.5" y="516" width="48" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="658.5" y="532" text-anchor="middle" font-size="11">Exits</text></g>
+<g class="table"><title>Physics: which exit leads from which location to which</title><rect x="518" y="455" width="71" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="553.5" y="471" text-anchor="middle" font-size="11">Loc_exits</text></g>
+<g class="table"><title>Physics: item templates; a new item takes its template's values, and an exit's key is a template</title><rect x="728" y="516" width="100" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="778" y="532" text-anchor="middle" font-size="11">Item_templates</text></g>
+<g class="table"><title>Physics: a game's items, each held by a seat, a person, a location or nobody</title><rect x="633" y="480" width="51" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="658.5" y="496" text-anchor="middle" font-size="11">Items</text></g>
+<g class="table"><title>Physics item orders (rebuild migration 37: by seat, with kind and outcome)</title><rect x="506" y="419" width="83" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="547.5" y="435" text-anchor="middle" font-size="11">Item_orders</text></g>
+<g class="table"><title>Physics move orders (rebuild migration 37: by seat, with outcome)</title><rect x="500" y="516" width="89" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="544.5" y="532" text-anchor="middle" font-size="11">Move_orders</text></g>
+<g class="table"><title>Physics: when the jobs service processes a game's item and move orders</title><rect x="500" y="381" width="122" height="24" rx="5" fill="#ece0f4" stroke="#333333"/><text x="561" y="397" text-anchor="middle" font-size="11">Physics_processing</text></g>
 </a>
-<a href="automod.svg"><g class="area"><title>Automod: Automod rule set templates, their roles and role lists, and each game's log.</title><rect x="392" y="351" width="363" height="114" rx="8" fill="#ffffff" stroke="#999999"/><text x="404" y="371" font-size="12" font-weight="bold">Automod</text><text x="404" y="457" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
-<g class="table"><title>Automod templates: the rules Cassandra moderates a game by (rebuild migration 39)</title><rect x="654" y="419" width="89" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="698.5" y="435" text-anchor="middle" font-size="11">AM_template</text></g>
-<g class="table"><title>The roles of an automod template; lists in AM_role_lists (rebuild migration 39)</title><rect x="539" y="419" width="71" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="574.5" y="435" text-anchor="middle" font-size="11">AM_roles</text></g>
-<g class="table"><title>The role lists of an automod template role, one row per role (rebuild migration 39)</title><rect x="404" y="419" width="91" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="449.5" y="435" text-anchor="middle" font-size="11">AM_role_lists</text></g>
-<g class="table"><title>What automod did in each game, for the admin page (rebuild migration 39; replaces the zCassyDebug rooms)</title><rect x="404" y="381" width="95" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="451.5" y="397" text-anchor="middle" font-size="11">AM_game_log</text></g>
+<a href="automod.svg"><g class="area"><title>Automod: Automod rule set templates, their roles and role lists, and each game's log.</title><rect x="16" y="664" width="363" height="114" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="684" font-size="12" font-weight="bold">Automod</text><text x="28" y="770" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
+<g class="table"><title>Automod templates: the rules Cassandra moderates a game by (rebuild migration 39)</title><rect x="278" y="732" width="89" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="322.5" y="748" text-anchor="middle" font-size="11">AM_template</text></g>
+<g class="table"><title>The roles of an automod template; lists in AM_role_lists (rebuild migration 39)</title><rect x="163" y="732" width="71" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="198.5" y="748" text-anchor="middle" font-size="11">AM_roles</text></g>
+<g class="table"><title>The role lists of an automod template role, one row per role (rebuild migration 39)</title><rect x="28" y="732" width="91" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="73.5" y="748" text-anchor="middle" font-size="11">AM_role_lists</text></g>
+<g class="table"><title>What automod did in each game, for the admin page (rebuild migration 39; replaces the zCassyDebug rooms)</title><rect x="28" y="694" width="95" height="24" rx="5" fill="#f6dede" stroke="#333333"/><text x="75.5" y="710" text-anchor="middle" font-size="11">AM_game_log</text></g>
 </a>
-<a href="players.svg"><g class="area"><title>Players and accounts: Accounts and levels, logins, profiles, saved choices, time zones and social sites.</title><rect x="779" y="351" width="401" height="288" rx="8" fill="#ffffff" stroke="#999999"/><text x="791" y="371" font-size="12" font-weight="bold">Players and accounts</text></g>
-<g class="table"><title>Everyone with an account: their BGG name, password and level</title><rect x="974" y="563" width="53" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="1000.5" y="579" text-anchor="middle" font-size="11">Users</text></g>
-<g class="table"><title>User levels (Users.level); rebuild migration 17</title><rect x="1086" y="563" width="82" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="1127" y="579" text-anchor="middle" font-size="11">User_levels</text></g>
-<g class="table"><title>Every change to a player's level, by an admin; rebuild migration 35</title><rect x="791" y="419" width="124" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="853" y="435" text-anchor="middle" font-size="11">User_level_changes</text></g>
-<g class="table"><title>Sign-ups, sent passwords and failed logins, for the sign-up cooldown and the login limit</title><rect x="883" y="381" width="95" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="930.5" y="397" text-anchor="middle" font-size="11">Auth_attempts</text></g>
-<g class="table"><title>Login tokens: the cookie holds the selector and the validator, the table its hash</title><rect x="798" y="563" width="117" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="856.5" y="579" text-anchor="middle" font-size="11">Remember_tokens</text></g>
-<g class="table"><title>Each player's profile; the old profile page shows the column comments as its field labels</title><rect x="875" y="455" width="40" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="895" y="471" text-anchor="middle" font-size="11">Bio</text></g>
-<g class="table"><title>Other per-player settings</title><rect x="835" y="527" width="80" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="875" y="543" text-anchor="middle" font-size="11">Misc_users</text></g>
-<g class="table"><title>Each player's saved choices (layouts, filters, panels); rebuild migration 38</title><rect x="837" y="491" width="78" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="876" y="507" text-anchor="middle" font-size="11">User_prefs</text></g>
-<g class="table"><title>The time zones players choose in their profile (Bio.time_zone)</title><rect x="791" y="381" width="78" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="830" y="397" text-anchor="middle" font-size="11">Timezones</text></g>
-<g class="table"><title>Social sites players list themselves on</title><rect x="959" y="603" width="83" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="1000.5" y="619" text-anchor="middle" font-size="11">Social_sites</text></g>
-<g class="table"><title>Players' names or addresses on social sites</title><rect x="828" y="599" width="87" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="871.5" y="615" text-anchor="middle" font-size="11">Social_users</text></g>
+<a href="players.svg"><g class="area"><title>Players and accounts: Accounts and levels, logins, profiles, saved choices, time zones and social sites.</title><rect x="403" y="664" width="401" height="288" rx="8" fill="#ffffff" stroke="#999999"/><text x="415" y="684" font-size="12" font-weight="bold">Players and accounts</text></g>
+<g class="table"><title>Everyone with an account: their BGG name, password and level</title><rect x="598" y="876" width="53" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="624.5" y="892" text-anchor="middle" font-size="11">Users</text></g>
+<g class="table"><title>User levels (Users.level); rebuild migration 17</title><rect x="710" y="876" width="82" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="751" y="892" text-anchor="middle" font-size="11">User_levels</text></g>
+<g class="table"><title>Every change to a player's level, by an admin; rebuild migration 35</title><rect x="415" y="732" width="124" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="477" y="748" text-anchor="middle" font-size="11">User_level_changes</text></g>
+<g class="table"><title>Sign-ups, sent passwords and failed logins, for the sign-up cooldown and the login limit</title><rect x="507" y="694" width="95" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="554.5" y="710" text-anchor="middle" font-size="11">Auth_attempts</text></g>
+<g class="table"><title>Login tokens: the cookie holds the selector and the validator, the table its hash</title><rect x="422" y="876" width="117" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="480.5" y="892" text-anchor="middle" font-size="11">Remember_tokens</text></g>
+<g class="table"><title>Each player's profile; the old profile page shows the column comments as its field labels</title><rect x="499" y="768" width="40" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="519" y="784" text-anchor="middle" font-size="11">Bio</text></g>
+<g class="table"><title>Other per-player settings</title><rect x="459" y="840" width="80" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="499" y="856" text-anchor="middle" font-size="11">Misc_users</text></g>
+<g class="table"><title>Each player's saved choices (layouts, filters, panels); rebuild migration 38</title><rect x="461" y="804" width="78" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="500" y="820" text-anchor="middle" font-size="11">User_prefs</text></g>
+<g class="table"><title>The time zones players choose in their profile (Bio.time_zone)</title><rect x="415" y="694" width="78" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="454" y="710" text-anchor="middle" font-size="11">Timezones</text></g>
+<g class="table"><title>Social sites players list themselves on</title><rect x="583" y="916" width="83" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="624.5" y="932" text-anchor="middle" font-size="11">Social_sites</text></g>
+<g class="table"><title>Players' names or addresses on social sites</title><rect x="452" y="912" width="87" height="24" rx="5" fill="#fbf3c8" stroke="#333333"/><text x="495.5" y="928" text-anchor="middle" font-size="11">Social_users</text></g>
 </a>
-<a href="stats.svg"><g class="area"><title>Stats and awards: Fun Statistics, the Wolfy Awards, Wolf of the Week and the 2007 Cassandra Competition records.</title><rect x="16" y="663" width="256" height="188" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="683" font-size="12" font-weight="bold">Stats and awards</text><text x="28" y="843" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
-<g class="table"><title>Each Fun Statistic's rows in order (rebuild migration 28)</title><rect x="28" y="731" width="73" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="64.5" y="747" text-anchor="middle" font-size="11">Stat_rows</text></g>
-<g class="table"><title>Fun Statistics, worked out ahead of time by stats_refresh (rebuild migration 28); rows in Stat_rows</title><rect x="145" y="731" width="83" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="186.5" y="747" text-anchor="middle" font-size="11">Stat_results</text></g>
-<g class="table"><title>The Wolfy Award categories</title><rect x="166" y="805" width="94" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="213" y="821" text-anchor="middle" font-size="11">Wolfy_awards</text></g>
-<g class="table"><title>Wolfy Awards given to games</title><rect x="31" y="805" width="91" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="76.5" y="821" text-anchor="middle" font-size="11">Wolfy_games</text></g>
-<g class="table"><title>Wolfy Awards given to players</title><rect x="28" y="769" width="94" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="75" y="785" text-anchor="middle" font-size="11">Wolfy_players</text></g>
-<g class="table"><title>Wolf of the Week: one player each week</title><rect x="28" y="693" width="52" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="54" y="709" text-anchor="middle" font-size="11">Wotw</text></g>
-<g class="table"><title>Cassandra Competition (2007) claims: a player claimed a game to complete its records; kept as history</title><rect x="94" y="693" width="64" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="126" y="709" text-anchor="middle" font-size="11">CC_info</text></g>
-<g class="table"><title>Cassandra Competition (2007) teams; kept as history</title><rect x="172" y="693" width="82" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="213" y="709" text-anchor="middle" font-size="11">CC_players</text></g>
+<a href="stats.svg"><g class="area"><title>Stats and awards: Fun Statistics, the Wolfy Awards, Wolf of the Week and the 2007 Cassandra Competition records.</title><rect x="828" y="664" width="256" height="188" rx="8" fill="#ffffff" stroke="#999999"/><text x="840" y="684" font-size="12" font-weight="bold">Stats and awards</text><text x="840" y="844" font-size="10" fill="#666666">Points at: Games and seats, Players and accounts</text></g>
+<g class="table"><title>Each Fun Statistic's rows in order (rebuild migration 28)</title><rect x="840" y="732" width="73" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="876.5" y="748" text-anchor="middle" font-size="11">Stat_rows</text></g>
+<g class="table"><title>Fun Statistics, worked out ahead of time by stats_refresh (rebuild migration 28); rows in Stat_rows</title><rect x="957" y="732" width="83" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="998.5" y="748" text-anchor="middle" font-size="11">Stat_results</text></g>
+<g class="table"><title>The Wolfy Award categories</title><rect x="978" y="806" width="94" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="1025" y="822" text-anchor="middle" font-size="11">Wolfy_awards</text></g>
+<g class="table"><title>Wolfy Awards given to games</title><rect x="843" y="806" width="91" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="888.5" y="822" text-anchor="middle" font-size="11">Wolfy_games</text></g>
+<g class="table"><title>Wolfy Awards given to players</title><rect x="840" y="770" width="94" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="887" y="786" text-anchor="middle" font-size="11">Wolfy_players</text></g>
+<g class="table"><title>Wolf of the Week: one player each week</title><rect x="840" y="694" width="52" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="866" y="710" text-anchor="middle" font-size="11">Wotw</text></g>
+<g class="table"><title>Cassandra Competition (2007) claims: a player claimed a game to complete its records; kept as history</title><rect x="906" y="694" width="64" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="938" y="710" text-anchor="middle" font-size="11">CC_info</text></g>
+<g class="table"><title>Cassandra Competition (2007) teams; kept as history</title><rect x="984" y="694" width="82" height="24" rx="5" fill="#d9f0f0" stroke="#333333"/><text x="1025" y="710" text-anchor="middle" font-size="11">CC_players</text></g>
 </a>
-<a href="jobs.svg"><g class="area"><title>Jobs, push and BGG: The jobs service's records, the BGG outbox, Web Push, and the installed-routines list.</title><rect x="296" y="663" width="351" height="228" rx="8" fill="#ffffff" stroke="#999999"/><text x="308" y="683" font-size="12" font-weight="bold">Jobs, push and BGG</text><text x="308" y="883" font-size="10" fill="#666666">Points at: Games and seats, Chat and live updates, Players and accounts</text></g>
-<g class="table"><title>The jobs service's daily jobs: the day each last ran (rebuild migration 41)</title><rect x="308" y="693" width="70" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="343" y="709" text-anchor="middle" font-size="11">Job_runs</text></g>
-<g class="table"><title>The jobs service's place in the live-event outbox, per reader (rebuild migration 42)</title><rect x="392" y="693" width="84" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="434" y="709" text-anchor="middle" font-size="11">Job_cursors</text></g>
-<g class="table"><title>What to tell BGG (posts, GeekMail), ids only; sent by the jobs service; rebuild migration 30</title><rect x="461" y="845" width="85" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="503.5" y="861" text-anchor="middle" font-size="11">Bgg_actions</text></g>
-<g class="table"><title>The stored text of an outbox row (rebuild migration 40)</title><rect x="308" y="845" width="109" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="362.5" y="861" text-anchor="middle" font-size="11">Bgg_action_texts</text></g>
-<g class="table"><title>Web Push: each device's subscription and its kind switches (rebuild migration 42)</title><rect x="441" y="769" width="120" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="501" y="785" text-anchor="middle" font-size="11">Push_subscriptions</text></g>
-<g class="table"><title>Web Push: the kind switches a new device starts with (your last choices; rebuild migration 42)</title><rect x="490" y="693" width="94" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="537" y="709" text-anchor="middle" font-size="11">Push_settings</text></g>
-<g class="table"><title>Web Push: games muted on every device (rebuild migration 42)</title><rect x="308" y="769" width="119" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="367.5" y="785" text-anchor="middle" font-size="11">Push_game_mutes</text></g>
-<g class="table"><title>Web Push: one new-messages notification per room until it is read (rebuild migration 42)</title><rect x="427" y="731" width="111" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="482.5" y="747" text-anchor="middle" font-size="11">Push_room_state</text></g>
-<g class="table"><title>Web Push: the deadline reminders sent, one per player, game, day and phase (rebuild migration 42)</title><rect x="308" y="731" width="105" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="360.5" y="747" text-anchor="middle" font-size="11">Push_reminders</text></g>
-<g class="table"><title>Routines installed from sql/procedures/; rebuild migration 20</title><rect x="308" y="807" width="126" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="371" y="823" text-anchor="middle" font-size="11">Schema_procedures</text></g>
+<a href="jobs.svg"><g class="area"><title>Jobs, push and BGG: The jobs service's records, the BGG outbox, Web Push, and the installed-routines list.</title><rect x="16" y="976" width="351" height="228" rx="8" fill="#ffffff" stroke="#999999"/><text x="28" y="996" font-size="12" font-weight="bold">Jobs, push and BGG</text><text x="28" y="1196" font-size="10" fill="#666666">Points at: Games and seats, Chat and live updates, Players and accounts</text></g>
+<g class="table"><title>The jobs service's daily jobs: the day each last ran (rebuild migration 41)</title><rect x="28" y="1006" width="70" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="63" y="1022" text-anchor="middle" font-size="11">Job_runs</text></g>
+<g class="table"><title>The jobs service's place in the live-event outbox, per reader (rebuild migration 42)</title><rect x="112" y="1006" width="84" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="154" y="1022" text-anchor="middle" font-size="11">Job_cursors</text></g>
+<g class="table"><title>What to tell BGG (posts, GeekMail), ids only; sent by the jobs service; rebuild migration 30</title><rect x="181" y="1158" width="85" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="223.5" y="1174" text-anchor="middle" font-size="11">Bgg_actions</text></g>
+<g class="table"><title>The stored text of an outbox row (rebuild migration 40)</title><rect x="28" y="1158" width="109" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="82.5" y="1174" text-anchor="middle" font-size="11">Bgg_action_texts</text></g>
+<g class="table"><title>Web Push: each device's subscription and its kind switches (rebuild migration 42)</title><rect x="161" y="1082" width="120" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="221" y="1098" text-anchor="middle" font-size="11">Push_subscriptions</text></g>
+<g class="table"><title>Web Push: the kind switches a new device starts with (your last choices; rebuild migration 42)</title><rect x="210" y="1006" width="94" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="257" y="1022" text-anchor="middle" font-size="11">Push_settings</text></g>
+<g class="table"><title>Web Push: games muted on every device (rebuild migration 42)</title><rect x="28" y="1082" width="119" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="87.5" y="1098" text-anchor="middle" font-size="11">Push_game_mutes</text></g>
+<g class="table"><title>Web Push: one new-messages notification per room until it is read (rebuild migration 42)</title><rect x="147" y="1044" width="111" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="202.5" y="1060" text-anchor="middle" font-size="11">Push_room_state</text></g>
+<g class="table"><title>Web Push: the deadline reminders sent, one per player, game, day and phase (rebuild migration 42)</title><rect x="28" y="1044" width="105" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="80.5" y="1060" text-anchor="middle" font-size="11">Push_reminders</text></g>
+<g class="table"><title>Routines installed from sql/procedures/; rebuild migration 20</title><rect x="28" y="1120" width="126" height="24" rx="5" fill="#e6e6e6" stroke="#333333"/><text x="91" y="1136" text-anchor="middle" font-size="11">Schema_procedures</text></g>
 </a>
 <g fill="none" stroke="#555555" stroke-width="1.2">
-<path d="M610 431 L654 431"><title>AM_roles → AM_template</title></path>
-<path d="M495 431 L539 431"><title>AM_role_lists → AM_roles</title></path>
+<path d="M234 744 L278 744"><title>AM_roles → AM_template</title></path>
+<path d="M119 744 L163 744"><title>AM_role_lists → AM_roles</title></path>
 <path d="M247.7 132 L273 132 M263 164 L273 164 M263 200 L273 200 M120 228 L273 228 M263 257 L273 257 M263 293 L307 293 M273 132 L273 293"><title>Auto_dusk → Games
 Game_day_log → Games
 Game_orders → Games
 Guests → Games
 Moderators → Games
 Seats → Games</title></path>
-<path d="M417 857 L461 857"><title>Bgg_action_texts → Bgg_actions</title></path>
-<path d="M915 435 L925 435 M915 467 L925 467 M915 503 L925 503 M915 539 L925 539 M915 575 L974 575 M915 607 L925 607 M925 435 L925 607"><title>Bio → Users
+<path d="M137 1170 L181 1170"><title>Bgg_action_texts → Bgg_actions</title></path>
+<path d="M539 748 L549 748 M539 780 L549 780 M539 816 L549 816 M539 852 L549 852 M539 888 L598 888 M539 920 L549 920 M549 748 L549 920"><title>Bio → Users
 Misc_users → Users
 Remember_tokens → Users
 Social_users → Users
 User_level_changes → Users
 User_prefs → Users</title></path>
-<path d="M980 88 L1138 88 M1128 236 L1138 236 M1128 272 L1172 272 M1138 88 L1138 272"><title>Chat_messages → Chat_rooms
+<path d="M324 501 L334 501 M314 537 L334 537 M156 577 L334 577 M324 606 L368 606 M334 501 L334 606"><title>Chat_former_places → Chat_rooms
+Chat_messages → Chat_rooms
 Chat_users → Chat_rooms
 Live_events → Chat_rooms</title></path>
-<path d="M980 96 L990 96 M980 128 L990 128 M980 164 L990 164 M980 200 L990 200 M980 236 L990 236 M980 272 L1024 272 M990 96 L990 272"><title>Chat_message_edits → Chat_messages
+<path d="M156 393 L166 393 M156 429 L166 429 M156 465 L166 465 M156 501 L166 501 M156 537 L210 537 M156 569 L166 569 M166 393 L166 569"><title>Chat_message_edits → Chat_messages
 Chat_mentions → Chat_messages
 Chat_reactions → Chat_messages
 Chat_reads → Chat_messages
 Chat_thread_reads → Chat_messages
 Live_events → Chat_messages</title></path>
-<path d="M212 496 L222 496 M210.5 528 L256 528 M222 496 L222 528"><title>Exits → Item_templates
+<path d="M684 496 L694 496 M682.5 528 L728 528 M694 496 L694 528"><title>Exits → Item_templates
 Items → Item_templates</title></path>
 <path d="M120 92 L130 92 M120 128 L194.7 128 M120 220 L130 220 M130 92 L130 220"><title>Game_orders → Seats
 Player_notes → Seats
 Players → Seats</title></path>
 <path d="M367 293 L411 293"><title>Games → Game_series</title></path>
-<path d="M117 431 L141 431 M141 492 L161 492 M141 431 L141 492"><title>Item_orders → Items</title></path>
-<path d="M117 463 L137 463 A4 4 0 0 1 145 463 L222 463 M212 488 L256 488 M222 463 L222 488"><title>Items → Locations
+<path d="M589 431 L613 431 M613 492 L633 492 M613 431 L613 492"><title>Item_orders → Items</title></path>
+<path d="M589 463 L609 463 A4 4 0 0 1 617 463 L694 463 M684 488 L728 488 M694 463 L694 488"><title>Items → Locations
 Loc_exits → Locations</title></path>
-<path d="M117 471 L127 471 M117 528 L162.5 528 M127 471 L127 528"><title>Loc_exits → Exits
+<path d="M589 471 L599 471 M589 528 L634.5 528 M599 471 L599 528"><title>Loc_exits → Exits
 Move_orders → Exits</title></path>
 <path d="M247.7 124 L307 124"><title>Seats → Roles</title></path>
-<path d="M915 615 L959 615"><title>Social_users → Social_sites</title></path>
-<path d="M101 743 L145 743"><title>Stat_rows → Stat_results</title></path>
-<path d="M915 427 L1052 427 M1027 575 L1086 575 M1052 427 L1052 575"><title>User_level_changes → User_levels
+<path d="M539 928 L583 928"><title>Social_users → Social_sites</title></path>
+<path d="M913 744 L957 744"><title>Stat_rows → Stat_results</title></path>
+<path d="M539 740 L676 740 M651 888 L710 888 M676 740 L676 888"><title>User_level_changes → User_levels
 Users → User_levels</title></path>
 <path d="M633 168 L677 168"><title>Votes → Posts</title></path>
-<path d="M122 781 L132 781 M122 817 L166 817 M132 781 L132 817"><title>Wolfy_games → Wolfy_awards
+<path d="M934 782 L944 782 M934 818 L978 818 M944 782 L944 818"><title>Wolfy_games → Wolfy_awards
 Wolfy_players → Wolfy_awards</title></path>
 </g>
 <g fill="#555555">
-<path d="M145 743 l-7 -3.5 v7 z"/>
-<path d="M161 492 l-7 -3.5 v7 z"/>
-<path d="M162.5 528 l-7 -3.5 v7 z"/>
-<path d="M166 817 l-7 -3.5 v7 z"/>
+<path d="M163 744 l-7 -3.5 v7 z"/>
+<path d="M181 1170 l-7 -3.5 v7 z"/>
 <path d="M194.7 128 l-7 -3.5 v7 z"/>
-<path d="M256 488 l-7 -3.5 v7 z"/>
-<path d="M256 528 l-7 -3.5 v7 z"/>
+<path d="M210 537 l-7 -3.5 v7 z"/>
+<path d="M278 744 l-7 -3.5 v7 z"/>
 <path d="M307 124 l-7 -3.5 v7 z"/>
 <path d="M307 293 l-7 -3.5 v7 z"/>
+<path d="M368 606 l-7 -3.5 v7 z"/>
 <path d="M411 293 l-7 -3.5 v7 z"/>
-<path d="M461 857 l-7 -3.5 v7 z"/>
-<path d="M539 431 l-7 -3.5 v7 z"/>
-<path d="M654 431 l-7 -3.5 v7 z"/>
+<path d="M583 928 l-7 -3.5 v7 z"/>
+<path d="M598 888 l-7 -3.5 v7 z"/>
+<path d="M633 492 l-7 -3.5 v7 z"/>
+<path d="M634.5 528 l-7 -3.5 v7 z"/>
 <path d="M677 168 l-7 -3.5 v7 z"/>
-<path d="M959 615 l-7 -3.5 v7 z"/>
-<path d="M974 575 l-7 -3.5 v7 z"/>
-<path d="M1024 272 l-7 -3.5 v7 z"/>
-<path d="M1086 575 l-7 -3.5 v7 z"/>
-<path d="M1172 272 l-7 -3.5 v7 z"/>
-<circle cx="127" cy="528" r="2.5"/>
+<path d="M710 888 l-7 -3.5 v7 z"/>
+<path d="M728 488 l-7 -3.5 v7 z"/>
+<path d="M728 528 l-7 -3.5 v7 z"/>
+<path d="M957 744 l-7 -3.5 v7 z"/>
+<path d="M978 818 l-7 -3.5 v7 z"/>
 <circle cx="130" cy="128" r="2.5"/>
-<circle cx="132" cy="817" r="2.5"/>
-<circle cx="222" cy="488" r="2.5"/>
-<circle cx="222" cy="528" r="2.5"/>
+<circle cx="166" cy="429" r="2.5"/>
+<circle cx="166" cy="465" r="2.5"/>
+<circle cx="166" cy="501" r="2.5"/>
+<circle cx="166" cy="537" r="2.5"/>
 <circle cx="273" cy="164" r="2.5"/>
 <circle cx="273" cy="200" r="2.5"/>
 <circle cx="273" cy="228" r="2.5"/>
 <circle cx="273" cy="257" r="2.5"/>
 <circle cx="273" cy="293" r="2.5"/>
-<circle cx="925" cy="467" r="2.5"/>
-<circle cx="925" cy="503" r="2.5"/>
-<circle cx="925" cy="539" r="2.5"/>
-<circle cx="925" cy="575" r="2.5"/>
-<circle cx="990" cy="128" r="2.5"/>
-<circle cx="990" cy="164" r="2.5"/>
-<circle cx="990" cy="200" r="2.5"/>
-<circle cx="990" cy="236" r="2.5"/>
-<circle cx="990" cy="272" r="2.5"/>
-<circle cx="1052" cy="575" r="2.5"/>
-<circle cx="1138" cy="236" r="2.5"/>
-<circle cx="1138" cy="272" r="2.5"/>
+<circle cx="334" cy="537" r="2.5"/>
+<circle cx="334" cy="577" r="2.5"/>
+<circle cx="334" cy="606" r="2.5"/>
+<circle cx="549" cy="780" r="2.5"/>
+<circle cx="549" cy="816" r="2.5"/>
+<circle cx="549" cy="852" r="2.5"/>
+<circle cx="549" cy="888" r="2.5"/>
+<circle cx="599" cy="528" r="2.5"/>
+<circle cx="676" cy="888" r="2.5"/>
+<circle cx="694" cy="488" r="2.5"/>
+<circle cx="694" cy="528" r="2.5"/>
+<circle cx="944" cy="818" r="2.5"/>
 </g>
 </svg>

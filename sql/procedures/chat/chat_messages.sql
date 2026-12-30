@@ -15,7 +15,10 @@
 --                  place for a line from a seat, else the author's own), else
 --                  the name of the person who typed it (Todd, 2026-12-23: a
 --                  replacement's lines show the replacement's name, the earlier
---                  player's lines theirs); NULL for a hidden place
+--                  player's lines theirs); NULL for a hidden place. A place
+--                  a moderator removed keeps its alias and color here
+--                  (Chat_former_places, chat_place_delete) until the seat or
+--                  person gets a place in the room again
 --   author_color   that place's color ('#000000' when there is none, as for
 --                  Cassandra)
 --   avatar         the author's BGG avatar file (Bio.avatar), only when they

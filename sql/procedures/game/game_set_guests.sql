@@ -12,7 +12,8 @@
 --
 -- Adding a guest puts them in no room: the moderators do that on the chat
 -- setup page. A guest taken off the list loses every place of theirs in the
--- game's rooms, as "Remove" there does: their messages stay. The people whose
+-- game's rooms, as "Remove" there does: their messages stay, under the alias
+-- and color they had (chat_place_delete). The people whose
 -- view of those rooms changes are told through the live outbox first, as
 -- chat_place_remove does.
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `game_set_guests`(
@@ -60,7 +61,7 @@ BEGIN
       LEAVE place_loop;
     END IF;
     CALL chat_setup_notify(p_game_id, v_room, v_place, 1);
-    DELETE FROM Chat_users WHERE id = v_place;
+    CALL chat_place_delete(v_place);
   END LOOP;
 
   DELETE FROM Guests WHERE game_id = p_game_id AND user_id NOT IN (SELECT user_id FROM new_guests);
