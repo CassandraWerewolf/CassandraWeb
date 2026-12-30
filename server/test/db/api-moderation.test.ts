@@ -189,8 +189,12 @@ describe.runIf(withFixtures)('the 5.5a moderator tools', () => {
   it('dates and deadlines', async () => {
     await expectStatus(await call('mod', 'PUT', '/games/611/dates', { start: '2027-07-04T23:00:00Z', end: null, startsWhenFull: true }), 200);
     const g = await game(611);
-    expect(String(g.start_date)).toMatch(/^2027-07-04 18:00:00/);
+    // Starts when full: the start date sent is ignored, and becoming one sets today (game_set_dates).
+    const { today } = (await rootQuery<{ today: string }>("SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today"))[0]!;
+    expect(String(g.start_date)).toMatch(new RegExp(`^${today} 00:00:00`));
     expect(g.swf).toBe('Yes');
+    await expectStatus(await call('mod', 'PUT', '/games/611/dates', { start: '2027-07-04T23:00:00Z', end: null, startsWhenFull: false }), 200);
+    expect(String((await game(611)).start_date)).toMatch(/^2027-07-04 18:00:00/);
     await expectStatus(await call('mod', 'PUT', '/games/611/deadlines', { speed: 'Fast', dayMinutes: 600, nightMinutes: 120 }), 200);
     expect(await game(611)).toMatchObject({ deadline_speed: 'Fast', lynch_time: null, day_length: '10:00:00', night_length: '02:00:00' });
     await expectStatus(await call('mod', 'PUT', '/games/611/deadlines', { speed: 'Standard', dusk: '20:00', dawn: null }), 200);
