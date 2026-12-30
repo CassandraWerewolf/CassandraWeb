@@ -1408,13 +1408,15 @@ INSERT INTO Players (seat_id, game_id, user_id, holder_number) VALUES (75001,750
 -- Guests (issue #68; test/db/api-guests.test.ts): people the moderators let
 -- into chat rooms without a seat.
 --   Users 1160 GuMod (moderates 760 and 761), 1161 GuA, 1162 GuB, 1163
---   GuMentor (posted twice in 760's thread), 1164 GuOther, 1165 GuOut.
+--   GuMentor (posted twice in 760's thread; has a BGG avatar, so a removed
+--   alias that leaked would show it), 1164 GuOther, 1165 GuOut.
 --   Game 760 In Progress: 76001 GuA, 76002 GuB. Rooms: 7600 "GuA mod chat"
 --   (GuA's seat and GuMod), 7601 "Wolves" (GuB's seat and GuMod).
 --   Game 761 Sign-up: 76101 GuA.
 -- ---------------------------------------------------------------------------
 INSERT INTO Users (id, name, level) VALUES (1160,'GuMod',3),(1161,'GuA',3),(1162,'GuB',3),(1163,'GuMentor',3),(1164,'GuOther',3),
  (1165,'GuOut',3);
+INSERT INTO Bio (user_id, avatar) VALUES (1163,'1163-7600.webp');
 INSERT INTO Games (id, number, title, status, winner, thread_id, deadline_speed, start_date, phase, day) VALUES
  (760,9760,'Gu running','In Progress','',1760,'Standard','2026-12-01 18:00:00','day',2),
  (761,NULL,'Gu signup','Sign-up','',1761,'Standard','2027-03-01 18:00:00','night',0);

@@ -134,6 +134,10 @@ END
 - Deletes say what they remove: every child row is deleted (or its reference
   cleared) explicitly, children before parents. Nothing relies on the old
   delete triggers, which stay only for hand edits.
+- A chat place removed while its messages stay (a member taken out of a room)
+  goes through `chatsetup/chat_place_delete`, which keeps its alias and color in
+  `Chat_former_places` so the old lines don't start showing who was behind the
+  alias. The procedures that name a message's author fall back to it.
 - Helpers (`Access: none`) never start or end a transaction; their caller does.
 - A helper procedure that answers several values at once uses `OUT` parameters
   (`chat/chat_read_window`: readable, member, the read window), so every
@@ -182,7 +186,7 @@ while its session has `SET @skip_triggers = 1` (migrations).
 | Trigger | What it does | Relied on by |
 |---|---|---|
 | `Chat_rooms_bu` | A room's post limit changed: its remaining posts move by the same amount (or become the new limit when either is NULL). Its remaining posts changed: it locks (`On`) at 0 and unlocks above 0, unless it is `Secure` | the post countdown in `chat_post`, the limits and resets of chat setup, `Games_bu`'s dawn reset |
-| `Chat_rooms_bd` | Before a room is deleted, deletes its thread pointers, earlier versions, reactions, mentions, read pointers, places and messages | hand edits only: `chat_rooms_delete` deletes them itself |
+| `Chat_rooms_bd` | Before a room is deleted, deletes its thread pointers, earlier versions, reactions, mentions, read pointers, places and messages (not the aliases kept in `Chat_former_places`: delete those first by hand, or the foreign key refuses) | hand edits only: `chat_rooms_delete` deletes them itself |
 | `Chat_users_bi` | A new place for user 0 (Cassandra) gets the color `#0000CC` | Cassandra's notices |
 | `Chat_users_bu` | The same limit and lock rule as `Chat_rooms_bu`, for one place; keeps Cassandra's color | as `Chat_rooms_bu` |
 | `Games_bu` | Sign-up to In Progress: the game gets the next number (if it has none) and its start date. In Progress to Finished: its end date. Night to day: every seat's order lock (`Seats.ga_lock`) is cleared, and with `dawn_chat_reset = 'Yes'` the game's rooms and places that aren't `Secure` get their posts back and unlock | `game_set_status`, `game_close`, `votes_scan_apply` (dusk and dawn), `am_step_apply` (an automod game's start and end) |

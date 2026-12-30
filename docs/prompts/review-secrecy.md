@@ -20,6 +20,9 @@ procedure, live event, notification and page, check:
 5. **Presence:** nothing tells anyone that a player is online, typing elsewhere, or active in
    a room they can't read (counts, timestamps, badges, notifications).
 6. **Avatars and names:** no avatar under an alias; an alias never shown next to a real name.
+   A removed chat member's old lines keep their alias: anything that deletes a `Chat_users` place
+   while its messages stay goes through `chat_place_delete`, and anything that names a message's
+   author falls back to `Chat_former_places` as `chat_message_rows` does.
 7. **Text:** stored HTML is cleaned (`safeHtml`); nothing is shown as raw HTML.
 8. **Tests:** a permission-matrix test covers each new rule.
 

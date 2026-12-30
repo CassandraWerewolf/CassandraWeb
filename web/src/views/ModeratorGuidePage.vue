@@ -133,9 +133,9 @@ watchEffect(() => (document.title = "Cassandra Moderator's Guide"))
       they should see on the Game Communications page, under <b>+ Add a member</b>; giving them an alias like
       "Beowulf (Mentor)" there tells the room who they are. Guests never vote, aren't voted for and don't show in the
       tally. In the app they find their rooms under Chat, but the game gets no card on their My Games page. Taking
-      someone off the guest list takes them out of every room; their messages stay. Guests can keep their own private
-      notes in the players table too, as long as they're on the list. A game's players and moderators can't be its
-      guests.
+      someone off the guest list takes them out of every room; their messages stay, under the alias and color they had,
+      as they do when you remove anyone from a room. Guests can keep their own private notes in the players table too,
+      as long as they're on the list. A game's players and moderators can't be its guests.
     </p>
 
     <h2 class="mt-4 mb-1">Moderator Controls</h2>

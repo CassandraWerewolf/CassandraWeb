@@ -43,7 +43,7 @@ A game thread's BGG posts, the votes found in them, the tally and the vote scann
 
 Chat rooms, their members and messages, edits, mentions, reactions, read marks, and the live-event outbox.
 
-`Chat_rooms`, `Chat_users`, `Chat_messages`, `Chat_message_edits`, `Chat_mentions`, `Chat_reactions`, `Chat_reads`, `Chat_thread_reads`, `Live_events`
+`Chat_rooms`, `Chat_users`, `Chat_former_places`, `Chat_messages`, `Chat_message_edits`, `Chat_mentions`, `Chat_reactions`, `Chat_reads`, `Chat_thread_reads`, `Live_events`
 
 ### [Physics](physics.svg)
 

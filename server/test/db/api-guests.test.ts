@@ -17,6 +17,9 @@ const NAMES: Record<number, string> = { 1160: 'GuMod', 1161: 'GuA', 1162: 'GuB',
 const JS = { 'x-cassy-request': '1', 'sec-fetch-site': 'same-origin' };
 const MOD_CHAT = 7600;
 const WOLVES = 7601;
+const ALIAS = 'GuMentor (Mentor)';
+/** The mentor's line in the mod chat, posted under the alias. */
+let mentorLine = 0;
 
 const app = buildApp({ logLevel: 'silent', trustProxy: false }, {
   live: null,
@@ -118,7 +121,9 @@ describe.runIf(withFixtures)('guests in chat rooms (issue #68)', () => {
     const list = await call('mentor', 'GET', '/chat/rooms');
     expect(list.json().map((r: { roomId: number }) => r.roomId)).toEqual([MOD_CHAT]);
     await expectStatus(await call('mentor', 'GET', `/chat/rooms/${MOD_CHAT}/messages`), 200);
-    await expectStatus(await call('mentor', 'POST', `/chat/rooms/${MOD_CHAT}/messages`, { text: 'Think about who voted first.', clientId: 'gu-1' }), 200);
+    const posted = await call('mentor', 'POST', `/chat/rooms/${MOD_CHAT}/messages`, { text: 'Think about who voted first.', clientId: 'gu-1' });
+    await expectStatus(posted, 200);
+    mentorLine = posted.json().id;
     await expectStatus(await call('mentor', 'GET', `/chat/rooms/${WOLVES}`), 404, 'not_allowed');
     await expectStatus(await call('mentor', 'POST', `/chat/rooms/${WOLVES}/messages`, { text: 'hi', clientId: 'gu-2' }), 404);
     // The other guest, in no room, still reads nothing.
@@ -140,6 +145,12 @@ describe.runIf(withFixtures)('guests in chat rooms (issue #68)', () => {
     expect(await guestsOf(761)).toEqual([]);
   });
 
+  it('the mentor reacts to their line; the player quotes it and replies in its thread', async () => {
+    await expectStatus(await call('mentor', 'PUT', `/chat/messages/${mentorLine}/reactions`, { emoji: '👍', on: true }), 200);
+    await expectStatus(await call('a', 'POST', `/chat/rooms/${MOD_CHAT}/messages`, { text: 'Good point.', replyTo: mentorLine }), 200);
+    await expectStatus(await call('a', 'POST', `/chat/rooms/${MOD_CHAT}/messages`, { text: 'Checking the votes.', threadRoot: mentorLine }), 200);
+  });
+
   it('taking the mentor off the list takes them out of every room; their message stays', async () => {
     await expectStatus(await call('mod', 'PUT', '/games/760/guests', { userIds: [U.other] }), 200);
     expect(await guestsOf(760)).toEqual([U.other]);
@@ -147,5 +158,45 @@ describe.runIf(withFixtures)('guests in chat rooms (issue #68)', () => {
     await expectStatus(await call('mentor', 'GET', `/chat/rooms/${MOD_CHAT}`), 404, 'not_allowed');
     const kept = await rootQuery<{ n: number }>('SELECT COUNT(*) AS n FROM Chat_messages WHERE room_id = ? AND user_id = ?', [MOD_CHAT, U.mentor]);
     expect(Number(kept[0]!.n)).toBe(1);
+  });
+
+  it('the room still shows the removed mentor\'s line under the alias, never their name or avatar', async () => {
+    for (const who of ['a', 'mod'] as const) {
+      const res = await call(who, 'GET', `/chat/rooms/${MOD_CHAT}/messages`);
+      await expectStatus(res, 200);
+      const lines = res.json() as { id: number; authorName: string | null; authorColor: string; avatar: string | null; replyTo: { authorName: string | null } | null; reactions: { names: string[] }[] }[];
+      const line = lines.find((m) => m.id === mentorLine)!;
+      expect(line, who).toMatchObject({ authorName: ALIAS, authorColor: '#336699', avatar: null });
+      expect(line.reactions.flatMap((r) => r.names), who).toEqual([ALIAS]);
+      const quote = lines.find((m) => m.replyTo?.authorName != null)!;
+      expect(quote.replyTo!.authorName, who).toBe(ALIAS);
+      expect(JSON.stringify(lines), who).not.toContain('GuMentor"');
+    }
+    const threads = await call('a', 'GET', '/chat/threads');
+    await expectStatus(threads, 200);
+    expect(threads.json().find((t: { rootId: number }) => t.rootId === mentorLine)).toMatchObject({ rootAuthor: ALIAS });
+    const found = await call('mod', 'GET', '/games/760/chat/search?q=voted'); // editors search a running game
+    await expectStatus(found, 200);
+    expect(found.json().find((m: { id: number }) => m.id === mentorLine)).toMatchObject({ authorName: ALIAS, authorColor: '#336699', avatar: null });
+  });
+
+  it('a hidden member removed with "Remove" stays hidden on their old lines', async () => {
+    const add = await call('mod', 'POST', `/games/760/chat/setup/rooms/${MOD_CHAT}/places`, { user: U.other, hidden: true });
+    await expectStatus(add, 200);
+    const posted = await call('other', 'POST', `/chat/rooms/${MOD_CHAT}/messages`, { text: 'Quiet hint.' });
+    await expectStatus(posted, 200);
+    await expectStatus(await call('mod', 'DELETE', `/games/760/chat/setup/rooms/${MOD_CHAT}/places/${add.json().id}`), 200);
+    expect(await personPlaces(U.other)).toEqual([]);
+    const res = await call('a', 'GET', `/chat/rooms/${MOD_CHAT}/messages`);
+    const line = (res.json() as { id: number; authorName: string | null; avatar: string | null }[]).find((m) => m.id === posted.json().id);
+    expect(line).toMatchObject({ authorName: null, avatar: null });
+  });
+
+  it('someone added back posts under their new place, not the kept alias', async () => {
+    const add = await call('mod', 'POST', `/games/760/chat/setup/rooms/${MOD_CHAT}/places`, { user: U.other, alias: 'GuOther (back)' });
+    await expectStatus(add, 200);
+    const res = await call('a', 'GET', `/chat/rooms/${MOD_CHAT}/messages`);
+    const names = (res.json() as { authorName: string | null }[]).map((m) => m.authorName);
+    expect(names).toContain('GuOther (back)');
   });
 });

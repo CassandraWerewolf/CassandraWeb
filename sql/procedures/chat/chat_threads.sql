@@ -67,7 +67,7 @@ BEGIN
          IF(t.root_hidden AND NOT t.editor, NULL, t.root_message) AS root_message,
          t.root_hidden, t.reply_count, t.unread_count, t.last_reply_at
     FROM (SELECT tr.root_id, tr.room_id, r.name AS room_name, r.game_id, g.title AS game_title,
-                 IF(CAST(COALESCE(cs.alias, cp.alias, u.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(cs.alias, cp.alias, u.name)) AS root_author,
+                 IF(CAST(COALESCE(cs.alias, cp.alias, fs.alias, fp.alias, u.name) AS BINARY) = '<!-- invis -->', NULL, COALESCE(cs.alias, cp.alias, fs.alias, fp.alias, u.name)) AS root_author,
                  root.message AS root_message,
                  root.hidden_at IS NOT NULL AS root_hidden,
                  perm_can_edit_game(p_user_id, r.game_id) AS editor,
@@ -93,6 +93,8 @@ BEGIN
             JOIN Users u ON u.id = root.user_id
             LEFT JOIN Chat_users cs ON cs.room_id = root.room_id AND cs.seat_id = root.seat_id
             LEFT JOIN Chat_users cp ON root.seat_id IS NULL AND cp.room_id = root.room_id AND cp.user_id = root.user_id
+            LEFT JOIN Chat_former_places fs ON cs.id IS NULL AND fs.room_id = root.room_id AND fs.seat_id = root.seat_id
+            LEFT JOIN Chat_former_places fp ON root.seat_id IS NULL AND cp.id IS NULL AND fp.room_id = root.room_id AND fp.user_id = root.user_id
            WHERE tr.user_id = p_user_id
              AND (w.reads_from IS NULL OR root.post_time >= w.reads_from)
              AND (w.reads_until IS NULL OR root.post_time <= w.reads_until)) t

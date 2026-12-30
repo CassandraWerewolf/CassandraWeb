@@ -56,6 +56,8 @@ BEGIN
    WHERE r.game_id IN (SELECT id FROM games_to_delete);
   DELETE cu FROM Chat_users cu JOIN Chat_rooms r ON r.id = cu.room_id
    WHERE r.game_id IN (SELECT id FROM games_to_delete);
+  DELETE f FROM Chat_former_places f JOIN Chat_rooms r ON r.id = f.room_id
+   WHERE r.game_id IN (SELECT id FROM games_to_delete);
   DELETE FROM Chat_messages
    WHERE room_id IN (SELECT r.id FROM Chat_rooms r WHERE r.game_id IN (SELECT id FROM games_to_delete))
    ORDER BY id DESC;

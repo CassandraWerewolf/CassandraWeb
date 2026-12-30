@@ -78,6 +78,7 @@ BEGIN
   DELETE FROM Chat_reads WHERE room_id IN (SELECT id FROM rooms_to_delete);
   DELETE FROM Push_room_state WHERE room_id IN (SELECT id FROM rooms_to_delete);
   DELETE FROM Chat_users WHERE room_id IN (SELECT id FROM rooms_to_delete);
+  DELETE FROM Chat_former_places WHERE room_id IN (SELECT id FROM rooms_to_delete);
   DELETE FROM Chat_messages WHERE room_id IN (SELECT id FROM rooms_to_delete) ORDER BY id DESC;
   DELETE FROM Chat_rooms WHERE id IN (SELECT id FROM rooms_to_delete);
   COMMIT;

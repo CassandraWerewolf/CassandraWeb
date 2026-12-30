@@ -70,7 +70,7 @@ export const ChatMessage = z.object({
   /** Cleaned HTML: render with the safe renderer. Null: hidden by the moderator (and you aren't an editor). */
   message: z.string().nullable(),
   sender: ChatSender,
-  /** The name the room shows: the place's alias, else the typist's name; null for a hidden member or a message hidden from you. */
+  /** The name the room shows: the place's alias (kept after a moderator removes the place), else the typist's name; null for a hidden member or a message hidden from you. */
   authorName: z.string().nullable(),
   /** The author's color in this room, as CSS (#000000 for a message hidden from you). */
   authorColor: z.string(),

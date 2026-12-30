@@ -7,7 +7,7 @@
 --   [{"emoji": "👍", "count": 2, "names": ["Wolf 1", "Bob"], "mine": 1}, ...]
 --   names   the name the room shows for each reactor, oldest first: the alias
 --           of the place they reacted from, else the name of whoever reacted
---           (as for messages)
+--           (as for messages, a removed place's kept alias included)
 --   mine    1 when you reacted with it
 -- Errors: none
 --
@@ -30,12 +30,14 @@ BEGIN
                  JSON_ARRAYAGG(x.name ORDER BY x.created_at, x.name) AS names,
                  MAX(x.user_id = p_user_id) AS mine,
                  MIN(x.created_at) AS first_at
-            FROM (SELECT r.emoji, r.created_at, r.user_id, COALESCE(cs.alias, cp.alias, u.name) AS name
+            FROM (SELECT r.emoji, r.created_at, r.user_id, COALESCE(cs.alias, cp.alias, fs.alias, fp.alias, u.name) AS name
                     FROM Chat_reactions r
                     JOIN Chat_messages m ON m.id = r.message_id
                     JOIN Users u ON u.id = r.user_id
                     LEFT JOIN Chat_users cs ON cs.room_id = m.room_id AND cs.seat_id = r.seat_id
                     LEFT JOIN Chat_users cp ON r.seat_id IS NULL AND cp.room_id = m.room_id AND cp.user_id = r.user_id
+                    LEFT JOIN Chat_former_places fs ON cs.id IS NULL AND fs.room_id = m.room_id AND fs.seat_id = r.seat_id
+                    LEFT JOIN Chat_former_places fp ON r.seat_id IS NULL AND cp.id IS NULL AND fp.room_id = m.room_id AND fp.user_id = r.user_id
                    WHERE r.message_id = p_message_id) x
            WHERE NOT (CAST(x.name AS BINARY) <=> '<!-- invis -->')
            GROUP BY x.emoji) g);
