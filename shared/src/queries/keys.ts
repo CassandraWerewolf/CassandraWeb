@@ -15,6 +15,7 @@
 //   ['search', kind, text]         the menu's searches
 //   ['lists', name, …]             other lists (games by type, active players, stats …)
 //   ['push', part]                 Web Push: the server's key, your devices, your settings
+//   ['discord']                    the footer's Discord count (not under 'lists': games don't change it)
 
 /**
  * Builds the query keys every page and the live stream use.
@@ -35,7 +36,8 @@ export const keys = {
   search: (kind: 'players' | 'games', text: string) => ['search', kind, text] as const,
   lists: (name: string, ...part: (string | number)[]) => ['lists', name, ...part] as const,
   push: (part: 'key' | 'devices' | 'settings') => ['push', part] as const,
+  discord: ['discord'] as const,
 };
 
 /** The first part of a key: what kind of data it is. */
-export type KeyKind = 'me' | 'front' | 'thread' | 'game' | 'player' | 'playerName' | 'chat' | 'prefs' | 'notes' | 'search' | 'lists' | 'push';
+export type KeyKind = 'me' | 'front' | 'thread' | 'game' | 'player' | 'playerName' | 'chat' | 'prefs' | 'notes' | 'search' | 'lists' | 'push' | 'discord';

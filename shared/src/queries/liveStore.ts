@@ -3,7 +3,10 @@
 // nothing on screen needs a timer:
 //   - every event refreshes what the shared table says (live.ts, refreshesFor):
 //     a game's change that game's queries and the lists; reset everything but
-//     `me`; login `me`. A rooms event also refreshes that room's own data;
+//     `me`; login `me`. A rooms event also refreshes that room's own data.
+//     Refreshes wait LIVE_REFRESH_MS and go out once each: a stream catching up
+//     after a phone wakes can bring dozens of events at once, and refreshing
+//     the front page for each one tripped Cloudflare's flood limit;
 //   - chat lines, read pointers and typing go to whoever listens (`on`): the
 //     chat screens of each app.
 // It opens once we know who is logged in (the shared meQuery), and follows
@@ -16,6 +19,9 @@ import { openLive, type LiveHandlers, type LiveStream } from '../client/live.ts'
 import { keys } from './keys.ts';
 import { refreshesFor, type Refresh } from './live.ts';
 import { meQuery } from './queries.ts';
+
+/** How long refreshes from live events gather before they go out, each once (ms). */
+export const LIVE_REFRESH_MS = 1000;
 
 /** How an app starts the stream (each app calls `start` once). */
 export interface LiveStartOptions {
@@ -62,11 +68,23 @@ export const useLiveStore = defineStore('live', () => {
     for (const handler of listeners.get(name) ?? []) (handler as (d: LiveEventData<K>) => void)(data);
   }
 
-  function refresh(list: Refresh[]) {
+  /** The refreshes waiting to go out, each once (by its JSON). */
+  const waiting = new Map<string, Refresh>();
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function flush() {
+    flushTimer = null;
+    const list = [...waiting.values()];
+    waiting.clear();
     for (const r of list) {
       if ('key' in r) void queryCache.invalidateQueries({ key: r.key });
       else void queryCache.invalidateQueries({ predicate: (entry) => !r.allBut.includes(entry.key[0] as never) });
     }
+  }
+
+  function refresh(list: Refresh[]) {
+    for (const r of list) waiting.set(JSON.stringify(r), r);
+    if (waiting.size > 0 && flushTimer === null) flushTimer = setTimeout(flush, LIVE_REFRESH_MS);
   }
 
   function handle<K extends LiveEventName>(name: K) {
@@ -75,7 +93,7 @@ export const useLiveStore = defineStore('live', () => {
       refresh(refreshesFor(name, data));
       if (name === 'rooms') {
         const roomId = (data as LiveEventData<'rooms'>).roomId;
-        if (roomId !== null) void queryCache.invalidateQueries({ key: keys.chat(roomId) });
+        if (roomId !== null) refresh([{ key: keys.chat(roomId) }]);
       }
       emit(name, data);
     };
@@ -102,6 +120,9 @@ export const useLiveStore = defineStore('live', () => {
   function stop(): void {
     stream?.close();
     stream = null;
+    if (flushTimer !== null) clearTimeout(flushTimer);
+    flushTimer = null;
+    waiting.clear();
     up.value = true;
   }
 
