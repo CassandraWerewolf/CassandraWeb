@@ -25,10 +25,14 @@
 #   cassy_bgg_api_token             api and jobs: BGG's XML API token
 #   cassy_bgg_password              jobs: Cassandra's BGG password (writing to BGG)
 #   cassy_vapid_private_key         jobs only: Web Push's VAPID private key
+#   cassy_heartbeat_url             jobs only: Better Stack's heartbeat URL
+#   cassy_tunnel_token              cloudflared only: the site's Cloudflare Tunnel token
+# The rule: secrets are files, settings are variables. Anything that would let someone
+# in, or act as the site, is a secret.
 # Environment variables (Portainer; deploy/stack.env.example lists them all):
-#   CASSY_API_IMAGE, CASSY_JOBS_IMAGE, CLOUDFLARE_TUNNEL_TOKEN, BGG_USERNAME,
+#   CASSY_API_IMAGE, CASSY_JOBS_IMAGE, BGG_USERNAME,
 #   CASSY_BGG_USER_AGENT (required: the value BGG's Cloudflare rule lets through),
-#   CASSY_VAPID_PUBLIC_KEY, CASSY_HEARTBEAT_URL, CASSY_BGG_WRITE (default off),
+#   CASSY_VAPID_PUBLIC_KEY (public), CASSY_BGG_WRITE (default off),
 #   CASSY_AUTOMOD (default off), CASSY_PHYSICS (default off; set on), and the
 #   optional CASSY_BGG_* limits.
 #
@@ -149,7 +153,7 @@ services:
       CASSY_VALKEY_USER: jobs
       CASSY_VALKEY_PASSWORD_FILE: /run/secrets/cassy_valkey_jobs
       CASSY_VAPID_PRIVATE_KEY_FILE: /run/secrets/cassy_vapid_private_key
-      CASSY_HEARTBEAT_URL: ${CASSY_HEARTBEAT_URL:-}
+      CASSY_HEARTBEAT_URL_FILE: /run/secrets/cassy_heartbeat_url
       CASSY_DAILY_AT_UTC: ${CASSY_DAILY_AT_UTC:-10:00}
       # Writing to BGG as Cassandra (tallies, GeekMail, the outbox): off until the
       # cutover turns it on. The limits below are for tests; leave them empty.
@@ -166,6 +170,7 @@ services:
       - cassy_vapid_private_key
       - cassy_bgg_api_token
       - cassy_bgg_password
+      - cassy_heartbeat_url
     volumes:
       - avatars:/var/lib/cassy-avatars
       - web_assets:/var/lib/cassy-web-assets
@@ -305,7 +310,9 @@ services:
     image: cloudflare/cloudflared:2026.12.2
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN to the tunnel token}
+      TUNNEL_TOKEN_FILE: /run/secrets/cassy_tunnel_token
+    secrets:
+      - cassy_tunnel_token
     networks:
       - tunnel
     logging:
@@ -374,6 +381,10 @@ secrets:
   cassy_bgg_password:
     external: true
   cassy_vapid_private_key:
+    external: true
+  cassy_heartbeat_url:
+    external: true
+  cassy_tunnel_token:
     external: true
 
 volumes:

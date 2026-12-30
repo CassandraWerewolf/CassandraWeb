@@ -573,8 +573,10 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
     it), `cassandraweb_page_cache`,
     `cassandraweb_scripts-state` (names from the old stack file; check with
     `docker volume ls`);
-  - the old origin-certificate secrets `cassy_origin_cert` and `cassy_origin_key` (the tunnel
-    now speaks plain HTTP to the api inside the stack);
+  - ~~the old origin-certificate secrets `cassy_origin_cert` and `cassy_origin_key`~~
+    **keep them** (checked 2026-12-29): Portainer's own service still uses them for its HTTPS
+    (`docker service inspect` lists them on `portainer_portainer`). Only the site's tunnel
+    speaks plain HTTP to the api;
   - ~~the old images: `docker image ls cassandraproject/web`, then `docker image rm` each;
     later the Docker Hub repository `cassandraproject/web`~~ done 2026-12-28: none left on
     the server; Docker Hub repositories `cassandraproject/web` and `/scripts` deleted;
