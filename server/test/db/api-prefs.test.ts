@@ -1,7 +1,8 @@
 // Saved choices and player notes (step 7.0) through the real HTTP app, real
 // logins and the real procedures, on the test data (fixtures.sql: users
 // 1140-1145, games 740-743). The rule that matters most: a note is read back
-// only by its writer, never by the game's moderator or an admin.
+// only by its writer, never by another player, the game's moderator or an admin.
+// Players, moderators and guests may each keep their own (perm_can_note).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { GameNote, PrefsAnswer } from 'cassy-shared/api';
 import { buildApp } from '../../src/api/app.ts';
@@ -176,15 +177,45 @@ describe.runIf(withFixtures)('the 7.0 saved choices and notes', () => {
     });
 
     // Todd, 2026-12-25: notes are for a player in the game while it runs; read-only once
-    // Finished; dead players keep them; nobody else writes or reads any.
-    it('only a seat holder may write: moderators, admins and outsiders are refused', async () => {
-      for (const who of [U.mod, U.admin]) {
-        const res = await call('PUT', `/games/${G.running}/notes/${S.a}`, who, { text: 'x' });
-        expect(res.statusCode, NAMES[who]).toBe(403);
-        expect(res.json().error).toBe('no_seat');
+    // Finished; dead players keep them. 2026-12-29: its moderators and guests keep them
+    // too. Each note is still read by its writer only.
+    it('a moderator keeps their own notes, and nobody else reads them', async () => {
+      const put = await call('PUT', `/games/${G.running}/notes/${S.a}`, U.mod, { text: 'claims doctor' });
+      expect(put.statusCode, put.body).toBe(200);
+      try {
+        expect((await notesOf(U.mod, G.running)).map((n) => [n.seatId, n.note])).toEqual([[S.a, 'claims doctor']]);
+        expect((await notesOf(U.a, G.running)).map((n) => n.note)).not.toContain('claims doctor');
+        for (const who of [U.b, U.admin]) expect(await notesOf(who, G.running), NAMES[who]).toEqual([]);
+      } finally {
+        await call('PUT', `/games/${G.running}/notes/${S.a}`, U.mod, { text: '' });
       }
+      expect(await notesOf(U.mod, G.running)).toEqual([]);
+    });
+
+    it('a guest keeps notes while on the guest list; taken off, they no longer see or write them', async () => {
+      await rootQuery('INSERT INTO Guests (game_id, user_id) VALUES (?, ?)', [G.other, U.b]);
+      try {
+        const put = await call('PUT', `/games/${G.other}/notes/${S.otherA}`, U.b, { text: 'mentee seems town' });
+        expect(put.statusCode, put.body).toBe(200);
+        expect((await notesOf(U.b, G.other)).map((n) => n.note)).toEqual(['mentee seems town']);
+        expect(await notesOf(U.a, G.other)).toEqual([]);
+        await rootQuery('DELETE FROM Guests WHERE game_id = ? AND user_id = ?', [G.other, U.b]);
+        expect(await notesOf(U.b, G.other)).toEqual([]);
+        const after = await call('PUT', `/games/${G.other}/notes/${S.otherA}`, U.b, { text: 'x' });
+        expect(after.statusCode).toBe(403);
+        expect(after.json().error).toBe('cant_note');
+      } finally {
+        await rootQuery('DELETE FROM Guests WHERE game_id = ? AND user_id = ?', [G.other, U.b]);
+        await rootQuery('DELETE FROM Player_notes WHERE user_id = ? AND seat_id = ?', [U.b, S.otherA]);
+      }
+    });
+
+    it("an admin who doesn't moderate the game, and outsiders, are refused", async () => {
+      const admin = await call('PUT', `/games/${G.running}/notes/${S.a}`, U.admin, { text: 'x' });
+      expect(admin.statusCode).toBe(403);
+      expect(admin.json().error).toBe('cant_note');
       const outsider = await call('PUT', `/games/${G.other}/notes/${S.otherA}`, U.b, { text: 'x' });
-      expect(outsider.json().error).toBe('no_seat');
+      expect(outsider.json().error).toBe('cant_note');
       expect(await rootQuery('SELECT 1 FROM Player_notes WHERE user_id IN (?, ?, ?)', [U.mod, U.admin, U.b])).toHaveLength(0);
     });
 
@@ -222,7 +253,7 @@ describe.runIf(withFixtures)('the 7.0 saved choices and notes', () => {
       try {
         expect(await notesOf(U.a, G.running)).toEqual([]);
         const res = await call('PUT', `/games/${G.running}/notes/${S.b}`, U.a, { text: 'x' });
-        expect(res.json().error).toBe('no_seat');
+        expect(res.json().error).toBe('cant_note');
         // The newcomer holds the seat now, but the old holder's notes stay theirs alone.
         expect(await notesOf(U.rep, G.running)).toEqual([]);
       } finally {

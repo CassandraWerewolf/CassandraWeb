@@ -119,6 +119,7 @@ const SummaryRow = z.object({
   can_use_chat: flag,
   my_seat: flag,
   need_to_confirm: flag,
+  can_note: flag,
 });
 
 /** The day after the game ends, or its start plus its expected length (the old calendar link). */
@@ -182,6 +183,7 @@ export async function gameSummary(auth: RequestAuth, gameId: number): Promise<Ga
       canUseChat: g.can_use_chat,
       hasSeat: g.my_seat,
       needToConfirm: g.need_to_confirm,
+      canNote: g.can_note,
     },
   };
 }

@@ -1,7 +1,9 @@
-// Your saved choices and your player notes, kept with your account (step 7.0,
-// rebuild migration 38). Routes need a login (config login); the rules are in
-// SQL: a note is only ever read back by its writer (notes_for_game reads
-// p_user_id's notes only), and its seat must belong to the game.
+// Your saved choices and your notes on a game's seats, kept with your account
+// (step 7.0, rebuild migration 38). Routes need a login (config login); the
+// rules are in SQL: notes are kept by the game's current players, moderators
+// and guests (perm_can_note), a note is only ever read back by its writer
+// (notes_for_game reads p_user_id's notes only), and its seat must belong to
+// the game.
 
 import { Prefs, PREFS_MAX_BYTES, type GameNote, type NoteSaved, type PrefsAnswer, type PrefsSaved } from 'cassy-shared/api';
 import { z } from 'zod';

@@ -19,7 +19,7 @@ import { ADMIN, fakeApi, json, PLAYER, type FakeApi } from './fakeApi'
 const THREAD = 3400601
 const GAME = 601
 const MOD = { ...PLAYER, id: 40, name: 'Hollowmere' }
-const editorYou = { canEdit: true, canClose: false, isParticipant: true, isCurrentPlayer: false, canUseChat: true, hasSeat: false, needToConfirm: false }
+const editorYou = { canEdit: true, canClose: false, isParticipant: true, isCurrentPlayer: false, canUseChat: true, hasSeat: false, needToConfirm: false, canNote: true }
 const summary: GameSummary = {
   id: GAME, number: 1720, title: 'Lantern Bay', status: 'In Progress', effectiveStatus: 'In Progress', parent: null,
   threadId: THREAD, phase: 'day', day: 2, startDate: '2026-12-01T00:00:00.000Z', endDate: null, calendarEnd: null,

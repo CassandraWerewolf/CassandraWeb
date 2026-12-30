@@ -89,7 +89,7 @@
     },
     {
       "name": "prefs",
-      "description": "Your saved choices and player notes (step 7.0; shapes and the list: cassy-shared/api prefs.ts, notes.ts). Logged in only; a note is only ever read back by its writer (the rule is in SQL: notes_for_game)."
+      "description": "Your saved choices and notes on a game's seats (step 7.0; shapes and the list: cassy-shared/api prefs.ts, notes.ts). Logged in only; notes are kept by the game's current players, moderators and guests, and a note is only ever read back by its writer (the rules are in SQL: perm_can_note, notes_for_game)."
     },
     {
       "name": "push",
@@ -12768,7 +12768,7 @@
             }
           },
           "403": {
-            "description": "error: forbidden, no_seat",
+            "description": "error: cant_note, forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -12781,8 +12781,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "forbidden",
-                            "no_seat"
+                            "cant_note",
+                            "forbidden"
                           ]
                         }
                       }
@@ -34617,6 +34617,9 @@
               },
               "needToConfirm": {
                 "type": "boolean"
+              },
+              "canNote": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -34626,7 +34629,8 @@
               "isCurrentPlayer",
               "canUseChat",
               "hasSeat",
-              "needToConfirm"
+              "needToConfirm",
+              "canNote"
             ],
             "additionalProperties": false,
             "description": "What you may do with the game (the perm_game answers)."

@@ -1,18 +1,20 @@
 -- note_set: write, change or remove your private note on one of a game's
 -- seats. Plain text, at most 1,000 characters; blank removes it. Only a
 -- player holding a seat in the game now (alive or dead; not one who was
--- replaced, not a moderator), and only while it is In Progress (a
--- sub-thread: its main game). Once the game is Finished the notes are
--- read-only (Todd, 2026-12-25).
+-- replaced), one of its moderators or one of its guests (perm_can_note), and
+-- only while it is In Progress (a sub-thread: its main game). Once the game
+-- is Finished the notes are read-only (Todd, 2026-12-25; moderators and
+-- guests, 2026-12-29).
 --
 -- Access: player, staff, admin
 -- Called by: PUT /api/games/:id/notes/:seat (server/src/api/routes/prefs.ts,
 --   through server/src/prefs/prefs.ts) (inventory: new in the rebuild)
--- Parameters: p_user_id: the logged-in player; p_game_id; p_seat_id: must
+-- Parameters: p_user_id: the logged-in user; p_game_id; p_seat_id: must
 --   be a seat of that game; p_note: trimmed here
 -- Returns: one row: saved (1 stored, 0 removed or nothing to remove)
 -- Errors: game_not_found; seat_not_found (not a seat of this game);
---   no_seat (you don't hold a seat in this game now); not_in_progress (the
+--   cant_note (you aren't one of its players, moderators or guests now);
+--   not_in_progress (the
 --   game isn't In Progress); note_too_long (over 1,000 characters)
 CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `note_set`(
   IN p_user_id int unsigned,
@@ -22,7 +24,7 @@ CREATE OR REPLACE DEFINER = `cassy_owner`@`localhost` PROCEDURE `note_set`(
 )
   MODIFIES SQL DATA
   SQL SECURITY DEFINER
-  COMMENT 'Write, change or remove your private note on one of a game''s seats. Plain text, at most 1,000 characters; blank removes it. Only a player holding a seat in the game now (alive or dead; not one who was replaced, not a moderator), and only while it is In Progress (a sub-thread: its main game). Once the game is Finished the notes are read-only (Todd, 2026-12-25).'
+  COMMENT 'Write, change or remove your private note on one of a game''s seats. Plain text, at most 1,000 characters; blank removes it. Only a player holding a seat in the game now (alive or dead; not one who was replaced), one of its moderators or one of its guests (perm_can_note), and only while it is In Progress (a sub-thread: its main game). Once the game is Finished the notes are read-only (Todd, 2026-12-25; moderators and guests, 2026-12-29).'
 BEGIN
   DECLARE v_note text DEFAULT REGEXP_REPLACE(COALESCE(p_note, ''), '^[[:space:]]+|[[:space:]]+$', '');
 
@@ -32,8 +34,8 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM Seats s WHERE s.id = p_seat_id AND s.game_id = p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'seat_not_found';
   END IF;
-  IF NOT perm_is_current_player(p_user_id, p_game_id) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'no_seat';
+  IF NOT perm_can_note(p_user_id, p_game_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'cant_note';
   END IF;
   IF COALESCE(perm_effective_status(p_game_id), '') <> 'In Progress' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'not_in_progress';

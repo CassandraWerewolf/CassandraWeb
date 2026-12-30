@@ -8,7 +8,7 @@
 --   am_template_get, am_template_import, am_template_lock, am_template_set_mode,
 --   am_templates_list, am_templates_startable, game_cancel, game_close,
 --   game_create, game_edit_view, game_lock_for_edit, game_seat_add,
---   order_status, perm_can_close_game, perm_can_edit_game,
+--   order_status, perm_can_close_game, perm_can_edit_game, perm_can_note,
 --   perm_can_read_chat_room, perm_can_use_game_chat, perm_is_current_player,
 --   perm_is_participant, push_mute_set, push_reminder_targets,
 --   push_settings_set, push_subscription_add, push_subscription_rename,

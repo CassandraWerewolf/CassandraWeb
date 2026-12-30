@@ -26,7 +26,7 @@ const summary: GameSummary = {
   maxPlayers: 8, complex: 'Medium', description: null, winner: null, autoVt: 'No', voteByAlias: false, aliases: 'None',
   automodId: null, seats: { total: 2, alive: 2 }, posts: 10, nextScan: null, lastCollected: null, lastArticle: null,
   chatRooms: 3, moderators: [{ id: PLAYER.id, name: PLAYER.name, posts: 2 }], subthreads: [], wolfys: [],
-  you: { canEdit: true, canClose: false, isParticipant: true, isCurrentPlayer: false, canUseChat: true, hasSeat: false, needToConfirm: false },
+  you: { canEdit: true, canClose: false, isParticipant: true, isCurrentPlayer: false, canUseChat: true, hasSeat: false, needToConfirm: false, canNote: true },
 }
 const seat = (id: number, name: string, locId: number | null): PhysicsSetup['seats'][number] => ({
   id, name, alias: null, dead: false, locId, moves: 1, moveLimit: null, itemLimit: null, modChatId: null,

@@ -19,7 +19,7 @@ import { fakeApi, PLAYER, type FakeApi } from './fakeApi'
 
 const THREAD = 3400501
 const GAME = 501
-const you = { canEdit: false, canClose: false, isParticipant: true, isCurrentPlayer: true, canUseChat: true, hasSeat: true, needToConfirm: false }
+const you = { canEdit: false, canClose: false, isParticipant: true, isCurrentPlayer: true, canUseChat: true, hasSeat: true, needToConfirm: false, canNote: true }
 const summary: GameSummary = {
   id: GAME, number: 1714, title: 'Whispering Pines', status: 'In Progress', effectiveStatus: 'In Progress', parent: null,
   threadId: THREAD, phase: 'day', day: 2, startDate: '2026-12-01T00:00:00.000Z', endDate: null, calendarEnd: null,
@@ -91,6 +91,14 @@ describe('the game pages', () => {
     wrapper.unmount()
   })
 
+  it('game page: a moderator or guest without a seat gets the notes column too (canNote)', async () => {
+    gameApi({ you: { ...you, hasSeat: false, isCurrentPlayer: false, canNote: true } })
+    const { wrapper } = await mountAt(`/game/${THREAD}`)
+    expect(wrapper.text()).toContain('Notes')
+    expect(wrapper.text()).toContain('quiet on day 1')
+    wrapper.unmount()
+  })
+
   it('game page: the thread answer brings the summary, so the summary is not asked for again', async () => {
     const api = gameApi()
     const { wrapper } = await mountAt(`/game/${THREAD}`)
@@ -100,8 +108,8 @@ describe('the game pages', () => {
     wrapper.unmount()
   })
 
-  it('game page: no notes column for someone without a seat', async () => {
-    gameApi({ you: { ...you, hasSeat: false, isCurrentPlayer: false, isParticipant: false } })
+  it('game page: no notes column for someone who may not keep notes', async () => {
+    gameApi({ you: { ...you, hasSeat: false, isCurrentPlayer: false, isParticipant: false, canNote: false } })
     const { wrapper } = await mountAt(`/game/${THREAD}`)
     expect(wrapper.text()).toContain('Alder Fenwick')
     expect(wrapper.text()).not.toContain('quiet on day 1')
@@ -122,7 +130,7 @@ describe('the game pages', () => {
 
   it('game page: the sign-up box always says something, full or not', async () => {
     const signup = { status: 'Sign-up', effectiveStatus: 'Sign-up', phase: 'night', day: 0 } as const
-    const outsider = { ...you, hasSeat: false, isCurrentPlayer: false, isParticipant: false }
+    const outsider = { ...you, hasSeat: false, isCurrentPlayer: false, isParticipant: false, canNote: false }
     const box = async (over: Partial<GameSummary>) => {
       gameApi({ ...signup, ...over })
       const { wrapper } = await mountAt(`/game/${THREAD}`)

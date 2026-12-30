@@ -30,6 +30,8 @@
 --                     the perm_game answers for this user
 --   my_seat           1 when you hold a seat now; need_to_confirm: that seat
 --                     must still confirm (Sign-up)
+--   can_note          1 when you may keep private notes on its seats: a seat
+--                     holder now, a moderator or a guest (perm_can_note)
 -- Errors: none
 --
 -- Alive, as the old page counted: death_phase NULL, '' or 'Alive'.
@@ -80,7 +82,8 @@ BEGIN
                     AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number)) AS my_seat,
          EXISTS (SELECT 1 FROM Players p JOIN Seats s ON s.id = p.seat_id
                   WHERE p.game_id = g.id AND p.user_id = p_user_id AND s.need_to_confirm = 1
-                    AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number)) AS need_to_confirm
+                    AND NOT EXISTS (SELECT 1 FROM Players later WHERE later.seat_id = p.seat_id AND later.holder_number > p.holder_number)) AS need_to_confirm,
+         perm_can_note(p_user_id, g.id) AS can_note
     FROM Games g
     LEFT JOIN Games parent ON parent.id = g.parent_game_id
    WHERE g.id = p_game_id;

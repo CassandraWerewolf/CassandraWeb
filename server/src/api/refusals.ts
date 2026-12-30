@@ -180,6 +180,7 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   // Your saved choices and notes (sql/procedures/prefs/, notes/; step 7.0).
   bad_prefs: { status: 400, message: "Those saved choices don't fit (at most 64 KB)." },
   note_too_long: { status: 400, message: 'A note is at most 1,000 characters.' },
+  cant_note: { status: 403, message: "Only this game's players, moderators and guests keep notes on it." },
 
   // Web Push (sql/procedures/push/; rebuild migration 42).
   push_bad_subscription: { status: 400, message: "That isn't a browser's push subscription Cassandra can use." },

@@ -166,13 +166,14 @@ export function seatRows(seats: GameSeat[], me: number | null): SeatRow[] {
 }
 
 /**
- * Whether you get the Notes column (Todd, 2026-12-25): you hold a seat in the game, and
- * it is In Progress (or Finished, read-only, when you wrote any). The server enforces the
- * same rule; this only decides whether to draw the column.
+ * Whether you get the Notes column (Todd, 2026-12-25; moderators and guests, 2026-12-29):
+ * you may keep notes in the game (a seat holder now, a moderator or a guest: you.canNote),
+ * and it is In Progress (or Finished, read-only, when you wrote any). The server enforces
+ * the same rule; this only decides whether to draw the column.
  * @param g - The game's summary.
  * @param hasNotes - You have notes in this game.
  */
 export function showsNotes(g: GameSummary, hasNotes: boolean): boolean {
-  if (!g.you.hasSeat) return false
+  if (!g.you.canNote) return false
   return g.effectiveStatus === 'In Progress' || (g.effectiveStatus === 'Finished' && hasNotes)
 }
