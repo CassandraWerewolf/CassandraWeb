@@ -19486,7 +19486,7 @@
             }
           },
           "409": {
-            "description": "error: already_in_game, game_canceled, guest_cant_join, player_blocked",
+            "description": "error: already_in_game, game_canceled, guest_cant_join, moderator_cant_join, player_blocked",
             "content": {
               "application/json": {
                 "schema": {
@@ -19502,6 +19502,7 @@
                             "already_in_game",
                             "game_canceled",
                             "guest_cant_join",
+                            "moderator_cant_join",
                             "player_blocked"
                           ]
                         }

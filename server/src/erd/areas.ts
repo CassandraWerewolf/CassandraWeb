@@ -21,9 +21,9 @@ export const AREAS: readonly Area[] = [
   {
     id: 'games',
     title: 'Games and seats',
-    about: 'Games, their seats and who holds them, moderators, guests, roles, phases and game orders.',
+    about: 'Games, their seats and who holds them, moderators (and former ones), guests, roles, phases and game orders.',
     color: '#dbe8f6',
-    tables: ['Games', 'Seats', 'Moderators', 'Guests', 'Roles', 'Game_series', 'Game_day_log', 'Game_orders', 'Players', 'Auto_dusk', 'Player_notes'],
+    tables: ['Former_moderators', 'Games', 'Seats', 'Moderators', 'Guests', 'Roles', 'Game_series', 'Game_day_log', 'Game_orders', 'Players', 'Auto_dusk', 'Player_notes'],
   },
   {
     id: 'votes',

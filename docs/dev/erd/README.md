@@ -29,9 +29,9 @@ all in Node. elkjs is a dev-only package (license EPL-2.0 OR GPL-3.0-or-later); 
 
 ### [Games and seats](games.svg)
 
-Games, their seats and who holds them, moderators, guests, roles, phases and game orders.
+Games, their seats and who holds them, moderators (and former ones), guests, roles, phases and game orders.
 
-`Games`, `Seats`, `Moderators`, `Guests`, `Roles`, `Game_series`, `Game_day_log`, `Game_orders`, `Players`, `Auto_dusk`, `Player_notes`
+`Former_moderators`, `Games`, `Seats`, `Moderators`, `Guests`, `Roles`, `Game_series`, `Game_day_log`, `Game_orders`, `Players`, `Auto_dusk`, `Player_notes`
 
 ### [Posts and votes](votes.svg)
 

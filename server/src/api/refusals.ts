@@ -96,11 +96,11 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   },
   moderator_required: { status: 400, message: 'A game needs at least one moderator.' },
   bad_user: { status: 400, message: "One of those players doesn't exist." },
-  bad_guest: { status: 409, message: "A game's moderators and players can't be its guests." },
+  bad_guest: { status: 409, message: "A game's moderators, former moderators and players can't be its guests." },
   guest_cant_join: { status: 409, message: "That's one of this game's guests: a moderator takes them off the guest list first." },
   subthread_not_found: { status: 404, message: "That isn't one of this game's sub-threads." },
   // Sign-up and seats (step 5.5b).
-  moderator_cant_join: { status: 409, message: "A game's moderators can't take a seat in it." },
+  moderator_cant_join: { status: 409, message: "A game's moderators, and anyone who used to moderate it, can't take a seat in it." },
   already_signed_up: { status: 409, message: "You're already signed up for this game." },
   game_full: { status: 409, message: 'This game is full.' },
   not_signed_up: { status: 409, message: "You aren't signed up for this game." },

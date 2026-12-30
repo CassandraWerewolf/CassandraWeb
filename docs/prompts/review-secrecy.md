@@ -13,6 +13,9 @@ procedure, live event, notification and page, check:
 
 1. **Who may call it:** the route's `login` or `maxLevel`, the procedure's `Access:` line, and
    the game rules inside the procedure (moderator, seat holder, alive, phase, read window).
+   Anyone who knows a game's roles stays out of its seats and guest list: its moderators and
+   former moderators (`perm_was_moderator`) are refused by every way to join (sign-up, adding a
+   player, a replacement) and by the guest list.
 2. **What it answers:** roles, sides, aliases' owners, hidden messages and moderator comments
    only to those allowed, per game state (Sign-up, In Progress, Finished, a sub-thread).
 3. **Ids from the browser:** "who is asking" comes from the session, never the request.

@@ -123,7 +123,13 @@ export const GameWinner = z.strictObject({ winner: z.enum(['Evil', 'Good', 'Othe
 /** A game's winner, as sent. */
 export type GameWinner = z.input<typeof GameWinner>;
 
-/** The body of PUT /api/games/:id/moderators: every moderator's user id (1-20). */
+/**
+ * The body of PUT /api/games/:id/moderators: every moderator's user id (1-20).
+ *
+ * @remarks
+ * Someone taken off the list is recorded as a former moderator: they can't become the game's
+ * guest (409 bad_guest) or player (409 moderator_cant_join) unless they are named again.
+ */
 export const GameModerators = z.strictObject({ userIds: z.array(id).min(1).max(20) });
 /** A game's moderators, as sent. */
 export type GameModerators = z.input<typeof GameModerators>;
@@ -133,8 +139,9 @@ export type GameModerators = z.input<typeof GameModerators>;
  *
  * @remarks
  * A guest is someone the moderators let into chat rooms without a seat, such as a mentor
- * (issue #68). The game's moderators and players can't be guests (409 bad_guest). Someone
- * taken off the list leaves every room of the game; their messages stay.
+ * (issue #68). The game's moderators, its former moderators and its players can't be guests
+ * (409 bad_guest). Someone taken off the list leaves every room of the game; their messages stay,
+ * under the alias they had.
  */
 export const GameGuests = z.strictObject({ userIds: z.array(id).max(20) });
 /** A game's guests, as sent. */

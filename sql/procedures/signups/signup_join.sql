@@ -5,7 +5,8 @@
 --   action=add)
 -- Parameters: p_user_id (the logged-in user), p_game_id (Games.id)
 -- Returns: one row: id (the new seat)
--- Errors: not_allowed; game_not_found; not_in_signup; moderator_cant_join;
+-- Errors: not_allowed; game_not_found; not_in_signup; moderator_cant_join (a
+--   moderator of the game, or a former one: perm_was_moderator);
 --   guest_cant_join (one of the game's guests);
 --   already_signed_up; game_full
 --
@@ -33,6 +34,9 @@ BEGIN
   END IF;
   IF perm_is_guest(p_user_id, p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'guest_cant_join';
+  END IF;
+  IF perm_was_moderator(p_user_id, p_game_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'moderator_cant_join';
   END IF;
   IF EXISTS (SELECT 1 FROM Players WHERE game_id = p_game_id AND user_id = p_user_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'already_signed_up';

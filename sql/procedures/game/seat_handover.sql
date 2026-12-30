@@ -19,7 +19,8 @@
 --     two players racing, the second gets this)
 --   moderator: not_editor; game_not_started (Sign-up: add and remove
 --     players instead); bad_user; bad_period; seat_not_found
---   both: already_holds_seat; player_blocked; moderator_cant_join;
+--   both: already_holds_seat; player_blocked; moderator_cant_join (a
+--     moderator of the game, or a former one: perm_was_moderator);
 --     guest_cant_join (one of the game's guests); already_in_game (holds a
 --     living seat in the game)
 --
@@ -111,7 +112,7 @@ BEGIN
   IF perm_active_level(v_new) IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'player_blocked';
   END IF;
-  IF perm_is_moderator(v_new, p_game_id) THEN
+  IF perm_is_moderator(v_new, p_game_id) OR perm_was_moderator(v_new, p_game_id) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'moderator_cant_join';
   END IF;
   IF perm_is_guest(v_new, p_game_id) THEN
