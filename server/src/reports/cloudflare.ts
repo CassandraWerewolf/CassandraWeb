@@ -3,7 +3,9 @@
 //
 // Read-only. Everything it prints is meant to be shared, so it never asks
 // Cloudflare for visitors' IP addresses, email addresses or user ids: the
-// queries request counts, rule names, paths and countries only.
+// queries request counts, rule names, paths, countries, networks (ASN) and
+// browser names only. Flood-limit bursts are told apart by network and country,
+// not by IP.
 //
 // Credentials, none of which it prints:
 //   - traffic and security events: a read-only API token (Zone · Analytics ·
@@ -51,6 +53,12 @@ export interface SecurityEvent {
   description: string | null;
   clientRequestPath: string;
   clientCountryName: string;
+  /** When (UTC, ISO). */
+  datetime: string;
+  /** The visitor's network (autonomous system number), not their address. */
+  clientAsn: string;
+  /** The visitor's browser, as it names itself. */
+  userAgent: string;
 }
 
 /** One tunnel as `cf tunnels list` gives it. */
@@ -85,7 +93,13 @@ const EVENTS_QUERY = `
 query($z: string, $a: Time, $b: Time, $n: Int) { viewer { zones(filter: {zoneTag: $z}) {
   firewallEventsAdaptive(limit: $n, filter: {datetime_geq: $a, datetime_lt: $b},
                          orderBy: [datetime_ASC]) {
-    action source description clientRequestPath clientCountryName } } } }`;
+    action source description clientRequestPath clientCountryName
+    datetime clientAsn userAgent } } } }`;
+
+/** Paths only scanners ask for (files and apps this site doesn't have), checked after URL-decoding. */
+export const SCANNER_PATH = /\.(env|php\d?|git|vscode|aws|ssh|sql|bak|zip)\b|\/\.|wp-|wordpress|phpmyadmin|cgi-bin|xmlrpc/i;
+/** A visitor's flood-limit blocks this far apart (ms) or more are separate bursts. */
+export const BURST_GAP_MS = 120_000;
 
 /**
  * Reads the analytics token from the macOS Keychain.
@@ -272,6 +286,78 @@ export function securityLines(events: SecurityEvent[], capped: boolean): string[
 }
 
 /**
+ * Whether a blocked path is a scanner's: decoded up to three times, since probes hide `.env` as `%252e`.
+ * @param path - The request's path.
+ * @returns True for paths only scanners ask for.
+ */
+export function isScannerPath(path: string): boolean {
+  let p = path;
+  for (let i = 0; i < 3; i++) {
+    try {
+      p = decodeURIComponent(p);
+    } catch {
+      break;
+    }
+  }
+  return SCANNER_PATH.test(p);
+}
+
+/**
+ * A time as Todd reads it: Pacific, with PST or PDT.
+ * @param iso - The time (UTC, ISO).
+ * @returns For example "Dec 30, 6:29 AM PST".
+ */
+export function pacific(iso: string): string {
+  return new Date(iso).toLocaleString('en-US', {
+    timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  });
+}
+
+/**
+ * The flood limit's blocks as bursts: scanners' bursts counted, the rest (real site
+ * paths: people, or bots reading real pages) listed one per line, to see whether
+ * the limit stops real visitors. A visitor is a network and country together,
+ * never an IP address; the browser shown is the burst's first.
+ * @param events - The security events (only the rate-limit blocks are used).
+ * @returns The lines to print, without the heading.
+ */
+export function floodLines(events: SecurityEvent[]): string[] {
+  const blocks = events.filter((e) => e.source === 'ratelimit' && e.action !== 'skip');
+  type Burst = { first: string; last: number; country: string; ua: string; n: number; scan: number; paths: Counter<string> };
+  const open = new Map<string, Burst>();
+  const bursts: Burst[] = [];
+  for (const e of [...blocks].sort((a, b) => byText(a.datetime, b.datetime))) {
+    // Not the browser name: scanners change it with every request.
+    const who = JSON.stringify([e.clientAsn, e.clientCountryName]);
+    const t = Date.parse(e.datetime);
+    let b = open.get(who);
+    if (!b || t - b.last >= BURST_GAP_MS) {
+      b = { first: e.datetime, last: t, country: e.clientCountryName, ua: e.userAgent || '-', n: 0, scan: 0, paths: new Counter() };
+      open.set(who, b);
+      bursts.push(b);
+    }
+    b.last = t;
+    b.n++;
+    if (isScannerPath(e.clientRequestPath)) b.scan++;
+    b.paths.add(e.clientRequestPath.replace(/\d+/g, 'N'));
+  }
+  const site = bursts.filter((b) => b.scan * 2 < b.n);
+  const scanBlocks = blocks.length - site.reduce((s, b) => s + b.n, 0);
+  const lines = [
+    `Blocked: ${blocks.length}   scanner bursts: ${bursts.length - site.length} (${scanBlocks} blocks)   bursts on real site paths: ${site.length}`,
+    '(the free plan logs only some blocks: counts are at least these)',
+  ];
+  if (site.length) {
+    lines.push('', '-- Bursts on real site paths (Pacific time, blocks, country, top paths, browser)');
+    for (const b of site) {
+      const top = b.paths.top(3).map(([p, n]) => `${n}x ${p.slice(0, 40)}`).join(', ');
+      lines.push(`  ${pacific(b.first).padEnd(22)} ${num(b.n, 4)}  ${b.country.padEnd(3)} ${top}`, `      ${b.ua.slice(0, 80)}`);
+    }
+  }
+  return lines;
+}
+
+/**
  * The tunnels section's lines.
  * @param tunnels - The tunnels.
  * @returns One line per tunnel, by name.
@@ -361,6 +447,9 @@ export async function cloudflareReport(days: number, now = new Date()): Promise<
     }
     if (error) out.push(`(not available: ${error})`);
     else out.push(...securityLines(events, capped));
+
+    section('Flood limit (over 60 requests in 10 s from one visitor): who it stopped');
+    out.push(...(error ? [`(not available: ${error})`] : floodLines(events)));
   }
 
   section('Cloudflare Tunnels');

@@ -378,8 +378,14 @@ npm run cf-report -- 3    # the last 3 days (1-7; security events go back about 
 ```
 
 It prints traffic at Cloudflare's edge (requests, page views, data sent, cache share, status
-codes, countries), security events (blocks and challenges by rule, path and country), the
-Cloudflare Tunnels' status and connections, and Access sign-ins by app, kind and outcome.
+codes, countries), security events (blocks and challenges by rule, path and country), who
+the flood limit stopped, the Cloudflare Tunnels' status and connections, and Access sign-ins
+by app, kind and outcome.
+
+The flood-limit section counts scanners' bursts (paths such as `.env`, `.php`, `.git`) and
+lists every burst on real site paths, in Pacific time, with its paths and browser. Use it to
+decide whether the limit (60 requests in 10 s; `/assets/` is not counted) stops real
+visitors. A visitor there is a network (ASN) and country, never an IP address.
 
 Like `cassy-audit`, its output is meant to be shared. It never asks Cloudflare for visitors'
 IP addresses, email addresses or user ids, and it never prints the token.
