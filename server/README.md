@@ -8,11 +8,13 @@ All commands run from the repo root.
 
 ## Running the API in development
 
-The API runs on your machine against a development database: the development stack's
-(`docker compose up -d`, see the root README) or another one you reach through an SSH
-tunnel.
+The API runs on your machine against a development database: the real-data copy
+(`npm run db:copy`, see the root README), the development stack's
+(`docker compose up -d`), or another one you reach through an SSH tunnel.
 
-1. Once: set passwords for the database's login accounts, and put them and the
+1. Once: set passwords for the database's login accounts (on the real-data copy:
+   `npm run db:copy -- password cassy_guest`, and the same for `cassy_player`,
+   `cassy_staff`, `cassy_admin` and `cassy_live`), and put them and the
    database's address in `server/.env` (copy `server/env.example`; `.env` is git-ignored,
    never commit it).
 2. If the database is on another machine, open a tunnel to it and leave it open, for example
@@ -61,7 +63,7 @@ rm -f /tmp/cassy-jar
 |---|---|
 | `npm run typecheck` | TypeScript |
 | `npm test` | unit tests, no database |
-| `npm run test:db -- --local` | database tests on a throwaway database in Docker |
-| `npm run test:db` | the same on a shared test server over SSH (`CASSY_TEST_VM`) |
+| `npm run test:db` | database tests on a throwaway database in Docker |
+| `npm run test:db -- --real` | the read-only ones on the real-data copy (`npm run db:copy`) |
 
 More in `docs/dev/database.md`, "Tests".

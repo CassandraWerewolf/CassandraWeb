@@ -2,7 +2,7 @@
 #   server     typecheck (tsc for shared and server, vue-tsc for web), ESLint (TSDoc on
 #              every export; no SQL in server/ outside server/src/db/) and the unit tests
 #              (npm test), then the database tests on a throwaway MariaDB with the test
-#              data (the same steps as npm run test:db on the VM).
+#              data (the same steps as npm run test:db).
 # The web and mobile builds run in the image builds (security.yml's trivy, deploy.yml).
 name: rebuild
 

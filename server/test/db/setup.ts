@@ -3,7 +3,7 @@
 // CASSY_TEST_MODE says what the database is:
 //   fixtures  a throwaway database with server/test/fixtures/fixtures.sql
 //             loaded; every test runs, including the ones that change data.
-//   real      a copy of the real data (the VM); only read-only tests run.
+//   real      a copy of the real data (npm run db:copy); only read-only tests run.
 // The marker table Test_fixture_marker must exist in fixtures mode and must
 // not in real mode, so a test that changes data can't run on real data.
 //

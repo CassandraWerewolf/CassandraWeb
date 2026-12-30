@@ -7,7 +7,7 @@ Which suite proves what, and where a new test goes. Run everything from the repo
 | Lint | `npm run lint` (first step of `npm test`) | nothing | Doc comments are there; no SQL or `mysql2` outside `server/src/db/` |
 | Types | `npm run typecheck` | nothing | Every workspace compiles, against the shared shapes |
 | Unit | `npm test` | nothing | Server rules, routes with fake dependencies, web and mobile components on a fake API |
-| Database | `npm run test:db -- --local` | Docker | Every stored procedure and every API route against a real MariaDB with the test data |
+| Database | `npm run test:db` | Docker | Every stored procedure and every API route against a real MariaDB with the test data |
 | Browser | `npm run e2e` | Docker; `npx playwright install chromium webkit` once | Real pages, real API, real database: logins, live chat in two browsers, no CSP breach |
 
 CI (`.github/workflows/rebuild.yml`) runs types, unit and database tests on every push and pull
@@ -50,6 +50,5 @@ then put it back. A test that passes on broken code proves nothing.
 
 ## Other database test modes
 
-`npm run test:db` without `--local` runs the same tests on a shared test server over SSH
-(`CASSY_TEST_VM`); `-- --real` runs only the read-only tests there on real data. Both are
-described in [database.md](database.md), "Tests".
+`npm run test:db -- --real` runs only the read-only tests, on the real-data copy
+(`npm run db:copy`). Both modes are described in [database.md](database.md), "Tests".

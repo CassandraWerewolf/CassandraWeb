@@ -34,7 +34,7 @@ updates:
 
   # The mobile app (mobile/package.json): Vue, Vuetify, Pinia, Vite and their tools.
   # Minor and patch bumps come as one PR; a major bump (e.g. Vuetify 4 -> 5) comes on
-  # its own. Test the app in the VM (`npm run dev:vm`, then pr-test) before merging.
+  # its own. Test the app locally (`cd mobile && npm run dev`) before merging.
   - package-ecosystem: npm
     directory: /mobile
     schedule:

@@ -89,7 +89,7 @@ Notes:
 
 ## Running the checks locally
 
-The `security` workflow ([.github/workflows/security.yml](../../.github/workflows/security.yml)) runs its checks on every PR. You can run the same checks yourself before you push. All you need is Docker and Node (on the Mac, or in the dev VM) and a checkout of your branch. Don't use `~/cassy-test`, because that checkout belongs to `pr-test`.
+The `security` workflow ([.github/workflows/security.yml](../../.github/workflows/security.yml)) runs its checks on every PR. You can run the same checks yourself before you push. All you need is Docker and Node on the Mac and a checkout of your branch.
 
 Run everything from the repo's top folder. First, load the exact tool versions that CI uses. This line reads the pinned images from the workflow file, so the commands below always match CI:
 

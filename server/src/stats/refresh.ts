@@ -3,16 +3,11 @@
 //
 //   npm run stats:refresh            on the database the CASSY_DB_* settings name,
 //                                    with CASSY_DB_PASSWORD_JOBS (or _FILE)
-//   npm run stats:refresh -- --vm    on the dev VM's database, run inside its
-//                                    container (scripts/stats-refresh-vm.sh): the
-//                                    root password never leaves the VM
+//   npm run db:copy -- stats         on the real-data copy on this Mac (scripts/db-copy.sh)
 //
 // Prints each stat's number, row count and time; no data. The password is
 // never printed. Exit codes: 0 done, 1 the database refused, 2 bad setup.
 
-import { spawnSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { secret } from '../api/config.ts';
 import { callProc, closeDb, configureDb, type DbConfig } from '../db/callProc.ts';
@@ -20,16 +15,12 @@ import { callProc, closeDb, configureDb, type DbConfig } from '../db/callProc.ts
 const Row = z.object({ stat_id: z.number(), title: z.string(), row_count: z.coerce.number(), took_ms: z.coerce.number() });
 
 /**
- * Runs stats_refresh as the jobs account (or on the dev VM with --vm) and prints each stat's time.
+ * Runs stats_refresh as the jobs account and prints each stat's time.
  * @returns The exit code: 0 done, 1 the database refused, 2 bad setup.
  */
 async function main(argv: string[]): Promise<number> {
-  if (argv.length === 1 && argv[0] === '--vm') {
-    const script = resolve(dirname(fileURLToPath(import.meta.url)), '../../scripts/stats-refresh-vm.sh');
-    return spawnSync('bash', [script], { stdio: 'inherit' }).status ?? 1;
-  }
   if (argv.length > 0) {
-    console.error('usage: npm run stats:refresh [-- --vm]');
+    console.error('usage: npm run stats:refresh (on the real-data copy: npm run db:copy -- stats)');
     return 2;
   }
   const problems: string[] = [];

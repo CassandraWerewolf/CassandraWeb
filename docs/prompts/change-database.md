@@ -22,5 +22,5 @@ Copy this into your AI coding tool and fill in the blanks.
 **Tests:** database tests for each procedure you changed, with test data in
 `server/test/fixtures/fixtures.sql` in an id range of its own.
 
-**Done when:** `npm test`, `npm run typecheck` and `npm run test:db -- --local` pass, and
+**Done when:** `npm test`, `npm run typecheck` and `npm run test:db` pass, and
 `npm run erd` changes nothing more.

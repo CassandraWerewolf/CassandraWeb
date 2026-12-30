@@ -59,11 +59,19 @@ npm install
 **Day to day**, run the API and the desktop site's development server. Both restart on every
 change.
 
-1. The API (`npm run dev:api`) uses the dev VM's database through an SSH tunnel. Its settings go
-   in `server/.env` (copy `server/env.example`; `.env` is git-ignored, never commit it). The
+1. The API (`npm run dev:api`) uses a database on your Mac: the real-data copy (below) or the
+   development stack's. Its settings go in `server/.env` (copy `server/env.example`; `.env` is git-ignored, never commit it). The
    steps: [server/README.md](server/README.md), "Running the API in development".
 2. The desktop site: `cd web && npm run dev`, then open <http://localhost:5180>. It sends `/api`
    on to the API.
+
+**The real-data copy** is production's database from its newest nightly backup, in a MariaDB
+container on your Mac that every checkout shares (127.0.0.1:3306), for reading real data and the
+real-data tests. Make it, or refresh it, with `npm run db:copy` (needs the AWS CLI with read
+access to the backups; about 2 minutes). `npm run db:copy -- sql` opens a SQL prompt. For
+DBeaver: `npm run db:copy -- password reader`, then connect to 127.0.0.1, port 3306, user
+`reader` (read-only), database `werewolf`. All its commands: the top of
+[server/scripts/db-copy.sh](server/scripts/db-copy.sh).
 
 **The development stack** runs the production images and wiring (api, jobs, Valkey, MariaDB)
 on your machine, with no tunnel and no BGG traffic:
@@ -87,7 +95,7 @@ top of `docker-compose.yml`.
   [docs/dev/database.md](docs/dev/database.md).
 - **Tables, views and triggers** change through a migration in `sql/migrations/`, with a
   rollback file, and `sql/werewolf_schema.sql` (or `werewolf_routines.sql`) updated to match,
-  so a fresh database gets the change too. Existing databases (the dev VM, production) don't
+  so a fresh database gets the change too. Existing databases (the real-data copy, production) don't
   pick up migrations by themselves: each is run by hand, before the code that needs it is
   deployed.
 
@@ -99,7 +107,7 @@ Run these from the repo root.
 | --- | --- |
 | `npm test` | ESLint (including the doc-comment rules and "no SQL outside `server/src/db/`"), then the server's and the web app's unit tests. No database. |
 | `npm run typecheck` | TypeScript, in every workspace |
-| `npm run test:db` | The database tests, on a throwaway database with the test data on the dev VM. `npm run test:db -- --local` runs them on your machine in Docker instead; `-- --real` runs the read-only ones on the VM's real data. |
+| `npm run test:db` | The database tests, on a throwaway database with the test data in Docker. `-- --real` runs the read-only ones on the real-data copy. |
 | `npm run e2e` | The browser tests: a throwaway database, the API and the site, then Playwright. The mobile app's tests run in Chromium and in WebKit (Safari's engine) at an iPhone's size. Needs Docker, and `npx playwright install chromium webkit` once. |
 | `npm run openapi` | Regenerates the API reference (`docs/api/openapi.json`) after a route changes |
 | `npm run erd` | Regenerates the data model diagrams (`docs/dev/erd/`) after a schema change |
