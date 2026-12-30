@@ -569,10 +569,12 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
 ### C7. Remove the old site's leftovers on the server
 - **Who:** Todd. Each removal needs his OK.
 - **Do:**
-  - the old site's volumes: `cassandraweb_automod_rulesets` (only after B7 step 3 loaded
+  - ~~the old site's volumes: `cassandraweb_automod_rulesets` (only after B7 step 3 loaded
     it), `cassandraweb_page_cache`,
-    `cassandraweb_scripts-state` (names from the old stack file; check with
-    `docker volume ls`);
+    `cassandraweb_scripts-state`~~ done (checked 2026-12-30): Todd had already removed them.
+    The rule sets are in the database: 88 templates have one, as the B7 load gave. The
+    server's volumes are now `cassandraweb_avatars`, `_db_socket`, `_mariadb_data`,
+    `_web_assets` and `portainer_portainer_data`, all in use;
   - ~~the old origin-certificate secrets `cassy_origin_cert` and `cassy_origin_key`~~
     **keep them** (checked 2026-12-29): Portainer's own service still uses them for its HTTPS
     (`docker service inspect` lists them on `portainer_portainer`). Only the site's tunnel
@@ -580,8 +582,11 @@ Every step here removes something, so each one needs Todd's OK, with the evidenc
   - ~~the old images: `docker image ls cassandraproject/web`, then `docker image rm` each;
     later the Docker Hub repository `cassandraproject/web`~~ done 2026-12-28: none left on
     the server; Docker Hub repositories `cassandraproject/web` and `/scripts` deleted;
-  - the `cassy-scripts` heartbeat, if B10 replaced it.
+  - ~~the `cassy-scripts` heartbeat, if B10 replaced it~~ **keep it** (checked 2026-12-30):
+    the jobs service pings it (its URL is the `cassy_heartbeat_url` secret since PR #218);
+    only its name in Better Stack is old.
 - **Check:** `docker system df` shows the space back. Nothing running uses them.
+  **C7 done 2026-12-30.**
 
 ### C8. Switching automod on
 - **Who:** Todd decides when; Claude walks through it. Automod stays off until Todd says so

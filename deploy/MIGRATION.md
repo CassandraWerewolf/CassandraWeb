@@ -118,12 +118,14 @@ phases below.
 |---|---|---|---|
 | `cassandraweb_mariadb_data` (4.5 GB) | the whole database: tables, users and passwords, and the slow-query log (since 12-18) | `cassy-migrate volume`, an exact file copy made **while the old database is stopped** | D3, E4 |
 | `cassandraweb_avatars` | players' BGG pictures | `cassy-migrate volume` | D3, E4 |
-| `cassandraweb_automod_rulesets` | automod rulesets edited on the site | `cassy-migrate volume` | D3, E4 |
-| `cassandraweb_scripts-state` | when the daily jobs last ran | `cassy-migrate volume` | D3, E4 |
-| `cassandraweb_page_cache` | cached pages | **not copied**: it refills by itself | — |
+| `cassandraweb_web_assets` | the site's built scripts and styles, kept 30 days so pages from an earlier build still load during a deploy | **not copied**: the api fills it when it starts | — |
+| `cassandraweb_db_socket` | the database's socket, shared with `cassy-deploy` | **not copied**: made when the db starts | — |
 | `cassandraweb_certs_data` | the retired Let's Encrypt certificate | **not copied**: nothing uses it; it goes with the old server | — |
 | `portainer_portainer_data` | Portainer's own data | **not copied** (fresh Portainer) | — |
 | three unnamed volumes, 4 KB each | leftovers from old containers | **not copied** | — |
+
+The old site's `automod_rulesets`, `scripts-state` and `page_cache` volumes are gone since the
+rebuild (2026-12-28): the automod rule sets and the daily jobs' state live in the database.
 
 ### Logs
 
@@ -334,7 +336,7 @@ server is reached through the test names, after an Access login.
 - [ ] **D3. Copy the volumes** (on the **new** server). Note how long it takes: the
       switch-over takes about that long, plus 10 minutes.
       ```bash
-      cassy-migrate volume cassandraweb_mariadb_data cassandraweb_avatars cassandraweb_automod_rulesets cassandraweb_scripts-state
+      cassy-migrate volume cassandraweb_mariadb_data cassandraweb_avatars
       ```
       Each volume must end with "identical".
 - [ ] **D4. Start the old database again** (on the **old** server), then check the site:
@@ -427,7 +429,7 @@ server is reached through the test names, after an Access login.
             `docker service ls` (all as in D6).
       - [ ] `cassy-migrate compare` again. Stacks, services, networks, secrets and
             volumes should now match, except `scripts` (0 replicas), the image tags and
-            `cassandraweb_page_cache`/`certs_data`.
+            `certs_data`.
       - [ ] Tell Claude: Claude runs the `containers`, `apache`, `db` and `errors` reports
             on the new server.
 - [ ] **D9. Portainer's single sign-on**, set up now and tested after the switch-over. In
@@ -487,7 +489,7 @@ the DNS change in E8, so have this conversation open too.
       ```
 - [ ] **E4. The final copy** (on the **new** server):
       ```bash
-      cassy-migrate volume --replace cassandraweb_mariadb_data cassandraweb_avatars cassandraweb_automod_rulesets cassandraweb_scripts-state
+      cassy-migrate volume --replace cassandraweb_mariadb_data cassandraweb_avatars
       cassy-migrate logs
       ```
       Every volume must end with "identical". `logs` copies the journal and the deploy
