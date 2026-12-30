@@ -3,12 +3,12 @@
 // rooms are closed to setup), and only while the game is in Sign-up or In
 // Progress: decided in SQL.
 //
-//   GET    /api/games/:id/chat/setup                             → ChatSetup  rooms, places, seats and moderators
+//   GET    /api/games/:id/chat/setup                             → ChatSetup  rooms, places, seats, moderators and guests
 //   POST   /api/games/:id/chat/setup/rooms              RoomCreate  → {id}  a room (every moderator added)
 //   PUT    /api/games/:id/chat/setup/rooms/:room        RoomSet       name, post limit
 //   PUT    /api/games/:id/chat/setup/rooms/:room/lock   LockSet
 //   POST   /api/games/:id/chat/setup/rooms/:room/reset                 the room's posts back to its limit
-//   POST   /api/games/:id/chat/setup/rooms/:room/places PlaceMember → {id}  add a seat or a moderator
+//   POST   /api/games/:id/chat/setup/rooms/:room/places PlaceMember → {id}  add a seat, a moderator or a guest
 //   PUT    /api/games/:id/chat/setup/rooms/:room/places/:place         PlaceSet
 //   DELETE /api/games/:id/chat/setup/rooms/:room/places/:place
 //   PUT    /api/games/:id/chat/setup/rooms/:room/places/:place/lock    LockSet
@@ -21,7 +21,9 @@
 // Every change answers {ok: true} unless it says otherwise.
 //
 // Moderators' places can't be removed, hidden, locked, limited or windowed
-// (409 moderator_place): every moderator is in every room. Colors are
+// (409 moderator_place): every moderator is in every room. A guest's place
+// (someone the moderators let in without a seat, such as a mentor; issue #68)
+// takes every setting a seat's does. Colors are
 // #rrggbb (the apps use a color picker; Todd, 2026-12-24).
 import { z } from 'zod';
 
@@ -61,7 +63,7 @@ const placeFields = {
   maxPosts: PostLimitInput.optional(),
 };
 
-/** A new member: one of the game's seats, or one of its moderators. */
+/** A new member: one of the game's seats, or one of its moderators or guests (`user`). */
 export const PlaceMember = z.union([
   z.strictObject({ seat: id, ...placeFields }),
   z.strictObject({ user: id, ...placeFields }),
@@ -160,6 +162,8 @@ export const SetupPlace = z.object({
   name: z.string().nullable(),
   /** The place is a moderator's (always in every room; can't be changed much). */
   moderator: z.boolean(),
+  /** The place is a guest's: someone let into the room without a seat (issue #68). Every setting applies, as for a seat. */
+  guest: z.boolean(),
   color: z.string(),
   alias: z.string().nullable(),
   hidden: z.boolean(),
@@ -189,9 +193,9 @@ export const SetupRoom = z.object({
 /** A chat room on the setup page. */
 export type SetupRoom = z.infer<typeof SetupRoom>;
 
-/** Who can be added: the game's seats (holder now) and its moderators. */
+/** Who can be added: the game's seats (holder now), its moderators and its guests. */
 export const SetupPerson = z.object({
-  kind: z.enum(['seat', 'moderator']),
+  kind: z.enum(['seat', 'moderator', 'guest']),
   seatId: id.nullable(),
   userId: id,
   name: z.string(),

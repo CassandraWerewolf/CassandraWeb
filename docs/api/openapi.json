@@ -7674,8 +7674,8 @@
     "/api/games/{id}/chat/setup": {
       "get": {
         "operationId": "getGamesByIdChatSetup",
-        "summary": "Every room of the game with its places, and who can be added (the game's seats, with their holders now, and its moderators).",
-        "description": "Every room of the game with its places, and who can be added (the game's seats, with their holders now, and its moderators). Only the game's moderators, in Sign-up or In Progress.\n\n→ ChatSetup rooms, places, seats and moderators\n\nAccess: login.",
+        "summary": "Every room of the game with its places, and who can be added (the game's seats, with their holders now, its moderators and its guests).",
+        "description": "Every room of the game with its places, and who can be added (the game's seats, with their holders now, its moderators and its guests). Only the game's moderators, in Sign-up or In Progress.\n\n→ ChatSetup rooms, places, seats, moderators and guests\n\nAccess: login.",
         "tags": [
           "chatSetup"
         ],
@@ -8821,8 +8821,8 @@
     "/api/games/{id}/chat/setup/rooms/{room}/places": {
       "post": {
         "operationId": "postGamesByIdChatSetupRoomsByRoomPlaces",
-        "summary": "Adds a seat or a moderator to a room (chat_place_add).",
-        "description": "PlaceMember → {id} add a seat or a moderator\n\nAccess: login.",
+        "summary": "Adds a seat, a moderator or one of the game's guests to a room (chat_place_add).",
+        "description": "PlaceMember → {id} add a seat, a moderator or a guest\n\nAccess: login.",
         "tags": [
           "chatSetup"
         ],
@@ -11965,6 +11965,203 @@
         ]
       }
     },
+    "/api/games/{id}/guests": {
+      "put": {
+        "operationId": "putGamesByIdGuests",
+        "summary": "Sets a game's guests, the whole list: people its moderators let into chat rooms without a seat (game_set_guests).",
+        "description": "GameGuests people let into chat rooms without a seat (issue #68)\n\nAccess: login.",
+        "tags": [
+          "moderation"
+        ],
+        "x-access": "login",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          {
+            "name": "X-Cassy-Request",
+            "in": "header",
+            "required": true,
+            "description": "The API's CSRF check: every request that changes something sends it (403 forbidden without it).",
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/postGamesByIdCloseAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "error: bad_request, bad_user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_request",
+                            "bad_user"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "error: blocked, logged_out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "blocked",
+                            "logged_out"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "error: forbidden, not_editor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "forbidden",
+                            "not_editor"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "error: game_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "game_not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "error: bad_guest, game_canceled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiErrorBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "bad_guest",
+                            "game_canceled"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "error: server_error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-procedures": [
+          "game_set_guests"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameGuestsInput"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/games/{id}/moderator-comment": {
       "put": {
         "operationId": "putGamesByIdModeratorComment",
@@ -12284,7 +12481,7 @@
             }
           },
           "409": {
-            "description": "error: game_canceled",
+            "description": "error: game_canceled, guest_cant_join",
             "content": {
               "application/json": {
                 "schema": {
@@ -12297,7 +12494,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "game_canceled"
+                            "game_canceled",
+                            "guest_cant_join"
                           ]
                         }
                       }
@@ -19015,8 +19213,8 @@
     "/api/games/{id}/seats": {
       "get": {
         "operationId": "getGamesByIdSeats",
-        "summary": "A game's player table and the thread's other posters (game_seats, game_other_posters).",
-        "description": "→ GameSeats the player table and other posters\n\nAccess: login.",
+        "summary": "A game's player table, its guests and the thread's other posters (game_seats, game_guests, game_other_posters).",
+        "description": "→ GameSeats the player table, the guests and other posters\n\nAccess: login.",
         "tags": [
           "game"
         ],
@@ -19134,6 +19332,7 @@
           }
         },
         "x-procedures": [
+          "game_guests",
           "game_other_posters",
           "game_seats",
           "perm_game"
@@ -19287,7 +19486,7 @@
             }
           },
           "409": {
-            "description": "error: already_in_game, game_canceled, player_blocked",
+            "description": "error: already_in_game, game_canceled, guest_cant_join, player_blocked",
             "content": {
               "application/json": {
                 "schema": {
@@ -19302,6 +19501,7 @@
                           "enum": [
                             "already_in_game",
                             "game_canceled",
+                            "guest_cant_join",
                             "player_blocked"
                           ]
                         }
@@ -20123,7 +20323,7 @@
             }
           },
           "409": {
-            "description": "error: already_holds_seat, already_in_game, game_canceled, game_not_started, moderator_cant_join, no_longer_needed, not_in_progress, player_blocked",
+            "description": "error: already_holds_seat, already_in_game, game_canceled, game_not_started, guest_cant_join, moderator_cant_join, no_longer_needed, not_in_progress, player_blocked",
             "content": {
               "application/json": {
                 "schema": {
@@ -20140,6 +20340,7 @@
                             "already_in_game",
                             "game_canceled",
                             "game_not_started",
+                            "guest_cant_join",
                             "moderator_cant_join",
                             "no_longer_needed",
                             "not_in_progress",
@@ -20536,7 +20737,7 @@
             }
           },
           "409": {
-            "description": "error: already_holds_seat, already_in_game, game_canceled, game_not_started, moderator_cant_join, no_longer_needed, not_in_progress, player_blocked",
+            "description": "error: already_holds_seat, already_in_game, game_canceled, game_not_started, guest_cant_join, moderator_cant_join, no_longer_needed, not_in_progress, player_blocked",
             "content": {
               "application/json": {
                 "schema": {
@@ -20553,6 +20754,7 @@
                             "already_in_game",
                             "game_canceled",
                             "game_not_started",
+                            "guest_cant_join",
                             "moderator_cant_join",
                             "no_longer_needed",
                             "not_in_progress",
@@ -21500,7 +21702,7 @@
             }
           },
           "409": {
-            "description": "error: already_signed_up, game_full, moderator_cant_join, not_in_signup",
+            "description": "error: already_signed_up, game_full, guest_cant_join, moderator_cant_join, not_in_signup",
             "content": {
               "application/json": {
                 "schema": {
@@ -21515,6 +21717,7 @@
                           "enum": [
                             "already_signed_up",
                             "game_full",
+                            "guest_cant_join",
                             "moderator_cant_join",
                             "not_in_signup"
                           ]
@@ -32192,6 +32395,22 @@
             "items": {
               "$ref": "#/components/schemas/Person"
             }
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Good",
+                  "Evil",
+                  "Other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side that won; null until the game has ended with a winner."
           }
         },
         "required": [
@@ -32206,7 +32425,8 @@
           "dawn",
           "dayMinutes",
           "nightMinutes",
-          "moderators"
+          "moderators",
+          "winner"
         ],
         "additionalProperties": false,
         "description": "A running or recently ended game."
@@ -32230,13 +32450,32 @@
           "needsReplacement": {
             "type": "boolean",
             "description": "The game is looking for a replacement player."
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Won",
+                  "Lost",
+                  "Other",
+                  "Unknown",
+                  "Mod"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One of the 10 most recently ended: how your seat did (Won, Lost, Other or Unknown), or Mod when you moderated it; null otherwise."
           }
         },
         "required": [
           "gameId",
           "signedUp",
           "newChat",
-          "needsReplacement"
+          "needsReplacement",
+          "result"
         ],
         "additionalProperties": false,
         "description": "Your markers on one front page game (GET /api/front/markers)."
@@ -33148,6 +33387,26 @@
         "additionalProperties": false,
         "description": "Everything the edit forms show, for the game's editors."
       },
+      "GameGuestsInput": {
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "The body of PUT /api/games/:id/guests: every guest's user id (0-20; empty: no guests)."
+          }
+        },
+        "required": [
+          "userIds"
+        ],
+        "additionalProperties": false,
+        "description": "The body of PUT /api/games/:id/guests: every guest's user id (0-20; empty: no guests)."
+      },
       "GameHit": {
         "type": "object",
         "properties": {
@@ -33838,20 +34097,28 @@
               "$ref": "#/components/schemas/GameSeat"
             }
           },
+          "guests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostCounted"
+            },
+            "description": "The game's guests (issue #68): people its moderators let into chat rooms without a seat, such as a mentor, by name, with their posts in the thread. Which rooms they're in isn't said here."
+          },
           "otherPosters": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PostCounted"
             },
-            "description": "People who posted in the thread without a seat or moderating."
+            "description": "People who posted in the thread without a seat, moderating or being a guest."
           }
         },
         "required": [
           "seats",
+          "guests",
           "otherPosters"
         ],
         "additionalProperties": false,
-        "description": "The answer of GET /api/games/:id/seats: the player table and the thread's other posters."
+        "description": "The answer of GET /api/games/:id/seats: the player table, the guests and the thread's other posters."
       },
       "GameSettingsInput": {
         "type": "object",
@@ -38581,7 +38848,7 @@
             "additionalProperties": false
           }
         ],
-        "description": "A new member: one of the game's seats, or one of its moderators."
+        "description": "A new member: one of the game's seats, or one of its moderators or guests (`user`)."
       },
       "PlaceSetInput": {
         "type": "object",
@@ -40747,7 +41014,8 @@
             "type": "string",
             "enum": [
               "seat",
-              "moderator"
+              "moderator",
+              "guest"
             ]
           },
           "seatId": {
@@ -40812,7 +41080,7 @@
           "profileColor"
         ],
         "additionalProperties": false,
-        "description": "Who can be added: the game's seats (holder now) and its moderators."
+        "description": "Who can be added: the game's seats (holder now), its moderators and its guests."
       },
       "SetupPlace": {
         "type": "object",
@@ -40857,6 +41125,10 @@
           "moderator": {
             "type": "boolean",
             "description": "The place is a moderator's (always in every room; can't be changed much)."
+          },
+          "guest": {
+            "type": "boolean",
+            "description": "The place is a guest's: someone let into the room without a seat (issue #68). Every setting applies, as for a seat."
           },
           "color": {
             "type": "string"
@@ -40906,6 +41178,7 @@
           "userId",
           "name",
           "moderator",
+          "guest",
           "color",
           "alias",
           "hidden",

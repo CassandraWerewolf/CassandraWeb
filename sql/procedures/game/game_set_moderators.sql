@@ -7,7 +7,8 @@
 --   array of user ids, 1 to 20)
 -- Returns: nothing
 -- Errors: game_not_found; game_canceled; not_editor; moderator_required (an
---   empty list); bad_user (an id that isn't a user)
+--   empty list); bad_user (an id that isn't a user); guest_cant_join (one of
+--   the game's guests: take them off that list first)
 --
 -- Moderators who stay keep their comment on the game; new ones are added to
 -- every chat room of the game by the Moderators_ai trigger, as before. Those
@@ -40,6 +41,9 @@ BEGIN
   END IF;
   IF EXISTS (SELECT 1 FROM new_moderators n LEFT JOIN Users u ON u.id = n.user_id WHERE u.id IS NULL) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bad_user';
+  END IF;
+  IF EXISTS (SELECT 1 FROM new_moderators n WHERE perm_is_guest(n.user_id, p_game_id)) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'guest_cant_join';
   END IF;
   DELETE FROM Moderators WHERE game_id = p_game_id AND user_id NOT IN (SELECT user_id FROM new_moderators);
   INSERT INTO Moderators (user_id, game_id)

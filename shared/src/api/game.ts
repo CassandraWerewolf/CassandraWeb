@@ -5,7 +5,7 @@
 //
 //   GET /api/threads/:thread            → ThreadGame   the game a BGG thread number belongs to: its summary
 //   GET /api/games/:id                  → GameSummary
-//   GET /api/games/:id/seats            → GameSeats    the player table and other posters
+//   GET /api/games/:id/seats            → GameSeats    the player table, the guests and other posters
 //   GET /api/games/:id/votes            → GameVotes    the vote log (VoteViewer reads it too)
 //   GET /api/games/:id/posts?who=&after=&limit=  GamePostsQuery → GamePosts
 //   GET /api/games/:id/timezones        → TimezoneChart  the game's people
@@ -181,13 +181,18 @@ export const GameSeat = z.object({
 /** A seat on the game's player table. */
 export type GameSeat = z.infer<typeof GameSeat>;
 
-/** The answer of GET /api/games/:id/seats: the player table and the thread's other posters. */
+/** The answer of GET /api/games/:id/seats: the player table, the guests and the thread's other posters. */
 export const GameSeats = z.object({
   seats: z.array(GameSeat),
-  /** People who posted in the thread without a seat or moderating. */
+  /**
+   * The game's guests (issue #68): people its moderators let into chat rooms without a seat, such as a mentor,
+   * by name, with their posts in the thread. Which rooms they're in isn't said here.
+   */
+  guests: z.array(PostCounted),
+  /** People who posted in the thread without a seat, moderating or being a guest. */
   otherPosters: z.array(PostCounted),
 });
-/** A game's player table and other posters. */
+/** A game's player table, guests and other posters. */
 export type GameSeats = z.infer<typeof GameSeats>;
 
 /** A person by id and name. */

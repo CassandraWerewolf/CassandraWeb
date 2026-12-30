@@ -10,7 +10,8 @@
 -- Returns: one row: id (the new seat), user_id (the player)
 -- Errors: game_not_found; game_canceled; not_editor; bad_user (no such user,
 --   or neither id nor name); bad_name (empty or over 50 characters);
---   player_blocked; already_in_game (holds a seat in the game now)
+--   player_blocked; already_in_game (holds a seat in the game now);
+--   guest_cant_join (one of the game's guests: take them off that list first)
 --
 -- As the old page: any status but Canceled, sub-threads too (they have seats
 -- of their own), the player limit doesn't apply, and a moderator may also be
@@ -54,6 +55,9 @@ BEGIN
   END IF;
   IF perm_is_player_of(v_player, p_game_id, 0, 0) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'already_in_game';
+  END IF;
+  IF perm_is_guest(v_player, p_game_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'guest_cant_join';
   END IF;
   INSERT INTO Seats (game_id) VALUES (p_game_id);
   SET v_seat = LAST_INSERT_ID();

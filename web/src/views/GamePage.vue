@@ -1,19 +1,33 @@
 <!-- The game page (/game/:thread, the old show_game_stats.php) on real data (step
      7.2): the game's details, sign-up, your own comments, links to the tally, vote log,
      chat and thread, the players table (with your private notes while you play), Wolfy
-     Awards, non-players who posted and the game's time zone chart.
+     Awards, the game's guests (people let into chat rooms without a seat, issue #68),
+     non-players who posted and the game's time zone chart.
      What each viewer sees is decided on the server (roles, aliases and comments come
      back empty when hidden). The players' own actions (sign up, confirm, leave, ask for
      or step into a replacement, comments, notes) call the API. The game's editors also
      get the moderator tools (step 7.4): a pencil on the title, each detail and each
-     seat, adding players during sign-up, "Edit all seats", and the Moderator Controls
-     panel. Login required, as the old page. -->
+     seat, adding players during sign-up, "Edit all seats", the guest list, and the
+     Moderator Controls panel. Login required, as the old page. -->
 <script setup lang="ts">
-import { mdiTableEdit } from '@mdi/js'
+import { mdiClose, mdiTableEdit } from '@mdi/js'
 import { useMutation, useQuery, useQueryCache } from '@pinia/colada'
 import type { Person } from 'cassy-shared/api'
 import { ApiError } from 'cassy-shared/client'
-import { addSeat, askReplacement, confirmSignup, leaveSignup, postSignup, replaceInSeat, saveGameComment, setGameDetails, setSeats, signUp, withdrawReplacement } from 'cassy-shared/client'
+import {
+  addSeat,
+  askReplacement,
+  confirmSignup,
+  leaveSignup,
+  postSignup,
+  replaceInSeat,
+  saveGameComment,
+  setGameDetails,
+  setGameGuests,
+  setSeats,
+  signUp,
+  withdrawReplacement,
+} from 'cassy-shared/client'
 import { gameEditQuery, gameSeatsQuery, gameTimezonesQuery, keys, roleTypesQuery } from 'cassy-shared/queries'
 import { computed, ref, watch } from 'vue'
 import BggSendMenu from '@/components/BggSendMenu.vue'
@@ -50,6 +64,7 @@ const signUpOpen = computed(() => game.value?.status === 'Sign-up')
 
 const rows = computed<SeatRow[]>(() => seatRows(seatsQ.data.value?.seats ?? [], user.id))
 const otherPosters = computed(() => seatsQ.data.value?.otherPosters ?? [])
+const guests = computed(() => seatsQ.data.value?.guests ?? [])
 
 // ---------------------------------------------------------------------------
 // The players table.
@@ -255,6 +270,30 @@ const nonPlayerColumns: Column<{ id: number; name: string; posts: number }>[] = 
   { key: 'name', title: 'Player', shown: true, locked: true },
   { key: 'posts', title: 'Posts', shown: true, align: 'end' },
 ]
+
+// Guests (issue #68): people the moderators let into chat rooms without a seat, such as
+// a mentor. The editors keep the list here and put guests in rooms on the chat setup page.
+// The table shows to everyone once there are guests, and to the editors always.
+const guestsShown = computed(() => guests.value.length > 0 || canEdit.value)
+const newGuest = ref<Person | null>(null)
+/**
+ * Adds the picked person to the guest list being edited (once).
+ *
+ * @param list - the editor's copy of the guest list
+ */
+function addGuest(list: Person[]) {
+  const p = newGuest.value
+  if (p && !list.some((x) => x.id === p.id)) list.push(p)
+  newGuest.value = null
+}
+/**
+ * Saves the edited guest list (the whole list).
+ *
+ * @param list - every guest, after the editor's changes
+ */
+function saveGuests(list: Person[]) {
+  save(() => setGameGuests(id.value, list.map((p) => p.id)), 'The guests are saved.')
+}
 </script>
 
 <template>
@@ -468,8 +507,35 @@ const nonPlayerColumns: Column<{ id: number; name: string; posts: number }>[] = 
       </v-col>
     </v-row>
 
-    <v-row v-if="otherPosters.length">
-      <v-col cols="12" md="4">
+    <v-row v-if="otherPosters.length || guestsShown">
+      <v-col v-if="guestsShown" cols="12" md="4">
+        <ClassicTable id="game.guests" :game="String(thread)" title="Guests" :columns="nonPlayerColumns" :rows="guests" empty="No guests.">
+          <template #title>
+            Guests{{ ' ' }}<FieldEditor v-if="canEdit" what="the guests" :value="guests.map((p) => ({ id: p.id, name: p.name }))" width="380" @save="saveGuests">
+              <template #default="{ model }">
+                <v-list density="compact" class="py-0 mb-2">
+                  <v-list-item v-for="(p, i) in model.value" :key="p.id" :title="p.name">
+                    <template #append>
+                      <v-btn :icon="mdiClose" size="x-small" variant="text" :aria-label="`Remove ${p.name} as a guest`" @click="model.value.splice(i, 1)" />
+                    </template>
+                  </v-list-item>
+                </v-list>
+                <div class="d-flex ga-2 align-start">
+                  <PlayerPicker v-model="newGuest" label="Add a guest" class="flex-grow-1" />
+                  <v-btn color="primary" height="40" :disabled="!newGuest" @click="addGuest(model.value)">Add</v-btn>
+                </div>
+                <p class="text-caption mt-2 mb-0">
+                  A guest can be put in chat rooms without a seat, such as a mentor: add them to rooms on the chat setup page, and give them an
+                  alias like "Name (Mentor)" there. Someone taken off this list leaves every room; their messages stay.
+                </p>
+              </template>
+            </FieldEditor>
+          </template>
+          <template #item.name="{ item }"><router-link :to="playerUrl(item.name)">{{ item.name }}</router-link></template>
+          <template #item.posts="{ item }"><router-link :to="postsUrl(thread, item.name)">{{ item.posts }}</router-link></template>
+        </ClassicTable>
+      </v-col>
+      <v-col v-if="otherPosters.length" cols="12" md="4">
         <ClassicTable id="game.nonPlayers" :game="String(thread)" title="Non-Players who posted" :columns="nonPlayerColumns" :rows="otherPosters">
           <template #item.name="{ item }"><router-link :to="playerUrl(item.name)">{{ item.name }}</router-link></template>
           <template #item.posts="{ item }"><router-link :to="postsUrl(thread, item.name)">{{ item.posts }}</router-link></template>

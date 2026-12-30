@@ -2,7 +2,7 @@
 -- parent or its sub-threads).
 --
 -- Access: none
--- Called by: chat_post, game_cancel, game_edit_view, game_lock_for_edit,
+-- Called by: chat_post, chat_setup_place_insert, game_cancel, game_edit_view, game_lock_for_edit,
 --   perm_can_edit_game, perm_is_participant, physics_setup_view, seat_handover,
 --   seat_replacement_set and signup_join (inventory:
 --   werewolf/php/permissions.php)

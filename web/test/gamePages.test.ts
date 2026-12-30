@@ -35,7 +35,7 @@ function seat(seatId: number, holderId: number, name: string, mine = false): Gam
     deathPhase: 'Alive', deathDay: null, needReplace: false, needToConfirm: false, lastPostAt: null, missing: false,
   }
 }
-const seats: GameSeats = { seats: [seat(901, PLAYER.id, PLAYER.name, true), seat(902, 77, 'Alder Fenwick')], otherPosters: [{ id: 88, name: 'Bystander', posts: 1 }] }
+const seats: GameSeats = { seats: [seat(901, PLAYER.id, PLAYER.name, true), seat(902, 77, 'Alder Fenwick')], guests: [], otherPosters: [{ id: 88, name: 'Bystander', posts: 1 }] }
 
 /** Sets up the answers every game page needs. */
 function gameApi(over: Partial<GameSummary> = {}): FakeApi {
@@ -233,10 +233,31 @@ describe('the game pages', () => {
     wrapper.unmount()
   })
 
+  it("posts by a guest: guests are looked up too, so their posts show", async () => {
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(private cb: IntersectionObserverCallback) {}
+      observe(target: Element) {
+        setTimeout(() => this.cb([{ isIntersecting: true, intersectionRatio: 1, target } as unknown as IntersectionObserverEntry], this as unknown as IntersectionObserver))
+      }
+      unobserve() {}
+      disconnect() {}
+    })
+    const api = gameApi()
+    api.answers[`GET games/${GAME}/seats`] = { ...seats, guests: [{ id: 99, name: 'Mentor Mae', posts: 1 }] } satisfies GameSeats
+    api.answers[`GET games/${GAME}/posts?who=99&limit=50`] = {
+      posts: [{ articleId: 5002, author: { id: 99, name: 'Mentor Mae' }, postedAt: '2026-12-02T02:00:00.000Z', html: '<p>Good luck all</p>', edits: 0, pregame: false }],
+      next: null,
+    }
+    const { wrapper } = await mountAt(`/game/${THREAD}/Mentor%20Mae`)
+    expect(wrapper.text()).toContain('Good luck all')
+    expect(wrapper.text()).not.toContain("isn't a player")
+    wrapper.unmount()
+  })
+
   it("posts by a name not in the game say so, and ask for no posts", async () => {
     const api = gameApi()
     const { wrapper } = await mountAt(`/game/${THREAD}/Stranger`)
-    expect(wrapper.text()).toContain("Stranger isn't a player, moderator or poster in this game.")
+    expect(wrapper.text()).toContain("Stranger isn't a player, moderator, guest or poster in this game.")
     expect(api.calls.some((c) => c.path.startsWith(`games/${GAME}/posts`))).toBe(false)
     wrapper.unmount()
   })

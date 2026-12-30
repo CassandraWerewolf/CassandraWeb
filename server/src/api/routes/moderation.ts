@@ -14,6 +14,7 @@ import {
   GameDeadlines,
   GameDetails,
   GameEdit,
+  GameGuests,
   GameModerators,
   GameSettings,
   GameStatusChange,
@@ -35,6 +36,7 @@ import {
   setDates,
   setDeadlines,
   setDetails,
+  setGuests,
   setModerators,
   setSettings,
   setStatus,
@@ -121,6 +123,12 @@ export function moderationRoutes(api: FastifyInstance, checkThread: ThreadChecke
     const game = idParam(req, 'id');
     const m = body(req, GameModerators, 'Send userIds: 1 to 20 player ids.');
     return answer(Ok, await setModerators(req.auth, game, m.userIds));
+  });
+
+  api.put('/games/:id/guests', tools, async (req) => {
+    const game = idParam(req, 'id');
+    const g = body(req, GameGuests, 'Send userIds: 0 to 20 player ids.');
+    return answer(Ok, await setGuests(req.auth, game, g.userIds));
   });
 
   api.post('/games/:id/subthreads', tools, async (req, reply) => {

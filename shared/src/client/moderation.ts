@@ -53,6 +53,15 @@ export const setGameWinner = (game: number, winner: 'Evil' | 'Good' | 'Other' | 
 /** Sets a game's moderators (PUT /api/games/:id/moderators). */
 export const setGameModerators = (game: number, userIds: number[]) => apiCall('PUT', `games/${game}/moderators`, { userIds }, Ok);
 
+/**
+ * Sets a game's guests, the whole list (PUT /api/games/:id/guests): people let into its chat rooms without a seat.
+ *
+ * @param game - the game's id
+ * @param userIds - every guest's user id (0-20; empty: no guests)
+ * @returns `{ok: true}`
+ */
+export const setGameGuests = (game: number, userIds: number[]) => apiCall('PUT', `games/${game}/guests`, { userIds }, Ok);
+
 /** Adds a sub-thread to a game by its BGG thread id (POST /api/games/:id/subthreads); answers the new game row's id. */
 export const addSubthread = (game: number, threadId: number) => apiCall('POST', `games/${game}/subthreads`, { threadId }, NewId);
 

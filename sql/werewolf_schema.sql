@@ -627,6 +627,22 @@ CREATE TABLE `Games` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `Guests`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `Guests` (
+  `game_id` int(4) unsigned NOT NULL COMMENT 'The game',
+  `user_id` int(3) unsigned NOT NULL COMMENT 'The guest',
+  PRIMARY KEY (`game_id`,`user_id`),
+  KEY `Guests_user_id_idx` (`user_id`),
+  CONSTRAINT `fk_Guests_game_id` FOREIGN KEY (`game_id`) REFERENCES `Games` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_Guests_user_id` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB COMMENT='People a game''s moderators let into its chat rooms without a seat (mentors and others); issue #68';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `Item_orders`
 --
 

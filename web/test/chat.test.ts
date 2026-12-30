@@ -292,8 +292,8 @@ const setupView: ChatSetup = {
     {
       id: ROOM, name: 'Wolves', lock: 'Off', maxPosts: 10, remainingPosts: 4, created: '2026-12-20T00:00:00.000Z', messageCount: 12,
       places: [
-        { id: 1, seatId: 901, userId: 77, name: 'Alder Fenwick', moderator: false, color: '#336699', alias: 'Wolf 1', hidden: false, lock: 'Off', maxPosts: null, remainingPosts: null, open: '2026-12-20T00:00:00.000Z', close: null },
-        { id: 2, seatId: null, userId: 40, name: 'Moonbeam', moderator: true, color: '#6a1b9a', alias: null, hidden: false, lock: 'Off', maxPosts: null, remainingPosts: null, open: null, close: null },
+        { id: 1, seatId: 901, userId: 77, name: 'Alder Fenwick', moderator: false, guest: false, color: '#336699', alias: 'Wolf 1', hidden: false, lock: 'Off', maxPosts: null, remainingPosts: null, open: '2026-12-20T00:00:00.000Z', close: null },
+        { id: 2, seatId: null, userId: 40, name: 'Moonbeam', moderator: true, guest: false, color: '#6a1b9a', alias: null, hidden: false, lock: 'Off', maxPosts: null, remainingPosts: null, open: null, close: null },
       ],
     },
   ],

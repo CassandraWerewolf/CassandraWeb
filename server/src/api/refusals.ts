@@ -96,6 +96,8 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   },
   moderator_required: { status: 400, message: 'A game needs at least one moderator.' },
   bad_user: { status: 400, message: "One of those players doesn't exist." },
+  bad_guest: { status: 409, message: "A game's moderators and players can't be its guests." },
+  guest_cant_join: { status: 409, message: "That's one of this game's guests: a moderator takes them off the guest list first." },
   subthread_not_found: { status: 404, message: "That isn't one of this game's sub-threads." },
   // Sign-up and seats (step 5.5b).
   moderator_cant_join: { status: 409, message: "A game's moderators can't take a seat in it." },
@@ -121,7 +123,7 @@ export const REFUSALS: Record<string, RefusalAnswer> = {
   chat_setup_closed: { status: 409, message: 'Chat rooms can only be set up while the game is in Sign-up or In Progress.' },
   room_not_found: { status: 404, message: "That isn't one of this game's chat rooms." },
   place_not_found: { status: 404, message: "That isn't a member of this chat room." },
-  bad_member: { status: 400, message: 'Only seats of this game and its moderators can be chat room members.' },
+  bad_member: { status: 400, message: 'Only seats of this game, its moderators and its guests can be chat room members.' },
   already_member: { status: 409, message: 'That seat or person is already in this room.' },
   moderator_place: { status: 409, message: "Moderators are in every room: they can't be removed, hidden, locked, limited or given a window." },
   bad_chat_value: { status: 400, message: "One of those chat room values doesn't fit." },
