@@ -15,6 +15,7 @@
   "scripts": {
     "dev:api": "npm run dev:api --workspace server",
     "db:procedures": "npm run db:procedures --workspace server --",
+    "db:copy": "npm run db:copy --workspace server --",
     "jobs": "npm run jobs --workspace server --",
     "stats:refresh": "npm run stats:refresh --workspace server --",
     "openapi": "npm run openapi --workspace server",

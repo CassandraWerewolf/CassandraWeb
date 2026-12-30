@@ -2,7 +2,7 @@
 // three replicas will be), a post saved through one reaching the viewers of
 // the other through the doorbell, or through the 2-second poll without it,
 // each viewer getting only what they may read. With the run's throwaway Valkey
-// (test-db-vm-remote.sh) the doorbell is the real one and its ACL users are
+// (test-db-local.sh, CI) the doorbell is the real one and its ACL users are
 // checked too; without it the two copies share an in-process doorbell.
 // Test data: game 525, users 997-1002, rooms 650-652 (fixtures.sql).
 import type { AddressInfo } from 'node:net';

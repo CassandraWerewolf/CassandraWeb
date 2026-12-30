@@ -18,5 +18,5 @@ Copy this into your AI coding tool.
 5. Update the pinned versions outside npm too: the Docker base images (`docker/Dockerfile`,
    the compose files) and the GitHub Actions (pinned by commit hash in `.github/workflows/`).
 
-**Done when:** `npm test`, `npm run typecheck`, `npm run test:db -- --local` and `npm run e2e`
+**Done when:** `npm test`, `npm run typecheck`, `npm run test:db` and `npm run e2e`
 pass, and `npm audit` reports nothing new.

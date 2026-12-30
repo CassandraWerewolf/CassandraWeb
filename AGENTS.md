@@ -34,7 +34,7 @@ the task needs it.
 | `npm install` | Install every workspace |
 | `npm test` | Lint + unit tests (server, web, mobile). No database |
 | `npm run typecheck` | TypeScript in every workspace |
-| `npm run test:db -- --local` | Database tests in Docker on your machine |
+| `npm run test:db` | Database tests in Docker on your machine |
 | `npm run e2e` | Browser tests (Playwright) |
 
 ## Read this when…

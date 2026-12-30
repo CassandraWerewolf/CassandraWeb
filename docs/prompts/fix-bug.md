@@ -18,4 +18,4 @@ command>, **steps:** <how to make it happen>.
 5. If the bug could show a player something they shouldn't see, say so first.
 
 **Done when:** the new test passes, `npm test`, `npm run typecheck` and (if SQL changed)
-`npm run test:db -- --local` pass.
+`npm run test:db` pass.

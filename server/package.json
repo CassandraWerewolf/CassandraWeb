@@ -7,6 +7,7 @@
     "dev:api": "CASSY_ALLOWED_HOSTS=${CASSY_ALLOWED_HOSTS:-*} tsx watch --env-file-if-exists=.env src/api/server.ts",
     "start:api": "tsx src/api/server.ts",
     "db:procedures": "tsx src/db/deploy-procedures.ts",
+    "db:copy": "bash scripts/db-copy.sh",
     "jobs": "tsx --env-file-if-exists=.env src/jobs/cli.ts",
     "stats:refresh": "tsx --env-file-if-exists=.env src/stats/refresh.ts",
     "openapi": "tsx src/openapi/cli.ts",
@@ -15,7 +16,7 @@
     "cf-report": "tsx src/reports/cf-report.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:db": "bash scripts/test-db-vm.sh",
+    "test:db": "bash scripts/test-db-local.sh",
     "test:db:run": "vitest run --config vitest.db.config.ts"
   },
   "dependencies": {

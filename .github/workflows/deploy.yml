@@ -1,7 +1,7 @@
 # Build, check, publish and deploy CassandraWeb.
 #
 # Runs ONLY for pushes to main. Other branches are never built, published or deployed;
-# test them in the dev VM before merging.
+# test them locally (npm test, npm run test:db, npm run e2e) before merging.
 #
 #   1. build   - builds the two x86 images from docker/Dockerfile (targets api and jobs;
 #                the web and mobile builds type-check first) and checks that the server's

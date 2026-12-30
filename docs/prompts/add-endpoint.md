@@ -24,5 +24,5 @@ Copy this into your AI coding tool and fill in the blanks.
 **Tests:** a unit test (401 logged out, 400 on a bad body) and a database test with the
 permission matrix: every kind of viewer, and what each one gets.
 
-**Done when:** `npm test`, `npm run typecheck` and `npm run test:db -- --local` pass, and the
+**Done when:** `npm test`, `npm run typecheck` and `npm run test:db` pass, and the
 answer never carries a field the viewer may not see.

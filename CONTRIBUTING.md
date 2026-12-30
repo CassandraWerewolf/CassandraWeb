@@ -16,7 +16,7 @@ Security problems: see [SECURITY.md](SECURITY.md), not an issue.
    ```bash
    npm test
    npm run typecheck
-   npm run test:db -- --local
+   npm run test:db
    ```
 
    and `npm run e2e` if you changed a page.

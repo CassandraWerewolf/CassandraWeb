@@ -20,4 +20,4 @@ Copy this into your AI coding tool and fill in the blanks.
 **Tests:** unit tests with fakes (no real BGG, no real push service); database tests for its
 procedures.
 
-**Done when:** `npm test`, `npm run typecheck` and `npm run test:db -- --local` pass.
+**Done when:** `npm test`, `npm run typecheck` and `npm run test:db` pass.
